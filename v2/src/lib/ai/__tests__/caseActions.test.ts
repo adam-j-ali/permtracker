@@ -34,6 +34,7 @@ import {
 } from '../caseActions';
 import { CreateCaseInputSchema, UpdateCaseInputSchema, type UpdateCaseInput } from '../tools';
 import { requiresConfirmation } from '../tool-permissions';
+import { changeText, type ChangeLine } from '../actionBase';
 import { requestsReplaced } from '../requestEdits';
 import { extractActiveDeadlines } from '@convex/lib/perm/deadlines';
 
@@ -96,7 +97,7 @@ describe('buildCaseUpdate', () => {
     const out = buildCaseUpdate(params({ pwdWageAmount: 137000 }), caseDoc());
     if ('kind' in out) throw new Error('expected a change');
     expect(out.args.pwdWageAmount).toBe(137000);
-    expect(out.changes.join(' ')).toContain('$137,000');
+    expect(out.changes.map(changeText).join(' ')).toContain('$137,000');
   });
 
   it('adds an RFI with its due date worked out, and refuses a second open one', () => {
@@ -120,7 +121,7 @@ describe('buildCaseUpdate', () => {
     const changed = buildCaseUpdate(params({ rfiResponseDueDate: '2026-10-01' }), open);
     if ('kind' in changed) throw new Error('expected a change');
     expect(changed.args.rfiEntries).toEqual([expect.objectContaining({ id: 'rfi_1', responseDueDate: '2026-10-01' })]);
-    expect(changed.changes.join(' ')).toContain('due');
+    expect(changed.changes.map(changeText).join(' ')).toContain('due');
     expect(buildCaseUpdate(params({ rfiResponseDueDate: '2026-09-05' }), open)).toMatchObject({ kind: 'answer' });
     expect(buildCaseUpdate(params({ rfiResponseDueDate: '2026-10-01' }), caseDoc())).toMatchObject({ kind: 'answer' });
   });
@@ -191,7 +192,7 @@ describe('buildCaseUpdate', () => {
       countryOfBirth: 'IN',
       greenCardPath: 'adjustment',
     });
-    const words = out.changes.join(' | ');
+    const words = out.changes.map(changeText).join(' | ');
     expect(words).toContain('I-485 filed');
     expect(words).toContain('EB-3, other worker');
     expect(words).toContain('India');
@@ -201,7 +202,9 @@ describe('buildCaseUpdate', () => {
   it("keeps an H-1B case's own dates, asks when the case is another kind, and never takes a day that isn't one", () => {
     const h1b = caseDoc({ caseType: 'h1b' });
     const set = (field: string, value: string, c = h1b) => buildCaseUpdate({ caseId: ID, workVisaDetails: [{ field, value }] } as never, c);
-    expect(set('h1bEndDate', '2027-09-30')).toMatchObject({ args: { h1bEndDate: '2027-09-30' }, changes: ['H-1B end: Sep 30, 2027 (none before)'] });
+    const h1bEnd = set('h1bEndDate', '2027-09-30') as { changes: ChangeLine[] };
+    expect(h1bEnd).toMatchObject({ args: { h1bEndDate: '2027-09-30' } });
+    expect(h1bEnd.changes.map(changeText)).toEqual(['H-1B end: Sep 30, 2027 (none before)']);
     expect(set('h1bEndDate', 'next fall')).toMatchObject({ kind: 'answer', response: { changed: false } });
     expect(set('h1bEndDate', '2027-02-30')).toMatchObject({ kind: 'answer' });
     expect(set('h2EndDate', '2027-09-30')).toMatchObject({ kind: 'answer' });
@@ -243,10 +246,10 @@ describe('prepareUpdateCase: the deadlines that come with a day', () => {
       return caseDoc({ filingWindowOpens: '2026-02-01', eta9089ExpirationDate: '2027-01-01' });
     });
     const out = await prepareUpdateCase(params({ pwdDeterminationDate: '2026-12-30' }), 't');
-    expect(out).toMatchObject({
-      kind: 'plan',
-      changes: expect.arrayContaining(['Wage determination expires: Jun 30, 2027 (none before)', 'I-140 has to be filed by: cleared (was Jan 1, 2027)']),
-    });
+    expect(out.kind).toBe('plan');
+    expect((out as { changes: ChangeLine[] }).changes.map(changeText)).toEqual(
+      expect.arrayContaining(['Wage determination expires: Jun 30, 2027 (none before)', 'I-140 has to be filed by: cleared (was Jan 1, 2027)']),
+    );
     expect(JSON.stringify(out)).not.toContain('can be filed from');
   });
 });
@@ -276,7 +279,7 @@ describe('prepareUpdateCase: the stage follows the dates', () => {
     const stage = async (p: Record<string, unknown>) => {
       const out = await prepareUpdateCase(params(p), 't');
       if (out.kind !== 'plan') throw new Error('expected a plan');
-      return out.changes.find((x) => x.startsWith('Stage: '));
+      return out.changes.map(changeText).find((x) => x.startsWith('Stage: '));
     };
     expect(await stage({ i140FilingDate: '2026-10-09' })).toMatch(/^Stage: I-526.* to I-526, filed$/);
     expect(await stage({ i140FilingDate: '2026-10-09', ebCategory: 'EB-4' })).toMatch(/^Stage: I-526.* to I-360, filed$/);
@@ -295,7 +298,7 @@ describe('prepareUpdateCase: the stage follows the dates', () => {
     if (out.kind !== 'plan') return;
     expect(out.args).toEqual({ id: ID, eta9089FilingDate: '2026-10-09' });
     expect(out.caseUpdatedAt).toBe(1000);
-    expect(out.changes.join('\n')).toContain('Stage: Recruitment, working on it to ETA 9089, filed');
+    expect(out.changes.map(changeText).join('\n')).toContain('Stage: Recruitment, working on it to ETA 9089, filed');
   });
 
   it('reports a broken PERM rule instead of planning', async () => {
@@ -639,8 +642,8 @@ describe('taking a request off a case', () => {
     const out = built({ removeRequests: [{ type: 'RFE', receivedDate: '2026-06-01' }] });
     if ('kind' in out) throw new Error('expected a change');
     expect(out.args.rfeEntries).toEqual([first]);
-    expect(out.changes[0]).toContain('June 1, 2026');
-    expect(out.changes[0]).toContain('August 28, 2026');
+    expect(out.changes.map(changeText)[0]).toContain('June 1, 2026');
+    expect(out.changes.map(changeText)[0]).toContain('August 28, 2026');
   });
 
   it('asks about one that is not there', () => {
@@ -711,7 +714,7 @@ describe('the answered day of a request', () => {
   const rfi = { id: 'rfi_a', receivedDate: '2026-12-03', responseDueDate: '2027-01-02', createdAt: 1 };
   const change = (on: string, before: Doc<'cases'>) => {
     const out = buildCaseUpdate(params({ rfiResponseSubmittedDate: on }), before);
-    return 'kind' in out ? JSON.stringify(out) : { line: out.changes.join(' '), list: out.args.rfiEntries };
+    return 'kind' in out ? JSON.stringify(out) : { line: out.changes.map(changeText).join(' '), list: out.args.rfiEntries };
   };
 
   it('is corrected when the request was already answered, never added as a second request', () => {

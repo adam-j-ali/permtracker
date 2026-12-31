@@ -99,6 +99,9 @@ import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { shortNote } from "@/lib/i485/releases";
 import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
+import { employerJob, RECENT } from "@/lib/db/employerJobs";
+import { pageForSpelling } from "@/lib/db/employerSlugs";
+import { withheldBySlug } from "@/lib/privacy/withheld";
 import { getPostedBefore, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
 import {
@@ -166,6 +169,8 @@ import { REPORT_KINDS } from "@/lib/reportedCases";
 import type { PlaceSummary, ReportedSummary, SideFigure, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
+import { entityHref } from "@/lib/entityPayload";
+import { MIN_FOR_EMPLOYER_JOB } from "@/lib/wageStats";
 import { softFail } from "@/lib/softRead";
 import { ALL_CENTERS_CODE, centerHref } from "@/lib/serviceCenters";
 import { FIELD_OFFICES, N400_OFFICES_PATH, fieldOfficeFor, isCenter, n400OfficeHref, officeByCode, officeCode, officeHref, officeKey, sourceCodes, type UscisOffice } from "@/lib/uscisOffices";
@@ -1402,7 +1407,12 @@ export async function readUscisQuarterlyFigures(familyInput?: string | null): Pr
  * wage explorer draws (src/lib/db/lcaWageSpread.ts), under its floors (src/lib/wageStats.ts): no figure from fewer than
  * 30 filings, no 5th or 95th percentile from fewer than 100.
  */
-export async function readLcaWages(q: { soc?: string | null; state?: string | null; fiscalYear?: string | null }): Promise<ReadResult<Record<string, unknown>>> {
+export async function readLcaWages(q: {
+  soc?: string | null;
+  state?: string | null;
+  fiscalYear?: string | null;
+  employer?: string | null;
+}): Promise<ReadResult<Record<string, unknown>>> {
   const raw = (q.soc ?? "").trim();
   const soc = isSocCode(raw) ? socGroup(raw) : null;
   if (!soc) return bad("Send the occupation's SOC code as ?soc=, like 15-1252. Find it with the job code lookup.");
@@ -1410,6 +1420,9 @@ export async function readLcaWages(q: { soc?: string | null; state?: string | nu
   if (state && !US_STATE_NAMES[state]) return bad("state must be a two-letter code, like CA.");
   const year = (q.fiscalYear ?? "").trim();
   if (year && !/^20\d{2}$/.test(year)) return bad("fiscalYear must be a year, like 2026.");
+  const employer = (q.employer ?? "").trim().toLowerCase();
+  if (employer && state) return bad("state isn't kept by employer. Send employer without state, or state without employer.");
+  if (employer) return readEmployerJobWages(employer, soc, year);
   return keep(`lca-wages:${soc}:${state}:${year}`, async () => {
     const [{ stats: s }, fresh] = await Promise.all([
       lcaWageSpread({ socCode: soc, state: state || null, fiscalYear: year || null, status: "certified" }),
@@ -1421,8 +1434,12 @@ export async function readLcaWages(q: { soc?: string | null; state?: string | nu
       ok: true,
       data: {
         soc,
+        employer: null,
+        employerName: null,
         state: state || null,
         fiscalYear: year ? Number(year) : null,
+        fromFiscalYear: null,
+        toFiscalYear: null,
         filings: s.n,
         average: whole(s.avg, showMiddle),
         p5: whole(s.p5, showTails),
@@ -1433,6 +1450,52 @@ export async function readLcaWages(q: { soc?: string | null; state?: string | nu
         note,
       },
       meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: fresh?.["lca-disclosure"]?.asOf?.slice(0, 10) ?? null, url: `${SITE_URL}/lca-wages` },
+    };
+  });
+}
+
+/**
+ * One employer's figure for one job: the newest three fiscal years together, or one of them, from the table the
+ * employer and job pages read. A spelling's slug is answered for the page it belongs to.
+ */
+async function readEmployerJobWages(employer: string, soc: string, year: string): Promise<ReadResult<Record<string, unknown>>> {
+  const noFigure: ReadResult<never> = {
+    ok: false,
+    status: 404,
+    code: "not_found",
+    message: `There's no figure for that employer and job: fewer than ${MIN_FOR_EMPLOYER_JOB} certified LCAs with a usable wage match. employer is the slug in an employer's page address.`,
+    url: `${SITE_URL}/lca-wages`,
+  };
+  // A withheld employer asked by name gets what a slug nobody holds gets, before anything is read.
+  if (withheldBySlug("employer", employer)) return noFigure;
+  return keep(`lca-wages:${soc}:${employer}:${year}`, async () => {
+    const page = (await pageForSpelling(employer))?.page ?? employer;
+    if (withheldBySlug("employer", page)) return noFigure;
+    const [row, fresh] = await Promise.all([
+      employerJob(page, soc, year ? Number(year) : RECENT),
+      getFreshness().catch(softFail("api/figureReads.readEmployerJobWages.freshness", null)),
+    ]);
+    if (!row) return noFigure;
+    return {
+      ok: true,
+      data: {
+        soc,
+        employer: row.slug,
+        employerName: row.name,
+        state: null,
+        fiscalYear: year ? Number(year) : null,
+        fromFiscalYear: row.fyFrom,
+        toFiscalYear: row.fyTo,
+        filings: row.n,
+        average: null,
+        p5: null,
+        p25: row.p25,
+        median: row.p50,
+        p75: row.p75,
+        p95: null,
+        note: "By employer, only the quarter, middle and three-quarter wage are kept, so the average and the 5th and 95th are null.",
+      },
+      meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: fresh?.["lca-disclosure"]?.asOf?.slice(0, 10) ?? null, url: `${SITE_URL}${entityHref("employer", row.slug)}` },
     };
   });
 }

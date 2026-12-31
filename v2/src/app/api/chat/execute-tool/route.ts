@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       return NextResponse.json(limited, { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } });
     }
     captureError(error);
-    return NextResponse.json({ error: "The approval couldn't be checked. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "That card couldn't be checked. Ask again in a moment." }, { status: 500 });
   }
 
   if (!claimed.ok) {

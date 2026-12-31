@@ -402,7 +402,7 @@ describe("the tools are the API's read operations", () => {
       ["search_perm_records", { kind: "law_firm", q: "fragomen" }, searchEntities, ["attorney", "fragomen", 10]],
       ["get_perm_record", { kind: "occupation", slug: "software-developers" }, readEntity, ["occupation", "software-developers"]],
       ["get_wages", { source: "levels", soc: "15-1252", state: "TX" }, figures.readWageLevels, [{ soc: "15-1252", state: "TX", area: null }]],
-      ["get_wages", { source: "lca", soc: "15-1252" }, figures.readLcaWages, [{ soc: "15-1252", state: null, fiscalYear: null }]],
+      ["get_wages", { source: "lca", soc: "15-1252" }, figures.readLcaWages, [{ soc: "15-1252", state: null, fiscalYear: null, employer: null }]],
       ["get_receipt_sample", { by: "month" }, figures.readReceiptMonths, [null]],
       ["get_receipt_sample", {}, figures.readReceiptBlocks, [null, null]],
       ["get_receipt_sample", { block: "EAC359021" }, figures.readReceiptBlock, ["EAC359021", null]],

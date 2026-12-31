@@ -35,6 +35,12 @@ export const MIN_FOR_MEDIAN = 30;
  */
 export const MIN_FOR_TAILS = 100;
 
+/**
+ * The floor for one employer's figure for one job: a middle of fewer certified LCAs is one or two offers, so there is
+ * none. The builder's copy is MIN_WAGES (scripts/build_h1b_ranks.py); its test holds them equal.
+ */
+export const MIN_FOR_EMPLOYER_JOB = 5;
+
 export interface WagePercentiles {
   n: number;
   avg: number | null;

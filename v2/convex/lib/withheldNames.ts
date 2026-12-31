@@ -486,7 +486,7 @@ const EMPLOYER_TABLES = new Set([
   "employer_page_map", "perm_live_only_index", "employer_other_index", "seasonal_employer_index",
   "sponsor_index", "sponsor_jobs", "h1b_employer_ranks", "cap_exempt_employers", "perm_employer_years",
   "sevp_top_employers", "sevp_schools", "warn_notices", "debarments", "whd_cases", "osha_inspections", "sam_exclusions",
-  "taa_petitions", "ppp_loans",
+  "taa_petitions", "ppp_loans", "lca_employer_jobs",
 ]);
 /** Tables whose generic columns name places, jobs and groups, never an employer or a firm. */
 const OTHER_TABLES = new Set([
@@ -513,6 +513,7 @@ const PAGE_TABLES = new Set([
   "perm_entities", "perm_entity_alias", "perm_entity_facets", "perm_history_entity_facets", "perm_entity_pending",
   "perm_live_only_index", "employer_other_index", "seasonal_employer_index", "employer_page_map", "firm_page_map",
   "firm_programs", "firm_ranks", "h1b_employer_ranks", "sponsor_index", "sponsor_jobs", "cap_exempt_employers",
+  "lca_employer_jobs",
 ]);
 
 function kindWord(w: string): KindMask {

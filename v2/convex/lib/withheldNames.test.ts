@@ -344,6 +344,19 @@ describe("stored summaries", () => {
   });
 });
 
+describe("an employer's pay by job (lca_employer_jobs)", () => {
+  const row = { slug: "jane-q-example", name: "Jane Q Example", soc: "15-1252", n: 9 };
+
+  it("names nobody in a job's list of employers", () => {
+    const { rows } = read("SELECT slug, name, soc, n FROM lca_employer_jobs WHERE soc = ? AND fy = ?", ["15-1252", 0], [row]);
+    expect(rows).toEqual([{ ...row, slug: neutralSlug(JANE), name: shownLabel(JANE) }]);
+  });
+
+  it("answers nothing asked by the real slug", () => {
+    expect(read("SELECT slug, name, soc, n FROM lca_employer_jobs WHERE slug = ? AND fy = ?", ["jane-q-example", 0], [row]).rows).toEqual([]);
+  });
+});
+
 describe("navigation lists", () => {
   it("drop the entity outright, so the neutral page is no search result of its own", () => {
     const rows = [{ slug: "example-law-group-pllc", name: "Example Law Group, PLLC" }, { slug: "big-firm-llp", name: "Big Firm LLP" }];

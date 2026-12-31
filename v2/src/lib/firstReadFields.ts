@@ -91,7 +91,7 @@ const OWN_CASE_LISTS = {
 const OPENING_CASE =
   "_id isSample colleague " +
   "caseNumber employerName beneficiaryIdentifier positionTitle caseStatus progressStatus progressStatusOverride " +
-  "liveStatus pwdFilingDate pwdDeterminationDate pwdExpirationDate pwdRfiReceivedDate pwdRfiDueDate " +
+  "watchEnabled liveStatus liveStatusIsFinal liveStatusSeenAt liveStatusChangedAt dolFiledOn pwdFilingDate pwdDeterminationDate pwdExpirationDate pwdRfiReceivedDate pwdRfiDueDate " +
   "pwdRfiSubmittedDate jobOrderStartDate jobOrderEndDate sundayAdFirstDate sundayAdSecondDate noSundayPaper " +
   "additionalRecruitmentStartDate additionalRecruitmentEndDate recruitmentStartDate recruitmentEndDate " +
   "filingWindowOpens filingWindowCloses recruitmentWindowCloses isProfessionalOccupation " +
@@ -99,7 +99,7 @@ const OPENING_CASE =
   "eta9089AuditResponseDate eta9089CertificationDate eta9089DenialDate eta9089ReconsiderationDate " +
   "eta9089ReconsiderationDeniedDate eta9089BalcaRequestDate eta9089ExpirationDate i140FilingDate " +
   "i140ReceiptDate i140ApprovalDate i140DenialDate i140Category i140I907ReceivedDate retainedPriorityDate " +
-  "caseBasis familyCategory householdRole derivative ownRoad ownVisa ownCase i130FilingDate i130ReceiptDate " +
+  "caseBasis familyCategory otherForm otherClass householdRole derivative ownRoad ownVisa ownCase i130FilingDate i130ReceiptDate " +
   "i130ApprovalDate i130DenialDate greenCardPath ebCategory caseType lcaFilingDate lcaCertificationDate " +
   "lcaStartDate h1bFilingDate h1bApprovalDate h1bDenialDate h1bStartDate h1bEndDate h1bFirstStatusDate " +
   "h1bExtensionFilingDate h1bJobEndedDate h2DateOfNeed h2EndDate h2JobOrderDate h2ApplicationDate " +
@@ -132,7 +132,7 @@ const PRESENCE =
   "pwdCaseNumber eta9089CaseNumber i140ReceiptNumber i130ReceiptNumber lcaCaseNumber h1bReceiptNumber " +
   "h2ReceiptNumber i485ReceiptNumber i485jReceiptNumber eadReceiptNumber apReceiptNumber i589ReceiptNumber " +
   "i821ReceiptNumber i821dReceiptNumber n400ReceiptNumber o1ReceiptNumber optReceiptNumber i751ReceiptNumber " +
-  "otherReceiptNumber h4ReceiptNumber k1ReceiptNumber nvcCaseNumber i539ReceiptNumber householdOf " +
+  "otherReceiptNumber h4ReceiptNumber k1ReceiptNumber nvcCaseNumber consularPost i539ReceiptNumber householdOf " +
   "recruitmentNotes";
 
 const OPENING: Shape = {

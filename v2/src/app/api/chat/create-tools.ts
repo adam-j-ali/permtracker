@@ -533,7 +533,7 @@ export function createTools(
       if (proposedInReply.has(hash)) {
         return {
           error: 'A card for this exact change is already showing.',
-          suggestion: 'Wait for the person to approve or cancel it; do not propose it again.',
+          suggestion: 'Wait for the person to confirm or cancel it; do not propose it again.',
         };
       }
       try {
@@ -961,8 +961,8 @@ AUTONOMOUS: No confirmation needed.`,
     lcaWages: {
       description: chatRecordWords.lcaWages,
       inputSchema: LcaWagesInputSchema,
-      execute: async ({ soc, state, fiscalYear, levels }: { soc: string; state?: string; fiscalYear?: string; levels?: boolean }) =>
-        publicRecord(() => (levels ? readWageLevels({ soc, state }) : readLcaWages({ soc, state, fiscalYear }))),
+      execute: async ({ soc, state, fiscalYear, employer, levels }: { soc: string; state?: string; fiscalYear?: string; employer?: string; levels?: boolean }) =>
+        publicRecord(() => (levels ? readWageLevels({ soc, state }) : readLcaWages({ soc, state, fiscalYear, employer }))),
     },
 
     uscisFilingCharts: {

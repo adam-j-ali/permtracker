@@ -3,6 +3,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { BoldPicture } from "@/components/ui/bold-picture";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { usePageContext } from "@/lib/ai/page-context";
 import { cn } from "@/lib/utils";
 
 type Side = "waiting" | "managing" | null;
@@ -16,6 +17,9 @@ const QUESTIONS: Record<"waiting" | "managing", readonly string[]> = {
     "Which month is DOL deciding now?",
   ],
 };
+
+/** On a case's own page the first questions are about that case. */
+const CASE_QUESTIONS = ["What's next for this case?", "Which deadlines does this case have?"];
 
 /**
  * What the assistant's tools reach, in the words of the Privacy Policy's section 6. The second list is what the server
@@ -39,6 +43,9 @@ const NEVER = [
  * person has agreed to the chat's terms a tap only picks the question (`picked`); it's asked once they agree.
  */
 export function ChatStart({ side, onAsk, picked }: { side: Side; onAsk?: (question: string) => void; /** Set before the terms are agreed to: the question waiting, or null. */ picked?: string | null }) {
+  const onCase = usePageContext().pageType === "case_detail";
+  const usual = QUESTIONS[side ?? "waiting"];
+  const questions = onCase ? [...CASE_QUESTIONS, ...usual.slice(-2)] : usual;
   return (
     <div className="flex flex-1 flex-col justify-center gap-5 text-base">
       <div>
@@ -48,7 +55,7 @@ export function ChatStart({ side, onAsk, picked }: { side: Side; onAsk?: (questi
         </div>{" "}
         {onAsk ? (
           <ul className="mt-3 flex flex-col gap-2">
-            {QUESTIONS[side ?? "waiting"].map((q) => (
+            {questions.map((q) => (
               <li key={q}>
                 <button
                   type="button"

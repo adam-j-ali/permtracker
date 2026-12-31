@@ -443,7 +443,7 @@ const SAMPLE_PROCESSING_TIMES = {
 };
 
 const SAMPLE_RFE_COUNTS = { received: 1_200, completions: 1_000, approved: 960, denied: 40, decidedAfterRfe: 100, approvedAfterRfe: 80, rfeShare: 0.1, approvedShareAfterRfe: 0.8 };
-const SAMPLE_LCA_WAGES = { soc: "15-1252", state: "CA", fiscalYear: null, filings: 1000, average: 152000, p5: 98000, p25: 125000, median: 150000, p75: 178000, p95: 215000, note: null };
+const SAMPLE_LCA_WAGES = { soc: "15-1252", employer: null, employerName: null, state: "CA", fiscalYear: null, fromFiscalYear: null, toFiscalYear: null, filings: 1000, average: 152000, p5: 98000, p25: 125000, median: 150000, p75: 178000, p95: 215000, note: null };
 
 const SAMPLE_WAGE_LEVELS = {
   soc: "15-1252",

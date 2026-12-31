@@ -48,6 +48,8 @@ const sharedConfig = {
 const ISOLATED_UNIT_FILES = [
   // Next's cache call mocked: how soon a page drawn with a fallback asks to be drawn again is what's checked (Dec 31 2026).
   "src/lib/__tests__/softRead.test.ts",
+  // The reads mocked and a withheld entry in the environment (Dec 31 2026).
+  "src/lib/api/__tests__/employerJobWages.test.ts",
   // Next's own refresh call: its request store reads a global that has to be there before Next first loads (Dec 31 2026).
   "src/lib/__tests__/refreshPages.test.ts",
   // The search route mocked: what the assistant sends it is what's checked (Dec 30 2026).

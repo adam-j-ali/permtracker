@@ -16,7 +16,7 @@ import { ownStepFigures, stepDayRows, type EstimateStep, type EstimateCaseDates,
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { formatInt } from "@/lib/format";
 import { peerHistogram } from "@/lib/greenCard/pictures";
-import { readerToday } from "@/lib/readerToday";
+import { useReaderDay } from "@/components/app/FirstReads";
 import { n400OfficeHref } from "@/lib/uscisOffices";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +47,7 @@ export function RoadStepEstimate({
   const office = typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null;
   // Fetched while the case has a step the figures date: a pending I-140 or I-485, or a TPS, DACA, naturalization, O-1
   // or OPT step (needsStepFigures, the one rule).
+  const today = useReaderDay();
   const { figures } = useStepFigures(needsStepFigures(caseData), office, caseData.caseBasis ?? null, caseData);
   const line = answered ? null : roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
   // Beside it, USCIS's quarterly counts for the step (a field office's N-400s, the I-821D's median): roadStepFacts.
@@ -55,7 +56,7 @@ export function RoadStepEstimate({
   const theirs = client || Boolean(caseData.householdRole);
   // What people reported is for papers filed with an I-485, never an asylum case's that came before it.
   const reported = (REPORTED_AT[step] ?? []).filter((s) => !(s === "ead" && workPermitOnAsylum(caseData)) && !(s === "ap" && travelDocumentOnAsylum(caseData)));
-  const rows = stepDayRows(reported, figures, caseData as EstimateCaseDates, readerToday());
+  const rows = stepDayRows(reported, figures, caseData as EstimateCaseDates, today);
   // Our count of the step's own filing month, and reports where no table above holds them. The I-485 has its own card.
   const more = figures && step !== "i485" && step !== "visaPetition" ? ownStepFigures(estimateOfStep(caseData, step) as EstimateStep, figures, caseData as EstimateCaseDates, theirs).filter((m) => m.kind !== "community" || rows.length === 0) : [];
   // The N-400's line is the public office page's own, so that page is where to read the rest of it.

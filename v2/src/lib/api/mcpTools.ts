@@ -191,6 +191,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       soc: "The SOC code, like 15-1252.",
       state: "Two letters. Needed for levels.",
       fiscalYear: "One fiscal year, for lca.",
+      employer: "One employer's slug, for lca.",
       area: "One wage area's code, for levels.",
     },
     example: { source: "lca", soc: "15-1252", state: "CA" },

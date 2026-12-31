@@ -263,7 +263,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     : "";
   const stepSaid = (postMeasured ? summary!.steps : everyConsulate).find((st) => st.median !== null);
   const stepLine = stepSaid ? `${stepSaid.label}: a median of ${formatDays(stepSaid.median!)}${postMeasured ? "" : ", every consulate together"}.` : undefined;
-  const charted = post.history.length > 1;
+  // State lists some consulates with no month for any kind, in any update: there's nothing to draw for those.
+  const monthShown = (reading: Record<IvCategory, { month: string | null }>) => IV_CATEGORIES.some((c) => reading[c].month);
+  const charted = post.history.length > 1 && post.history.some((h) => monthShown(h.cells));
   // A post holding no interviews keeps its history: it offers no wait, estimate or email, and says so first.
   const shut = interviewsClosed(post.slug);
   const sentHere = postsSentTo(post.slug);
@@ -327,11 +329,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         {sentHere.length ? (
           <p className="text-base">{keepWhole(`State sends immigrant visa cases from ${andWords(sentHere)} here.`)}</p>
         ) : null}{" "}
-        <ConsularPauseNote />{" "}
+        {shut ? null : <ConsularPauseNote />}{" "}
         <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} />
       </div>
 
-      {now && asOf ? (
+      {now && asOf && monthShown(now) ? (
         <FigureRow className="mt-8">
           {IV_CATEGORIES.map((c) => {
             const Icon = ICON[c];

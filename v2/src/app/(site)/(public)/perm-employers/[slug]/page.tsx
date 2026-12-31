@@ -119,6 +119,7 @@ import { SeasonalOpenings } from "@/components/entities/SeasonalOpenings";
 import { getLcaProfile } from "@/lib/db/lcaProfile";
 import { hasLcaDetail } from "@/lib/lcaProfile";
 import { LcaProfile } from "@/components/entities/LcaProfile";
+import { EmployerJobWages } from "@/components/entities/H1bJobWages";
 import { getUscisH1bRecord } from "@/lib/db/uscisH1b";
 import { getUscisH2aRecord } from "@/lib/db/uscisH2a";
 import { UscisH2aRecord } from "@/components/entities/UscisH2aRecord";
@@ -504,6 +505,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
         h1b={
           <>
             <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} />{" "}
+            <EmployerJobWages slug={slug} name={record.name} className="mt-8" />{" "}
             <LcaProfile name={record.name} profile={lcaProfile} />{" "}
             <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
             <H1bLotteryHistory years={lottery} />{" "}
@@ -801,6 +803,7 @@ export default async function EmployerPage({
                 className="mt-8"
               />{" "}
               <StartYears starts={liveStarts} className="mt-8" />{" "}
+              <EmployerJobWages slug={slug} name={live.record.name} className="mt-8" />{" "}
               <LcaProfile name={live.record.name} profile={lcaProfile} />{" "}
               <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
               <H1bLotteryHistory years={lottery} />{" "}
@@ -1424,6 +1427,8 @@ export default async function EmployerPage({
           className="mt-8"
         />{" "}
         <CapExemptNote industry={facets.industry} acwia={acwia} />{" "}
+        {/* What it offers H-1B workers for each job: the question most people bring to an employer's H-1B record. */}
+        <EmployerJobWages slug={canonicalSlug} name={row.name} className="mt-8" />{" "}
         {/* Four to five phone screens on a large sponsor: the program boxes above carry the H-1B figures people come for. */}
         {hasH1bDetail ? (
           <ChapterFold
