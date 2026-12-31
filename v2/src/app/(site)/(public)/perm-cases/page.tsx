@@ -28,7 +28,7 @@ import { getSocNames } from "@/lib/db/socNames";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
-import { IndexFigures, IndexHeader, TryExamples, type IndexFigure } from "@/components/data/IndexHeader";
+import { IndexFigures, IndexHeader, IndexLookup, TryExamples, type IndexFigure } from "@/components/data/IndexHeader";
 import { PhonePart } from "@/components/ui/phone-part";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
@@ -185,6 +185,8 @@ export default async function PermCasesPage() {
           )
         }
         ledeAnswers={meta !== null}
+        // With the list below, its box is the page's one box; with no list yet, the number still has somewhere to go.
+        aside={meta ? undefined : <IndexLookup title="Have the number?" example="G-100-26125-868956" source="perm-cases" />}
       />
 
       {meta ? (
