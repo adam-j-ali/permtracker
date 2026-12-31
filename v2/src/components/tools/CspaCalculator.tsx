@@ -260,7 +260,7 @@ export function CspaCalculator({
         ) : (
           <>
             <p className="text-base leading-relaxed text-soft">
-              {`For example: a child born ${longDayOf(EXAMPLE.birth)}, whose parent's I-140 was filed ${longDayOf(EXAMPLE.filed)} and approved ${longDayOf(EXAMPLE.approved)}, with a visa available from ${longDayOf(example.counted!.availableFrom)}. Enter your dates and this becomes yours.`}
+              <KeepWhole>{`For example: a child born ${longDayOf(EXAMPLE.birth)}, whose parent's I-140 was filed ${longDayOf(EXAMPLE.filed)} and approved ${longDayOf(EXAMPLE.approved)}, with a visa available from ${longDayOf(example.counted!.availableFrom)}. Enter your dates and this becomes yours.`}</KeepWhole>
             </p>{" "}
             <p className={cn("mt-3 flex items-center gap-3 border-2 border-border p-4 font-heading text-2xl font-bold", TONE.good.box)}>
               <CheckCircleIcon size={28} weight="bold" className="shrink-0" aria-hidden="true" />{" "}
