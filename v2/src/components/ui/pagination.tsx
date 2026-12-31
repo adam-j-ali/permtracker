@@ -152,6 +152,12 @@ export function usePerPage({
 /** The page sizes a list read a page at a time offers. */
 export const LIST_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
+/** A list's sizes with a phone's own page among them: offered on a narrow screen alone, and once. */
+export function sizesWithPhone(phonePerPage: number | undefined, narrow: boolean): readonly number[] {
+  const own = narrow && phonePerPage !== undefined && !(LIST_SIZE_OPTIONS as readonly number[]).includes(phonePerPage);
+  return own ? [phonePerPage, ...LIST_SIZE_OPTIONS].sort((a, b) => a - b) : LIST_SIZE_OPTIONS;
+}
+
 export interface ListSize {
   /** Rows to ask the server for, now. */
   size: number;
