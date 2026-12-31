@@ -972,6 +972,21 @@ def check_receipt_changes_said() -> None:
           (before, []))
 
 
+def check_rules_applied() -> None:
+    """--rules-applied records both rule hashes without reading a row, and refuses with no state document."""
+    db = seeded()
+    db.main.conn.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)")
+    check("with no state document it refuses", run(db, "--rules-applied")[0], 2)
+    for key in (bci.STATE_KEY, bci.RECEIPT_STATE_KEY):
+        bci.write_doc(db, key, {"rules": "old", "cursor": {"perm": "x"}})
+    code, out = run(db, "--rules-applied")
+    got = [bci.read_doc(db, key) for key in (bci.STATE_KEY, bci.RECEIPT_STATE_KEY)]
+    check("it records each document's own hash and keeps the rest",
+          (code, [d["rules"] for d in got], [d["cursor"] for d in got]),
+          (0, [bci.rules_hash(), bci.rules_hash(bci.RECEIPT_RULE_FILES)], [{"perm": "x"}] * 2))
+    check("and prints the old and new hash", out.count("old -> "), 2)
+
+
 def check_receipts_night() -> None:
     """The receipts' night: the ones said read by key, a share of all of them, one said meanwhile kept for the next."""
     db = seeded()
@@ -1084,6 +1099,7 @@ def main() -> int:
     check_night_run()
     check_receipt_changes_said()
     check_receipts_night()
+    check_rules_applied()
     print()
     if FAILURES:
         print(f"{len(FAILURES)} failure(s): {', '.join(FAILURES)}")

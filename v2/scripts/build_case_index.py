@@ -13,6 +13,7 @@ USCIS sample's receipts to `uscis_receipts` (lib_packed_receipts.py). All three 
     python3 scripts/build_case_index.py --cases G-100-...,P-100-...   # only these cases: a sweep after its moves
     python3 scripts/build_case_index.py --cases-file moved.txt        # the same, one number a line
     python3 scripts/build_case_index.py --dry-run            # read and compare; write nothing, say what would change
+    python3 scripts/build_case_index.py --rules-applied      # record the rules as applied, after --cases-file rewrote the rows
     python3 scripts/build_case_index.py --family lca --from I-200-20 --to I-200-23   # one part of a family
     python3 scripts/build_case_index.py --indexes            # the indexes, the words table and its triggers
     python3 scripts/build_case_index.py --index case_search_prog_grp_state_filed   # one of those indexes alone
@@ -1200,7 +1201,7 @@ FIRST_WINDOW_MS = 36 * 3600 * 1000
 MOVED_SLUGS_MAX = 20_000        # more than this and every DOL family is read whole instead
 DOL_FAMILIES = ("perm", "pwd", "seasonal", "lca")
 # A change to how a row is made reaches every row only by reading every row.
-RULE_FILES = ("lib_case_index.py", "lib_wage.py", "lib_status_groups.py", "data/pay_periods.json", "data/worker_statuses.json")
+RULE_FILES = ("lib_case_index.py", "lib_wage.py", "lib_status_groups.py", "data/pay_periods.json")
 # The receipts' night run (--nightly --family uscis): the ones lib_receipt_changes holds, and its share of all of them.
 RECEIPT_STATE_KEY = "search_receipts_state"
 RECEIPT_RULE_FILES = ("lib_case_index.py", "lib_status_groups.py", "lib_packed_receipts.py")
@@ -1212,6 +1213,21 @@ RECEIPT_WHOLE_BUDGET_S = 120 * 60  # inside the unit's 150 minutes; the next nig
 def rules_hash(files: tuple[str, ...] = RULE_FILES) -> str:
     here = pathlib.Path(__file__).resolve().parent
     return hashlib.sha256(b"".join((here / f).read_bytes() for f in files)).hexdigest()[:16]
+
+
+def rules_applied(db, log=print) -> int:
+    """Record the current rules in both night documents without reading a row, for a change whose rows were already
+    rewritten with --cases-file: the next night then reads only what moved, instead of every row."""
+    wanted = ((STATE_KEY, rules_hash()), (RECEIPT_STATE_KEY, rules_hash(RECEIPT_RULE_FILES)))
+    states = {key: read_doc(db, key) for key, _ in wanted}
+    missing = [key for key, state in states.items() if state is None]
+    if missing:
+        log(f"no state document at {', '.join(missing)}: nothing recorded")
+        return 2
+    for key, new in wanted:
+        log(f"{key}: {states[key].get('rules')} -> {new}")
+        write_doc(db, key, {**states[key], "rules": new})
+    return 0
 
 
 def eastern_hour() -> int:
@@ -1360,6 +1376,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
     ap.add_argument("--cases", help="comma-separated case numbers or receipts to rebuild alone")
     ap.add_argument("--cases-file", help="a file of case numbers, one a line")
     ap.add_argument("--dry-run", action="store_true", help="read and compare, write nothing")
+    ap.add_argument("--rules-applied", action="store_true",
+                    help="record the current rules in both night documents without reading a row")
     ap.add_argument("--nightly", action="store_true", help="the server's night run: only what could have changed")
     ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
     ap.add_argument("--index", metavar="NAME", help="build one of those indexes alone, by its full name")
@@ -1391,6 +1409,11 @@ def main(argv: list[str] | None = None, db=None) -> int:
     unknown: Counter = Counter()
     if not args.dry_run:
         ensure_tables(db)
+    if args.rules_applied:
+        code = rules_applied(db)
+        if code == 0:
+            record_run(db, f"{SCRIPT} --rules-applied", status="ok", rows_written=0, note="the rules recorded", started_at=started)
+        return code
     if args.report_places:
         add_report_places(db)
         record_run(db, f"{SCRIPT} --report-places", status="ok", rows_written=0, note="the reports' places", started_at=started)

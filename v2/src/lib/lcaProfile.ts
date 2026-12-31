@@ -22,7 +22,7 @@
  * the panel says so rather than printing a zero.
  */
 
-import { oneVisa } from "@/lib/workerStatus";
+import { oneVisa, workerStatus } from "@/lib/workerStatus";
 
 export type LcaKindKey =
   | "newEmployment"
@@ -78,12 +78,12 @@ export const WAGE_LEVELS = ["I", "II", "III", "IV"] as const;
 export type WageLevel = (typeof WAGE_LEVELS)[number];
 
 /** DOL's spellings in the VISA_CLASS column, and how the page names them. */
-export const LCA_VISAS: readonly { key: "h1b" | "e3" | "h1b1Chile" | "h1b1Singapore"; dol: string; label: string }[] = [
-  { key: "h1b", dol: "H-1B", label: "H-1B" },
-  { key: "e3", dol: "E-3 Australian", label: "E-3 (Australia)" },
-  { key: "h1b1Chile", dol: "H-1B1 Chile", label: "H-1B1 (Chile)" },
-  { key: "h1b1Singapore", dol: "H-1B1 Singapore", label: "H-1B1 (Singapore)" },
-];
+export const LCA_VISAS: readonly { key: "h1b" | "e3" | "h1b1Chile" | "h1b1Singapore"; dol: string; label: string }[] = ([
+  { key: "h1b", dol: "H-1B" },
+  { key: "e3", dol: "E-3 Australian" },
+  { key: "h1b1Chile", dol: "H-1B1 Chile" },
+  { key: "h1b1Singapore", dol: "H-1B1 Singapore" },
+] as const).map((v) => ({ ...v, label: workerStatus(v.dol) }));
 const LCA_SPELLINGS = new Map(LCA_VISAS.map((v) => [v.dol.toUpperCase(), v.dol]));
 
 /** A visa class typed in any case as the case search holds it: capitals, but for the LCA's own names for a country's visa,

@@ -21,6 +21,7 @@ import { nextStepsFor } from "@convex/lib/alertNextSteps";
 import { isLookupGap } from "@/lib/dolMiss";
 import { formatDay } from "@/lib/dolFormat";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
+import { workerStatus } from "@/lib/workerStatus";
 import { prettyStatus } from "@/components/queue/stages";
 import { sameDecision, statusVerdict } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
@@ -158,7 +159,7 @@ function Disclosed({ d, detail }: { d: LcaDisclosedRow; detail: LcaRecordDetail 
               ]
             : []),
           ...(detail?.prevailingSource ? [{ label: "Prevailing wage from", value: detail.prevailingSource }] : []),
-          ...(d.visaClass ? [{ label: "Visa class", value: d.visaClass }] : []),
+          ...(d.visaClass ? [{ label: "Visa class", value: workerStatus(d.visaClass) }] : []),
           ...(detail?.workers ? [{ label: "Workers", value: String(detail.workers) }] : []),
           ...(detail?.kinds.length ? [{ label: "Kind of petition", value: detail.kinds.join("; ") }] : []),
           ...(detail?.begins || detail?.ends

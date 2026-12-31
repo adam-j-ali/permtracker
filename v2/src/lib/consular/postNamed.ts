@@ -6,6 +6,7 @@
 import { postNameFromSlug } from "../../../convex/lib/consularReport";
 import { normalizeText } from "../../../convex/lib/fuzzy";
 import record from "../../../scripts/data/consular_posts.json";
+import { countryTitle, dolCountryAliases, dolCountryKey } from "../dolCountry";
 import { US_STATE_NAMES } from "../usStateNames";
 import { USCIS_OFFICES } from "../uscisOffices";
 import { OTHER_SPELLINGS, POST_COUNTRY } from "./postCountries";
@@ -23,6 +24,8 @@ for (const [shown, ...others] of COUNTRY_OF.values()) {
   others.forEach((n) => names.add(n));
   NAMES_OF.set(shown!, names);
 }
+// And the names DOL's files used before ("Swaziland", "Ivory Coast"): the one list, dol_countries.json.
+for (const [shown, names] of NAMES_OF) dolCountryAliases(dolCountryKey(shown)).forEach((from) => names.add(countryTitle(from)));
 
 /** The names of the country a consulate is in, the one shown first; none for an address with no page. */
 export const countriesOf = (page: string): string[] => [...(NAMES_OF.get(COUNTRY_OF.get(page)?.[0] ?? "") ?? [])];
@@ -45,8 +48,9 @@ const CITIES = longestFirst([...[...COUNTRY_OF.keys()].map((page) => [page, page
 
 const inCountry = new Map<string, { country: string; posts: string[] }>();
 for (const page of COUNTRY_OF.keys()) {
+  const [shown] = countriesOf(page);
   for (const said of countriesOf(page)) {
-    const at = inCountry.get(said) ?? { country: said, posts: [] };
+    const at = inCountry.get(said) ?? { country: shown!, posts: [] };
     at.posts.push(page);
     inCountry.set(said, at);
   }

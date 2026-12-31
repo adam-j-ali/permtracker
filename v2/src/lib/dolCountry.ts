@@ -17,8 +17,14 @@ export function countryTitle(name: string): string {
 /** A country typed in any case or in DOL's other spelling, as our PERM records hold it. */
 export const dolCountryKey = (typed: string): string => {
   const key = typed.trim().toUpperCase();
-  return SAME[key] ?? key;
+  return SAME[key] ?? SAME[key.normalize("NFD").replace(/\p{M}/gu, "")] ?? key;
 };
+
+/** A country's other names, as our records' own key lists them ("ESWATINI": "SWAZILAND"). */
+export const dolCountryAliases = (key: string): string[] => Object.keys(SAME).filter((from) => SAME[from] === key);
+
+/** Every word a reader may find a country by: the name shown, the record's key and its other names. */
+export const dolCountryWords = (key: string): string[] => [dolCountry(key), key, ...dolCountryAliases(key)];
 
 /** A worker's country as DOL prints it, as a page reads it. */
 export const dolCountry = (printed: string): string => {
