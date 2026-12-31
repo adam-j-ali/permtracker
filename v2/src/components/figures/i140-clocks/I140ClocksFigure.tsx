@@ -22,6 +22,7 @@ import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS, writeKeptWhole } from "../frame";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { swingAngle } from "@/components/figures/motion";
 
 const LABEL =
   "An illustration of two 180-day clocks as lanes on a bench. The back lane starts at the I-140 approval, the front lane at the I-485 receipt, and each ends at a lock. A gantry across both lanes marks the day you leave. Each lane fills up to it, and a lock turns lime once its 180 days have run.";
@@ -36,11 +37,6 @@ const START_DAY = 164;
 const MID = (LEAVE_MIN + LEAVE_MAX) / 2;
 const AMP = (LEAVE_MAX - LEAVE_MIN) / 2;
 const clampDay = (d: number) => Math.min(LEAVE_MAX, Math.max(LEAVE_MIN, d));
-
-function phaseAt(day: number, dir: 1 | -1): number {
-  const base = Math.acos(Math.min(1, Math.max(-1, (MID - day) / AMP)));
-  return dir > 0 ? base : 2 * Math.PI - base;
-}
 
 /** `example` names the case the dates come from, as the page around the drawing calls it. */
 export default function I140ClocksFigure({ example = "the worked example above" }: { example?: string }) {
@@ -71,7 +67,7 @@ export default function I140ClocksFigure({ example = "the worked example above" 
 
     let day = START_DAY;
     let dir: 1 | -1 = 1;
-    let phase = phaseAt(day, dir);
+    let phase = swingAngle(day, dir, MID, AMP);
     let pausedUntil = 0;
     let held = false;
     let resumeAt = 0;
@@ -123,7 +119,7 @@ export default function I140ClocksFigure({ example = "the worked example above" 
         held = false;
         if (day >= LEAVE_MAX - 0.01) dir = -1;
         else if (day <= LEAVE_MIN + 0.01) dir = 1;
-        phase = phaseAt(day, dir);
+        phase = swingAngle(day, dir, MID, AMP);
         pausedUntil = 0;
       }
       if (!held && !still.matches && !stopped.current && now >= pausedUntil) {
@@ -150,7 +146,7 @@ export default function I140ClocksFigure({ example = "the worked example above" 
     };
     wake.current = () => {
       pausedUntil = 0;
-      phase = phaseAt(day, dir);
+      phase = swingAngle(day, dir, MID, AMP);
       run();
     };
     const hold = () => {

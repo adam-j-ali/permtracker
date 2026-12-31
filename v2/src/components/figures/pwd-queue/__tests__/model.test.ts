@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estimatePwdDay, isBusinessDay, type PwdDayQueue } from "@/lib/perm";
-import { buildPwdQueueRun, pwdDayAt, pwdReading, pwdRemainingAt } from "../model";
+import { buildPwdQueueRun, pwdDayAt, pwdReading } from "../model";
+import { remainingAt } from "@/components/figures/queueRun";
 
 // Shaped like the count on Oct 21 2026 (PERM wage requests in process by filing day).
 const BY_DAY: [string, number][] = [
@@ -50,7 +51,7 @@ describe("the wage-queue figure runs the wage-request lookup's own arithmetic", 
   });
 
   it("works the oldest requests first", () => {
-    const left = pwdRemainingAt(run, 1); // 750 decided: the 4 older, May's 17, June's 62, then July
+    const left = remainingAt(run, 1); // 750 decided: the 4 older, May's 17, June's 62, then July
     expect(left.earlier).toBe(0);
     expect(left.months.slice(0, 3)).toEqual([0, 0, 9078 - (750 - 83)]);
   });

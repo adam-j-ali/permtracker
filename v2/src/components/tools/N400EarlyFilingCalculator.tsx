@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
@@ -15,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { N400_EARLY_FILING_DAYS, n400EarliestFiling, NATURALIZATION_RESIDENCE_YEARS, type NaturalizationPath } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import { longDate, weekdayName } from "@convex/lib/months";
+import { CalculatorNote } from "@/components/tools/CalculatorNote";
 
 /**
  * The first day a green card holder can file the N-400. The rule is n400EarliestFiling in convex/lib/perm; this file
@@ -29,14 +29,6 @@ const PATHS = [
 ] as const satisfies readonly { value: NaturalizationPath; label: string }[];
 
 const dated = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
-
-function Note({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-4 flex items-start gap-2 bg-tint p-3 text-sm border-2 border-border">
-      <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {children}
-    </p>
-  );
-}
 
 export function N400EarlyFilingCalculator() {
   const ids = { since: useId(), sinceHint: useId(), married: useId(), marriedHint: useId(), citizen: useId(), citizenHint: useId() };
@@ -132,15 +124,15 @@ export function N400EarlyFilingCalculator() {
         ) : null}
       </div>{" "}
       {r && needsMarriage ? (
-        <Note>
+        <CalculatorNote>
           <KeepWhole>{"Add the day you married: on this rule the three years of marriage have to be complete before you file."}</KeepWhole>
-        </Note>
+        </CalculatorNote>
       ) : null}{" "}
       {r?.leapDay ? (
-        <Note>
+        <CalculatorNote>
           A February 29 has no anniversary in a common year, and USCIS hasn&apos;t said which day it counts. This counts
           March 1, the later day, so the date is never early.
-        </Note>
+        </CalculatorNote>
       ) : null}{" "}
       {/* Trips are held against the filing day above: today once it has passed, else the first day allowed. */}
       {filingOn ? <N400TripsCheck path={path} filingOn={filingOn} /> : null}{" "}

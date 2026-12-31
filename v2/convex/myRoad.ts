@@ -14,7 +14,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { watchCaseForUser } from "./caseAlerts";
-import { accountEmail, startReceiptAlert } from "./caseReceipts";
+import { startReceiptAlert, accountEmail } from "./caseReceipts";
 import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";

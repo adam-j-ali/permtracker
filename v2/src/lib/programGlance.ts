@@ -11,7 +11,8 @@
 import { longDate, monthYear } from "@convex/lib/months";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 import type { Cutoff } from "@/lib/perm";
-import { cutoffGap, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
+import { cutoffGap, gapLabel } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { formatDay } from "@/lib/dolFormat";
 import { formatInt, formatPercent } from "@/lib/format";
 import type { H1bYear } from "@/lib/h1bLottery";

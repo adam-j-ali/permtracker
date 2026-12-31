@@ -263,3 +263,9 @@ export const validDayAt = (record: object, field: string): string | null => {
 export const nextDay = (day: string): string => addDaysToISO(day, 1);
 
 export const daysEarlier = (day: string, days: number): string => addDaysToISO(day, -days);
+
+/** The earlier of two days, or whichever one there is. */
+export const earlierDay = (a: string | null, b: string | null): string | null => (a && b ? (a < b ? a : b) : (a ?? b));
+
+/** The later of two days, or whichever one there is. */
+export const laterDay = (a: string | null, b: string | null): string | null => (a && b ? (a > b ? a : b) : (a ?? b));

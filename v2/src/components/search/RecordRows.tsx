@@ -9,7 +9,6 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Pagination, PER_PAGE_OPTIONS } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SortMark } from "@/components/ui/sort-mark";
 import { formatDays, formatInt, lowerFirst } from "@/lib/format";
 import { csvCapNote } from "@/lib/lists/serverList";
@@ -35,6 +34,7 @@ import { DidYouMean, nameSuggestionChips, useNameSuggestions } from "./DidYouMea
 import { PageCapNote } from "./PageCapNote";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { RowsSkeleton } from "@/components/search/RowsSkeleton";
 
 /**
  * A list of records in the master search (Dec 14 2026): employers or law firms as rows, or counted by any mix of their
@@ -427,12 +427,3 @@ function Rows({
   );
 }
 
-function RowsSkeleton() {
-  return (
-    <div aria-hidden="true" className="space-y-3">
-      {Array.from({ length: 6 }, (_, i) => (
-        <Skeleton key={i} className="h-11 w-full" />
-      ))}
-    </div>
-  );
-}

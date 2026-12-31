@@ -20,11 +20,12 @@ import { canonicalStatus } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, normaliseRecordCaseNumber } from "../../src/lib/flagCaseNumber";
 import { caseStatusTint, prettyStatus } from "../../src/lib/statusTone";
 import { API_ORIGIN } from "./api";
-import { asTint, cutoffLabel, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
+import { asTint, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
 import { getJson, isNum, isObj, isStr, ours, sendJson, strOrNull, type Fetch, type Reply } from "./client";
 import { parseBlocks } from "./blocks";
 import type { UscisReading } from "./uscis/view";
 import type { VisaReading } from "./visa/view";
+import { cutoffLabel } from "../../convex/lib/perm/calculators/priorityDate";
 
 export const TOKEN_KEY = "pt-session";
 const TOKEN_RE = /^pt_ext_[0-9A-Za-z]{40}$/;

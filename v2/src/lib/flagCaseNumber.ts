@@ -268,3 +268,15 @@ export function isProgramApproval(
 export function isPermWageRequest(caseNumber: string): boolean {
   return /^P-100-/i.test(caseNumber.trim());
 }
+
+/** Case numbers by the DOL program each one belongs to, in the order given. */
+export function groupByProgram(caseNumbers: string[]): Map<FlagProgram, string[]> {
+  const out = new Map<FlagProgram, string[]>();
+  for (const caseNumber of caseNumbers) {
+    const program = programOf(caseNumber);
+    const held = out.get(program);
+    if (held) held.push(caseNumber);
+    else out.set(program, [caseNumber]);
+  }
+  return out;
+}

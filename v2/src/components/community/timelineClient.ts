@@ -64,12 +64,6 @@ export function forgetKey(k: string): void {
   }
 }
 
-export function newKey(): string {
-  const b = new Uint8Array(32);
-  crypto.getRandomValues(b);
-  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-}
-
 /** The caller's own saved timeline, as the server holds it. */
 export interface Mine {
   input: TimelineInput;

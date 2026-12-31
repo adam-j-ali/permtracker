@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 
-import { cutoffLabel } from "@/lib/bulletinNext";
 
 /**
  * An article's bulletin rows come from the archive the bulletin pages read, so it never types a month's cutoffs the

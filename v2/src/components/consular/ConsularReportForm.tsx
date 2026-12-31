@@ -38,6 +38,7 @@ import { FORM_CHECK_ACTIONS } from "@convex/lib/formCheck";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { randomHexKey } from "@convex/lib/bytes";
 
 /**
  * "Share your interview": one report for one consulate, no account (convex/consularReports.ts).
@@ -74,11 +75,6 @@ function writeKey(post: string, k: string | null): void {
   } catch {
     // Private windows and blocked storage: the key lives for this visit only.
   }
-}
-function newKey(): string {
-  const b = new Uint8Array(32);
-  crypto.getRandomValues(b);
-  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 type Form = Omit<ReportInput, "post">;
@@ -256,7 +252,7 @@ export function ConsularReportForm({
       setState({ kind: "refused", message: check.message });
       return;
     }
-    const k = key ?? newKey();
+    const k = key ?? randomHexKey();
     setState({ kind: "sending" });
     try {
       const res = await fetch(saveUrl, {

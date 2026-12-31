@@ -13,7 +13,8 @@ import Link from "next/link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { bulletinMonthLabel, cutoffLabel } from "@/lib/bulletinNext";
+import { bulletinMonthLabel } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { CATEGORY_SLUG, FAMILY_WHO, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES, lineSlug } from "@/lib/bulletinLines";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";

@@ -9,18 +9,12 @@
  * note, which costs nothing: a note is only allowed within two hours of the review.
  */
 
+import { toBase64Url } from "./bytes";
+
 /** A new token: 32 random bytes, base64url (43 characters). Only in an action: queries and mutations deny randomness. */
 export function newNoteToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-/** What's stored for a token: its SHA-256, hex. */
-export async function noteKeyOf(token: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
-  return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+  return toBase64Url(bytes);
 }
 
 /** The keys one review keeps: a double send (a retry after a dropped reply) gets a token of its own. */

@@ -12,7 +12,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { accountEmail, startReceiptAlert } from "./caseReceipts";
+import { startReceiptAlert, accountEmail } from "./caseReceipts";
 import { sessionNow } from "./lib/extensionSession";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";

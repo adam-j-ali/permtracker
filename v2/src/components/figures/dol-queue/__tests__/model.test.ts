@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { estimateByPace, type MeasuredPace } from "@/lib/perm";
 import { monthEndDate } from "@/lib/caseEstimateInputs";
 import { dayNumber } from "@/lib/time";
-import { buildQueueRun, queueReading, remainingAt } from "../model";
+import { buildQueueRun, queueReading } from "../model";
+import { remainingAt } from "@/components/figures/queueRun";
 
 // The line on Oct 21 2026 (analyst review by filing month, from the live census).
 const IN_LINE: [string, number][] = [

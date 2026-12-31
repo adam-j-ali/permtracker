@@ -30,9 +30,9 @@ import {
   SECRET_LENGTH,
   VERIFIER_RE,
   challengeOf,
-  sameText,
   sha256Hex,
 } from "./lib/connectorRules";
+import { safeEqual } from "./lib/bytes";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 const random = (n: number) => randomBase62(n, randomBytes);
@@ -111,7 +111,7 @@ export const redeem = internalMutation({
       code.expiresAt > now &&
       code.clientId === args.clientId &&
       code.redirectUri === args.redirectUri &&
-      sameText(code.challenge, args.challenge);
+      safeEqual(code.challenge, args.challenge);
     if (!fits || !(await standing(ctx, code.userId))) return false;
 
     const held = await ctx.db
@@ -166,7 +166,7 @@ export const rotate = internalMutation({
     if (!grant) return false;
     const now = Date.now();
     // Any token of this connection but the newest one has been used already: two holders, so nobody keeps it.
-    if (!sameText(grant.refreshHash, args.presentedHash) || grant.refreshExpiresAt <= now) {
+    if (!safeEqual(grant.refreshHash, args.presentedHash) || grant.refreshExpiresAt <= now) {
       await endGrant(ctx, grant);
       return false;
     }

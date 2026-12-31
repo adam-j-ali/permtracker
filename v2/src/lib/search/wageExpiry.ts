@@ -13,6 +13,7 @@ import { dayFromNumber, dayNumber } from "@convex/lib/time";
 import { wageIssued } from "@/lib/employerWageRequests";
 import type { SearchQuery } from "./query";
 import { statusWordsFor } from "./statusWords";
+import { earlierDay, laterDay } from "@convex/lib/dateValidation";
 
 /** DOL's words for a wage request with an issued wage. */
 const ISSUED_WORDS = statusWordsFor(["pwd"]).filter(wageIssued);
@@ -55,9 +56,6 @@ export function decidedDaysFor(from: string | null, to: string | null): { from: 
   };
 }
 
-const later = (a: string | null, b: string | null) => (a && b ? (a > b ? a : b) : (a ?? b));
-const earlier = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b) : (a ?? b));
-
 /**
  * The search its expiry days ask for: wage requests with an issued wage, decided on the days that expire then, within
  * every other filter. One whose other filters leave no such request matches nothing (an empty list of numbers), and
@@ -68,8 +66,8 @@ export function byExpiry(q: SearchQuery): { query: SearchQuery; refused: string[
   const statuses = q.statuses.length ? ISSUED_WORDS.filter((w) => q.statuses.includes(w)) : ISSUED_WORDS;
   const asksWages = (q.programs.length === 0 || q.programs.includes("pwd")) && (q.groups.length === 0 || q.groups.includes("approved")) && statuses.length > 0;
   const days = decidedDaysFor(q.expiresFrom, q.expiresTo);
-  const decidedFrom = later(q.decidedFrom, days.from);
-  const decidedTo = earlier(q.decidedTo, days.to);
+  const decidedFrom = laterDay(q.decidedFrom, days.from);
+  const decidedTo = earlierDay(q.decidedTo, days.to);
   const none = !asksWages || (decidedFrom !== null && decidedTo !== null && decidedFrom > decidedTo);
   if (none) return { query: { ...q, programs: ["pwd"], numbers: [] }, refused: asksWages ? [] : [ONLY_WAGES] };
   return { query: { ...q, programs: ["pwd"], groups: ["approved"], statuses, decidedFrom, decidedTo }, refused: [] };

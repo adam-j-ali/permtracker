@@ -3,7 +3,6 @@ import "server-only";
 import { cache } from "react";
 
 import type { BadgeData } from "@/lib/badge";
-import { cutoffLabel } from "@/lib/bulletinNext";
 import { shiftMonth } from "@convex/lib/months";
 import { getBulletinBoard, summariseBulletins } from "@/lib/db/bulletin";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
@@ -26,6 +25,7 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getRecordCounts } from "@/lib/db/recordCounts";
 import { getReviewStages } from "@/lib/db/rfi";
 import { softFail } from "@/lib/softRead";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 
 /**
  * Every figure the badges can carry, assembled once.

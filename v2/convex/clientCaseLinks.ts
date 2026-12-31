@@ -119,12 +119,13 @@ import { longDate } from "./lib/months";
 import { accountFirm } from "./lib/accountFirm";
 import { allowsUse } from "./lib/savedFactUses";
 import { readWithMainFacts } from "./lib/derivativeRead";
-import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
+import { finalActionValidator, readFinalActionJson } from "./lib/road/finalActionRead";
 import { finalActionCurrent } from "./lib/road/visaFinalAction";
 import { clientSuggestsOpen } from "./lib/suggestedDates";
 import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail } from "./lib/reminderRecipients";
 import { easternDay } from "./lib/time";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
+import { parseJsonObject } from "./lib/readValues";
 
 /** The per-account cap's key in the rate-limit table. */
 const ACCOUNT_LIMIT_ACTION = "client_invite_account";
@@ -872,7 +873,7 @@ export const visaForLink = internalQuery({
     const [c] = await readWithMainFacts(ctx, [found.caseDoc]);
     if (!c || (isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis))) return null;
     if (finalAction === undefined) return "unread" as const;
-    return finalActionCurrent(c, parseFinalActionChart(finalAction));
+    return finalActionCurrent(c, parseJsonObject(finalAction));
   },
 });
 

@@ -21,7 +21,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, httpAction, internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { calendarPreferencesFor } from "./googleCalendarSync";
-import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
+import { randomBase62 } from "./lib/apiKeyFormat";
 import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { calendarSyncCase } from "./lib/caseDates";
 import { caseTitle } from "./lib/caseLabel";
@@ -30,6 +30,8 @@ import { extractCalendarEvents } from "./lib/calendarEventExtractor";
 import { formatCalendarEvent } from "./lib/calendarHelpers";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "./lib/calendarTypes";
 import { icsCalendar, icsStamp, type IcsEvent } from "./lib/ics";
+import { sha256Hex } from "./lib/bytes";
+import { ownedCase } from "./lib/ownedCase";
 
 /** The token's length in base62 characters: about 238 bits. */
 export const FEED_TOKEN_LENGTH = 40;
@@ -45,11 +47,6 @@ export function feedUrl(token: string): string {
 export function tokenFromPath(pathname: string): string | null {
   const m = /^\/cal\/([A-Za-z0-9]+)\.ics$/.exec(pathname);
   return m && TOKEN_RE.test(m[1]!) ? m[1]! : null;
-}
-
-async function ownedCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
-  const c = await ctx.db.get("cases", caseId);
-  return c && c.userId === userId && !c.deletedAt ? c : null;
 }
 
 /** Your saved cases, each with whether its address is on: the Settings list. */
@@ -120,7 +117,7 @@ export const create = action({
     const saved: { ok: true } | Refused = await ctx.runMutation(internal.calendarFeeds.replace, {
       userId: extractUserIdFromAction(identity.subject),
       caseId: args.caseId,
-      tokenHash: await hashApiKey(token),
+      tokenHash: await sha256Hex(token),
     });
     return saved.ok ? { ok: true, url: feedUrl(token) } : saved;
   },
@@ -203,7 +200,7 @@ export const serveFeed = httpAction(async (ctx, request) => {
   if (!token || !CALENDAR_FEED_OPEN) {
     return new Response(NOT_FOUND, { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
   }
-  const got = await ctx.runQuery(internal.calendarFeeds.feedEvents, { tokenHash: await hashApiKey(token) });
+  const got = await ctx.runQuery(internal.calendarFeeds.feedEvents, { tokenHash: await sha256Hex(token) });
   if (!got) return new Response(NOT_FOUND, { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
   const events: IcsEvent[] = got.events;
   const body = icsCalendar({ prodId: "-//PERM Tracker//Case calendar//EN", name: got.name, stampUtc: icsStamp(), events });

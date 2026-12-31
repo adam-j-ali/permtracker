@@ -67,7 +67,6 @@ import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { recordError } from "./lib/errorRecording";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { formatInt } from "./lib/format";
 import { actionUrl, SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
@@ -114,6 +113,7 @@ import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { overSignUpLimit } from "./lib/signUpLimit";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("UscisAlerts");
 

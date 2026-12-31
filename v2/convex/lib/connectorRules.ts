@@ -3,6 +3,8 @@
  * Plain module, no imports: Convex and the site both read it.
  */
 
+import { toBase64Url } from "./bytes";
+
 export const ISSUER = "https://permtracker.app";
 /** The only thing a token is ever for. */
 export const RESOURCE = `${ISSUER}/mcp`;
@@ -40,13 +42,6 @@ export async function sha256Hex(text: string): Promise<string> {
 }
 
 export async function challengeOf(verifier: string): Promise<string> {
-  return btoa(String.fromCharCode(...(await sha256(verifier)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return toBase64Url(await sha256(verifier));
 }
 
-/** Equality that takes the same time wherever the two differ. */
-export function sameText(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}

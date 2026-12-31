@@ -27,11 +27,11 @@ vi.mock("../lib/pinnedPost", async (original) => ({
 }));
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { hashApiKey } from "../lib/apiKeyFormat";
 import { RETRY_WINDOW_MS, WEBHOOK_PAYLOAD_VERSION, signWebhook } from "../lib/webhookSign";
 import { ROTATION_GRACE_MS } from "../apiKeys";
 import { KEEP_DAYS, pauseEmailText } from "../webhookDelivery";
 import { MANUAL_SENDS_PER_HOUR, RESUMES_PER_HOUR } from "../webhooks";
+import { sha256Hex } from "../lib/bytes";
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -597,7 +597,7 @@ describe("the API's door", () => {
   async function keyFor(t: T, userId: Id<"users">, opts: { scopes?: string[]; sandbox?: boolean } = {}) {
     const made = await as(t, userId).action(api.apiKeys.create, { name: "k", ...opts });
     if (!made.ok) throw new Error(made.message);
-    return await hashApiKey(made.key);
+    return await sha256Hex(made.key);
   }
 
   it("adds and removes watches for a key with the webhooks scope", async () => {
@@ -712,7 +712,7 @@ describe("the delivery log, tests and resends by the API", () => {
     const made = await as(t, userId).action(api.apiKeys.create, { name: "k" });
     if (!made.ok) throw new Error(made.message);
     const { id } = await endpoint(t, userId, ["case.status_changed"], `https://${email.split("@")[0]}.example.com/x`);
-    return { userId, door: { keyHash: await hashApiKey(made.key), serverSecret: SERVER, endpointId: id } };
+    return { userId, door: { keyHash: await sha256Hex(made.key), serverSecret: SERVER, endpointId: id } };
   }
   const log = async (t: T, door: Awaited<ReturnType<typeof account>>["door"], more: { limit?: number; before?: string } = {}) => {
     const r = await t.mutation(api.webhooks.apiDeliveries, { limit: 25, ...door, ...more });
@@ -816,7 +816,7 @@ describe("the delivery log, tests and resends by the API", () => {
       const key = await as(t, userId).action(api.apiKeys.create, { name: "k" });
       if (!key.ok) throw new Error(key.message);
       const old = await endpoint(t, userId);
-      const door = { keyHash: await hashApiKey(key.key), serverSecret: SERVER, endpointId: old.id };
+      const door = { keyHash: await sha256Hex(key.key), serverSecret: SERVER, endpointId: old.id };
       // Queued before the rotation, sent after it.
       queued(await t.mutation(api.webhooks.apiSendTest, door));
       const next = await rotate(t, door);

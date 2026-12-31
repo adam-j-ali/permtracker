@@ -7,9 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { hashApiKey } from "../lib/apiKeyFormat";
 import { enqueueEvent } from "../lib/webhookQueue";
 import { buildDefaultProfile } from "../lib/userDefaults";
+import { sha256Hex } from "../lib/bytes";
 
 const ADMIN = "admin@lock-test.com";
 const PERSON = "person@example.com";
@@ -49,7 +49,7 @@ async function person(t: T, email: string) {
   const hook = await as(t, userId).action(api.webhooks.createEndpoint, { url: "https://hooks.example.com/x", events: ["case.status_changed"] });
   if (!hook.ok) throw new Error(hook.message);
   const account = (await t.run((ctx) => ctx.db.query("apiAccounts").withIndex("by_user", (q) => q.eq("userId", userId)).unique()))!.account;
-  return { userId, account, keyId: key.keyId, keyHash: await hashApiKey(key.key) };
+  return { userId, account, keyId: key.keyId, keyHash: await sha256Hex(key.key) };
 }
 
 async function seed() {

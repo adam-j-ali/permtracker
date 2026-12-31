@@ -21,7 +21,7 @@
 // ============================================================================
 
 import { daysBetween } from "../../time";
-import { shiftMonth } from "../../months";
+import { shiftMonth, shortDate } from "../../months";
 import { isFamilyBased, needsLaborCertification, petitionFormOf, type CaseBasis, type EbCategory } from "../greenCard";
 
 export type CountryKey = "worldwide" | "china" | "india" | "mexico" | "philippines";
@@ -50,6 +50,14 @@ export type Cutoff =
   | { kind: "date"; iso: string }
   | { kind: "current" }
   | { kind: "unavailable" };
+
+/** A bulletin cell as a line prints it. */
+export function cutoffLabel(c: Cutoff | null): string {
+  if (!c) return "not listed";
+  if (c.kind === "current") return "Current";
+  if (c.kind === "unavailable") return "Unavailable";
+  return shortDate(c.iso) ?? c.iso;
+}
 
 export interface PriorityDateInput {
   /** The case's priority date, `YYYY-MM-DD`. */

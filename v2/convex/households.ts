@@ -21,6 +21,7 @@ import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
 import { h1bSteps } from "./lib/road/h1bSteps";
 import { easternDay } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
+import { ownedCase } from "./lib/ownedCase";
 
 /** On while the Privacy Policy's Case Data list names the household view (since Dec 7 2026). */
 export const HOUSEHOLD_OPEN = true;
@@ -30,11 +31,6 @@ export const HOUSEHOLD_MAX = 10;
 
 const roleValidator = v.union(v.literal("spouse"), v.literal("child"));
 export type HouseholdRole = "spouse" | "child";
-
-async function owned(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
-  const c = await ctx.db.get("cases", caseId);
-  return c && c.userId === userId && !c.deletedAt ? c : null;
-}
 
 const receiptValidator = v.object({ form: v.string(), receipt: v.string() });
 const summaryValidator = v.object({
@@ -133,9 +129,9 @@ export const forCase = query({
     if (!HOUSEHOLD_OPEN) return null;
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return null;
-    const c = await owned(ctx, userId, args.caseId);
+    const c = await ownedCase(ctx, userId, args.caseId);
     if (!c) return null;
-    const main = (c.householdOf ? await owned(ctx, userId, c.householdOf) : null) ?? c;
+    const main = (c.householdOf ? await ownedCase(ctx, userId, c.householdOf) : null) ?? c;
     const members = await membersOf(ctx, userId, main._id);
     const taken = new Set<string>([main._id, ...members.map((m) => m._id)]);
     const candidates: { caseId: Id<"cases">; name: string }[] = [];
@@ -173,7 +169,7 @@ export const possibleOthers = query({
   handler: async (ctx, args) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return { matches: [], more: false };
-    const c = await owned(ctx, userId, args.caseId);
+    const c = await ownedCase(ctx, userId, args.caseId);
     if (!c || !canMatch(c)) return { matches: [], more: false };
     const read = await readUserCases(ctx, userId, MATCH_READ_MAX);
     const matches = read.cases.flatMap((o) => {
@@ -201,8 +197,8 @@ export const link = mutation({
   handler: async (ctx, args) => {
     if (!HOUSEHOLD_OPEN) return { ok: false as const, message: "The household view isn't available yet." };
     const userId = await getCurrentUserId(ctx);
-    const main = await owned(ctx, userId, args.mainCaseId);
-    const member = await owned(ctx, userId, args.caseId);
+    const main = await ownedCase(ctx, userId, args.mainCaseId);
+    const member = await ownedCase(ctx, userId, args.caseId);
     if (!main || !member) return { ok: false as const, message: "Both cases have to be yours." };
     if (main._id === member._id) return { ok: false as const, message: "A case can't be linked to itself." };
     if (main.householdOf) return { ok: false as const, message: "Link it to the main applicant's case instead." };
@@ -223,7 +219,7 @@ export const unlink = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
-    const c = await owned(ctx, userId, args.caseId);
+    const c = await ownedCase(ctx, userId, args.caseId);
     if (c?.householdOf) await ctx.db.patch("cases", c._id, { householdOf: undefined, householdRole: undefined });
     return null;
   },

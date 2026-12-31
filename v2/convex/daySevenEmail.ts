@@ -21,7 +21,7 @@
  * @module convex/daySevenEmail
  */
 import { v, type Infer } from "convex/values";
-import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
+import { finalActionValidator, readFinalActionJson } from "./lib/road/finalActionRead";
 import { withFinalAction } from "./lib/road/visaFinalAction";
 import { dolLinesValidator, readDolLines, type DolLines } from "./lib/dolCheck";
 
@@ -49,6 +49,7 @@ import { WHATS_NEW_CLEAR_DAYS } from "./lib/whatsNew";
 import { htmlAndText } from "./lib/emailRender";
 import { roadTrackValidator } from "./lib/roadTrack";
 import { DaySevenCheckIn } from "../src/emails/DaySevenCheckIn";
+import { parseJsonObject } from "./lib/readValues";
 
 const log = createLogger("daySevenEmail");
 
@@ -147,7 +148,7 @@ export async function noteContentFor(
     side: sideOf(profile),
     name: replyGreetingName(profile.fullName || user.name, email),
     // The visa step read from the newest Final Action chart (convex/lib/road/visaFinalAction.ts); unread, it stays open.
-    cases: withFinalAction(cases, parseFinalActionChart(finalAction)),
+    cases: withFinalAction(cases, parseJsonObject(finalAction)),
     prefs: {
       watchSavedCases: profile.watchSavedCases !== false,
       // The rule a saved case's change follows (convex/lib/caseChangeNotice.ts).

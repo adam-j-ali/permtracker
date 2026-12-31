@@ -73,7 +73,6 @@ import {
 import { stopsReach } from "./lib/movedFrom";
 import { one, placeholders, query } from "./lib/publicMirror";
 import { recordError } from "./lib/errorRecording";
-import { renderOrTextOnly } from "./lib/emailRender";
 import {
   checkRateLimit,
   recordRateLimitAttempt,
@@ -173,6 +172,7 @@ import {
 } from "./lib/firmFollow";
 import { overSignUpLimit } from "./lib/signUpLimit";
 import { daysEarlier } from "./lib/dateValidation";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("EmployerAlerts");
 

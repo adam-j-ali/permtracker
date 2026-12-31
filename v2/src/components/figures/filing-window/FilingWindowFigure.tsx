@@ -23,6 +23,7 @@ import { readFilingWindow } from "./model";
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
 import { FoldCaret } from "@/components/data/Fold";
+import { swingAngle } from "@/components/figures/motion";
 
 interface FilingWindowFigureProps {
   /** The example case's first recruitment step, ISO. */
@@ -43,12 +44,6 @@ const DAYS_PER_SCROLL_PX = 0.2;
 const MID = (LAST_MIN + LAST_MAX) / 2;
 const AMP = (LAST_MAX - LAST_MIN) / 2;
 const clampDay = (d: number) => Math.min(LAST_MAX, Math.max(LAST_MIN, d));
-
-/** The sweep's phase for a carriage at `day` heading `dir`: day = MID - AMP cos(phase). */
-function phaseAt(day: number, dir: 1 | -1): number {
-  const base = Math.acos(Math.min(1, Math.max(-1, (MID - day) / AMP)));
-  return dir > 0 ? base : 2 * Math.PI - base;
-}
 
 export default function FilingWindowFigure({ first = "2026-03-02" }: FilingWindowFigureProps) {
   const stage = useRef<HTMLDivElement>(null);
@@ -77,7 +72,7 @@ export default function FilingWindowFigure({ first = "2026-03-02" }: FilingWindo
 
     let day: number = LAST_MIN;
     let dir: 1 | -1 = 1;
-    let phase = phaseAt(day, dir);
+    let phase = swingAngle(day, dir, MID, AMP);
     let pausedUntil = 0;
     let held = false; // a drag or a scroll is in charge
     let resumeAt = 0;
@@ -110,7 +105,7 @@ export default function FilingWindowFigure({ first = "2026-03-02" }: FilingWindo
         // carry on the way it was going, or turn back from an end
         if (day >= LAST_MAX - 0.01) dir = -1;
         else if (day <= LAST_MIN + 0.01) dir = 1;
-        phase = phaseAt(day, dir);
+        phase = swingAngle(day, dir, MID, AMP);
         pausedUntil = 0;
       }
       if (!held && !still.matches && !stopped.current && now >= pausedUntil) {
@@ -138,7 +133,7 @@ export default function FilingWindowFigure({ first = "2026-03-02" }: FilingWindo
 
     wake.current = () => {
       pausedUntil = 0;
-      phase = phaseAt(day, dir);
+      phase = swingAngle(day, dir, MID, AMP);
       run();
     };
 

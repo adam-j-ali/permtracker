@@ -50,3 +50,14 @@ export const isBlank = (v: unknown): boolean => v === undefined || v === null ||
 
 /** 0 for nothing or an empty string; anything else through `Number`. */
 export const blankAsZero = (v: unknown): number => (v === null || v === undefined || v === "" ? 0 : Number(v));
+
+/** A stored JSON object or list; null for nothing, a value of another kind, or text that isn't JSON. */
+export function parseJsonObject<T = Record<string, unknown>>(json: string | null | undefined): T | null {
+  if (!json) return null;
+  try {
+    const d = JSON.parse(json) as unknown;
+    return d && typeof d === "object" ? (d as T) : null;
+  } catch {
+    return null;
+  }
+}

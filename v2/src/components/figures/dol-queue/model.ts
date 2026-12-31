@@ -9,7 +9,8 @@ import { estimateByPace, type MeasuredPace } from "@/lib/perm";
 import { monthEndDate, type BacklogRow } from "@/lib/caseEstimateInputs";
 import { dayFromNumber, dayNumber, daysBetween } from "@/lib/time";
 import { inLine } from "@/lib/queueAhead";
-import { longDate, monthYear, monthFromIndex } from "@convex/lib/months";
+import { longDate, monthYear, monthFromIndex, monthIndex } from "@convex/lib/months";
+import { remainingAt } from "@/components/figures/queueRun";
 
 
 export interface QueueMonth {
@@ -40,7 +41,6 @@ export interface QueueRun {
   endDate: string;
 }
 
-const index = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
 const addDays = (iso: string, n: number) => dayFromNumber(dayNumber(iso) + n);
 
 /**
@@ -60,10 +60,10 @@ export function buildQueueRun(input: {
   const { backlog, pace, dolMonth, dolAsOf = null, sweepFinishedOn, today, pickAfter = 3 } = input;
   if (!pace || !dolMonth) return null;
   const sorted = [...backlog].sort((a, b) => a.month.localeCompare(b.month));
-  const first = monthFromIndex(index(dolMonth) - 1);
+  const first = monthFromIndex(monthIndex(dolMonth) - 1);
   const months = sorted.filter((m) => m.month >= first).map((m) => ({ month: m.month, inLine: inLine(m) }));
   const earlier = sorted.filter((m) => m.month < first).reduce((sum, m) => sum + inLine(m), 0);
-  const pick = monthFromIndex(index(dolMonth) + pickAfter);
+  const pick = monthFromIndex(monthIndex(dolMonth) + pickAfter);
   const picked = months.find((m) => m.month === pick);
   if (!picked || picked.inLine === 0) return null;
 
@@ -74,7 +74,7 @@ export function buildQueueRun(input: {
     casesAhead: ahead,
     pace,
     status: "ANALYST REVIEW",
-    monthsBehindFrontier: index(pick) - index(dolMonth),
+    monthsBehindFrontier: monthIndex(pick) - monthIndex(dolMonth),
     sweepAgeDays,
   });
   const end = monthEndDate({ backlog, month: pick, pace, frontierMonth: dolMonth, sweepFinishedOn, today });
@@ -97,19 +97,6 @@ export function buildQueueRun(input: {
   };
 }
 
-/** What's left in line, month by month, `t` days into the run (DOL works the oldest first). */
-export function remainingAt(run: QueueRun, t: number): { earlier: number; months: number[] } {
-  let decided = Math.max(0, run.pace * t);
-  const earlier = Math.max(0, run.earlier - decided);
-  decided = Math.max(0, decided - run.earlier);
-  const months = run.months.map((m) => {
-    const left = Math.max(0, m.inLine - decided);
-    decided = Math.max(0, decided - m.inLine);
-    return left;
-  });
-  return { earlier, months };
-}
-
 /** The oldest drawn month with cases left `t` days into the run: the front tray. */
 export function frontMonth(run: QueueRun, t: number): string {
   const left = remainingAt(run, t);
@@ -125,6 +112,6 @@ export function queueReading(run: QueueRun, t: number): string {
   // than the one DOL publishes is its tail, so the words say so beside a page that quotes DOL's month.
   const front = frontMonth(run, t);
   const when = longDate(addDays(run.today, days));
-  if (index(front) < index(run.dolMonth)) return `${when}: DOL is finishing ${monthYear(front)}'s last cases.`;
+  if (monthIndex(front) < monthIndex(run.dolMonth)) return `${when}: DOL is finishing ${monthYear(front)}'s last cases.`;
   return `${when}: the front tray is ${monthYear(front)}.`;
 }

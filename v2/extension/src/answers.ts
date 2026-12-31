@@ -10,7 +10,7 @@ import { nextStepsFor, type NextStep } from "../../convex/lib/alertNextSteps";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "../../convex/lib/bulletinLineNames";
 import { formatInt, formatShare } from "../../convex/lib/format";
 import { shortDate, monthLabel } from "../../convex/lib/months";
-import { parseCutoff, type Cutoff } from "../../convex/lib/perm/calculators/priorityDate";
+import { parseCutoff } from "../../convex/lib/perm/calculators/priorityDate";
 import { daysBetween } from "../../convex/lib/time";
 import { canonicalStatus } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, type FlagProgram } from "../../src/lib/flagCaseNumber";
@@ -18,6 +18,7 @@ import { caseStatusTint, prettyStatus, type CaseStatusTint } from "../../src/lib
 import type { DecodedReceipt } from "../../src/lib/uscis/receipt";
 import { isNum, isObj, isStr, ours, strOrNull, type Meta } from "./client";
 import { API_ORIGIN } from "./api";
+import { cutoffLabel } from "../../convex/lib/perm/calculators/priorityDate";
 
 export type Tint = CaseStatusTint;
 
@@ -352,18 +353,6 @@ export function parseBulletin(d: unknown): BulletinData | null {
     previous: prev,
     ...(isStr(d.uscisChart) ? { uscisChart: d.uscisChart } : {}),
   };
-}
-
-/**
- * A cutoff as a reader says it: "Jun 1, 2013", "Current", "Unavailable". The bulletin pages' own `cutoffLabel`
- * (src/lib/bulletinNext.ts) says it the same way, and src/lib/__tests__/extension-cutoff-words.test.ts holds the two equal; that module reads
- * the whole PERM library, which an extension bundle has no use for.
- */
-export function cutoffLabel(c: Cutoff | null): string {
-  if (!c) return "not listed";
-  if (c.kind === "current") return "Current";
-  if (c.kind === "unavailable") return "Unavailable";
-  return shortDate(c.iso) ?? c.iso;
 }
 
 /** How a cell moved from last month: "moved ahead 17 days", "no change", or null when it can't be said. */

@@ -59,7 +59,7 @@ import {
   normaliseFlagCaseNumber,
   programOf,
   statusTableFor,
-  type FlagProgram,
+  groupByProgram,
 } from "../src/lib/flagCaseNumber";
 import { canonicalStatus, isApproval } from "../src/lib/caseStatusVocabulary";
 import { placeholders, query, type Row, type Statement } from "./lib/publicMirror";
@@ -244,18 +244,6 @@ export const watchableCases = internalQuery({
 /** `is_final` as a boolean. `Number(x) === 1` handles the string "1" and the integer 1 alike. */
 function isFinalFlag(value: string | number | null | undefined): boolean {
   return Number(value) === 1;
-}
-
-/** Case numbers bucketed by the program table that holds them. */
-function groupByProgram(caseNumbers: string[]): Map<FlagProgram, string[]> {
-  const out = new Map<FlagProgram, string[]>();
-  for (const n of caseNumbers) {
-    const program = programOf(n);
-    const held = out.get(program);
-    if (held) held.push(n);
-    else out.set(program, [n]);
-  }
-  return out;
 }
 
 function chunk<T>(arr: T[], size: number): T[][] {

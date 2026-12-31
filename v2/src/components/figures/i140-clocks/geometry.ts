@@ -8,6 +8,7 @@
 import * as k from "@/components/iso/iso-kit";
 import type { Plan, Point3 } from "@/components/iso/iso-kit";
 import { I485_DAY, LEAVE_MAX, LEAVE_MIN, PORTABLE_DAY, SAFE_DAY } from "./model";
+import { byDepth } from "@/components/iso/iso-kit";
 
 export const WIDTH = 640;
 export const HEIGHT = 330;
@@ -49,11 +50,10 @@ const at = (p: Point3) => k.iso(p, P);
 const S = k.solidSvg;
 const L = k.lineSvg;
 const D = k.dotsSvg;
-const byDepth = (pts: [number, number][]) => [...pts].sort((a, b) => k.depthOf([a[0], a[1], 0], P) - k.depthOf([b[0], b[1], 0], P));
 
 function plate(): string {
   const out = [`<path class="iso-halo" d="${k.haloOf(PLATE, -PLATE_H - FOOT_H, PLATE_H, P)}"/>`];
-  for (const [x, y] of byDepth(k.corners(PLATE, 18))) {
+  for (const [x, y] of byDepth(k.corners(PLATE, 18), P)) {
     out.push(S(k.cylinder(x, y, 6.5, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo", className: "c-stone" }));
     out.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid", className: "c-stone" }));
   }

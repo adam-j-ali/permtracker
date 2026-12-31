@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext, finishScheduledFunctions } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { hashApiKey } from "../lib/apiKeyFormat";
+import { sha256Hex } from "../lib/bytes";
 
 /**
  * What the Chrome extension saved, offered to a timeline the person shares: each update's day, form and code, never the
@@ -48,7 +48,7 @@ const read = (more: Record<string, unknown> = {}) => ({
 async function readByExtension(t: T, userId: Id<"users">, reads = [read()]): Promise<void> {
   const r = await as(t, userId).action(api.extensionLink.connect, { extensionId: EXT });
   if (!r.ok) throw new Error(r.message);
-  const tokenHash = await hashApiKey(r.token);
+  const tokenHash = await sha256Hex(r.token);
   expect((await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash, version: OLD_VERSION })).ok).toBe(true);
   expect((await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash, reads })).ok).toBe(true);
   await finishScheduledFunctions(t);

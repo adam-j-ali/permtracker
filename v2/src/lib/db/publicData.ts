@@ -41,6 +41,7 @@ import { i485Releases, type I485Release, type I485Total, type ShortCount } from 
 import { publicCadence, publicSource } from "@/lib/sourceWords";
 import { budgetFor } from "@/lib/freshnessBudget";
 import { deriveQueueAhead } from "@/lib/queueAhead";
+import { toEntityRow } from "@/lib/db/entities";
 
 interface EntityDbRow {
   slug: string;
@@ -54,22 +55,6 @@ interface EntityDbRow {
   state: string | null;
   code: string | null;
   recent_12m: number | null;
-}
-
-function toEntityRow(r: EntityDbRow): EntityRow {
-  return {
-    slug: r.slug,
-    name: r.name,
-    rank: r.rank,
-    total: r.total,
-    certified: r.certified ?? 0,
-    denied: r.denied ?? 0,
-    medianDays: r.median_days,
-    medianAnnualWage: r.median_annual_wage,
-    state: r.state,
-    code: r.code,
-    recent12m: r.recent_12m ?? null,
-  };
 }
 
 const ENTITY_COLS =

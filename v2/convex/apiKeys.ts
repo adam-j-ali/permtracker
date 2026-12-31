@@ -44,7 +44,6 @@ import {
   API_KEY_HASH_RE,
   API_KEY_ID_LENGTH,
   buildApiKey,
-  hashApiKey,
   parseApiKey,
   randomBase62,
 } from "./lib/apiKeyFormat";
@@ -52,6 +51,8 @@ import { DEFAULT_SCOPES, WATCH_LIMIT_MAX, entitlementFor, normaliseScopes, type 
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
+import { sha256Hex } from "./lib/bytes";
+import { apiAccountOf } from "./lib/apiAccount";
 
 const log = createLogger("ApiKeys");
 
@@ -62,13 +63,6 @@ export const ROTATION_GRACE_MS = 24 * MS_PER_HOUR;
 export const MAX_KEY_DAYS = 730;
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
-
-async function accountFor(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<Doc<"apiAccounts"> | null> {
-  return await ctx.db
-    .query("apiAccounts")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
-    .unique();
-}
 
 async function keysOf(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<Doc<"apiKeys">[]> {
   return await ctx.db
@@ -147,7 +141,7 @@ export const mine = query({
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return null;
-    const acct = await accountFor(ctx, userId);
+    const acct = await apiAccountOf(ctx, userId);
     const keys = await keysOf(ctx, userId);
     const ent = entitlementFor(acct);
     return {
@@ -202,7 +196,7 @@ export const create = action({
     const key = buildApiKey(randomBytes, sandbox);
     const parsed = parseApiKey(key);
     if (!parsed) throw new Error("built a key that does not parse");
-    const keyHash = await hashApiKey(key);
+    const keyHash = await sha256Hex(key);
     const result = await ctx.runMutation(internal.apiKeys.insertKey, {
       userId,
       keyHash,
@@ -253,7 +247,7 @@ export const insertKey = internalMutation({
     const now = Date.now();
     const sandbox = args.sandbox === true;
 
-    let acct = await accountFor(ctx, args.userId);
+    let acct = await apiAccountOf(ctx, args.userId);
     const { plan } = entitlementFor(acct);
     const keys = await keysOf(ctx, args.userId);
 
@@ -340,7 +334,7 @@ export const rotate = action({
     if (!parsed) throw new Error("built a key that does not parse");
     const result = await ctx.runMutation(internal.apiKeys.insertKey, {
       userId,
-      keyHash: await hashApiKey(key),
+      keyHash: await sha256Hex(key),
       keyId: parsed.keyId,
       name: old.name,
       scopes: old.scopes,
@@ -461,7 +455,7 @@ export const verify = query({
     if (key.revokedAt !== undefined) return { keyId: key.keyId, revoked: true as const };
     const user = await ctx.db.get(key.userId);
     if (!user || user.deletedAt || (await lockedByAdmin(ctx, key.userId))) return null;
-    const acct = await accountFor(ctx, key.userId);
+    const acct = await apiAccountOf(ctx, key.userId);
     const ent = entitlementFor(acct);
     return {
       keyId: key.keyId,
@@ -492,7 +486,7 @@ export const setPlan = internalMutation({
       .withIndex("email", (q) => q.eq("email", args.email.trim().toLowerCase()))
       .first();
     if (!user) return { ok: false as const, message: "no user with that email" };
-    const acct = await accountFor(ctx, user._id);
+    const acct = await apiAccountOf(ctx, user._id);
     if (!acct) return { ok: false as const, message: "that user has no API account yet: they make a key first" };
     await ctx.db.patch(acct._id, { plan: args.plan });
     return { ok: true as const, plan: args.plan };
@@ -516,7 +510,7 @@ export const setWatchLimit = internalMutation({
       .withIndex("email", (q) => q.eq("email", args.email.trim().toLowerCase()))
       .first();
     if (!user) return { ok: false as const, message: "no user with that email" };
-    const acct = await accountFor(ctx, user._id);
+    const acct = await apiAccountOf(ctx, user._id);
     if (!acct) return { ok: false as const, message: "that user has no API account yet: they make a key first" };
     const watchLimit = args.watches ?? undefined;
     await ctx.db.patch(acct._id, { watchLimit });

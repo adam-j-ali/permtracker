@@ -499,3 +499,7 @@ export function groupSvg(children: string | string[], extra: Record<string, stri
   return `<g${attrs(extra)}>${Array.isArray(children) ? children.join("") : children}</g>`;
 }
 
+
+/** Flat points from the furthest to the nearest, the order to draw them in. */
+export const byDepth = (points: Flat[], projection: Projection): Flat[] =>
+  [...points].sort((a, b) => depthOf([a[0], a[1], 0], projection) - depthOf([b[0], b[1], 0], projection));

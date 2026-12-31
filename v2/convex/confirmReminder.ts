@@ -16,7 +16,6 @@ import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation, type MutationCtx } from "./_generated/server";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { actionUrl } from "./lib/links";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
@@ -24,6 +23,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { easternDay, MS_PER_DAY } from "./lib/time";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
 import { CONFIRM_ROUTES, SIGNUP_WORDS } from "./lib/waitingSignups";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 /** Sign-ups read a table a run. Far past a day's worth; the rest of a flood goes without a reminder. */
 const PER_TABLE = 400;

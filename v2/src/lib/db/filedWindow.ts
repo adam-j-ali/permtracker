@@ -3,7 +3,7 @@ import "server-only";
 import type { FoundCase } from "@/lib/caseFinder";
 import type { FilingProgram } from "@/lib/filingsByDay";
 import { wageRequestNumber } from "@/lib/caseLinks";
-import { formatWage, withWageNote } from "@/lib/wageFormat";
+import { wageLabelWithNote } from "@/lib/wageFormat";
 
 import { fileOnlyWhere, liveFileCol, liveFileJoins, PROGRAM_FILES } from "@/lib/wageRequestRanges";
 import { rows } from "./client";
@@ -61,13 +61,6 @@ type Row = {
 const dayOf = (s: string | null | undefined) => (s ? String(s).slice(0, 10) : null);
 const statusWord = (s: string | null) => String(s ?? "").trim().toUpperCase() || "UNKNOWN";
 
-function wageText(wage: number | null, unit: string | null): string | null {
-  const w = wage === null || wage === undefined ? null : Number(wage);
-  const text = formatWage(w, unit);
-  if (!text) return null;
-  return withWageNote(text, w, unit);
-}
-
 function toCase(r: Row): FoundCase {
   const filedOn = dayOf(r.filed_on) ?? "";
   const fileDate = dayOf(r.file_date);
@@ -83,7 +76,7 @@ function toCase(r: Row): FoundCase {
     fileDate: !fileOnly && fileDate && fileDate !== filedOn ? fileDate : null,
     decided: dayOf(r.decided),
     state: r.state ? String(r.state).trim().toUpperCase() : null,
-    wage: wageText(r.wage, r.wage_unit),
+    wage: wageLabelWithNote(r.wage, r.wage_unit),
     wageRequest: wageRequestNumber(r.wage_request),
     filedOn,
     firm: r.attorney_name ? String(r.attorney_name).trim() || null : null,

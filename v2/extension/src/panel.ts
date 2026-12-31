@@ -13,6 +13,7 @@
 
 import { ICONS } from "./icons";
 import type { PanelModel } from "./model";
+import { el } from "./view";
 
 export const HOST_ID = "permtracker-sponsor-panel";
 
@@ -59,13 +60,6 @@ export interface PanelHandle {
   show(model: PanelModel): void;
   hide(): void;
   isOpen(): boolean;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = doc.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
 }
 
 export function mountPanel(

@@ -4,12 +4,12 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { endSessions, lockedByAdmin, sessionEnded, signedInNow } from "./lib/accountLock";
-import { hashApiKey } from "./lib/apiKeyFormat";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { getAuthSessionId } from "./lib/authUserId";
 import { caseTitle } from "./lib/caseLabel";
 import { stopPush } from "./lib/pushAddress";
 import { teamOf } from "./lib/teamStore";
+import { sha256Hex } from "./lib/bytes";
 
 export const ended = internalQuery({
   args: { subject: v.string() },
@@ -186,7 +186,7 @@ export const googleSignInLocked = query({
   handler: async (ctx, args) => {
     if (!/^\d{8}$/.test(args.code) || !args.verifier) return false;
     // The library files a code as the hex SHA-256 of itself, as an API key is filed.
-    const hash = await hashApiKey(args.code);
+    const hash = await sha256Hex(args.code);
     const row = await ctx.db
       .query("authVerificationCodes")
       .withIndex("code", (q) => q.eq("code", hash))

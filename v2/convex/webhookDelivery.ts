@@ -45,7 +45,6 @@ import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { decryptToken } from "./lib/crypto";
 import { recordError } from "./lib/errorRecording";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { SITE_URL } from "./lib/links";
 import type { FollowNewsProps } from "../src/emails/FollowNews";
 import { createLogger } from "./lib/logging";
@@ -54,6 +53,7 @@ import { MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
 import { RETRY_WINDOW_MS, nextAttemptAt, webhookHeaders } from "./lib/webhookSign";
 import type { SendAnswer } from "./webhookResolve";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("WebhookDelivery");
 

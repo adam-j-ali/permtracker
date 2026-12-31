@@ -1,3 +1,6 @@
+import { earlierDay, laterDay } from "@convex/lib/dateValidation";
+
+
 /**
  * A program's DOL disclosure files can sit in two tables: the newer files, and the older ones in a table of their
  * own (the LCA's FY2008 to FY2019, `lca_cases_history`). Each table's load writes its own summary document; a page
@@ -12,9 +15,6 @@ export interface DisclosureSummary {
   computedAt: number;
 }
 
-const earlier = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b) : (a ?? b));
-const later = (a: string | null, b: string | null) => (a && b ? (a > b ? a : b) : (a ?? b));
-
 /** Both tables' summaries as one: rows summed, the widest dates, every file; either alone when the other is missing. */
 export function mergeDisclosureSummaries<T extends DisclosureSummary>(newer: T | null, older: T | null): T | null {
   if (!newer) return older;
@@ -22,8 +22,8 @@ export function mergeDisclosureSummaries<T extends DisclosureSummary>(newer: T |
   return {
     ...newer,
     rows: newer.rows + older.rows,
-    earliestReceived: earlier(newer.earliestReceived, older.earliestReceived),
-    latestDecision: later(newer.latestDecision, older.latestDecision),
+    earliestReceived: earlierDay(newer.earliestReceived, older.earliestReceived),
+    latestDecision: laterDay(newer.latestDecision, older.latestDecision),
     files: { ...older.files, ...newer.files },
     computedAt: Math.max(newer.computedAt, older.computedAt),
   };

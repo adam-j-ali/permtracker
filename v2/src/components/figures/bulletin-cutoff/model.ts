@@ -9,6 +9,7 @@ import { estimatePriorityDate, parseCutoff, type BulletinMonth, type ChartKind, 
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@/lib/bulletinLines";
 import { dayFromNumber, dayNumber } from "@/lib/time";
 import { MONTH_NAMES, longDate, monthFromIndex, monthIndex, monthYear, shortDate } from "@convex/lib/months";
+import { smoothstep } from "@/components/figures/motion";
 
 export interface BulletinStep {
   /** The bulletin's month, `YYYY-MM`. */
@@ -156,8 +157,6 @@ export interface Frame {
   shut: number;
 }
 
-const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-
 /**
  * The drawing `t` bulletins into the run (fractions are the move from one bulletin to the next).
  * A gate that exists on both sides slides; one that appears or goes is lifted in or out where it
@@ -167,7 +166,7 @@ export function frameAt(run: BulletinRun, t: number): Frame {
   const n = run.steps.length;
   const clamped = Math.min(n - 1, Math.max(0, t));
   const i = Math.floor(clamped);
-  const e = ease(clamped - i);
+  const e = smoothstep(clamped - i);
   const a = poseOf(run, run.steps[i]!);
   const b = poseOf(run, run.steps[Math.min(n - 1, i + 1)]!);
   const mix = (x: number, y: number) => x + (y - x) * e;

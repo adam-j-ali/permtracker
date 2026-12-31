@@ -59,7 +59,6 @@ import {
 } from "./lib/unsubscribeToken";
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
 import { createLogger } from "./lib/logging";
@@ -72,6 +71,7 @@ import { bulletinDateProblem, bulletinStopped, ownDateVerdict } from "./lib/bull
 import { easternDay } from "./lib/time";
 import { overSignUpLimit } from "./lib/signUpLimit";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("BulletinAlerts");
 

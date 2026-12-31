@@ -39,7 +39,7 @@ import { RATING_PATH, parseScore, ratedThing } from "./alertRatings";
 import { checkForm, FORM_CHECK_ACTIONS, FORM_CHECK_FAILED, formCheckOpen } from "./lib/formCheck";
 import { checkNote, checkReview, isHoneypot, isQuick, REVIEW_BODY_MAX } from "./lib/siteReview";
 import { openEmail } from "./lib/sealedEmail";
-import { newNoteToken, noteKeyOf } from "./lib/reviewNoteKey";
+import { newNoteToken } from "./lib/reviewNoteKey";
 import { REVIEW_EDIT_OPEN } from "./lib/reviewEdit";
 import { reviewLinkFor, THANKS as SITE_REVIEW_THANKS } from "./siteReviews";
 import { programOf } from "../src/lib/flagCaseNumber";
@@ -90,6 +90,7 @@ import { serveCaseFile } from "./documents";
 import { addTelegramRoutes } from "./lib/telegramRoutes";
 import { reviewViaOf, type ReviewVia } from "./lib/reviewSources";
 import { EMAIL_MAX } from "./lib/emailShape";
+import { sha256Hex } from "./lib/bytes";
 
 const http = httpRouter();
 
@@ -1354,8 +1355,8 @@ http.route({
       ...(human === "unchecked" ? { unchecked: true } : {}),
       ...(linkEmail ? { linkEmail } : {}),
       ...(reviewViaOf(fields.via) ? { via: reviewViaOf(fields.via) } : {}),
-      noteKey: await noteKeyOf(noteToken),
-      ...(editToken ? { editKey: await noteKeyOf(editToken) } : {}),
+      noteKey: await sha256Hex(noteToken),
+      ...(editToken ? { editKey: await sha256Hex(editToken) } : {}),
     });
     const reply: Record<string, unknown> = { ...result };
     delete reply.noteAllowed;
@@ -1409,7 +1410,7 @@ http.route({
     const result = await ctx.runMutation(internal.siteReviews.addNote, {
       reviewId,
       note: checked.note,
-      noteKey: await noteKeyOf(noteToken),
+      noteKey: await sha256Hex(noteToken),
     });
     return json(result, result.ok ? 200 : 409);
   }),
@@ -1441,7 +1442,7 @@ http.route({
     if (typeof reviewId !== "string" || reviewId.length === 0 || reviewId.length > 64 || typeof editToken !== "string" || editToken.length < 16 || editToken.length > 128) {
       return json({ ok: false, message: "That review couldn't be opened. Write to support@permtracker.app instead." }, 400);
     }
-    const editKey = await noteKeyOf(editToken);
+    const editKey = await sha256Hex(editToken);
     if (text === undefined) {
       const review = await ctx.runQuery(internal.siteReviews.readMine, { reviewId, editKey });
       return review ? json({ ok: true, review }) : json({ ok: false, message: "That review can't be changed here any more." }, 404);
@@ -3333,12 +3334,6 @@ http.route({
   }),
 });
 
-
-/** A hex SHA-256, for the edit keys and push endpoints below: only the hash is stored. */
-async function sha256Hex(input: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 /**
  * The legacy milestone reports for a PERM case, read only. The table is

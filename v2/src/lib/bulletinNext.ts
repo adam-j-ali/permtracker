@@ -9,10 +9,11 @@
  * that are not date-to-date (opening from unavailable, going current, shutting)
  * are named, never turned into a number.
  */
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { parseCutoff, type BulletinMonth, type ChartKind, type CountryKey, type Cutoff } from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
 import { formatInt } from "@convex/lib/format";
-import { MONTH_NAMES, shiftMonth, shortDate } from "@convex/lib/months";
+import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
 
 export type MoveKind =
   | "advanced"
@@ -66,14 +67,6 @@ export const COUNTRY_LABEL: Record<CountryKey, string> = {
 export function bulletinMonthLabel(ym: string): string {
   const n = Number(ym.slice(5, 7));
   return `${MONTH_NAMES[n - 1] ?? `month ${n}`} ${ym.slice(0, 4)}`;
-}
-
-/** A cutoff as a reader says it: "Jun 1, 2013", "Current", "Unavailable". */
-export function cutoffLabel(c: Cutoff | null): string {
-  if (!c) return "not listed";
-  if (c.kind === "current") return "Current";
-  if (c.kind === "unavailable") return "Unavailable";
-  return shortDate(c.iso) ?? c.iso;
 }
 
 /**

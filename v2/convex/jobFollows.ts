@@ -37,7 +37,6 @@ import { alertBatchLimit, employerUrl } from "./employerAlerts";
 import { SWEEP_RESUME_DELAY_MS, windowFor } from "./lib/alertBudgets";
 import { deliverAlert } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { followStopped } from "./lib/followRow";
 import { LIST_EMPLOYER_SQL, employersOfLists, listKey } from "./lib/jobEmployers";
@@ -69,6 +68,7 @@ import { SITE_URL } from "./lib/links";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
 import { maskerForEnv } from "./lib/withheldNames";
 import { nonEmptyString } from "./lib/readValues";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("JobFollows");
 

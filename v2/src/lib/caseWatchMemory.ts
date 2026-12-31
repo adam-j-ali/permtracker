@@ -17,6 +17,8 @@
  * "you asked", never "you're subscribed".
  */
 
+import { onWindowEvents } from "./windowEvents";
+
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -103,11 +105,4 @@ export function announceWatchChange(): void {
 }
 
 /** Subscribe to those changes, and to another tab's (`storage`). For useSyncExternalStore. */
-export function subscribeWatch(onChange: () => void): () => void {
-  window.addEventListener(CHANGED, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGED, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeWatch = onWindowEvents(CHANGED, "storage");

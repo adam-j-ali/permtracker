@@ -1,7 +1,8 @@
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { bulletinMonthLabel, CATEGORY_LABEL, COUNTRY_LABEL, cutoffLabel } from "@/lib/bulletinNext";
+import { bulletinMonthLabel, CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { FAMILY_WHO } from "@/lib/bulletinLines";
 import { getBulletinBoard, getFamilyBoard } from "@/lib/db/bulletin";
 import type { CountryKey } from "@/lib/perm";

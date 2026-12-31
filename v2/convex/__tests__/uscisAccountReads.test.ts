@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearNotifications, createTestContext, finishScheduledFunctions } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { hashApiKey } from "../lib/apiKeyFormat";
 import { USCIS_READING_CONSENT_VERSION } from "../lib/uscisAccountReads";
 import { dropQueued } from "../lib/alertOutboxStore";
 import { notificationRef } from "../lib/notificationHelpers";
+import { sha256Hex } from "../lib/bytes";
 
 // The person's own USCIS account, saved through one path. Off until Convex's switch is on; nothing without the yes;
 // a held receipt finds its case; an empty field on the one open case is filled and given back on delete; a changed
@@ -36,7 +36,7 @@ async function ownRoadAt(t: T, userId: Id<"users">, caseStatus: "pwd" | "i140" |
 async function signIn(t: T, userId: Id<"users">): Promise<string> {
   const r = await as(t, userId).action(api.extensionLink.connect, { extensionId: EXT });
   if (!r.ok) throw new Error(r.message);
-  return await hashApiKey(r.token);
+  return await sha256Hex(r.token);
 }
 
 const read = (receipt: string, status: string, more: Record<string, unknown> = {}) => ({
