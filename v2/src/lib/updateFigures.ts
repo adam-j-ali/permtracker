@@ -154,7 +154,8 @@ export function updatesQuery(group: UpdatesGroup): string {
 
 export const updatesHref = (group: UpdatesGroup): string => (group === "all" ? UPDATES_PATH : `${UPDATES_PATH}?${updatesQuery(group)}`);
 
-const percentOf = (share: number): number => Math.round(share * 100);
+/** A share as "N in 100"; one that happened but rounds to none never reads as never. */
+const inHundred = (share: number): string => `${share > 0 && share < 0.005 ? "fewer than 1" : Math.round(share * 100)} in 100`;
 
 /** What happened after an update, each share over the updates that can be followed that long. */
 export function nextWords(row: NextCame): string {
@@ -162,13 +163,13 @@ export function nextWords(row: NextCame): string {
   const within = [
     [14, row.in14],
     [30, row.in30],
-  ].flatMap(([day, share]) => (share === null ? [] : [`${percentOf(share!)} in 100 within ${day} days`]));
+  ].flatMap(([day, share]) => (share === null ? [] : [`${inHundred(share!)} within ${day} days`]));
   return [...days, ...within].join(" · ");
 }
 
 /** The approval the other way round: how many of the updates an approval came after. */
 export const afterWords = (after: NonNullable<UpdateFigures["after"]>): string =>
-  `About ${percentOf(after.share)} in 100 updates were followed by an approval within ${after.days} days.`;
+  `About ${inHundred(after.share)} updates were followed by an approval within ${after.days} days.`;
 
 /** Whether the last span before an approval holds more updates than every earlier one: only then is that said. */
 export const moreJustBefore = (before: NonNullable<UpdateFigures["before"]>): boolean =>
