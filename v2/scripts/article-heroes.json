@@ -2846,5 +2846,10 @@
     "drawing": "compass",
     "credit": "Drawing: PERM Tracker",
     "alt": "A compass"
+  },
+  "changelog/which-visa-sponsored-workers-held": {
+    "drawing": "folder",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An open folder with a page inside"
   }
 }
