@@ -6,6 +6,7 @@ import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { N400_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
+import { N400Window } from "@/components/tools/N400Window";
 import { N400TripsCheck } from "@/components/tools/N400TripsCheck";
 import { n400FilingDay } from "@/lib/n400FilingDayCarry";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -62,6 +63,9 @@ export function N400EarlyFilingCalculator() {
 
   return (
     <div className="object p-5 sm:p-8">
+      {r && r.earliest > r.residenceComplete ? null : (
+        <N400Window opens={r?.earliest ?? null} ends={r?.residenceComplete ?? null} years={years} today={today} className="mx-auto mb-6 max-w-2xl" />
+      )}{" "}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <ChoiceRow
           label="Which rule you apply under"
