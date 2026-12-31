@@ -243,7 +243,7 @@ export function SupportInboxView(p: SupportInboxViewProps) {
               {shown.length > 0 ? (
                 <>
                   {actsFor(standing).map((what) => (
-                    <ActButton key={what} what={what} variant="outline" busy={shown.some((k) => going[k])} onClick={() => start(shown, what)} />
+                    <ActButton key={what} what={what} wordOnly variant="outline" busy={shown.some((k) => going[k])} onClick={() => start(shown, what)} />
                   ))}{" "}
                   {standing.held || standing.deleted ? null : (
                     <>
@@ -388,12 +388,12 @@ export function SupportInboxView(p: SupportInboxViewProps) {
 
 const actId = (what: MailAct, key: string): string => `mail-${what}-${key}`;
 
-/** One action's button: on a row it's named for the row's sender too. */
-function ActButton({ what, of, busy, ...props }: { what: MailAct; of?: ThreadRow; busy?: boolean } & Pick<ButtonProps, "id" | "variant" | "size" | "onClick">) {
+/** One action's button: on a row it's named for the row's sender too; over the list it's the word alone, so the bar stays on one line. */
+function ActButton({ what, of, busy, wordOnly, ...props }: { what: MailAct; of?: ThreadRow; busy?: boolean; wordOnly?: boolean } & Pick<ButtonProps, "id" | "variant" | "size" | "onClick">) {
   const { label, icon: ActIcon } = ACTS[what];
   return (
     <Button type="button" disabled={busy} {...props}>
-      <ActIcon aria-hidden="true" weight="bold" /> {label}
+      {wordOnly ? null : <ActIcon aria-hidden="true" weight="bold" />} {label}
       {of ? (
         <span className="sr-only" data-private="">
           {" "}
