@@ -2680,6 +2680,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:201907_US_Visa_Waiting_Area_on_Fengxian_Road.jpg",
     "alt": "A sign at the US visa waiting area in Shanghai asking people to show their DS-160 confirmation page and appointment letter"
   },
+  "guides/uscis-hold-by-country": {
+    "photo": {
+      "file": "uscis-hold-by-country.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: 4300streetcar / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:John_Joseph_Moakley_United_States_Courthouse_September_2024.jpg",
+    "alt": "The John Joseph Moakley federal courthouse on Boston Harbor, where the First Circuit appeals court sits"
+  },
   "changelog/before-you-travel-for-a-visa-stamp": {
     "drawing": "plane",
     "credit": "Drawing: PERM Tracker",

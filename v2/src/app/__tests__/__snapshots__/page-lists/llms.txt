@@ -374,6 +374,8 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Did the I-485 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-485#went-up-or-down)
 - [How long does the I-485 take?](https://permtracker.app/uscis-processing-times/i-485)
 - [Can I travel on advance parole if I was ever out of status?](https://permtracker.app/uscis-processing-times/i-131#waits)
+- [Is USCIS holding my case because of my country?](https://permtracker.app/guides/uscis-hold-by-country)
+- [Which countries did the USCIS hold cover?](https://permtracker.app/guides/uscis-hold-by-country#which-countries-did-it-cover)
 - [Can I travel while my I-485 is pending?](https://permtracker.app/guides/travel-while-i-485-is-pending)
 - [Can I travel on H-1B or L-1 without advance parole?](https://permtracker.app/guides/travel-while-i-485-is-pending#can-i-travel-on-h-1b-or-l-1-without-advance-parole)
 - [USCIS denied my case. Do I appeal or file a motion?](https://permtracker.app/guides/i-290b-appeal-or-motion)
