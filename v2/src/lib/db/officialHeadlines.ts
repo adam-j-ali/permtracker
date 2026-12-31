@@ -80,13 +80,15 @@ async function pwd(): Promise<OfficialHeadline | null> {
   // PERM's own wage requests: the same count /pwd-cases and the homepage show (the H-1B, H-1B1 and E-3 ones wait apart).
   const waiting = permPending(summary);
   if (!line && !waiting) return null;
-  const checked = formatDay(line?.asOf ?? summary?.asOf ?? null);
+  // Each figure names its own day: the count its summary's, the month DOL is on the line's.
+  const checked = formatDay((waiting ? summary?.asOf : line?.asOf) ?? null);
+  const lineChecked = formatDay(line?.asOf ?? null);
   if (!checked) return null;
   return {
     value: waiting ? formatInt(waiting) : `${formatInt(line!.waitDays)} days`,
     label: waiting ? "PERM wage requests waiting at DOL" : "DOL's wage request wait",
     note: line
-      ? `DOL is issuing determinations on requests filed ${formatDay(line.day)}, about ${formatInt(line.waitDays)} days after filing, by our check of ${checked}.`
+      ? `DOL is issuing determinations on requests filed ${formatDay(line.day)}, about ${formatInt(line.waitDays)} days after filing, by our check of ${lineChecked}.`
       : `By our check of DOL's case-status service on ${checked}.`,
     when: `Checked ${checked}`,
     href: "/pwd-cases",
