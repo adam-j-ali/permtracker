@@ -537,17 +537,37 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         }, as of ${day(posted.published)}.`
       : null;
 
-  // The page's answer as one line for a group chat, its date and the page's address typed out.
-  const shareFact = current
-    ? `USCIS counted ${countOrSmall(current.row.empApproved)} employment-based ones approved and ${
-        decidesOnly ? "none" : countOrSmall(current.row.empPending)
-      } waiting, ${quarterName}.`
-    : postedMonths !== null && posted
-      ? `USCIS posts ${monthsPhrase(postedMonths)} for employment-based ones at every field office, as of ${day(posted.published)}.`
-      : gcStep && gcStep.median !== null
-        ? `people report a median of ${formatDays(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
-        : null;
-  const shareText = shareFact ? `I-485s at ${theOffice(office)}: ${shareFact} ${SITE_URL}${path}` : null;
+  // Each group's answer as one line for a group chat, its date and the page's address typed out.
+  const shareOf = (group: "employment" | "family") => {
+    const basis = group === "employment" ? "employment-based" : "family-based";
+    const [approved, pending, posting] =
+      group === "employment"
+        ? [current?.row.empApproved, current?.row.empPending, postedMonths]
+        : [current?.row.famApproved, current?.row.famPending, posted && ownNow?.[0] === posted.published ? ownNow[1] : null];
+    const waiting = decidesOnly ? "none" : countOrSmall(pending ?? null);
+    const fact =
+      current && approved !== undefined
+        ? `USCIS counted ${countOrSmall(approved)} ${basis} ones approved and ${waiting} waiting, ${quarterName}.`
+        : posting !== null && posted
+          ? `USCIS posts ${monthsPhrase(posting)} for ${basis} ones ${group === "employment" ? "at every field office" : "here"}, as of ${day(posted.published)}.`
+          : gcStep && gcStep.median !== null
+            ? `people report a median of ${formatDays(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
+            : null;
+    if (!fact) return null;
+    const counted = current && approved !== undefined;
+    return {
+      group,
+      line: `I-485s at ${theOffice(office)}: ${fact} ${SITE_URL}${path}`,
+      value: counted ? countOrSmall(approved) : undefined,
+      under: counted
+        ? [
+            `${basis.charAt(0).toUpperCase()}${basis.slice(1)} I-485s approved, ${quarterName}`,
+            `${waiting.charAt(0).toUpperCase()}${waiting.slice(1)} waiting on ${day(current.quarterEnd)}`,
+          ]
+        : [fact.charAt(0).toUpperCase() + fact.slice(1)],
+    };
+  };
+  const shareLines = (["employment", "family"] as const).map(shareOf).filter((s) => s !== null);
 
   const faqs = [
     {
@@ -941,37 +961,26 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <OfficeGroupPanel groups={["employment"]}>{interviewsHere("employment-based", summary.interviews, summary.interviewFrames)}</OfficeGroupPanel>
         ) : null}{" "}
 
-        {shareText && shareFact ? (
-          <OfficeGroupPanel groups={["employment", "family"]}>
+        {shareLines.map(({ group, line, value, under }) => (
+          <OfficeGroupPanel key={group} groups={[group]}>
             <ShareLine
               quiet
               className="mt-6"
               event="office_line_shared"
-              line={shareText}
+              line={line}
               day={current?.quarterEnd ?? posted?.published ?? ""}
               picture={
                 <LinePicture
-                  spec={{
-                    kind: "figure",
-                    kicker: "USCIS field office",
-                    title: `I-485s at ${theOffice(office)}`,
-                    value: current ? countOrSmall(current.row.empApproved) : undefined,
-                    under: current
-                      ? [
-                          `Employment-based I-485s approved, ${quarterName}`,
-                          `${decidesOnly ? "None" : countOrSmall(current.row.empPending)} waiting on ${day(current.quarterEnd)}`,
-                        ]
-                      : [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
-                  }}
-                  line={shareText}
-                  file={`i485-office-${office.slug}`}
+                  spec={{ kind: "figure", kicker: "USCIS field office", title: `I-485s at ${theOffice(office)}`, value, under }}
+                  line={line}
+                  file={`i485-office-${office.slug}${group === "family" ? "-family" : ""}`}
                   event="office_line_shared"
                   day={current?.quarterEnd ?? posted?.published ?? ""}
                 />
               }
             />
           </OfficeGroupPanel>
-        ) : null}{" "}
+        ))}{" "}
 
         {/* Standalone links, so each is a 44px target. A link to a part another group holds opens that group. */}
         <p className="mt-6 flex flex-wrap gap-x-6 text-base">
