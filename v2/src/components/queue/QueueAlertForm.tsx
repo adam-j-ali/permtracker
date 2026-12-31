@@ -42,10 +42,10 @@ import type { QueueMonths } from "@/lib/queueMonths";
 
 /** The prevailing wage queues a request can wait in, as a reader names theirs. */
 const WAGE_QUEUES: readonly { value: DolQueue; label: string }[] = [
-  { value: "pwd-oews", label: "PERM job, OEWS (the standard survey)" },
-  { value: "pwd-nonoews", label: "PERM job, employer-provided survey" },
-  { value: "h1b-oews", label: "H-1B, H-1B1 or E-3 job, OEWS" },
-  { value: "h1b-nonoews", label: "H-1B, H-1B1 or E-3 job, employer-provided survey" },
+  { value: "pwd-oews", label: "PERM, OEWS survey" },
+  { value: "pwd-nonoews", label: "PERM, employer survey" },
+  { value: "h1b-oews", label: "H-1B, H-1B1, E-3: OEWS" },
+  { value: "h1b-nonoews", label: "H-1B, H-1B1, E-3: employer survey" },
   { value: "h2b-oews", label: "H-2B job" },
   { value: "cw1-oews", label: "CW-1 job" },
 ];
