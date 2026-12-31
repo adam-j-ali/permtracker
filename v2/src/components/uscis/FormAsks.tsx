@@ -6,6 +6,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { Card } from "@/components/uscis/OfficeQuestions";
 import { formatInt } from "@/lib/format";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { approvedShareOfDecisions } from "@convex/lib/approval";
 
 export interface FormAsksProps {
   form: string;
@@ -23,7 +24,7 @@ export interface FormAsksProps {
 
 /** What people ask next about a form, each answered from what the page holds; a question with no figure isn't asked. */
 export function FormAsks({ form, outcome, decided, premium, places, reached, people }: FormAsksProps) {
-  const share = decided ? decided.approved / (decided.approved + decided.denied) : null;
+  const share = decided ? approvedShareOfDecisions(decided.approved, decided.denied) : null;
   const cards = [
     decided && share !== null ? (
       <Card key="approved" tint="bg-soft-good" icon={<SealCheckIcon weight="duotone" />} q={`Will it be ${outcome.granted}?`} href="#median" more="Every quarter's counts">
