@@ -70,6 +70,10 @@ def main() -> int:
     check("Principal and 2 dependents\nSU: Nov 11, Nov 19", [("11-11", S, None), ("11-19", S, None)])
     check("Last SU was from 11/13", [("11-13", S, None)])
     check("Silent update on 1-485 on 11/13", [("11-13", S, None)])
+    check("11/13 2:30 PM - Silent Update", [("11-13", S, None)])
+    check("Last silent update was nov13", [("11-13", S, None)])
+    check("SU on 3rd and 13th Nov", [("11-03", S, None), ("11-13", S, None)])
+    check("Recent silent updates:\n\n11/3, 11/13", [("11-03", S, None), ("11-13", S, None)])
     # Nothing: no day, a plan, a question, somebody else, an explanation, another form.
     check("I've had 5 silent updates", [])
     check("Got FTA0 twice", [])

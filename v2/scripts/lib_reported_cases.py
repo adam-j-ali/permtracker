@@ -139,6 +139,11 @@ META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 # What a record holds as a list: the account updates a post reports ({"on", "form" or None, "code" or None},
 # lib_post_updates). Never compared between records; a person's posts add to it (union_updates).
 LIST_FIELDS = ("updates",)
+# No account update is older than this. The accounts that show updates and their codes are recent: beyond typed years
+# gone wrong, every update the sheets and VisaStats list is from 2024 on. An account's own answer also lists a case's
+# events back to its filing, so the floor leaves the oldest pending cases their room. An earlier "update" is a priority
+# date, a filing day or a typo.
+UPDATES_FROM = "2019-01-01"
 UPDATE_CODE = re.compile(r"[A-Z][A-Z0-9]{1,5}")  # convex/lib/communityTimeline.ts TYPED_CODE
 UPDATE_FORMS = ("I-485", "I-140", "I-765", "I-131", "I-130", "I-485J")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS

@@ -28,7 +28,6 @@ WEAK = tuple(c for c in OBSERVED if c not in STRONG)
 # Short of a year, so a day is never taken for the same day last year.
 YEARLESS_DAYS = 300
 MAX_UPDATES = 40   # more than this in one post is a list of other people's, never one person's own
-OLDEST = "2019-01-01"
 FILLER_MAX = 48    # characters that may sit between an update's words and its day
 TZ = ZoneInfo("America/New_York")
 
@@ -126,7 +125,7 @@ def _day_of(m: re.Match, posted: dt.date, order: str) -> str | None:
             if 0 <= (posted - d).days <= YEARLESS_DAYS:
                 value = d.isoformat()
                 break
-    return value if value and OLDEST <= value <= posted.isoformat() else None
+    return value if value and rc.UPDATES_FROM <= value <= posted.isoformat() else None
 
 
 def _days_in(sentence: str, posted: dt.date, order: str) -> list[_Day]:
@@ -307,6 +306,20 @@ def _without_bare_updated(text: str) -> str:
 _ONE_FOR_I = re.compile(r"(?<![\d/.-])1-(485J?|765|131|130|140)\b")
 
 
+_CLOCK = re.compile(r"\b\d{1,2}(?::\d\d){1,2}(?!\d)(?:\s?[ap]\.?m\.?(?![a-z]))?|\b\d{1,2}\s?[ap]m\b", re.I)
+_GLUED_MONTH = re.compile(rf"\b({pd.MON})(?=\d{{1,2}}(?:st|nd|rd|th)?\b)", re.I)
+_SHARED_MONTH = re.compile(rf"\b(\d{{1,2}}(?:st|nd|rd|th))\s*(and|&|,)\s*(\d{{1,2}}(?:st|nd|rd|th))\s+({pd.MON})\b", re.I)
+_HEADING_OVER_DAYS = re.compile(r"\b((?:updates?|SU'?s?)\s*:)\s*\n\s*(?=\S)", re.I)
+
+
+def _as_days(text: str) -> str:
+    """The same words with each day written one way: no clock times, "may22" as "may 22", "16th and 18th Nov" as two
+    days, and a list of days brought up beside its heading."""
+    text = _GLUED_MONTH.sub(r"\1 ", _CLOCK.sub(" ", text))
+    text = _SHARED_MONTH.sub(r"\1 \4 \2 \3 \4", text)
+    return _HEADING_OVER_DAYS.sub(r"\1 ", text)
+
+
 def from_text(text: str, posted: dt.date, kind: str, order: str) -> list[dict]:
     """The updates a post's own words report."""
     # A stamp copied from the account's answer is its Eastern day; "Nov,30" is "Nov 30".
@@ -314,6 +327,7 @@ def from_text(text: str, posted: dt.date, kind: str, order: str) -> list[dict]:
     text = _MONTH_COMMA.sub(r"\1 \2", text)
     text = _without_bare_updated(text)
     text = _ONE_FOR_I.sub(r"I-\1", text)
+    text = _as_days(text)
     # A post that tells a friend's case and never says "I". Family members are read sentence by sentence: a template
     # post names its dependents and says nothing of itself.
     if _FRIEND.search(text) and not (_MINE_TOO.search(text) or re.search(r"\b(?:i|mine)\b", text, re.I)):
@@ -402,7 +416,7 @@ def from_account(text: str, posted: dt.date) -> list[dict]:
             part = text[m.start():codes[i + 1].start() if i + 1 < len(codes) else m.start() + 300]
         found = _JSON_EVENT_DAY.search(part)
         day = _eastern(found[1]) if found else None
-        if day and OLDEST <= day <= posted.isoformat():
+        if day and rc.UPDATES_FROM <= day <= posted.isoformat():
             events.append({"on": day, "form": form, "code": m[1]})
             newest.append(day)
     for m in _JSON_EVENT_DAY.finditer(text):
