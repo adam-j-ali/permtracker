@@ -15,7 +15,6 @@
  *
  * States:
  * - pending: an amber left edge (red for a change that removes something)
- * - approved: confirmed; green left border, checkmark icon
  * - denied: Gray styling, X icon
  * - executing: Spinner, pulsing border
  * - done: Green styling, duration badge
@@ -116,7 +115,6 @@ function StatusIcon({ status }: { status: ConfirmationStatus }) {
 
   // Determine icon and color based on status
   const iconConfig = {
-    approved: { Icon: CheckCircleIcon, className: 'text-primary ' },
     done: { Icon: CheckCircleIcon, className: 'text-primary ' },
     denied: { Icon: XCircleIcon, className: 'text-muted-foreground' },
     error: { Icon: XCircleIcon, className: 'text-destructive ' },
@@ -231,7 +229,6 @@ export function InChatConfirmationCard({
   // something or that failed, grey when cancelled.
   const BORDER_STYLES: Record<ConfirmationStatus, string> = {
     pending: 'border-l-data-warn',
-    approved: 'border-l-primary',
     done: 'border-l-primary',
     executing: 'border-l-data-warn',
     denied: 'border-l-muted-foreground opacity-60',
@@ -365,16 +362,6 @@ export function InChatConfirmationCard({
               Saving…
             </motion.div>
           )}
-          {status === 'approved' && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="text-sm text-primary-text font-medium"
-            >
-              Confirmed
-            </motion.div>
-          )}
           {status === 'denied' && (
             <motion.div
               initial={{ opacity: 0 }}
@@ -440,15 +427,6 @@ export function InChatConfirmationCard({
         </AnimatePresence>
       </div>
 
-      {/* Status transition animation - scale pulse */}
-      {(status === 'approved' || status === 'done') && (
-        <motion.div
-          initial={false}
-          animate={{ scale: [1, 1.02, 1] }}
-          transition={{ duration: 0.3 }}
-          className="absolute inset-0 pointer-events-none"
-        />
-      )}
     </motion.div>
   );
 }

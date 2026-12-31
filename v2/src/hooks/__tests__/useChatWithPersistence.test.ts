@@ -23,6 +23,7 @@ import { renderHook, act } from '@testing-library/react';
 const defaultUseChat = () => ({
   messages: [],
   setMessages: vi.fn(),
+  clearError: vi.fn(),
   sendMessage: vi.fn(),
   status: 'ready',
   error: null,
@@ -237,6 +238,7 @@ describe('useChatWithPersistence', () => {
         return {
           messages: [],
           setMessages: vi.fn(),
+          clearError: vi.fn(),
           sendMessage: vi.fn(),
           status: 'ready',
           error: null,
@@ -347,6 +349,7 @@ describe('useChatWithPersistence', () => {
           ({
             messages: sdk.messages,
             setMessages: vi.fn(),
+            clearError: vi.fn(),
             sendMessage,
             regenerate,
             clearError: vi.fn(),

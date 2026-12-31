@@ -20,7 +20,6 @@ import type { PermissionLevel } from './tool-permissions';
  */
 export type ConfirmationStatus =
   | 'pending'    // Awaiting user decision
-  | 'approved'   // User approved, about to execute
   | 'denied'     // User denied the action
   | 'executing'  // Currently executing the tool
   | 'done'       // Execution completed successfully
@@ -98,13 +97,6 @@ interface PendingConfirmationState extends ToolConfirmationBase {
 }
 
 /**
- * State when user approved (brief transition state)
- */
-interface ApprovedConfirmationState extends ToolConfirmationBase {
-  status: 'approved';
-}
-
-/**
  * State when user denied the action
  */
 interface DeniedConfirmationState extends ToolConfirmationBase {
@@ -145,7 +137,6 @@ interface ErrorConfirmationState extends ToolConfirmationBase {
  *
  * Each status has precisely defined required fields:
  * - pending: No timing info needed
- * - approved: No timing info needed (brief transition)
  * - denied: No timing info needed
  * - executing: startTime required
  * - done: endTime required
@@ -155,7 +146,6 @@ interface ErrorConfirmationState extends ToolConfirmationBase {
  */
 export type ToolConfirmationState =
   | PendingConfirmationState
-  | ApprovedConfirmationState
   | DeniedConfirmationState
   | ExecutingConfirmationState
   | DoneConfirmationState

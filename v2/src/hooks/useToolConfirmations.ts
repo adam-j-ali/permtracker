@@ -65,12 +65,6 @@ interface UseToolConfirmationsReturn {
 // Constants
 // ============================================================================
 
-/**
- * Delay (ms) before transitioning from 'approved' to 'executing' state.
- * Provides a brief visual feedback window for the approval animation.
- */
-const APPROVAL_TO_EXECUTING_DELAY_MS = 100;
-
 // ============================================================================
 // Hook Implementation
 // ============================================================================
@@ -79,7 +73,7 @@ const APPROVAL_TO_EXECUTING_DELAY_MS = 100;
  * Central state management hook for tool confirmation flows.
  *
  * Manages the lifecycle of tool confirmations:
- * pending → approved → executing → done/error (or pending → denied)
+ * pending → executing → done/error (or pending → denied)
  *
  * @param options - Configuration options
  * @param options.onExecutionComplete - Callback when tool execution succeeds
@@ -256,14 +250,9 @@ export function useToolConfirmations(
       if (executingRef.current.has(toolCallId)) return;
       executingRef.current.add(toolCallId);
 
-      // Update to approved -> executing
-      updateStatus(toolCallId, 'approved');
+      // Straight to "running": a delayed step to it landed after a quick answer and left the card saving for good.
       const startTime = Date.now();
-
-      // Briefly show 'approved' state before transitioning to 'executing'
-      setTimeout(() => {
-        updateStatus(toolCallId, 'executing', { startTime });
-      }, APPROVAL_TO_EXECUTING_DELAY_MS);
+      updateStatus(toolCallId, 'executing', { startTime });
 
       try {
         // The server runs the change it recorded for this card; only the

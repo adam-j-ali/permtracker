@@ -197,6 +197,8 @@ export function ChatHistory({
               conversations.slice(0, shown).map((conv) => {
                 const isCurrent = conv._id === currentConversationId;
                 const going = deleting.has(conv._id);
+                // An untitled conversation is stored with a capital C; it reads in sentence case.
+                const title = conv.title === 'New Conversation' ? 'New conversation' : conv.title;
                 return (
                   <div
                     key={conv._id}
@@ -219,8 +221,8 @@ export function ChatHistory({
                         onClose();
                       }}
                     >
-                      <span className="block font-medium text-sm truncate" title={conv.title} data-private>
-                        {keepWhole(conv.title)}
+                      <span className="block font-medium text-sm truncate" title={title} data-private>
+                        {keepWhole(title)}
                       </span>{" "}
                       <span className="block text-sm text-muted-foreground mt-1">
                         {formatDistanceToNow(conv.updatedAt, { addSuffix: true })}
@@ -243,7 +245,7 @@ export function ChatHistory({
                           focusNext(() => keepRef.current);
                           setSureId(conv._id);
                         }}
-                        aria-label={going ? `Deleting ${conv.title}` : `Delete conversation ${conv.title}`}
+                        aria-label={going ? `Deleting ${title}` : `Delete conversation ${title}`}
                         aria-expanded={sureId === conv._id}
                       >
                         {going ? <CircleNotchIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -257,7 +259,7 @@ export function ChatHistory({
                           variant="destructive"
                           size="sm"
                           className="h-11 md:pointer-fine:h-9"
-                          aria-label={`Delete ${conv.title} for good`}
+                          aria-label={`Delete ${title} for good`}
                           onClick={() => handleDelete(conv._id)}
                         >
                           Delete

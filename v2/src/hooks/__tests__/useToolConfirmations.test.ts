@@ -170,7 +170,7 @@ describe('useToolConfirmations', () => {
   // --------------------------------------------------------------------------
 
   describe('approve', () => {
-    it('transitions through correct status sequence: pending -> approved -> executing -> done', async () => {
+    it('transitions through correct status sequence: pending -> executing -> done', async () => {
       // Use a slow fetch to ensure we can observe the executing state
       let resolveFetch: (value: unknown) => void;
       mockFetch.mockImplementation(
@@ -198,14 +198,7 @@ describe('useToolConfirmations', () => {
         approvePromise = result.current.approve('tool-call-123');
       });
 
-      // Should transition to 'approved' immediately
-      expect(result.current.getConfirmation('tool-call-123')?.status).toBe('approved');
-
-      // Advance timers to trigger executing transition
-      await act(async () => {
-        vi.advanceTimersByTime(100);
-      });
-
+      // The card says it's running at once
       expect(result.current.getConfirmation('tool-call-123')?.status).toBe('executing');
 
       // Now resolve the fetch
