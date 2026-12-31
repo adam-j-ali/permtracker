@@ -4,7 +4,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { MasterSearchPage } from "./MasterSearchPage";
 
 /**
- * One search over every DOL filing this site holds.
+ * One search over every record this site holds: DOL's filings, USCIS receipts, the courts, people's timelines and the
+ * agencies' own tables (src/lib/search/recordSets.ts lists them).
  *
  * THE GAP THIS CLOSES. The corpus is three programs across six tables, and
  * until now the only way in was to already know which program you wanted.
@@ -19,9 +20,9 @@ import { MasterSearchPage } from "./MasterSearchPage";
  * in Dec 2026, once the case index found every case it found.
  */
 
-const TITLE = "Search Every DOL Case";
+const TITLE = "Search PERM, H-1B, USCIS and Court Cases";
 const DESCRIPTION =
-  "One search across PERM, wage requests, H-1B LCAs, H-2A, H-2B and CW-1: every filing an employer has made, with status, dates and wage.";
+  "Search PERM, wage requests, H-1B LCAs, USCIS receipts, court cases and shared timelines by employer, number, city or date. Filter, sort, download.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,

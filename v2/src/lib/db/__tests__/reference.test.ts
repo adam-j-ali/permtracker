@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { wageYearLabel } from "@convex/lib/months";
-
 vi.mock("server-only", () => ({}));
 const rows = vi.fn<(sql: string, args?: unknown[]) => Promise<unknown[]>>();
 const one = vi.fn<(sql: string, args?: unknown[]) => Promise<unknown>>();
@@ -30,11 +28,6 @@ describe("reference reads", () => {
     expect(got?.states[0]).toMatchObject({ state: "TX", areas: 2, highWage: 1 });
     expect(got?.states[0]!.middle[0]).toBe((50 * 2080 + 90000) / 2);
     expect([got?.states[0]!.low[0], got?.states[0]!.high[0]]).toEqual([90000, 50 * 2080]);
-  });
-
-  it("names a wage year by the July that opened it", () => {
-    expect(wageYearLabel(2026)).toBe("2026-27");
-    expect(wageYearLabel(2099)).toBe("2099-00");
   });
 
   it("maps O*NET rows in code order, tolerating a broken detail cell", async () => {

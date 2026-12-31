@@ -6,6 +6,9 @@ import { render, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// Async server parts of their own: a test's synchronous render would wait on them for ever.
+vi.mock("@/components/updates/UpdatesHere", () => ({ UpdatesHere: () => null }));
+vi.mock("@/components/uscis/SilentUpdateLink", () => ({ SilentUpdateLink: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   notFound: () => {

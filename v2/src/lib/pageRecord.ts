@@ -298,7 +298,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "case-search",
     llms: "data",
     about:
-      "One employer, law firm, worksite state or occupation searched across PERM, prevailing wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings together. DOL runs them all off one case-number counter but publishes them separately, so an employer's record is normally split across several searches. This page returns them together, each result labelled with the program it came from.",
+      "One search over every record PERM Tracker holds: PERM, prevailing wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings together, the USCIS receipts its sample checked, immigration court cases, green card and visa timelines people shared with the account updates (silent updates and codes) they reported, and the agencies' own published tables. Any one field alone, several or none: an employer, a law firm, a case number, a city, a form, an office or a date, sorted by any column, grouped, charted by month and downloaded. DOL publishes its programs separately; here an employer's filings come back together, each labelled with its program.",
   },
   {
     path: "/calculators",
