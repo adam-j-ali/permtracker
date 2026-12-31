@@ -266,7 +266,11 @@ async function figuresFor({ form, visa, premium, thisMonth, time, family }: Figu
     if (!clock.ok) return clock;
     return counts?.ok ? { ...counts, data: { ...counts.data, premiumProcessing: clock.data } } : { ...clock, data: { ...clock.data, covers: PREMIUM_ALONE } };
   }
-  if (thisMonth) return readUscisMonthSoFar(form ?? null);
+  if (thisMonth) {
+    const month = await readUscisMonthSoFar(form ?? null);
+    // Read out as "your kind of case", it was every kind of I-485.
+    return month.ok ? { ...month, data: { ...month.data, covers: `Every ${month.data.form} together, whatever it was filed on.` } } : month;
+  }
   if (form === "I-129") return readUscisRfeRates(visa ?? null);
   if (form === "I-130") return readUscisI130();
   if (form === "I-589") return readUscisAsylum();
@@ -339,7 +343,7 @@ async function placeInLine({ category, country, priorityDate }: { category: stri
     ...standing,
     ...(people && ahead?.kind === "estimate"
       ? {
-          whenApproval: `About ${yearsText(people.peopleAhead.low / people.perYear, people.peopleAhead.high / people.perYear)} years at FY${people.fy}'s pace, when the line got ${formatInt(people.perYear)} green cards. The yearly number moves, so it's a rough guide and no date.`,
+          whenApproval: `About ${yearsText(people.peopleAhead.low / people.perYear, people.peopleAhead.high / people.perYear)} years at the pace of fiscal ${people.fy}, when the line got ${formatInt(people.perYear)} green cards. The yearly number moves, so it's a rough guide and no date.`,
           basis: `An estimate from USCIS's counts as of ${longDate(ahead.awaitingAsOf) ?? monthYear(ahead.awaitingAsOf) ?? ahead.awaitingAsOf} and the State Department's visas.`,
         }
       : {}),

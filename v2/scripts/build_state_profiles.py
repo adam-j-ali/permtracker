@@ -44,9 +44,8 @@ from lib_db import Database, lit, query_dicts, write_doc
 
 DOC_KEY = "state_profiles"
 
-# How many leaders to carry per state. Three is what a card holds without
-# becoming a table, and the fourth is never the point a reader takes away.
-TOP_N = 3
+# How many leaders to carry per state: what "who files most in Texas" asks for. A page prints as many as its place holds.
+TOP_N = 10
 
 # A state needs this many decided cases before its approval rate is published
 # with a comparison to the field. Same floor the ranked rate views use

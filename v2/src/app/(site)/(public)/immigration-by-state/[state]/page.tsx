@@ -71,6 +71,9 @@ import { andWords } from "@convex/lib/format";
 /** USCIS's category for a family-based I-485; it posts one time for it at each field office. */
 
 // Posted times are read twice a day; a day's window keeps the page close.
+/** How many employers, and how many jobs, a state's page names. */
+const LEADERS = 5;
+
 export const revalidate = 86400;
 export const dynamicParams = false;
 
@@ -466,7 +469,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                       label: "Top employers",
                       body: (
                         <ul>
-                          {profile.topEmployers.map((e) => (
+                          {profile.topEmployers.slice(0, LEADERS).map((e) => (
                             <li key={e.key}>
                               <Link href={entityHref("employer", e.key)} className="link inline-flex min-h-11 items-center">
                                 {e.label}
@@ -485,7 +488,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                       label: "Top jobs",
                       body: (
                         <ul>
-                          {profile.topOccupations.map((o) => {
+                          {profile.topOccupations.slice(0, LEADERS).map((o) => {
                             const slug = slugs.get(socGroup(o.key) ?? "");
                             return (
                               <li key={o.key}>

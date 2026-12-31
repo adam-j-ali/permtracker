@@ -93,7 +93,8 @@ export default async function PermByStatePage() {
 
   // The profiles come from a post-ingest build step, so they can legitimately
   // describe an older window than the aggregates beside them; those are withheld.
-  const stateProfiles = profilesForWindow(profiles, stats?.sourceFiles);
+  // Each state's first is all this page prints, and what it's handed travels in the page.
+  const stateProfiles = profilesForWindow(profiles, stats?.sourceFiles).map((s) => ({ ...s, topOccupations: s.topOccupations.slice(0, 1), topEmployers: s.topEmployers.slice(0, 1) }));
 
   // The single loudest fact on the page, chosen by measurement rather than
   // picked by hand: the state whose filings sit most heavily in one occupation.
