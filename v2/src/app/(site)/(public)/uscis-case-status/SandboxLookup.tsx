@@ -5,7 +5,8 @@ import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { UscisStatusResult } from "@/components/tools/UscisStatusResult";
 import { RECEIPT_SHAPE_MESSAGE, normaliseReceipt } from "@/lib/uscis/receipt";
 
-import { USCIS_STATUS_FRAME, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
+import { USCIS_STATUS_FRAME } from "./frame";
+import { UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
 
 /**
  * The lookup while the admin's browser is on USCIS's test system (src/lib/uscis/sandboxSession.ts): the page's own

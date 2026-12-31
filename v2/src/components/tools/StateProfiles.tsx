@@ -3,10 +3,9 @@
 import { Fragment, useMemo, useState } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
-import { stateName } from "@/lib/usStateNames";
+import { CENSUS_REGION, stateName } from "@/lib/usStateNames";
 import type { StateProfile } from "@/lib/db/states";
 import { formatInt } from "@/lib/format";
-import { CENSUS_REGION } from "./USStateMap";
 import { DataView } from "./DataView";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "./FilterableStatTable";
 import { choiceVariants } from "@/components/ui/choice";

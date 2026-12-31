@@ -25,14 +25,13 @@ import {
   waitSentence,
   waitWords,
   weekWait,
+  WEEKLY_WAITS_ID,
   type WaitsShown,
   type WaitWeek,
 } from "@/lib/weeklyWaits";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { upperFirst } from "@convex/lib/format";
 import { dayTicks, longDate, monthDay } from "@convex/lib/months";
-
-export const WEEKLY_WAITS_ID = "approval-waits";
 
 /** The chart opens on about half a year; a button draws the rest. */
 const FIRST_WEEKS = 26;

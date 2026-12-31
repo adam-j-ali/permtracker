@@ -30,7 +30,7 @@ import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSo
 import { PaceNote } from "@/components/uscis/PaceNote";
 import { MovesByDay } from "@/components/uscis/MovesByDay";
 import { WeekAgainstLast, WeekLine } from "@/components/uscis/WeekAgainstLast";
-import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
+import { WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { SITE_URL } from "@/lib/constants/site";
 import { queryStatic } from "@/lib/convexStatic";
 import { offersPremium } from "@/lib/uscisPremium";
@@ -50,7 +50,7 @@ import { trackerHref } from "@/lib/uscisFormFaces";
 import { formPage } from "@/lib/uscisForms";
 import { COUNTED_CASES, monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
 import { formMonthRow } from "@/lib/uscisMonthShare";
-import { waitsOf } from "@/lib/weeklyWaits";
+import { WEEKLY_WAITS_ID, waitsOf } from "@/lib/weeklyWaits";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PostedDecided } from "@/components/uscis/PostedDecided";

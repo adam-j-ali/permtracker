@@ -150,8 +150,8 @@ import { LONG_WAITS_ID, longWaitsAnswer, longWaitsQuestion } from "@/components/
 import { LongWaitsBySpan } from "@/components/uscis/LongWaitsBySpan";
 import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
-import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
-import { waitsOf } from "@/lib/weeklyWaits";
+import { WeeklyWaits } from "@/components/uscis/WeeklyWaits";
+import { WEEKLY_WAITS_ID, waitsOf } from "@/lib/weeklyWaits";
 import { paceOf } from "@/lib/formPace";
 import { PaceNote } from "@/components/uscis/PaceNote";
 import { answerThenDate } from "@/components/uscis/answerThenDate";

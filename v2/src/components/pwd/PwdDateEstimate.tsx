@@ -10,15 +10,12 @@ import { DateRuler } from "@/components/tools/DateRuler";
 import { Label } from "@/components/ui/label";
 import { formatInt } from "@/lib/format";
 import { estimatePwdDay } from "@/lib/perm";
-import { pwdTestedLine, type PwdDayData } from "@/lib/pwdDay";
+import { WAGE_ALERT_ID, pwdTestedLine, type PwdDayData } from "@/lib/pwdDay";
 import { easternDay } from "@/lib/time";
 import { expectedStage, pwdExpected } from "@convex/lib/expectedStage";
 import { longDate, monthYear, weekdayName } from "@convex/lib/months";
 import { useShareFilingMonth } from "@/components/queue/PickedFilingMonth";
 import { NextTool } from "@/components/tools/NextTool";
-
-/** Where the page's month alert sits, for the estimate's next step. */
-export const WAGE_ALERT_ID = "wage-alert";
 
 /** This estimate is the wage request's, so its finder looks through wage requests alone. */
 const WAGE_REQUESTS = ["pwd"] as const;

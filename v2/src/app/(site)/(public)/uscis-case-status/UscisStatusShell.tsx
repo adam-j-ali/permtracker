@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PagePicture } from "@/components/ui/page-picture";
 import { QUEUED_READ_MINUTES, RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { USCIS_STATUS_FRAME } from "./frame";
 
 /**
  * The parts of /uscis-case-status that draw before its answer: the frame, the heading, the intro (shown only when no
@@ -19,7 +20,6 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  * route's loading.tsx renders all of it, so a tap from the menu or a submitted number shows this page's outline at once,
  * and the only change a reader sees is the answer arriving, never a blank wait.
  */
-export const USCIS_STATUS_FRAME = "mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16";
 const LINK = "font-bold underline underline-offset-2 hover:text-primary";
 
 /** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. */

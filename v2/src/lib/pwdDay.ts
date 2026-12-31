@@ -18,6 +18,9 @@ import { formatShareOf } from "@convex/lib/format";
 import { formatInt } from "@/lib/format";
 import { measureWorkdayPace, type MeasuredRangeRow, type PwdDayQueue } from "@/lib/perm";
 
+/** Where the wage request page's month alert sits, for the estimate's next step. */
+export const WAGE_ALERT_ID = "wage-alert";
+
 export interface PwdDayData {
   queue: PwdDayQueue;
   measuredRange: MeasuredRangeRow[];

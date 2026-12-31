@@ -68,6 +68,27 @@ export const US_STATE_NAMES: Record<string, string> = {
   WY: "Wyoming",
 };
 
+/**
+ * Census regions, plus a bucket for the territories DOL records that the
+ * Census regions do not cover. Used as a table facet: it is the standard
+ * grouping, not one we invented.
+ */
+export const CENSUS_REGION: Record<string, string> = {
+  CT: "Northeast", ME: "Northeast", MA: "Northeast", NH: "Northeast", RI: "Northeast",
+  VT: "Northeast", NJ: "Northeast", NY: "Northeast", PA: "Northeast",
+  IL: "Midwest", IN: "Midwest", MI: "Midwest", OH: "Midwest", WI: "Midwest",
+  IA: "Midwest", KS: "Midwest", MN: "Midwest", MO: "Midwest", NE: "Midwest",
+  ND: "Midwest", SD: "Midwest",
+  DE: "South", DC: "South", FL: "South", GA: "South", MD: "South", NC: "South",
+  SC: "South", VA: "South", WV: "South", AL: "South", KY: "South", MS: "South",
+  TN: "South", AR: "South", LA: "South", OK: "South", TX: "South",
+  AZ: "West", CO: "West", ID: "West", MT: "West", NV: "West", NM: "West",
+  UT: "West", WY: "West", AK: "West", CA: "West", HI: "West", OR: "West",
+  WA: "West",
+  PR: "Territories", VI: "Territories", GU: "Territories", MP: "Territories",
+  AS: "Territories",
+};
+
 /** The name, or the code itself when it is one we do not know. */
 export function stateName(code: string): string {
   return US_STATE_NAMES[code.toUpperCase()] ?? code;

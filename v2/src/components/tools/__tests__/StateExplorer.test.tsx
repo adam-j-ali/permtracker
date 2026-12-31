@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
+import { CENSUS_REGION } from "@/lib/usStateNames";
 import {
-  CENSUS_REGION,
   StateExplorer,
   StateStatTable,
   USStateMap,

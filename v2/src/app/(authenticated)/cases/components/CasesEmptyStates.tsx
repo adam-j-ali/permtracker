@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * The cases page of an account that keeps no case itself: any shared with it first, then the invitation. When filters match nothing, the page itself shows CaseListEmptyState in the
  * list's place, under the same filter bar, so a search that empties the list keeps the box and its focus.

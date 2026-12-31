@@ -41,6 +41,9 @@ export interface WaitsShown extends FormWaits {
   soonDays: number;
 }
 
+/** Where the approval waits sit on a page: the section's id, and the start of its heading's. */
+export const WEEKLY_WAITS_ID = "approval-waits";
+
 export function waitsOf(doc: WeeklyWaitsDoc | null, form: string): WaitsShown | null {
   const got = doc?.forms[form];
   return doc && got && got.weeks.length > 0 ? { ...got, form, minWeek: doc.min_week, soonDays: doc.soon_days } : null;

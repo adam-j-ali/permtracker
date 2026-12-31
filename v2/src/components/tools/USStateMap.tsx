@@ -10,7 +10,7 @@ import { statesOverMonths, type StateMonths } from "@/lib/stateMonths";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { shortDate } from "@convex/lib/months";
 import { US_MAP_VIEWBOX, US_STATES } from "@/lib/usStatesGeometry";
-import { stateName } from "@/lib/usStateNames";
+import { CENSUS_REGION, stateName } from "@/lib/usStateNames";
 import { formatDollars, formatInt } from "@/lib/format";
 import { formatShareOf } from "@convex/lib/format";
 import { ScopeSelect } from "./DataView";
@@ -144,27 +144,6 @@ function MapLabels({ size, step, top, className }: { size: number; step: number;
     </g>
   );
 }
-
-/**
- * Census regions, plus a bucket for the territories DOL records that the
- * Census regions do not cover. Used as a table facet: it is the standard
- * grouping, not one we invented.
- */
-export const CENSUS_REGION: Record<string, string> = {
-  CT: "Northeast", ME: "Northeast", MA: "Northeast", NH: "Northeast", RI: "Northeast",
-  VT: "Northeast", NJ: "Northeast", NY: "Northeast", PA: "Northeast",
-  IL: "Midwest", IN: "Midwest", MI: "Midwest", OH: "Midwest", WI: "Midwest",
-  IA: "Midwest", KS: "Midwest", MN: "Midwest", MO: "Midwest", NE: "Midwest",
-  ND: "Midwest", SD: "Midwest",
-  DE: "South", DC: "South", FL: "South", GA: "South", MD: "South", NC: "South",
-  SC: "South", VA: "South", WV: "South", AL: "South", KY: "South", MS: "South",
-  TN: "South", AR: "South", LA: "South", OK: "South", TX: "South",
-  AZ: "West", CO: "West", ID: "West", MT: "West", NV: "West", NM: "West",
-  UT: "West", WY: "West", AK: "West", CA: "West", HI: "West", OR: "West",
-  WA: "West",
-  PR: "Territories", VI: "Territories", GU: "Territories", MP: "Territories",
-  AS: "Territories",
-};
 
 function fmtWage(n: number | null): string {
   return n == null ? "—" : formatDollars(n);
