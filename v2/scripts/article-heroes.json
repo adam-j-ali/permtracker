@@ -2879,6 +2879,11 @@
     "credit": "Drawing: PERM Tracker",
     "alt": "A ruler with a green flag planted partway along it"
   },
+  "changelog/calculators-start-with-an-example": {
+    "drawing": "calculator",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A calculator"
+  },
   "changelog/pages-that-answer-at-a-glance": {
     "drawing": "phones",
     "credit": "Drawing: PERM Tracker",
