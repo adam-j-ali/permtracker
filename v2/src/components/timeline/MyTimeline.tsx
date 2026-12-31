@@ -11,6 +11,7 @@ import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { TrendChip } from "@/components/data/FigureRow";
 import { RoadSteps } from "@/components/timeline/RoadSteps";
+import type { UpdatesPoint } from "@/lib/uscis/updatesPoint";
 import { donePace } from "@/components/timeline/stepPace";
 import { day, pictureOf, windowSpan } from "@/components/timeline/StepLeg";
 import { TimelineSummary, type SummaryStep } from "@/components/timeline/TimelineSummary";
@@ -50,6 +51,7 @@ export function MyTimeline({
   of = null,
   view = "steps",
   onOpen,
+  atPoint = null,
 }: {
   caseData: Record<string, unknown>;
   today: string;
@@ -67,6 +69,8 @@ export function MyTimeline({
   view?: "steps" | "summary";
   /** A step pressed in the summary, by its row's id in the full view. */
   onOpen?: (rowId: string) => void;
+  /** The case set beside people at the same point, on the step it's at. */
+  atPoint?: UpdatesPoint | null;
 }): ReactNode {
   const { t, path, glance, window, ownForm, colorOf, legs, paceOnTheWay } = useRoadLegs(caseData, today, { timeline, plan });
   const beside = legs.map((l) => l.beside?.c ?? null);
@@ -174,6 +178,7 @@ export function MyTimeline({
             Heading={heading === "h1" ? "h2" : "h3"}
             idOf={rowId}
             editHref={caseId ? `/cases/${caseId}/edit?field=i485FieldOffice` : null}
+            atPoint={atPoint}
             noteOf={(key) => (key === "consulate" && caseId ? <CaseVisaStatus caseId={caseId} className="mt-4" /> : null)}
           />
         </>

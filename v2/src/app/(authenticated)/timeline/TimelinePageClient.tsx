@@ -34,7 +34,8 @@ import type { UsualFigures } from "@/lib/greenCard/stepUsual";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
-import { withAccountUpdates } from "@/lib/uscis/accountUpdates";
+import { updatesForCase, withAccountUpdates } from "@/lib/uscis/accountUpdates";
+import { updatesPoint } from "@/lib/uscis/updatesPoint";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
@@ -133,7 +134,7 @@ function WaitingTimeline({ usual, view, onOpen }: { usual: UsualFigures | null; 
   // The notices the person's own USCIS account lists, on their road's steps beside its own dates.
   const accountNotices = useAccountNotices();
   // The updates they saved from their USCIS account, each under the receipt on the step that holds it.
-  const { receipts: saved } = useAccountUpdates();
+  const { receipts: saved, loaded } = useAccountUpdates();
   if (cases === undefined) return <TimelineSkeleton />;
   const rows = cases as unknown as AccountCase[];
   const live = liveCases(rows);
@@ -166,6 +167,7 @@ function WaitingTimeline({ usual, view, onOpen }: { usual: UsualFigures | null; 
             plan={usual}
             view={view}
             onOpen={onOpen}
+            atPoint={loaded && !visa ? updatesPoint(c as unknown as Record<string, unknown>, updatesForCase(c as unknown as Record<string, unknown>, saved), today) : null}
           />
         );
       })}{" "}

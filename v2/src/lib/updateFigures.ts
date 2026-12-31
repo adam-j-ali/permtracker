@@ -202,6 +202,11 @@ export function parseNearestAsk(params: { get: (name: string) => string | null }
 
 export const nearestQuery = (at: UpdatesAt): string => new URLSearchParams({ nearest: "1", ...at }).toString();
 
+/** The newest month-since-filing row a case `days` days in has reached, as the build counts months. */
+export function monthReached(byMonth: UpdateFigures["byMonth"], days: number): UpdateFigures["byMonth"][number] | null {
+  return byMonth.filter((r) => Math.round((r.month * 365) / 12) <= days).at(-1) ?? null;
+}
+
 /** A group's pick as address words; "" for everyone. */
 export function updatesQuery(group: UpdatesGroup): string {
   if (group === "all") return "";
