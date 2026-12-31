@@ -68,7 +68,7 @@ describe("a paper receipt's block page", () => {
     expect(text).toContain("Across 2 forms, each case counted at its newest status.");
     expect(text).toContain("these are the cases found so far");
     expect(text).toContain("follow form");
-    expect(text).not.toContain("The sample has no cases in this block yet");
+    expect(text).not.toContain("We haven't checked any cases in this block yet");
     expect(container.querySelector('a[href="/uscis-receipt-blocks/EAC359021/numbers"]')).not.toBeNull();
   });
 
@@ -134,7 +134,7 @@ describe("a paper receipt's block page", () => {
     getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: {} });
     getMixBlockTotals.mockResolvedValue({ EAC269021: 12 });
     const { container } = render(await Page(params("EAC269022")));
-    expect(container.textContent).toContain("The sample has no cases in this block yet");
+    expect(container.textContent).toContain("We haven't checked any cases in this block yet");
     expect(container.querySelector('a[href="/uscis-receipt-blocks/EAC269021"]')).not.toBeNull();
   });
 

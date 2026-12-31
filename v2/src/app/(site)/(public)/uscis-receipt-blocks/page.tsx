@@ -199,9 +199,10 @@ export default async function UscisReceiptBlocksPage() {
           .map((m) => [m.month, m.counted >= MONTH_FLOOR ? 1 - m.open : null, m.counted] as const),
       }))
     : [];
-  // Every block a reader can find: the online ones newest first, then the service centers'.
+  // Every block a reader can find: the online ones newest first (IOE0, whose numbers are given out in date order, ahead
+  // of the rest), then the service centers'.
   const finderRows: FinderRow[] = [
-    ...[...held].reverse().map(({ block, forms: f }): FinderRow => {
+    ...[...held].sort((a, b) => Number(b.block.startsWith("IOE0")) - Number(a.block.startsWith("IOE0")) || b.block.localeCompare(a.block)).map(({ block, forms: f }): FinderRow => {
       const total = f.reduce((n, x) => n + x.counted, 0);
       const top = f.find((x) => x.form === "I-485") ?? f[0]!;
       const from = doc?.by_block[block]?._received_from;
@@ -354,11 +355,14 @@ export default async function UscisReceiptBlocksPage() {
                     ask="Newest block with an approved I-485"
                     figure={newestApproval}
                     picture={
-                      <Sparkline
-                        points={i485.runs.map(([, , counted, count]) => (counted > 0 ? (count / counted) * 100 : 0))}
-                        tone="good"
-                        className="h-12"
-                      />
+                      <>
+                        <Sparkline
+                          points={i485.runs.map(([, , counted, count]) => (counted > 0 ? (count / counted) * 100 : 0))}
+                          tone="good"
+                          className="h-12"
+                        />{" "}
+                        <p className="mt-2 text-sm text-soft">{keepWhole("Share of I-485s approved, from older blocks to newer ones.")}</p>
+                      </>
                     }
                     href={`/uscis-receipt-blocks/${newestApproval}`}
                     more="Open that block"
@@ -366,19 +370,22 @@ export default async function UscisReceiptBlocksPage() {
                 ) : null}{" "}
                 {week && weeks ? (
                   <NextAnswer
-                    ask="Is USCIS approving more than the week before?"
+                    ask="Approvals we saw in the last full week"
                     figure={formatInt(week.approved.now)}
                     picture={
-                      <BarRows
-                        label="Cases seen approved, week against week"
-                        rows={[
-                          { key: "now", label: `7 days to ${formatAsOf(weeks.to)}`, value: week.approved.now, text: formatInt(week.approved.now), tone: "green" },
-                          { key: "before", label: "The 7 days before", value: week.approved.before, text: formatInt(week.approved.before) },
-                        ]}
-                      />
+                      <>
+                        <BarRows
+                          label="Cases seen approved, week against week"
+                          rows={[
+                            { key: "now", label: `7 days to ${formatAsOf(weeks.to)}`, value: week.approved.now, text: formatInt(week.approved.now), tone: "green" },
+                            { key: "before", label: "The 7 days before", value: week.approved.before, text: formatInt(week.approved.before) },
+                          ]}
+                        />{" "}
+                        <p className="mt-2 text-base">{keepWhole(`${weekChange(week)[0]!.toUpperCase()}${weekChange(week).slice(1)}.`)}</p>
+                      </>
                     }
                     href="/uscis-decisions#this-week"
-                    more={`${weekChange(week)[0]!.toUpperCase()}${weekChange(week).slice(1)}`}
+                    more="See it day by day"
                   />
                 ) : null}
               </div>
