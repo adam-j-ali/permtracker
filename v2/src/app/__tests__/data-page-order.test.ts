@@ -46,9 +46,11 @@ describe("the consulates page", () => {
 describe("a consulate's page", () => {
   const src = read("src/app/(site)/(public)/consular-posts/[post]/page.tsx");
 
-  it("opens on three figures, one per immigrant visa category", () => {
+  it("opens on one bar per immigrant visa category, before the pause's record", () => {
     expect(read("src/lib/consular/scheduling.ts")).toMatch(/IV_CATEGORIES: readonly IvCategory\[\] = \["employment", "family", "immediate"\]/);
-    expect(src).toMatch(/<FigureRow className="mt-8">\s*\{IV_CATEGORIES\.map/);
+    expect(read("src/components/consular/PostWait.tsx")).toMatch(/IV_CATEGORIES\.map/);
+    expect(src.indexOf("<PostWait ")).toBeGreaterThan(src.indexOf("</header>"));
+    expect(src.indexOf("<ConsularPauseNote")).toBeGreaterThan(src.indexOf("<PostWait "));
   });
 
   it("lists the cases people reported there after the step figures, and says when they can't be read", () => {

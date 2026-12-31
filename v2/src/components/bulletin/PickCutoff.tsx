@@ -5,9 +5,13 @@ import { useId } from "react";
 import { NextTool } from "@/components/tools/NextTool";
 import { usePickedLine } from "@/components/bulletin/PickedLine";
 import { type FigureTrend, TrendChip } from "@/components/data/FigureRow";
+import { LineChart } from "@/components/numbers/LineChart";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { monthTick, monthYear, shiftMonth } from "@convex/lib/months";
+import { dayFromNumber } from "@convex/lib/time";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 
 export interface PickCutoffRow {
   category: string;
@@ -18,7 +22,12 @@ export interface PickCutoffRow {
   /** The final action date's move from the month before; null when it stayed where it was or either month lacks the line. */
   trend: FigureTrend | null;
   held: boolean;
+  /** The final action date at each bulletin of the last years, as day numbers from the month `from`, one a month; null
+   *  with fewer than three in a row up to the newest, which is no line. */
+  trail: { from: string; days: number[] } | null;
 }
+
+const asDate = (day: number) => cutoffLabel({ kind: "date", iso: dayFromNumber(Math.round(day)) });
 
 /** What the cutoff means for a priority date, by what the bulletin prints in the cell. */
 function explain(cutoff: string | undefined): string {
@@ -88,6 +97,20 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
         <p className="mt-2 text-base leading-relaxed text-soft">
           {explain(row?.finalAction)}
         </p>{" "}
+        {row?.trail ? (
+          <LineChart
+            points={row.trail.days.map((value, i) => ({ date: shiftMonth(row.trail!.from, i), value }))}
+            label={`${CATEGORY_LABEL[category] ?? category}, ${countryName(country)}: the final action date in each bulletin`}
+            noun=""
+            format={asDate}
+            axisFormat={(v) => monthTick(dayFromNumber(Math.round(v)).slice(0, 7)) ?? ""}
+            dateLabel={(m) => monthYear(m) ?? m}
+            axisDateLabel={(m) => monthTick(m) ?? m}
+            valueName="Final action date"
+            xTicks={3}
+            className="my-3"
+          />
+        ) : null}{" "}
         <p className="mt-1 text-base leading-relaxed text-soft">
           {`Dates for filing: ${row?.datesForFiling ?? "not listed"}. From the State Department's ${month} visa bulletin.`}
         </p>

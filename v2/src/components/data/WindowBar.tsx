@@ -48,7 +48,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
           <span className={cn("absolute bottom-0 whitespace-nowrap", anchor(pic.today))} style={{ left: `${pic.today}%` }}>
             {w.markedAs ?? "Today"}
           </span>
-        </div>
+        </div>{" "}
         <div className={cn("relative mt-1 border-2 border-foreground bg-background", waited ? "h-6" : "h-4")}>
           {/* Since the step started: the time already waited, in the step's own colour. */}
           <span className={cn("absolute inset-y-0", fill)} style={{ left: `${pic.start}%`, width: `${Math.max(0, pic.today - pic.start)}%` }} />
@@ -70,7 +70,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
             <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground" style={{ left: `${pic.likely}%` }} />
           ) : null}
           <span className="absolute -inset-y-2 w-1 -translate-x-1/2 bg-primary ring-2 ring-primary-foreground" style={{ left: `${pic.today}%` }} />
-        </div>
+        </div>{" "}
         <div className="relative mt-1 min-h-6 text-sm text-muted-foreground">
           {pic.likely !== null ? (
             <span
@@ -88,7 +88,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
               {spanLabel(w, today)}
             </span>
           )}
-        </div>
+        </div>{" "}
         {first || last ? (
           <div className="flex justify-between gap-x-3 font-mono text-sm text-muted-foreground">
             <span>{first}</span> <span className="text-right">{last}</span>

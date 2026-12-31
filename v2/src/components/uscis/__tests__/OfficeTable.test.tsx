@@ -38,7 +38,7 @@ describe("OfficeTable", () => {
     expect(screen.getByText("Nebraska Service Center")).toBeInTheDocument();
   });
 
-  it("gives quarters of work as a sortable column, and prints a withheld count as withheld", () => {
+  it("gives the years at this pace as a sortable column, and prints a withheld count as withheld", () => {
     const q = OFFICE_COLUMNS.find((c) => c.key === "quarters")!;
     expect(q.sortValue(o({}))).toBe(5);
     expect(q.sortValue(o({ empApproved: null }))).toBeNull();

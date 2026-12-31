@@ -9,6 +9,8 @@ import { IntentLink } from "@/components/ui/intent-link";
 /** USCIS withholds a small cell; it prints as "withheld", as on the rest of the page, never as 0. */
 const count = (n: number | null) => (n === null ? "withheld" : formatInt(n));
 
+const QUARTERS_A_YEAR = 4;
+
 export const OFFICE_COLUMNS: StatColumn<OfficeRow>[] = [
   {
     key: "office",
@@ -28,21 +30,21 @@ export const OFFICE_COLUMNS: StatColumn<OfficeRow>[] = [
   },
   { key: "state", label: "State", sortValue: (r) => r.state, render: (r) => r.state, fold: true },
   { key: "code", label: "Code", sortValue: (r) => r.code, render: (r) => <span className="font-mono">{r.code}</span>, secondary: true },
-  { key: "received", label: "EB received", numeric: true, sortValue: (r) => r.empReceived, render: (r) => count(r.empReceived), secondary: true },
-  { key: "approved", label: "EB approved", numeric: true, sortValue: (r) => r.empApproved, render: (r) => count(r.empApproved), fold: true },
-  { key: "denied", label: "EB denied", numeric: true, sortValue: (r) => r.empDenied, render: (r) => count(r.empDenied), secondary: true },
-  { key: "pending", label: "EB pending", numeric: true, sortValue: (r) => r.empPending, render: (r) => <span className="font-bold">{count(r.empPending)}</span> },
+  { key: "received", label: "Employment received", numeric: true, sortValue: (r) => r.empReceived, render: (r) => count(r.empReceived), secondary: true },
+  { key: "approved", label: "Employment approved", numeric: true, sortValue: (r) => r.empApproved, render: (r) => count(r.empApproved), fold: true },
+  { key: "denied", label: "Employment denied", numeric: true, sortValue: (r) => r.empDenied, render: (r) => count(r.empDenied), secondary: true },
+  { key: "pending", label: "Employment waiting", numeric: true, sortValue: (r) => r.empPending, render: (r) => <span className="font-bold">{count(r.empPending)}</span> },
   {
     key: "quarters",
-    label: "Quarters of work",
+    label: "Years at this pace",
     numeric: true,
     sortValue: (r) => quartersOfWork(r),
     render: (r) => {
       const q = quartersOfWork(r);
-      return q === null ? "" : q.toFixed(1);
+      return q === null ? "" : (q / QUARTERS_A_YEAR).toFixed(1);
     },
   },
-  { key: "family", label: "Family pending", numeric: true, sortValue: (r) => r.famPending, render: (r) => count(r.famPending), secondary: true },
+  { key: "family", label: "Family waiting", numeric: true, sortValue: (r) => r.famPending, render: (r) => count(r.famPending), secondary: true },
 ];
 
 export const OFFICE_FACETS: Facet<OfficeRow>[] = [

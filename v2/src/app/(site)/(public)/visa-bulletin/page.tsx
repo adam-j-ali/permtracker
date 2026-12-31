@@ -24,6 +24,7 @@ import { CutoffsOverTime } from "@/components/bulletin/CutoffsOverTime";
 import { PickedLineProvider } from "@/components/bulletin/PickedLine";
 import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { cellsOf, LINE_COUNTRIES, lineOf, packLine } from "@/lib/bulletinLineHistory";
+import { dayNumber } from "@convex/lib/time";
 import { TwoCountries } from "@/components/bulletin/TwoCountries";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -66,7 +67,7 @@ import { emailStamp } from "@/lib/time";
 import {
   sameMonthMoves,
   type SameMonthMove, cutoffFaqs, cutoffSentences, trendOfMove } from "@/lib/bulletinNext";
-import type { CountryKey } from "@/lib/perm";
+import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { MoreText } from "@/components/data/MoreText";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -105,6 +106,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const SERVED_CATEGORY = "EB2";
 /** Three years and the month they're measured from. */
 const SERVED_MONTHS = 37;
+/** Two years of bulletins and the one they start from. */
+const TRAIL_MONTHS = 25;
 
 // The bulletin changes monthly and the inventory monthly; a day bounds the
 // staleness far below either, and the bulletin ingest revalidates on demand.
@@ -278,10 +281,23 @@ export default async function VisaBulletinPage() {
     LINE_COUNTRIES.map((country) => [country, packLine(cellsOf(lineOf("employment", SERVED_CATEGORY, country, series), SERVED_MONTHS))]),
   ) as Record<CountryKey, ReturnType<typeof packLine>>;
 
+  // The picked line's own cutoffs over the last two years, from its newest bulletin that printed no date (Current,
+  // Unavailable): a line of dates can't cross one.
+  const trailOf = (category: string, country: CountryKey) => {
+    const { from, finalAction } = cellsOf(lineOf("employment", category, country, series), TRAIL_MONTHS);
+    const dates = finalAction.map((cell) => {
+      const cutoff = parseCutoff(cell);
+      return cutoff?.kind === "date" ? dayNumber(cutoff.iso) : null;
+    });
+    const start = dates.lastIndexOf(null) + 1;
+    const days = dates.slice(start).filter((day) => day !== null);
+    return days.length > 2 ? { from: shiftMonth(from, start), days } : null;
+  };
+
   // One list for both pickers, so the page's data carries each line once.
   const pickRows = twoCountries.map((r) => {
     const move = latestMoves.find((s) => s.key === r.category)?.rows.find((m) => m.country === r.country)?.move ?? null;
-    return { ...r, trend: move ? trendOfMove(move.kind, move.movedDays) : null, held: move?.kind === "held" };
+    return { ...r, trend: move ? trendOfMove(move.kind, move.movedDays) : null, held: move?.kind === "held", trail: trailOf(r.category, r.country) };
   });
 
   const eb2 = (country: string) => twoCountries.find((r) => r.category === "EB2" && r.country === country)?.finalAction;

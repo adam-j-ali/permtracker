@@ -18,7 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowSquareOutIcon, BriefcaseIcon, HeartIcon, MegaphoneSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import { ArrowSquareOutIcon, MegaphoneSimpleIcon } from "@phosphor-icons/react/ssr";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
@@ -31,7 +31,6 @@ import { PostReportedCases } from "@/components/community/PostReportedCases";
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { InterviewEstimate } from "@/components/consular/InterviewEstimate";
 import { searchOn } from "@/lib/search/switch";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
@@ -46,6 +45,7 @@ import { theCountry, waitHrefForCountry } from "@/lib/visaWaitCountries";
 import { FinePrint } from "@/components/data/FinePrint";
 import type { Column } from "@/components/numbers/ColumnChart";
 import { BehindByUpdate } from "@/components/consular/BehindByUpdate";
+import { PostWait } from "@/components/consular/PostWait";
 import { PostVisasByMonth, type PostMonth } from "@/components/consular/PostVisasByMonth";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import ShareButtons from "@/components/content/ShareButtons";
@@ -58,7 +58,7 @@ import { getVisaHolds } from "@/lib/db/visaHolds";
 import { softFail } from "@/lib/softRead";
 import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
-import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, movedSinceUpdate, type IvCategory } from "@/lib/consular/scheduling";
+import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
 import { embassyVisasUrl, shortExcerpt } from "@/lib/consular/embassies";
 import { getConsularIndex, getEmbassyNotices, getPostDetail, getWorkPosts, type EmbassyNotices, type PostDetail } from "@/lib/db/consularPosts";
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
@@ -165,8 +165,6 @@ async function workPostMetadata(slug: string): Promise<Metadata> {
   );
 }
 
-const ICON: Record<IvCategory, typeof BriefcaseIcon> = { employment: BriefcaseIcon, family: UsersThreeIcon, immediate: HeartIcon };
-
 /** One column per State update: how many months back the post was scheduling. */
 function behindColumns(post: PostDetail, cat: IvCategory): Column[] {
   const last = post.history.length - 1;
@@ -262,8 +260,12 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const classLine = lastClassMonth
     ? `${formatInt(classCounts.reduce((n, [, counts]) => n + (counts.at(-1) ?? 0), 0))} issued here in ${monthName(lastClassMonth)}.`
     : "";
+  const lastIssued = issued.findLast(([, counts]) => counts);
+  const issuedLine = lastIssued
+    ? `${formatInt(lastIssued[1]!.reduce((a, b) => a + b, 0))} immigrant visas in ${monthName(lastIssued[0])}. See every month.`
+    : "Month by month.";
   const stepSaid = (postMeasured ? summary!.steps : everyConsulate).find((st) => st.median !== null);
-  const stepLine = stepSaid ? `${stepSaid.label}: a median of ${formatDays(stepSaid.median!)}${postMeasured ? "" : ", every consulate together"}.` : undefined;
+  const stepLine = stepSaid ? `${stepSaid.label}: half within ${formatDays(stepSaid.median!)}${postMeasured ? "" : ", every consulate together"}.` : undefined;
   // State lists some consulates with no month for any kind, in any update: there's nothing to draw for those.
   const monthShown = (reading: Record<IvCategory, { month: string | null }>) => IV_CATEGORIES.some((c) => reading[c].month);
   const charted = post.history.length > 1 && post.history.some((h) => monthShown(h.cells));
@@ -311,9 +313,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
             When will my interview be scheduled?
           </a>
         ) : null}
-        <div className="mt-4">
-          <ShareButtons title={`${post.name}: immigrant visas`} url={path} />
-        </div>{" "}
+        {shareText ? null : (
+          <div className="mt-4">
+            <ShareButtons title={`${post.name}: immigrant visas`} url={path} />
+          </div>
+        )}{" "}
         {countryWaits ? (
           <p className="mt-3">
             <IntentLink href={countryWaits.href} className="link inline-flex min-h-11 items-center font-semibold">
@@ -323,34 +327,17 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         ) : null}
       </header>
 
-      {/* This post's own status first (State says it isn't holding interviews), then the worldwide pause: both before
-          any figure from it. */}
+      {/* This post's own status first (State says it isn't holding interviews), then the wait. The header's sentence
+          already says most interviews are paused; the pause's own record follows the picture. */}
+      <div className="mt-6 max-w-4xl space-y-4 empty:hidden">{shut ? null : <PostStatusNote slug={post.slug} />}</div>{" "}
+      {now && asOf && monthShown(now) ? <PostWait now={now} history={post.history} asOf={asOf} /> : null}{" "}
       <div className="mt-6 max-w-4xl space-y-4">
-        {shut ? null : <PostStatusNote slug={post.slug} />}{" "}
         {sentHere.length ? (
           <p className="text-base">{keepWhole(`State sends immigrant visa cases from ${andWords(sentHere)} here.`)}</p>
         ) : null}{" "}
         {shut ? null : <ConsularPauseNote />}{" "}
         <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} />
       </div>
-
-      {now && asOf && monthShown(now) ? (
-        <FigureRow className="mt-8">
-          {IV_CATEGORIES.map((c) => {
-            const Icon = ICON[c];
-            return (
-              <Figure kind="official"
-                key={c}
-                icon={<Icon aria-hidden="true" weight="bold" className="size-4" />}
-                label={`${IV_CATEGORY_LABEL[c]} cases`}
-                value={now[c].printed || "Not shown"}
-                trend={movedSinceUpdate(post.history, c) ?? undefined}
-                note={`${behindLabel(now[c], asOf)}, State's update of ${longDate(asOf)}`}
-              />
-            );
-          })}
-        </FigureRow>
-      ) : null}
 
       {/* With visas issued, the line to share below says this same sentence. */}
       {issuedFact ? null : (
@@ -365,6 +352,16 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           )}
         </p>
       )}{" "}
+
+      {now && asOf && post.history.length > 0 && !shut ? (
+        <InterviewEstimate
+          className="mt-10 scroll-mt-24"
+          post={post.name}
+          readings={schedulingReadings(post.history)}
+          pausedSince={pauseActive(CONSULAR_PAUSE) ? CONSULAR_PAUSE.sinceLabel : null}
+          follows={monthFollows}
+        />
+      ) : null}
 
       {shareText && shareFact ? (
         <ShareLine
@@ -395,53 +392,44 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         />
       ) : null}
 
-      {now && asOf && post.history.length > 0 && !shut ? (
-        <InterviewEstimate
-          className="mt-10 scroll-mt-24"
-          post={post.name}
-          readings={schedulingReadings(post.history)}
-          pausedSince={pauseActive(CONSULAR_PAUSE) ? CONSULAR_PAUSE.sinceLabel : null}
-          follows={monthFollows}
-        />
-      ) : null}
-
-      {embassy ? <EmbassyNoticeList data={embassy} /> : null}
-
       {charted ? (
-        <SearchParamsBoundary>
-          <BehindByUpdate
-            categories={IV_CATEGORIES.map((c) => ({
-              name: IV_CATEGORY_LABEL[c],
-              columns: behindColumns(post, c).map((col) => ({
-                ...col,
-                href:
-                  !col.gap && searchOn() && post.listed && onlyName(post.listed, index.posts.flatMap((p) => (p.listed ? [p.listed] : [])))
-                    ? searchRows("iv-scheduling", { post: post.listed, category: c, as_of: col.key })
-                    : undefined,
-              })),
-            }))}
-            post={post.name}
-          />
-        </SearchParamsBoundary>
-      ) : null}
-
-      {charted && searchOn() && post.listed && onlyName(post.listed, index.posts.flatMap((p) => (p.listed ? [p.listed] : []))) ? (
-        <p className="mt-3">
-          <IntentLink href={searchRows("iv-scheduling", { post: post.listed })} prefetch={false} className="link inline-flex min-h-11 items-center text-base font-semibold">
-            {`See rows: every scheduling update for ${post.name}`}
-          </IntentLink>
-        </p>
+        <PhonePart title="How this wait has moved" line="One column for each of State's updates, by kind of case." className="max-sm:mt-6">
+          <SearchParamsBoundary>
+            <BehindByUpdate
+              categories={IV_CATEGORIES.map((c) => ({
+                name: IV_CATEGORY_LABEL[c],
+                columns: behindColumns(post, c).map((col) => ({
+                  ...col,
+                  href:
+                    !col.gap && searchOn() && post.listed && onlyName(post.listed, index.posts.flatMap((p) => (p.listed ? [p.listed] : [])))
+                      ? searchRows("iv-scheduling", { post: post.listed, category: c, as_of: col.key })
+                      : undefined,
+                })),
+              }))}
+              post={post.name}
+            />
+          </SearchParamsBoundary>{" "}
+          {searchOn() && post.listed && onlyName(post.listed, index.posts.flatMap((p) => (p.listed ? [p.listed] : []))) ? (
+            <p className="mt-3">
+              <IntentLink href={searchRows("iv-scheduling", { post: post.listed })} prefetch={false} className="link inline-flex min-h-11 items-center text-base font-semibold">
+                {`See rows: every scheduling update for ${post.name}`}
+              </IntentLink>
+            </p>
+          ) : null}
+        </PhonePart>
       ) : null}{" "}
 
       {issued.length ? (
-        <SearchParamsBoundary>
-          <PostVisasByMonth
-            post={post.name}
-            months={issued}
-            search={searchOn() && onlyName(post.name, index.posts.map((p) => p.name))}
-          />
-        </SearchParamsBoundary>
-      ) : null}
+        <PhonePart row title="Visas issued here" line={issuedLine} className="max-sm:mt-0">
+          <SearchParamsBoundary>
+            <PostVisasByMonth
+              post={post.name}
+              months={issued}
+              search={searchOn() && onlyName(post.name, index.posts.map((p) => p.name))}
+            />
+          </SearchParamsBoundary>
+        </PhonePart>
+      ) : null}{" "}
 
       {classCounts.length ? (
         <section className="mt-12 max-sm:mt-0" aria-labelledby="by-class-h">
@@ -462,6 +450,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       ) : null}
 
       <WorkVisasAtPost postKey={post.key} name={post.name} className="mt-12" foldOnPhone foldOnWide />
+
+      {embassy ? <EmbassyNoticeList data={embassy} /> : null}
 
       <FinePrint summary="How to read State's scheduling month" className="mt-8">
         <p className="max-w-3xl text-base leading-relaxed">

@@ -47,6 +47,7 @@ import {
   medianDaysCard,
   volumeCard,
   EntityWaits,
+  OutcomeBar,
   waitCard,
   waitNote,
   wageIsTheJobLimit,
@@ -460,6 +461,7 @@ export default async function AttorneyPage({
         eyebrow={`PERM law firm, #${formatInt(row.rank)} of ${formatInt(kindTotal)} by cases`}
         name={row.name}
         answer={answerLine}
+        picture={<OutcomeBar total={row.total} certified={row.certified} denied={row.denied} />}
         share={<AnswerShare line={`${row.name}: ${answerLine}`} path={`/perm-attorneys/${row.slug}`} />}
         facts={facts}
         tags={tags}
@@ -485,13 +487,13 @@ export default async function AttorneyPage({
               className="mb-6"
             />{" "}
             {/* Three figures: how many, how they were decided, how long (the PERM wait over the last 12 months
-                against everyone's; the all-years median until the nightly build has it). The certified and denied
-                counts are the approval figure's note, and the median wage leads "The practice". */}
+                against everyone's; the all-years median until the nightly build has it). How the cases ended is
+                drawn under the answer, and the median wage leads "The practice". */}
             <section aria-label="Its record in three figures">
               <EntityStatCards
                 cards={[
                   volumeCard("Cases", row, kindTotal),
-                  approvalCard(reliability, baselineDenialPct, row),
+                  approvalCard(reliability, baselineDenialPct),
                   daysCard,
                 ]}
               />
@@ -531,7 +533,7 @@ export default async function AttorneyPage({
           {row.medianAnnualWage != null ? (
             <p className="mb-6 max-w-3xl text-base leading-relaxed">
               <span className="font-heading text-2xl font-bold tabular-nums">{formatDollars(row.medianAnnualWage)}</span>{" "}
-              a year is the median wage offered on the applications it filed {CURRENT_PERIOD}.
+              a year or more on half the applications it filed {CURRENT_PERIOD}.
             </p>
           ) : null}{" "}
           <FilingsSearch
@@ -570,7 +572,8 @@ export default async function AttorneyPage({
             foldOnPhone
             className="mt-4"
           />{" "}
-          <EntityWaits waits={waits} kind="firm" className="mt-8" />{" "}
+          {/* Its PERM wait is one of the three figures at the top: only the wage request's is new here. */}
+          <EntityWaits waits={{ perm: null, pwd: waits.pwd }} kind="firm" className="mt-8" />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className="mt-8 max-w-2xl border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6" />
         </Chapter>
       ) : null}
@@ -783,11 +786,11 @@ export default async function AttorneyPage({
               : reliability.decided > 0
               ? [
                   {
-                    head: `A median over ${formatInt(reliability.decided)} decided cases`,
+                    head: `Days to a decision, over ${formatInt(reliability.decided)} decided cases`,
                     body: (
                       <>
                         {thinMedian
-                          ? "That’s a middle of a handful, and it moves entirely with which months those few cases were filed in."
+                          ? "That’s the middle of a handful, and it moves entirely with which months those few cases were filed in."
                           : "DOL works one national queue, oldest first, whoever filed the case, so this says when the firm's cases were filed at least as much as anything about the firm."}{" "}
                         Where the queue stands today is on the{" "}
                         <IntentLink

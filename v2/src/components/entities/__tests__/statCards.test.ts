@@ -91,9 +91,9 @@ describe("the 12-month waits", () => {
     expect(waitLines("employer", { perm: null, pwd: null }, doc)).toEqual({ perm: null, pwd: null });
   });
 
-  it("shows the median, its middle half, the count and the window, against everyone's", () => {
+  it("shows the median, what the slowest quarter took, the count and the window, against everyone's", () => {
     const card = waitCard("perm", waitLines("employer", own, doc).perm!);
-    expect(card).toMatchObject({ v: "412", sub: "Half took this or less, the middle half 380 to 450. 1,203 decided in the 12 months to Dec 14, 2026" });
+    expect(card).toMatchObject({ v: "412", sub: "Half took this or less, and a quarter took over 450. 1,203 decided in the 12 months to Dec 14, 2026" });
     expect(card.trend).toMatchObject({ text: "26 slower than everyone's 386", tone: "bad" });
   });
 

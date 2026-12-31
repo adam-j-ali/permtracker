@@ -31,6 +31,7 @@ import {
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
 import { shownWait, sizeOf, type SizeWait, type WaitLine } from "@/lib/entityTimes";
+import { andWords } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Spark, SplitBar } from "@/components/data/FigureVisual";
@@ -121,6 +122,31 @@ function DecisionSplit({ certified, denied }: { certified: number; denied: numbe
       ]}
       label={`${formatInt(certified)} certified and ${formatInt(denied)} denied`}
     />
+  );
+}
+
+/** How an entity's decided cases ended, as one bar with each part's count and name under it. */
+export function OutcomeBar({ total, certified, denied }: { total: number; certified: number; denied: number }) {
+  const parts = [
+    { name: "certified", value: certified, tone: "good" as const, dot: "bg-data-good" },
+    { name: "denied", value: denied, tone: "bad" as const, dot: "bg-data-bad" },
+    { name: "withdrawn", value: Math.max(0, total - certified - denied), tone: "withdrawn" as const, dot: "bg-chart-purple" },
+  ].filter((p) => p.value > 0);
+  if (parts.length === 0) return null;
+  return (
+    <div>
+      <SplitBar className="h-7 max-w-none" parts={parts} label={`How its cases ended: ${andWords(parts.map((p) => `${formatInt(p.value)} ${p.name}`))}`} />{" "}
+      <ul aria-hidden="true" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-base">
+        {parts.map((p) => (
+          <li key={p.name} className="flex items-center gap-2">
+            <span className={cn("size-3 shrink-0 border border-foreground", p.dot)} />{" "}
+            <span>
+              <span className="font-semibold tabular-nums">{formatInt(p.value)}</span> {p.name}
+            </span>{" "}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -301,8 +327,8 @@ export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine, kind: Ent
   if (median === null) {
     return { k, v: NO_FIGURE, sub: `${formatInt(w.own.n)} ${counted} ${window}, too few to say`, icon: "days" };
   }
-  const mid = w.own.p25 !== null && w.own.p75 !== null ? `, the middle half ${formatInt(w.own.p25)} to ${formatInt(w.own.p75)}` : "";
-  const card: StatCard = { k, v: formatInt(median), sub: `Half took this or less${mid}. ${formatInt(w.own.n)} ${counted} ${window}`, icon: "days" };
+  const slow = w.own.p75 !== null ? `, and a quarter took over ${formatInt(w.own.p75)}` : "";
+  const card: StatCard = { k, v: formatInt(median), sub: `Half took this or less${slow}. ${formatInt(w.own.n)} ${counted} ${window}`, icon: "days" };
   const theirs = shownWait(w.everyone);
   if (theirs !== null) card.trend = daysAgainst(median - theirs, theirs, median, `everyone's ${formatInt(theirs)}`);
   if (theirs !== null) card.wait = { name: THIS_ENTITY[kind], median, everyone: theirs };

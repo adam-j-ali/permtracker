@@ -33,14 +33,11 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { FinePrint } from "@/components/data/FinePrint";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
-import { RecordStrip } from "@/components/home/RecordStrip";
 import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows";
 import { ListPages } from "@/components/ui/list-pages";
-import { buttonVariants } from "@/components/ui/button";
 import { OfficeTable } from "@/components/uscis/OfficeTable";
 import { countVs } from "@/lib/uscisTrends";
 import { slotNamed } from "@/lib/uscisForms";
-import type { RecordFigure } from "@/lib/recordCounts";
 import { OfficeQuartersPick, type NationalQuarter } from "@/components/uscis/OfficeQuartersPick";
 import { OfficePairPick } from "@/components/uscis/OfficePairPick";
 import { packCounts, type OfficeQuarterCounts, type PairForm } from "@/components/uscis/officeQuarterCounts";
@@ -74,6 +71,8 @@ import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
+import { OfficeSpread } from "@/components/uscis/OfficeSpread";
+import { QuarterPile } from "@/components/uscis/QuarterPile";
 
 const TITLE = "I-485 by Field Office: Processing Time";
 const DESCRIPTION =
@@ -194,25 +193,6 @@ export default async function I485ByFieldOfficePage() {
   const decidedNational = total && total.empApproved !== null && total.empDenied !== null ? total.empApproved + total.empDenied : null;
   const workNational = total && total.empPending !== null && decidedNational ? total.empPending / decidedNational : null;
 
-  const ledgerCandidates: Array<RecordFigure | null> = data && total
-    ? [
-        total.empPending !== null
-          ? {
-              href: "#busiest",
-              value: total.empPending,
-              label: "employment-based I-485 applications pending, every office, USCIS's quarterly count",
-              asOf: data.quarterEnd,
-              asOfKind: "through" as const,
-              trend: data.previous ? countVs(total.empPending, data.previous.empPendingByCode.ALL, slotNamed(data.previous), "fewer") : undefined,
-            }
-          : null,
-        total.empApproved !== null ? { href: "#service-centers", value: total.empApproved, label: "employment-based I-485 approvals in the quarter", asOf: data.quarterEnd, asOfKind: "through" as const } : null,
-        total.empDenied !== null ? { href: "#service-centers", value: total.empDenied, label: "employment-based denials in the quarter", asOf: data.quarterEnd, asOfKind: "through" as const } : null,
-        total.empReceived !== null ? { href: "#every-office", value: total.empReceived, label: "employment-based applications received", asOf: data.quarterEnd, asOfKind: "through" as const } : null,
-      ]
-    : [];
-  const ledger = ledgerCandidates.filter((f): f is RecordFigure => f !== null);
-
   // Each office's employment-based counts by quarter, for the two pickers (one array, sent to the page once).
   const listed = [...fieldOffices, ...serviceCenters];
   const officeCounts = listed.map((o): OfficeQuarterCounts => [
@@ -327,16 +307,7 @@ export default async function I485ByFieldOfficePage() {
             {keepWhole(`${answer} Find your office below.`)}
           </p>
         ) : null}{" "}
-        {answer ? <AnswerShare line={answer} path="/i485-by-field-office" /> : null}{" "}
-        <p className={postedMonths !== null ? "mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground" : "mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground"}>
-          What each USCIS office received, decided and still holds
-          {data ? ` in ${quarterLabel(data.fy, data.quarter)}` : ""}, employment-based first.
-        </p>{" "}
-        {data && total ? (
-          <a href="#every-office" className={`${buttonVariants()} mt-4`}>
-            Find your office
-          </a>
-        ) : null}
+        {answer ? <AnswerShare line={answer} path="/i485-by-field-office" /> : null}
       </header>{" "}
       <ZipSection />
 
@@ -347,11 +318,10 @@ export default async function I485ByFieldOfficePage() {
         </>
       ) : (
         <>
-          <RecordStrip record={ledger} label="The quarter at USCIS's offices" />
-
-          {/* First things first: the search and the list, then the charts. */}
+          {/* Which offices are quick, as one picture, then the list. */}
+          <OfficeSpread posted={posted} className="mt-12 scroll-mt-24" />{" "}
           <section id="every-office" className="mt-12 scroll-mt-24" data-embed="i485-by-field-office">
-            <h2 className={SECTION_TITLE}>Find your office</h2>{" "}
+            <h2 className={SECTION_TITLE}>Every office</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
               {fieldOffices.length} field offices and {serviceCenters.length} service
               centers, busiest first. Not sure which one has your case? See{" "}
@@ -360,8 +330,12 @@ export default async function I485ByFieldOfficePage() {
               </Link>
               .
             </p>{" "}
-            <p className="mt-2 max-w-2xl text-base leading-relaxed">
-              <KeepWhole>{"Places USCIS posts times for that aren't in that file: "}</KeepWhole>
+            <div className="mt-4">
+              <OfficeTable rows={[...fieldOffices, ...serviceCenters]} />
+            </div>{" "}
+            <FinePrint summary="More places USCIS posts times for" className="mt-2">
+              <p className="max-w-2xl text-base leading-relaxed">
+              <KeepWhole>{"USCIS's quarterly file doesn't list them: "}</KeepWhole>
               {POSTED_PLACES.map((o, i) => (
                 <span key={o.code}>
                   {i > 0 ? ", " : ""}
@@ -371,10 +345,8 @@ export default async function I485ByFieldOfficePage() {
                 </span>
               ))}
               .
-            </p>{" "}
-            <div className="mt-4">
-              <OfficeTable rows={[...fieldOffices, ...serviceCenters]} />
-            </div>{" "}
+              </p>
+            </FinePrint>{" "}
             {quarters.length > 1 ? (
               <SearchParamsBoundary>
                 <OfficeQuartersPick
@@ -403,6 +375,18 @@ export default async function I485ByFieldOfficePage() {
               </div>
             </PhonePart>
           ) : null}{" "}
+          <QuarterPile
+            id="the-pile"
+            className="mt-12 scroll-mt-24"
+            what="employment-based I-485s"
+            months={quarterMonths(data.fy, data.quarter)}
+            quarterEnd={data.quarterEnd}
+            received={total.empReceived}
+            approved={total.empApproved}
+            denied={total.empDenied}
+            pending={total.empPending}
+            trend={data.previous && total.empPending !== null ? countVs(total.empPending, data.previous.empPendingByCode.ALL, slotNamed(data.previous), "fewer") : undefined}
+          />{" "}
           {/* Their own case, once they've found the office: before the charts, and the page's one box. */}
           <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12 max-w-5xl" />{" "}
           {posted && fieldRows.length > 0 ? (

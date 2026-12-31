@@ -33,14 +33,20 @@ export function monthsBehind(cell: IvCell | null | undefined, asOf: string): num
   return Math.max(0, monthIndex(asOf.slice(0, 7)) - monthIndex(cell.month));
 }
 
-/** "Caught up", "14 months back", "Not shown": a cell in words. */
-export function behindLabel(cell: IvCell | null | undefined, asOf: string): string {
+/** "Caught up", "14 months", "2.5 years", "Not shown": how long the cases a cell names have waited, in words. */
+export function waitedLabel(cell: IvCell | null | undefined, asOf: string): string {
   const n = monthsBehind(cell, asOf);
   if (n === null) return "Not shown";
   if (n === 0) return "Caught up";
-  if (n < 24) return `${n} month${n === 1 ? "" : "s"} back`;
+  if (n < 24) return `${n} month${n === 1 ? "" : "s"}`;
   const years = n / 12;
-  return `${Number.isInteger(years) ? years : years.toFixed(1)} years back`;
+  return `${Number.isInteger(years) ? years : years.toFixed(1)} years`;
+}
+
+/** The same as a place in the line: "Caught up", "14 months back", "Not shown". */
+export function behindLabel(cell: IvCell | null | undefined, asOf: string): string {
+  const waited = waitedLabel(cell, asOf);
+  return monthsBehind(cell, asOf) ? `${waited} back` : waited;
 }
 
 /**

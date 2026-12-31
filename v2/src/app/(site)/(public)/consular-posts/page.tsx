@@ -10,7 +10,7 @@
 
 import { interviewsClosed } from "@/lib/consular/postStatus";
 import { PhonePart } from "@/components/ui/phone-part";
-import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
 import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
 import { stepNames } from "@/lib/stepTimes";
@@ -22,7 +22,6 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons/react/ssr";
 
 import { newestMonthRows, NewestMonthByPost } from "@/components/consular/NewestMonthByPost";
 import { NvcNow } from "@/components/consular/NvcNow";
@@ -40,7 +39,7 @@ import { InterviewsSincePause } from "@/components/consular/InterviewsSincePause
 import { ReportedPosts } from "@/components/consular/ReportedPosts";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { TrendChip } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -56,11 +55,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import { longDate } from "@convex/lib/months";
-import { KeepWhole } from "@/components/ui/keep-whole";
-import { Sparkline } from "@/components/data/Sparkline";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
-import { Spark } from "@/components/data/FigureVisual";
-import { countTrend, sparkInk } from "@/lib/figureTrend";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 export const revalidate = 86400;
@@ -94,19 +90,6 @@ export const metadata: Metadata = withSocialCard(
   "consular-posts",
 );
 
-/** The posts behind at each of State's updates (listed less caught up): the newest against the one before, and the run. */
-function behindFigure(history: ReadonlyArray<{ asOf: string; listed: number; caughtUp: number }>) {
-  if (history.length < 2) return {};
-  const behind = history.map((r) => ({ asOf: r.asOf, n: r.listed - r.caughtUp }));
-  const now = behind[behind.length - 1]!;
-  const before = behind[behind.length - 2]!;
-  const trend = countTrend(now.n, before.n, `the ${longDate(before.asOf) ?? before.asOf} update`, "bad");
-  return {
-    trend,
-    visual: <Spark values={behind.map((r) => r.n)} label="Posts behind at each State update" tips={behind.map((r) => `${longDate(r.asOf) ?? r.asOf}\n${formatInt(r.n)} behind`)} className={sparkInk(trend.tone)} />,
-  };
-}
-
 /** Each listed post's rows in the search, where its name brings back it alone. */
 function schedulingRows(posts: readonly PostSummary[]): Record<string, string> | undefined {
   if (!searchOn()) return undefined;
@@ -136,11 +119,6 @@ export default async function ConsularPostsPage() {
   const { asOf, posts } = index;
   const listed = posts.filter((p) => p.now);
   const caughtUp = asOf ? listed.filter((p) => monthsBehind(p.now?.employment, asOf) === 0).length : 0;
-  // The same twelve months one at a time, for the figure's line: each month's employment visas over every post.
-  const issuedEachMonth = issuedByMonth
-    ? issuedByMonth.months.map((m, i) => ({ m, n: Object.values(issuedByMonth.posts).reduce((a, p) => a + (p[i * 2] ?? 0), 0) }))
-    : [];
-  const employmentAbroad = index.issuedTo ? posts.reduce((a, p) => a + (p.employment ?? 0), 0) : null;
   // One chart per category of State's tool: employment, family preference and immediate relative.
   const behindIn = (cat: IvCategory): BarRow[] =>
     asOf
@@ -189,101 +167,46 @@ export default async function ConsularPostsPage() {
         ) : null}
       </header>
 
-      {/* One's own consulate first: the picker, the pause, then every consulate's newest month. */}
+      {/* One's own consulate first, then how many are behind and which ones, then the pause and the visas issued. */}
       <InterviewPostPicker className="mt-6 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
-      <StageClosingBox stage="consular" source="consular-posts" className="mt-6 max-w-5xl" />{" "}
-      <SearchParamsBoundary>
-        <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
-      </SearchParamsBoundary>{" "}
-      <ConsularPauseNote variant="full" className="mt-8" />{" "}
-      {newestIssued.length ? (
-        <PhonePart shutOn="both" title={`Visas each consulate issued in ${monthName(issuedByMonth!.months.at(-1)!)}`} line={`${formatInt(newestIssued.length)} consulates issued ${formatInt(newestIssued.reduce((n, r) => n + r.all, 0))} immigrant visas, ${formatInt(newestIssued.reduce((n, r) => n + r.employment, 0))} of them employment-based.`}>
-          {/* The closed title names the part, so the table's own heading is for a screen reader. */}
-          <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-4 [&>h2]:sr-only [&>h2+p]:hidden" />
-        </PhonePart>
-      ) : null}{" "}
-      <p className="mt-10 max-w-3xl text-base leading-relaxed text-muted-foreground">
-        Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
-        the State Department&apos;s own records. In fiscal 2024, about one employment green card in three ended with an
-        interview at a consulate abroad.
-      </p>{" "}
-      <InterviewsSincePause foldOnPhone data={sincePause} posts={posts} className="mt-10" />
-
-      <FigureRow className="mt-8">
-        <Figure kind="official"
-          label="Caught up on paper"
-          icon={<CheckCircleIcon weight="bold" className="text-primary-text" />}
-          value={asOf ? `${caughtUp} of ${listed.length}` : "Not loaded"}
-          visual={
-            asOf && listed.length ? (
-              <>
-              <SplitBar
-                parts={[
-                  { value: caughtUp, tone: "good" },
-                  { value: behind.length, tone: "wait" },
-                  { value: listed.length - caughtUp - behind.length, tone: "none" },
-                ]}
-                label={`${caughtUp} of ${listed.length} posts are caught up on employment cases and ${behind.length} are behind`}
-              />
-              {caughtLine.length > 1 ? (
-                <Sparkline
-                  points={caughtLine.map((r) => r.caughtUp)}
-                  label="Posts caught up at each State update"
-                  tips={caughtLine.map((r) => `${longDate(r.asOf)}\n${formatInt(r.caughtUp)} caught up`)}
-                  tone={caughtFirst && caughtUp < caughtFirst.caughtUp ? "bad" : caughtFirst && caughtUp > caughtFirst.caughtUp ? "good" : "neutral"}
-                  className="mt-2 h-10"
-                />
-              ) : null}
-              </>
-            ) : undefined
-          }
-          note={asOf ? `posts scheduling employment cases completed this month, State's update of ${longDate(asOf)}` : undefined}
-          trend={
-            caughtFirst && caughtLine.length > 1 && caughtFirst.asOf !== asOf
-              ? {
+      {asOf && listed.length ? (
+        <section aria-labelledby="caught-up-h" className="object mt-8 max-w-3xl p-4 sm:p-6">
+          <h2 id="caught-up-h" className={CARD_TITLE}>
+            Consulates with no backlog of employment cases
+          </h2>{" "}
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{`${caughtUp} of ${listed.length}`}</span>{" "}
+            {caughtFirst && caughtLine.length > 1 && caughtFirst.asOf !== asOf ? (
+              <TrendChip
+                trend={{
                   text: `${caughtFirst.caughtUp} of ${caughtFirst.listed} on ${longDate(caughtFirst.asOf)}`,
                   dir: caughtUp > caughtFirst.caughtUp ? "up" : caughtUp < caughtFirst.caughtUp ? "down" : "level",
                   tone: caughtUp > caughtFirst.caughtUp ? "good" : caughtUp < caughtFirst.caughtUp ? "bad" : "neutral",
-                }
-              : undefined
-          }
-        />{" "}
-        <Figure kind="official"
-          label="Behind on employment cases"
-          icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
-          value={formatInt(behind.length)}
-          note={asOf ? `posts scheduling cases completed in an earlier month` : undefined}
-          {...behindFigure(caughtLine)}
-        />{" "}
-        <Figure kind="official"
-          label="Employment visas issued abroad"
-          icon={<StampIcon weight="bold" className="text-primary-text" />}
-          value={employmentAbroad === null ? "Not available" : formatInt(employmentAbroad)}
-          visual={
-            employmentAbroad !== null && issuedEachMonth.length > 1 ? (
-              <Spark
-                values={issuedEachMonth.map((x) => x.n)}
-                label="Employment visas issued each month"
-                className="text-data-info-ink"
-                tips={issuedEachMonth.map((x) => `${monthName(x.m)}\n${formatInt(x.n)} visas`)}
+                }}
               />
-            ) : undefined
-          }
-          note={
-            employmentAbroad === null
-              ? "State's monthly tables of the visas each consulate issued couldn't be read just now. The count comes back with the next refresh."
-              : index.issuedFrom && index.issuedTo
-              ? `${monthName(index.issuedFrom)} to ${monthName(index.issuedTo)}. ${monthName(index.issuedTo)} is the newest month State has posted: it posts each month's issuances months later`
-              : undefined
-          }
-        />
-      </FigureRow>
-
+            ) : null}
+          </p>{" "}
+          <SplitBar
+            className="mt-4 h-7 max-w-none"
+            parts={[
+              { value: caughtUp, tone: "good" },
+              { value: behind.length, tone: "wait" },
+              { value: listed.length - caughtUp - behind.length, tone: "none" },
+            ]}
+            label={`${caughtUp} of ${listed.length} consulates are caught up on employment cases and ${behind.length} are behind`}
+          />{" "}
+          <p className="mt-3 text-base leading-relaxed text-soft">
+            {keepWhole(
+              `The other ${formatInt(behind.length)} are still scheduling cases whose papers were complete in an earlier month. From the State Department's update of ${longDate(asOf)}.`,
+            )}
+          </p>
+        </section>
+      ) : null}{" "}
       {charts.some((c) => c.rows.length) ? (
         <FigurePlate
-          title="How far back each post is scheduling cases"
+          title="The consulates furthest behind"
           subject={asOf ? `State's update of ${longDate(asOf)}` : ""}
-          caption="Pick a category. Each bar is how many months before State's update the post's cases in that category were completed. It's NVC's paperwork queue: a post at zero has no backlog on paper, and a post holding no interviews can still read zero. K-1 fiancé(e) visas aren't in State's tool: a K-1 is a nonimmigrant visa, and the tool lists immigrant visas only."
+          caption="Each bar is how long ago the cases being scheduled there now had every paper in. A consulate that isn't on the list has no backlog on paper, even if it's holding no interviews. K-1 fiancé(e) visas aren't in State's tool: a K-1 is a nonimmigrant visa, and the tool lists immigrant visas only."
           source="U.S. Department of State, IV Scheduling Status Tool"
           className="mt-10"
         >
@@ -315,7 +238,19 @@ export default async function ConsularPostsPage() {
             }))}
           />
         </FigurePlate>
-      ) : null}
+      ) : null}{" "}
+      <StageClosingBox stage="consular" source="consular-posts" className="mt-10 max-w-5xl" />{" "}
+      <SearchParamsBoundary>
+        <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
+      </SearchParamsBoundary>{" "}
+      <ConsularPauseNote variant="full" className="mt-8" />{" "}
+      {newestIssued.length ? (
+        <PhonePart shutOn="both" title={`Visas each consulate issued in ${monthName(issuedByMonth!.months.at(-1)!)}`} line={`${formatInt(newestIssued.length)} consulates issued ${formatInt(newestIssued.reduce((n, r) => n + r.all, 0))} immigrant visas, ${formatInt(newestIssued.reduce((n, r) => n + r.employment, 0))} of them employment-based.`}>
+          {/* The closed title names the part, so the table's own heading is for a screen reader. */}
+          <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-4 [&>h2]:sr-only [&>h2+p]:hidden" />
+        </PhonePart>
+      ) : null}{" "}
+      <InterviewsSincePause foldOnPhone data={sincePause} posts={posts} className="mt-10" />
 
       <NivByPost pages={new Map([...posts, ...workPosts].map((p) => [p.key, p.slug]))} className="mt-10" />{" "}
       {reports ? <ReportedPosts foldOnPhone busiest={reports.busiest} postMonths={reports.postMonths} today={reports.all.today} posts={posts} className="mt-10" /> : null}{" "}

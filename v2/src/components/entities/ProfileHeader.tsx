@@ -56,6 +56,7 @@ export function ProfileHeader({
   name,
   tag,
   answer,
+  picture,
   note,
   share,
   facts = [],
@@ -70,6 +71,8 @@ export function ProfileHeader({
   tag?: string;
   /** The one sentence that answers why most people came: what is waiting at DOL now. */
   answer?: ReactNode | readonly string[];
+  /** The answer drawn, right under it. */
+  picture?: ReactNode;
   /** A plain line under the answer that says how to read the page (an employer page: these are past filings). */
   note?: ReactNode;
   /** The share buttons, under the answer. */
@@ -111,6 +114,7 @@ export function ProfileHeader({
             ) : null}
           </h1>{" "}
           {answer ? <p data-answer="" className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{Array.isArray(answer) ? lines(answer as string[]) : keepWhole(answer as ReactNode)}</p> : null}{" "}
+          {picture ? <div className="mt-4 max-w-2xl">{picture}</div> : null}{" "}
           {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}{" "}
           {share ? <div className="mt-3">{share}</div> : null}
         </div>{" "}

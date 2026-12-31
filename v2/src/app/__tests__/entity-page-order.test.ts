@@ -128,7 +128,9 @@ describe("the law firm page", () => {
     expect(increasing(positions(src, ["<ProfileHeader", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
     const figures = block(src, "<EntityStatCards", "/>\n            </section>");
     expect(figures.match(/Card\(|\bdaysCard,/g)).toHaveLength(3);
-    expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
+    // How its cases ended is drawn once, under the name, so the approval figure doesn't count them again.
+    expect(src).toMatch(/picture=\{<OutcomeBar /);
+    expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct\)/);
     expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm, "firm"\) : medianDaysCard\(/);
     expect(src).toContain('aria-label="Its record in three figures"');
     // The median wage leads The practice instead.
