@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterWords,
+  betweenWords,
   moreJustBefore,
   nearestUpdates,
   nextWords,
@@ -26,6 +27,7 @@ const STORED = {
   perPerson: { n: 120, p25: 1, median: 2, p75: 4 },
   first: null,
   gap: { n: 210, p25: 6, median: 14, p75: 29 },
+  between: [{ stage: "biometrics", of: 30, had: 18, median: 2 }],
   days: [{ day: "2026-12-29", people: 2 }],
   byMonth: [{ month: 1, of: 100, had: 30 }],
   next: [{ step: "approved", n: 60, median: 18, in14: 0.11, in30: null }],
@@ -113,5 +115,18 @@ describe("the nearest group to one case", () => {
   it("refuses a value it can't be", () => {
     expect(parseNearestAsk(new URLSearchParams("office=SFV&category=eb2&form=I-485"))).toEqual(at);
     expect(parseNearestAsk(new URLSearchParams("office=sf v"))).toBeNull();
+  });
+});
+
+describe("between two steps", () => {
+  it("speaks only of stages the case has reached, in the order a case goes", () => {
+    const between = [
+      { stage: "interview" as const, of: 20, had: 10, median: 1 },
+      { stage: "biometrics" as const, of: 30, had: 18, median: 2 },
+      { stage: "rfe" as const, of: 10, had: 5, median: null },
+    ];
+    expect(betweenWords(between, new Set(["filed", "biometrics"]))).toEqual([
+      { stage: "biometrics", words: "After biometrics and before the next step, 6 in 10 noted an update, 2 each." },
+    ]);
   });
 });

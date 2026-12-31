@@ -6,7 +6,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
-import { monthReached, nearestQuery, nextWords, updatesHref, type NearestUpdates } from "@/lib/updateFigures";
+import { betweenWords, monthReached, nearestQuery, nextWords, updatesHref, type NearestUpdates } from "@/lib/updateFigures";
 import { groupWords } from "@/lib/updateGroups";
 import type { UpdatesPoint } from "@/lib/uscis/updatesPoint";
 import { cn } from "@/lib/utils";
@@ -51,6 +51,7 @@ export function PeopleAtThisPoint({
   const since = point.lines[0] ? daysBetween(point.lines[0].on, easternDay()) : null;
   const next = f.next.filter((n) => !point.reached.has(n.step)).slice(0, NEXT_SHOWN);
   const words = groupWords(group);
+  const between = betweenWords(f.between, point.reached);
   return (
     <section aria-label="People at this point" data-people-here="" className={cn("mt-4 max-w-lg border-t-2 border-border pt-3", className)}>
       <H className="text-base font-semibold">People at this point</H>{" "}
@@ -71,6 +72,18 @@ export function PeopleAtThisPoint({
           {`Half of the gaps people noted were ${formatInt(f.gap.p25)} to ${formatInt(f.gap.p75)} days.`}
           {since !== null && since >= 0 ? ` ${own ? "Yours" : "This case's"} has been ${formatInt(since)}.` : null}
         </p>
+      ) : null}{" "}
+      {between.length > 0 ? (
+        <>
+          <p className="mt-3 text-base font-semibold">Between two steps</p>{" "}
+          <ul className="text-base">
+            {between.map((b) => (
+              <li key={b.stage} className="mt-1">
+                {b.words}
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}{" "}
       {next.length > 0 ? (
         <>

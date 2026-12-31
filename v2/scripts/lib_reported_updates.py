@@ -193,6 +193,8 @@ def person_rows(case_id: str, case: dict, events: list[dict], today: dt.date, wh
         approved = next((d for name, d in dates if name == "approved"), None)
         decided = rs._day(case.get(track[-1][1]))
         own = [e for e in updates if e["form"] == form]
+        # The stages this case has gone through: each dated step with a later dated one.
+        passed = frozenset(name for name, d in dates if any(later > d for _, later in dates))
         days = sorted({e["day"] for e in own})
         coded = [e for e in own if e["code"]]
         for e in own:
@@ -220,7 +222,7 @@ def person_rows(case_id: str, case: dict, events: list[dict], today: dt.date, wh
                 # For the figures only: how many days after it the record can be followed (a decision ends a case, so one
                 # decided is followed to today), and whether the case was already decided by its day.
                 "followed": (today if decided else known) - on,
-                "approved": approved, "ended": decided is not None and decided <= on,
+                "approved": approved, "ended": decided is not None and decided <= on, "passed": passed,
             })
     return sorted(out, key=lambda r: (r["on_day"], r["row_id"]))
 

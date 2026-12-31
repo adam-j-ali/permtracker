@@ -60,6 +60,8 @@ export interface UpdateFigures {
   byMonth: { month: number; of: number; had: number }[];
   next: NextCame[];
   stages: { stage: UpdateStage; updates: number }[];
+  /** For each stage cases have gone through: of the people who did, how many noted an update while in it, and the middle count. */
+  between: { stage: UpdateStage; of: number; had: number; median: number | null }[];
   /** Updates in each `days`-day span before an approval, oldest first; the last span ends the day before it. */
   before: { people: number; days: number; updates: number[] } | null;
   /** Of `of` updates, the share an approval came after within `days` days. */
@@ -104,6 +106,11 @@ export function parseUpdateFigures(body: string | null): UpdateFigures | null {
     ),
     stages: asRows(d.stages).flatMap((r) =>
       typeof r.stage === "string" && isNumber(r.updates) ? [{ stage: r.stage as UpdateStage, updates: r.updates }] : [],
+    ),
+    between: asRows(d.between).flatMap((r) =>
+      typeof r.stage === "string" && isNumber(r.of) && isNumber(r.had) && r.of > 0
+        ? [{ stage: r.stage as UpdateStage, of: r.of, had: r.had, median: numberOrNull(r.median) }]
+        : [],
     ),
     before:
       before && isNumber(before.people) && isNumber(before.days) && Array.isArray(before.updates) && before.updates.every(isNumber)
@@ -205,6 +212,27 @@ export const nearestQuery = (at: UpdatesAt): string => new URLSearchParams({ nea
 /** The newest month-since-filing row a case `days` days in has reached, as the build counts months. */
 export function monthReached(byMonth: UpdateFigures["byMonth"], days: number): UpdateFigures["byMonth"][number] | null {
   return byMonth.filter((r) => Math.round((r.month * 365) / 12) <= days).at(-1) ?? null;
+}
+
+/** The words that open a sentence about the stretch after each stage; an approval ends the case, so it has none. */
+const AFTER_STAGE: Record<Exclude<UpdateStage, "approved">, string> = {
+  filed: "After filing",
+  biometrics: "After biometrics",
+  transfer: "After the move to a field office",
+  rfe: "After an RFE",
+  "rfe-answered": "After an RFE answer",
+  interview: "After the interview",
+  ead: "After the work permit",
+};
+
+/** What people saw between one step and the next, for the stages a case has reached, in the order a case goes. */
+export function betweenWords(between: UpdateFigures["between"], reached: ReadonlySet<UpdateStage>): { stage: UpdateStage; words: string }[] {
+  return (Object.keys(AFTER_STAGE) as (keyof typeof AFTER_STAGE)[]).flatMap((stage) => {
+    const got = reached.has(stage) ? between.find((b) => b.stage === stage) : undefined;
+    if (!got) return [];
+    const each = got.median === null ? "" : `, ${got.median} each`;
+    return [{ stage, words: `${AFTER_STAGE[stage]} and before the next step, ${Math.round((got.had / got.of) * 10)} in 10 noted an update${each}.` }];
+  });
 }
 
 /** A group's pick as address words; "" for everyone. */

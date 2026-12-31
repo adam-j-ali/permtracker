@@ -1895,6 +1895,18 @@ def update_view(group: list[tuple[dict, list[dict]]], today: dt.date) -> dict | 
               if (n := many(lambda r, stage=stage: r["stage"] == stage)) >= FLOOR]
     stages.sort(key=lambda s: (-s["updates"], s["stage"]))
 
+    # For each stage cases have gone through: how many of these people noted an update while in it, and how many each.
+    between = []
+    for stage in dict.fromkeys(name for *_, r in rows for name in sorted(r["passed"])):
+        went = [(p["listed"], sum(r["stage"] == stage for r in own)) for p, own in group
+                if any(stage in r["passed"] for r in own)]
+        noted = [(listed, n) for listed, n in went if n]
+        had = _count([listed for listed, _ in noted])
+        if had >= FLOOR:
+            between.append({"stage": stage, "of": _count([listed for listed, _ in went]), "had": had,
+                            "median": (_middle(noted) or {}).get("median")})
+    between.sort(key=lambda s: s["stage"])
+
     # Updates before an approval, over cases approved long enough after filing to have every span.
     def long_enough(r: dict) -> bool:
         return bool(r["approved"] and r["filed"]) and (r["approved"] - _day(r["filed"])).days >= BEFORE_SPANS * BEFORE_DAYS
@@ -1919,7 +1931,7 @@ def update_view(group: list[tuple[dict, list[dict]]], today: dt.date) -> dict | 
         "first": _middle([(listed, first) for listed, first, _ in firsts]),
         "gap": _middle(over(lambda r: r["gap"], lambda r: r["gap"])),
         "days": [{"day": d, "people": _count(list(on_day.get(d, {}).values()))} for d in days],
-        "byMonth": by_month, "next": steps_next, "stages": stages, "before": before, "after": after,
+        "byMonth": by_month, "next": steps_next, "stages": stages, "between": between, "before": before, "after": after,
     }
 
 
