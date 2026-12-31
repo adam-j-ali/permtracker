@@ -336,8 +336,6 @@ export function MasterSearch({
   const suggest = useNameSuggestions("all", words, live && list.data?.total === 0 && words.length >= 2);
   // The list's rows, or the bars, are still being asked for.
   const pending = live && ((listAsked && !list.data && !list.failed) || (view.mode === "period" && !bars.data && !bars.failed));
-  // The counts above the rows are a second answer, and moving what's under them counts too.
-  const waiting = pending || (live && dol && !counts.settled && !counts.failed);
   const marked = compare.data
     ? { base: compare.data.base.period.start, against: compare.data.against.period.start }
     : null;
@@ -442,7 +440,7 @@ export function MasterSearch({
   }
 
   return (
-    <div ref={top} className="scroll-mt-24" data-read={ready || undefined} data-search-waiting={waiting || undefined} suppressHydrationWarning>
+    <div ref={top} className="scroll-mt-24" data-read={ready || undefined} data-search-waiting={pending || undefined} suppressHydrationWarning>
       {!ready && !preset ? <script dangerouslySetInnerHTML={{ __html: ARRIVED_SEARCHING }} /> : null}
       {readsReceipts || caseKind ? <meta name="robots" content="noindex, follow" /> : null}
       {box}{" "}
