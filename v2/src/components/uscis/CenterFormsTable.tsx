@@ -81,7 +81,7 @@ export function CenterFormsTable({ rows, label, beside = false }: { rows: readon
                   </span>
                 ) : null}
               </th>
-              <td className={`${cell} font-bold tabular-nums`}>{r.here}{" "}</td>
+              <td className={`${cell} whitespace-nowrap font-bold tabular-nums`}>{r.here}{" "}</td>
               {beside ? (
                 <>
                   <td className={`${wide} text-sm`}>{keepWhole(r.elsewhere)}{" "}</td>
