@@ -12,6 +12,9 @@ import type { PlaceSummary, StepFigure } from "@/lib/reportedSummary";
 import type { OfficeQuarter, OfficeRow } from "@/lib/uscisQuarterlyShape";
 
 vi.mock("server-only", () => ({}));
+// Async server parts of their own: a test's synchronous render would wait on them for ever.
+vi.mock("@/components/updates/UpdatesHere", () => ({ UpdatesHere: () => null }));
+vi.mock("@/components/uscis/SilentUpdateLink", () => ({ SilentUpdateLink: () => null }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");

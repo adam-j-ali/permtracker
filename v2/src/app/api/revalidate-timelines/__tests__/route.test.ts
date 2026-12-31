@@ -22,7 +22,7 @@ const { POST } = await import("../route");
 const { FIXED_PAGES, LIST_PAGES, TIMELINE_PAGES, MAX_OFFICES } = await import("../paths");
 
 /** The merged list of reported cases and its summary (lib/db/communityReports, lib/db/reportedSummary). */
-const READS_LIST = source(/\bgetReported\w+|\bget(?:Office|Post)ReportedCases\b/);
+const READS_LIST = source(/\bgetReported\w+|\bget(?:Office|Post)ReportedCases\b|\breadUpdates\b/);
 /** The shared timelines' board, read from Convex. */
 const READS_BOARD = source(/api\.communityTimelines\.board\b/);
 
@@ -128,6 +128,9 @@ describe("the path list", () => {
         "thousands of blocks, and the page renews itself every hour, as often as the list is built",
       "/perm-by-the-numbers":
         "its one figure from the merged list (how many timelines people reported) rides the page's own 6-hour window: an hourly rebuild of the heaviest data page for a count that moves by a few a day costs more than it gives",
+      "/uscis-service-centers/[center]":
+        "the family is expired with the receipt sample's loads, several times a day (revalidate-uscis-sample), and its updates block prints the day it was counted",
+      "/uscis-case-status/[form]": "its one figure from the updates, a median that moves by days a month, rides the page's own daily window",
       "/uscis-processing-times/[form]/[month]":
         "a month's page prints its form's figures, whose reported side rolls once a day: the family is expired with the posted times twice a day (revalidate-uscis-times)",
     };
