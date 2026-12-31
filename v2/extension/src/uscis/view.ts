@@ -9,10 +9,10 @@ import { checkedLabel } from "../../../convex/lib/time";
 import { shortDate } from "../../../convex/lib/months";
 import { USCIS_READING_CONSENT_TEXT } from "../../../convex/lib/uscisAccountReads";
 import { codeWithMeaning } from "../../../src/lib/uscis/accountCodes";
-import { el } from "../view";
 import { USCIS_BACKGROUND_READING } from "./flags";
 import { KEEP_CONSENT_TEXT, KEEP_SWITCH_LABEL, sessionLine } from "./keepReading";
 import { nudgeDue, type ReadingState } from "./reading";
+import { el } from "../view";
 
 export interface UscisReading {
   open: boolean;

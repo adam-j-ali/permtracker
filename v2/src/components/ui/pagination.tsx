@@ -8,6 +8,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { cn } from "@/lib/utils";
 import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
 import { clampPage, pageItems } from "@/lib/pageItems";
+import { onWindowEvents, PAGE_CHANGE } from "@/lib/windowEvents";
 
 /**
  * Numbered pages for a list held in full on the page (articles, a letter of names, notices). Long lists page rather
@@ -25,16 +26,7 @@ import { clampPage, pageItems } from "@/lib/pageItems";
 
 export { clampPage, pageItems };
 
-const CHANGE = "pt:pagechange";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("popstate", onChange);
-  window.addEventListener(CHANGE, onChange);
-  return () => {
-    window.removeEventListener("popstate", onChange);
-    window.removeEventListener(CHANGE, onChange);
-  };
-}
+const subscribe = onWindowEvents("popstate", PAGE_CHANGE);
 
 /**
  * Some of the address's query (`?page=3&topic=queue`), read without useSearchParams so a prerendered page stays
@@ -71,7 +63,7 @@ export function writeQuery(updates: Record<string, string | null>, { replace = f
     if (replace) window.history.replaceState(window.history.state, "", url.href);
     else window.history.pushState(window.history.state, "", url.href);
   }
-  window.dispatchEvent(new Event(CHANGE));
+  window.dispatchEvent(new Event(PAGE_CHANGE));
 }
 
 /** The page in the address, 1 when absent (see useQueryParam). */
@@ -159,6 +151,12 @@ export function usePerPage({
 
 /** The page sizes a list read a page at a time offers. */
 export const LIST_SIZE_OPTIONS = [10, 25, 50, 100] as const;
+
+/** A list's sizes with a phone's own page among them: offered on a narrow screen alone, and once. */
+export function sizesWithPhone(phonePerPage: number | undefined, narrow: boolean): readonly number[] {
+  const own = narrow && phonePerPage !== undefined && !(LIST_SIZE_OPTIONS as readonly number[]).includes(phonePerPage);
+  return own ? [phonePerPage, ...LIST_SIZE_OPTIONS].sort((a, b) => a - b) : LIST_SIZE_OPTIONS;
+}
 
 export interface ListSize {
   /** Rows to ask the server for, now. */

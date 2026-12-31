@@ -4,11 +4,11 @@ import {
   findFront,
   FRONT_DONE_PCT,
   FRONT_MIN_CASES,
-  monthsBetween,
   splitCohort,
   type CohortMonth,
   type StatusCount,
 } from "./liveQueue";
+import { monthsBetween } from "@convex/lib/months";
 
 function m(month: string, total: number, decided: number): CohortMonth {
   return {

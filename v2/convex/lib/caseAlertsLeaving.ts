@@ -10,11 +10,11 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
-import { accountEmail } from "../caseReceipts";
 import { disableForEmail } from "../emailPrefs";
 import { alertedReceiptsOf, receiptsOfCase } from "./caseReceipts";
 import { heldNumbersOf } from "./roadNumbers";
 import { stopReadingWatch } from "./uscisWatchStore";
+import { accountEmail } from "../caseReceipts";
 
 /** Where an alert a case started says it came from: the receipt card, the road's number box, setup's number box. */
 export const CASE_SOURCES: ReadonlySet<string> = new Set(["case", "road", "onboarding"]);

@@ -11,6 +11,7 @@ import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt, formatDays } from "@/lib/format";
 import { EARLIEST, heldChoices, type HeldFrames, type PlaceFigure } from "@/lib/stepTimes";
 import { timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
+import { countWords } from "@convex/lib/format";
 
 /** A step's standing figure, cut to what the table draws. */
 export interface PlaceRow extends PlaceFigure {
@@ -18,8 +19,6 @@ export interface PlaceRow extends PlaceFigure {
   label: string;
   windowDays: number | null;
 }
-
-const people = (n: number) => `${formatInt(n)} ${n === 1 ? "person" : "people"}`;
 
 /**
  * Every step people reported at one place, a row each: the middle wait, 9 in 10 and how many people. It opens on the
@@ -109,7 +108,7 @@ export function PlaceSteps({
             ) : null}{" "}
             {thin.length > 0 ? (
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {keepWhole(`Too few to time: ${thin.map((r) => `${r.label} (${people(r.n)})`).join("; ")}.`)}
+                {keepWhole(`Too few to time: ${thin.map((r) => `${r.label} (${countWords(r.n, "person", "people")})`).join("; ")}.`)}
               </p>
             ) : null}{" "}
             {none.length > 0 ? (

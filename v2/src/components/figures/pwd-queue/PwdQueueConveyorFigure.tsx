@@ -18,10 +18,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@/components/iso/iso.css";
 import { longDate, monthYear } from "@convex/lib/months";
 import { HEIGHT, WIDTH, buildConveyor } from "../dol-queue/geometry";
-import { pwdFrontMonth, pwdReading, pwdRemainingAt, type PwdQueueRun } from "./model";
+import { pwdReading, type PwdQueueRun } from "./model";
+import { frontMonth } from "../queueRun";
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
 import { FoldCaret } from "@/components/data/Fold";
+import { remainingAt } from "@/components/figures/queueRun";
+import { smoothstep } from "@/components/figures/motion";
 
 /** Real seconds for the whole run, and the holds at the picked month's arrival and at its end. */
 const RUN_S = 11;
@@ -32,8 +35,6 @@ const FADE_S = 0.4;
 const ROLL_WORK = 0.8;
 const RESUME_MS = 1000;
 const WORK_PER_SCROLL_PX = 0.06;
-
-const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 export default function PwdQueueConveyorFigure({ run }: { run: PwdQueueRun }) {
   const art = useMemo(() => buildConveyor(run), [run]);
@@ -91,13 +92,13 @@ export default function PwdQueueConveyorFigure({ run }: { run: PwdQueueRun }) {
     let frame = 0;
     let last = 0;
     let clock = 0;
-    const shown = { heights: run.months.map(() => -1), pile: -1, text: "", shift: -1, front: pwdFrontMonth(run, 0) };
+    const shown = { heights: run.months.map(() => -1), pile: -1, text: "", shift: -1, front: frontMonth(run, 0) };
 
     const draw = () => {
-      const left = pwdRemainingAt(run, w);
+      const left = remainingAt(run, w);
       let places = 0;
       run.months.forEach((_, i) => {
-        const gone = ease((w - emptyAt[i]!) / ROLL_WORK);
+        const gone = smoothstep((w - emptyAt[i]!) / ROLL_WORK);
         places += gone;
         const g = trays.current[i];
         if (!g) return;
@@ -118,7 +119,7 @@ export default function PwdQueueConveyorFigure({ run }: { run: PwdQueueRun }) {
         shown.pile = pileBucket;
         desk.innerHTML = art.pile(left.earlier);
       }
-      const front = pwdFrontMonth(run, w);
+      const front = frontMonth(run, w);
       if (front !== shown.front) {
         shown.front = front;
         board.innerHTML = art.sign(front);
@@ -297,7 +298,7 @@ export default function PwdQueueConveyorFigure({ run }: { run: PwdQueueRun }) {
             </g>
             <g dangerouslySetInnerHTML={{ __html: art.desk }} />
             <g ref={pile} dangerouslySetInnerHTML={{ __html: art.pile(run.earlier) }} />
-            <g ref={sign} dangerouslySetInnerHTML={{ __html: art.sign(pwdFrontMonth(run, 0)) }} />
+            <g ref={sign} dangerouslySetInnerHTML={{ __html: art.sign(frontMonth(run, 0)) }} />
             <g ref={stamp} dangerouslySetInnerHTML={{ __html: art.stamp }} />
           </svg>
         </div>

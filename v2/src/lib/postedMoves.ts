@@ -3,6 +3,8 @@
  * category by category. Pure: the readings come from `getPostedPair` (src/lib/db/uscisPosted.ts).
  */
 
+import { plainCountWords } from "@convex/lib/format";
+
 export interface PostedPairRow {
   subtype: string;
   office: string;
@@ -80,11 +82,9 @@ export function postedMoves(pair: PostedPair | null): PostedMoves | null {
   };
 }
 
-const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
-
 /** "4 months, up from 3.5", or "unchanged", for one pair of figures. */
 const pairWords = (before: number, now: number) =>
-  now === before ? `${months(now)}, unchanged` : `${months(now)}, ${now > before ? "up" : "down"} from ${before}`;
+  now === before ? `${plainCountWords(now, "month")}, unchanged` : `${plainCountWords(now, "month")}, ${now > before ? "up" : "down"} from ${before}`;
 
 /** "4 months, up from 3.5", or how many of the category's offices went each way. */
 export function moveWords(m: PostedMove): string {
@@ -101,7 +101,7 @@ export function movesLine(m: PostedMoves, day: (iso: string) => string): string 
   const only = m.total === 1 ? m.moved[0]! : null;
   if (only?.one) {
     const by = Math.round(Math.abs(only.one.now - only.one.before) * 10) / 10;
-    return `${only.one.now > only.one.before ? "Up" : "Down"} ${months(by)} ${since}, to ${months(only.one.now)}.`;
+    return `${only.one.now > only.one.before ? "Up" : "Down"} ${plainCountWords(by, "month")} ${since}, to ${plainCountWords(only.one.now, "month")}.`;
   }
   const parts = only
     ? [only.up > 0 ? `up at ${only.up}` : null, only.down > 0 ? `down at ${only.down}` : null]
@@ -116,7 +116,7 @@ export function movesSentence(form: string, m: PostedMoves, day: (iso: string) =
   if (m.moved.length === 0) return `${head}changed none of its ${form} times from the ${day(m.was)} posting.`;
   const only = m.total === 1 ? m.moved[0]! : null;
   if (only?.one) {
-    return `${head}${only.one.now > only.one.before ? "raised" : "lowered"} its ${form} time from ${only.one.before} to ${months(only.one.now)}, against the ${day(m.was)} posting.`;
+    return `${head}${only.one.now > only.one.before ? "raised" : "lowered"} its ${form} time from ${only.one.before} to ${plainCountWords(only.one.now, "month")}, against the ${day(m.was)} posting.`;
   }
   // One category posted office by office: how many offices went each way.
   if (only) {

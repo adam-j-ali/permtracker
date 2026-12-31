@@ -10,9 +10,9 @@ import { noticeOwnChange } from "./caseActivityNotice";
 import { receiptsOfCase } from "./caseReceipts";
 import { reconcileCase, type ReceiptChecks, type ReceiptFact } from "./receiptReconcile";
 import { watchableReceipt } from "./uscisWatch";
-import { accountEmail } from "../caseReceipts";
 import { addsRefusals } from "./fillGuard";
 import { easternDay } from "./time";
+import { accountEmail } from "../caseReceipts";
 
 /** USCIS's "received" statuses, whose day is the day USCIS received the case. */
 export const RECEIVED_STATUS = /^Case Was Received\b/i;

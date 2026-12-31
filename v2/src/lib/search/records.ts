@@ -21,6 +21,7 @@ import { NINE_IN_TEN_FLOOR } from "@/lib/stepTimes";
 
 import { RECORD_SETS } from "./recordSets";
 import type { Grain } from "./periods";
+import { numberOrZero } from "@convex/lib/readValues";
 
 export type FieldKind = "text" | "number" | "date" | "choice" | "page";
 /** How a number reads: a count, whole dollars, dollars and cents (an hourly wage), days, a rank, months or a percent. */
@@ -1023,11 +1024,6 @@ export interface RecordAnswer {
 
 export type RecordReader = (sql: string, args: Arg[]) => Promise<Record<string, unknown>[]>;
 
-const num = (v: unknown): number => {
-  const n = typeof v === "number" ? v : Number(v ?? 0);
-  return Number.isFinite(n) ? n : 0;
-};
-
 /** A value as the wire carries it: libSQL's integers come as strings, so a number field is a number again. */
 function cellOf(f: RecordField | null, v: unknown): string | number | null {
   if (v === null || v === undefined) return null;
@@ -1047,13 +1043,13 @@ export function recordRowOf(set: RecordSet, r: Record<string, unknown>, ask: Pic
   const values: Record<string, string | number | null> = {};
   if (group.length) {
     for (const k of group) values[k] = cellOf(fieldOf(set, k), r[k]);
-    values.n = num(r.n);
+    values.n = numberOrZero(r.n);
     for (const m of measuresOf(set, ask)) values[m.value] = whole(m, cellOf(m.field, r[m.value]));
   } else {
     for (const f of columnsOf(set)) values[f.key] = cellOf(f, r[f.key]);
     if (set.link) {
       values[set.link.slug] = r[set.link.slug] === null || r[set.link.slug] === undefined ? null : String(r[set.link.slug]);
-      if (set.link.linked) values.linked = num(r.linked);
+      if (set.link.linked) values.linked = numberOrZero(r.linked);
     }
   }
   const official = !group.length && set.sourceUrl ? String(r.source_url ?? "") : "";
@@ -1081,13 +1077,13 @@ export async function readRecordPage(
   const [got, counted] = await Promise.all([read(plan.sql, plan.args), read(plan.countSql, plan.countArgs)]);
   const c = counted[0] ?? {};
   const sums: Record<string, number> = {};
-  for (const f of set.fields) if (f.kind === "number" && f.sum && !((f.held || f.stock) && c[`sum_${f.key}`] == null)) sums[f.key] = num(c[`sum_${f.key}`]);
+  for (const f of set.fields) if (f.kind === "number" && f.sum && !((f.held || f.stock) && c[`sum_${f.key}`] == null)) sums[f.key] = numberOrZero(c[`sum_${f.key}`]);
   const mid = middleOf(set);
-  const at = (k: string) => (mid && c[`${k}_${mid.key}`] != null ? Math.round(num(c[`${k}_${mid.key}`])) : null);
+  const at = (k: string) => (mid && c[`${k}_${mid.key}`] != null ? Math.round(numberOrZero(c[`${k}_${mid.key}`])) : null);
   const middle = at("mid");
   const p90 = at("p90");
   const wait = mid && oneWait(mid, ask.filters) ? { wait: middle === null ? null : { middle, p90 } } : {};
-  return { ...base, rows: got.map((r) => recordRowOf(set, r, ask)), groups: num(c.n_groups), total: { n: num(c.n), sums, ...wait } };
+  return { ...base, rows: got.map((r) => recordRowOf(set, r, ask)), groups: numberOrZero(c.n_groups), total: { n: numberOrZero(c.n), sums, ...wait } };
 }
 
 /** The Download CSV's columns: a list's every column and its page's address, or a counts view's groups and sums. */

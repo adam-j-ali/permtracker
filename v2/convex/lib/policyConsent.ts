@@ -100,6 +100,12 @@ export const ASYLUM_WAIT_VERSION = "2027-01-03";
 /** The version that first names a to-do's words and day in reminders and the Monday email (lib/todos.ts). */
 export const TODO_REMINDERS_VERSION = "2027-01-04";
 
+/**
+ * The version whose "Your Cases in the Public Figures" first names the updates of a person's USCIS account saved to a case:
+ * the day, form and code of each.
+ */
+export const ACCOUNT_UPDATES_VERSION = "2027-01-05";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
@@ -123,6 +129,7 @@ const TEXTS = [
   ["PERM_REVIEWS_TEXT_LIVE", PERM_REVIEWS_VERSION],
   ["ASYLUM_WAIT_TEXT_LIVE", ASYLUM_WAIT_VERSION],
   ["TODO_REMINDERS_TEXT_LIVE", TODO_REMINDERS_VERSION],
+  ["ACCOUNT_UPDATES_TEXT_LIVE", ACCOUNT_UPDATES_VERSION],
 ] as const;
 
 export function signupPolicyVersion(): string {

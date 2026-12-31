@@ -3,9 +3,7 @@
  * API's date answer says them, so the two can't word one result differently. The arithmetic is `calculateCspa`.
  */
 import type { Age, CspaResult } from "@/lib/perm";
-
-export const long = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+import { longDayOf } from "@convex/lib/months";
 
 export function ageWords(a: Age): string {
   const part = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -18,19 +16,19 @@ export type CspaTone = "good" | "bad" | "wait";
 /** `sought` is the filing date the reader entered, when it's a date. */
 export function cspaVerdict(r: CspaResult, pd: string, sought: string | null, ifFiled = ""): { tone: CspaTone; head: string; body: string } {
   const w = r.counted;
-  const lastDay = r.lastQualifyingDay ? long(r.lastQualifyingDay) : null;
+  const lastDay = r.lastQualifyingDay ? longDayOf(r.lastQualifyingDay) : null;
   switch (r.status) {
     case "pending-petition":
       return {
         tone: "wait",
         head: "The petition is still pending",
-        body: `Every day it waits comes off the child's age. Approved today, a visa would have to become available by ${long(r.lastQualifyingDayIfApprovedToday!)} for the child to count as under 21, and that day moves later each day it waits.`,
+        body: `Every day it waits comes off the child's age. Approved today, a visa would have to become available by ${longDayOf(r.lastQualifyingDayIfApprovedToday!)} for the child to count as under 21, and that day moves later each day it waits.`,
       };
     case "not-yet-available":
       return {
         tone: "wait",
         head: `Under 21 if a visa is available by ${lastDay}`,
-        body: `The Final Action chart hasn't reached a priority date of ${long(pd)} since the petition was approved. A bulletin month starting on or before ${lastDay} that shows it current keeps the child under 21. Then the child has a year to file.`,
+        body: `The Final Action chart hasn't reached a priority date of ${longDayOf(pd)} since the petition was approved. A bulletin month starting on or before ${lastDay} that shows it current keeps the child under 21. Then the child has a year to file.`,
       };
     case "filed-waiting":
       return {
@@ -42,33 +40,33 @@ export function cspaVerdict(r: CspaResult, pd: string, sought: string | null, if
       return w!.underTwentyOne
         ? {
             tone: "good",
-            head: `Under 21 if the child files by ${long(w!.seekBy)}`,
-            body: `The visa counted as available on ${long(w!.availableFrom)}, so the CSPA age is ${ageWords(w!.cspaAge!)}. Filing within a year of that day fixes it.`,
+            head: `Under 21 if the child files by ${longDayOf(w!.seekBy)}`,
+            body: `The visa counted as available on ${longDayOf(w!.availableFrom)}, so the CSPA age is ${ageWords(w!.cspaAge!)}. Filing within a year of that day fixes it.`,
           }
         : {
             tone: "bad",
             head: `21 or over on this availability: ${ageWords(w!.cspaAge!)}`,
-            body: `The visa counted as available on ${long(w!.availableFrom)}. Less the days the petition was pending, the child was already 21.`,
+            body: `The visa counted as available on ${longDayOf(w!.availableFrom)}. Less the days the petition was pending, the child was already 21.`,
           };
     case "locked":
       return w!.underTwentyOne
         ? {
             tone: "good",
             head: `Counts as a child: CSPA age ${ageWords(w!.cspaAge!)}`,
-            body: `The age was fixed on ${long(w!.availableFrom)}, the day the visa counted as available, and the child sought to acquire within the year. It holds through the decision as long as the child stays unmarried.`,
+            body: `The age was fixed on ${longDayOf(w!.availableFrom)}, the day the visa counted as available, and the child sought to acquire within the year. It holds through the decision as long as the child stays unmarried.`,
           }
         : {
             tone: "bad",
             head: `Aged out: CSPA age ${ageWords(w!.cspaAge!)}`,
-            body: `On ${long(w!.availableFrom)}, the day the visa counted as available, the child was 21 or over even after the pending days came off.`,
+            body: `On ${longDayOf(w!.availableFrom)}, the day the visa counted as available, the child was 21 or over even after the pending days came off.`,
           };
     case "lost":
       return {
         tone: "bad",
         head: "The year to file passed",
         body: sought
-          ? `The visa was available every month from ${long(w!.availableFrom)} through ${long(w!.seekBy)}, and the child filed on ${long(sought)}, after that year ended. The CSPA age no longer applies unless USCIS finds extraordinary circumstances.`
-          : `The visa was available every month from ${long(w!.availableFrom)} through ${long(w!.seekBy)}. If the child filed nothing in that year, the CSPA age no longer applies unless USCIS finds extraordinary circumstances.${ifFiled}`,
+          ? `The visa was available every month from ${longDayOf(w!.availableFrom)} through ${longDayOf(w!.seekBy)}, and the child filed on ${longDayOf(sought)}, after that year ended. The CSPA age no longer applies unless USCIS finds extraordinary circumstances.`
+          : `The visa was available every month from ${longDayOf(w!.availableFrom)} through ${longDayOf(w!.seekBy)}. If the child filed nothing in that year, the CSPA age no longer applies unless USCIS finds extraordinary circumstances.${ifFiled}`,
       };
   }
 }

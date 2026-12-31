@@ -4,6 +4,7 @@ import type { NewPrediction, SampledCase } from "@/lib/db/predictions";
 import { rows } from "@/lib/db/client";
 import { MS_PER_DAY, dayFromNumber, dayNumber, daysBetween } from "@/lib/time";
 import { RIVAL_PWD_MODEL } from "@/lib/scorecard/score";
+import { leadingDayOrNull } from "@convex/lib/dateValidation";
 
 /**
  * Rival predictions for a few of the day's sampled cases, for the PRIVATE
@@ -29,8 +30,6 @@ const TIMEOUT_MS = 10_000;
 const SPACING_MS = 1_500;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const isoDate = (s: unknown): string | null =>
-  typeof s === "string" && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
 
 async function fetchJson(url: string, init: RequestInit): Promise<unknown> {
   const r = await fetch(url, {
@@ -60,7 +59,7 @@ async function rivalA(c: SampledCase): Promise<Omit<NewPrediction, "caseNumber" 
     body: JSON.stringify({ submit_date: c.filingDate, employer_first_letter: initialOf(c.employerName) }),
   })) as { prediction?: Record<string, unknown> } & Record<string, unknown>;
   const p = (j.prediction ?? j) as Record<string, unknown>;
-  const predicted = isoDate(p.estimated_completion_date);
+  const predicted = leadingDayOrNull(p.estimated_completion_date);
   if (!predicted) throw new Error("no estimated_completion_date");
   // One-sided: they publish an upper bound and no lower one. Recording a null
   // lower bound keeps their band from being scored as two-sided.
@@ -75,14 +74,14 @@ async function rivalB(c: SampledCase): Promise<Omit<NewPrediction, "caseNumber" 
     queue_position?: unknown;
   };
   const p = j.prediction ?? {};
-  const predicted = isoDate(p.estimated_date);
+  const predicted = leadingDayOrNull(p.estimated_date);
   if (!predicted) throw new Error("no estimated_date");
   return {
     source: "rival-b",
     model: "rival",
     predicted,
-    bandEarly: isoDate(p.early_date),
-    bandLate: isoDate(p.late_date),
+    bandEarly: leadingDayOrNull(p.early_date),
+    bandLate: leadingDayOrNull(p.late_date),
     casesAhead: typeof j.queue_position === "number" ? j.queue_position : null,
   };
 }
@@ -168,8 +167,8 @@ async function rivalD(c: Pick<SampledCase, "filingDate">): Promise<Omit<NewPredi
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ filing_date: c.filingDate.slice(0, 10) }),
   })) as { estimate?: { from?: unknown; to?: unknown } | null; at_or_before_focus?: unknown; estimate_reason?: unknown };
-  const from = isoDate(j.estimate?.from);
-  const to = isoDate(j.estimate?.to);
+  const from = leadingDayOrNull(j.estimate?.from);
+  const to = leadingDayOrNull(j.estimate?.to);
   if (!from || !to) {
     if (j.at_or_before_focus === true || typeof j.estimate_reason === "string") return null;
     throw new Error("no estimate.from or estimate.to");

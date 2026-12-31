@@ -5,10 +5,10 @@
  * withheld at its owner's request is left out on both sides.
  */
 import table from "../../scripts/data/related_employers.json";
-import { formatInt } from "@convex/lib/format";
 import { NEWER_FROM_FY } from "./employerPrograms";
 import { nameChangesOf } from "./formerNames";
 import { neutralPageEntry } from "./privacy/withheld";
+import { countWords } from "@convex/lib/format";
 
 export interface RelatedGroup {
   group: string;
@@ -35,14 +35,12 @@ export function relatedGroupOf(slug: string): RelatedGroup | null {
   return slugs.length ? { group: found.group, slugs } : null;
 }
 
-const count = (n: number, one: string, many: string) => `${formatInt(n)} ${n === 1 ? one : many}`;
-
 /** What one company's page holds, in its own units: PERM decisions, or LCAs and wage requests where it has none. */
 export function relatedCount(e: RelatedEmployer): string {
-  if (e.perm !== null) return `${count(e.perm, "PERM application", "PERM applications")} decided since FY${NEWER_FROM_FY.perm}`;
+  if (e.perm !== null) return `${countWords(e.perm, "PERM application", "PERM applications")} decided since FY${NEWER_FROM_FY.perm}`;
   const parts = [
-    e.lca ? count(e.lca, "H-1B LCA", "H-1B LCAs") : null,
-    e.pwd ? count(e.pwd, "wage request", "wage requests") : null,
+    e.lca ? countWords(e.lca, "H-1B LCA", "H-1B LCAs") : null,
+    e.pwd ? countWords(e.pwd, "wage request", "wage requests") : null,
   ].filter(Boolean);
   return parts.join(" and ");
 }

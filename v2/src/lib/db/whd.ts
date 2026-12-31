@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { textOrNull, blankAsZero } from "@convex/lib/readValues";
 
 /**
  * DOL Wage and Hour Division cases joined to an employer's page (scripts/ingest_whd.py writes `whd_cases`).
@@ -59,9 +60,6 @@ export interface WhdSummary {
 
 type Row = Record<string, string | number | null>;
 
-const n = (v: unknown) => (v === null || v === undefined || v === "" ? 0 : Number(v));
-const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
-
 const PROGRAMS = [
   ["h1b", "H-1B"],
   ["h2a", "H-2A"],
@@ -73,11 +71,11 @@ const WITH_PENALTIES = new Set(["h1b", "h2a"]);
 
 function program(row: Row, p: string): WhdProgramTotals {
   return {
-    cases: n(row[`${p}_cases`]),
-    violations: n(row[`${p}_v`]),
-    backWages: n(row[`${p}_bw`]),
-    workers: n(row[`${p}_w`]),
-    penalties: n(row[`${p}_pen`]),
+    cases: blankAsZero(row[`${p}_cases`]),
+    violations: blankAsZero(row[`${p}_v`]),
+    backWages: blankAsZero(row[`${p}_bw`]),
+    workers: blankAsZero(row[`${p}_w`]),
+    penalties: blankAsZero(row[`${p}_pen`]),
   };
 }
 
@@ -87,20 +85,20 @@ function hydrate(r: Row): WhdCase {
   return {
     caseId: String(r.case_id),
     name: String(r.legal_name || r.trade_name || ""),
-    city: s(r.city),
-    state: s(r.state),
-    findingsStart: s(r.findings_start),
-    findingsEnd: s(r.findings_end),
-    violations: n(r.violations),
-    backWages: n(r.back_wages),
-    workersOwed: n(r.workers_owed),
-    penalties: n(r.penalties),
+    city: textOrNull(r.city),
+    state: textOrNull(r.state),
+    findingsStart: textOrNull(r.findings_start),
+    findingsEnd: textOrNull(r.findings_end),
+    violations: blankAsZero(r.violations),
+    backWages: blankAsZero(r.back_wages),
+    workersOwed: blankAsZero(r.workers_owed),
+    penalties: blankAsZero(r.penalties),
     visa: PROGRAMS.map(([p, label]) => ({
       program: label,
-      violations: n(r[`${p}_violations`]),
-      backWages: n(r[`${p}_back_wages`]),
-      workers: n(r[`${p}_workers`]),
-      penalties: WITH_PENALTIES.has(p) ? n(r[`${p}_penalties`]) : 0,
+      violations: blankAsZero(r[`${p}_violations`]),
+      backWages: blankAsZero(r[`${p}_back_wages`]),
+      workers: blankAsZero(r[`${p}_workers`]),
+      penalties: WITH_PENALTIES.has(p) ? blankAsZero(r[`${p}_penalties`]) : 0,
     })).filter((v) => v.violations > 0 || v.backWages > 0 || v.penalties > 0),
     repeat: REPEAT[String(r.flsa_repeat ?? "").trim().toUpperCase()] ?? null,
   };
@@ -133,19 +131,19 @@ export const whdForSlug = cache(async (slug: string, limit = 10): Promise<WhdSum
       ),
     ]);
     const t = totals[0];
-    if (!t || n(t.cases) === 0) return null;
+    if (!t || blankAsZero(t.cases) === 0) return null;
     return {
-      cases: n(t.cases),
-      withViolations: n(t.with_v),
-      backWages: n(t.bw),
-      workersOwed: n(t.w),
-      penalties: n(t.pen),
-      repeatCases: n(t.rep),
+      cases: blankAsZero(t.cases),
+      withViolations: blankAsZero(t.with_v),
+      backWages: blankAsZero(t.bw),
+      workersOwed: blankAsZero(t.w),
+      penalties: blankAsZero(t.pen),
+      repeatCases: blankAsZero(t.rep),
       h1b: program(t, "h1b"),
       h2a: program(t, "h2a"),
       h2b: program(t, "h2b"),
-      firstStart: s(t.first_start),
-      lastEnd: s(t.last_end),
+      firstStart: textOrNull(t.first_start),
+      lastEnd: textOrNull(t.last_end),
       newest: newest.map(hydrate),
     };
   } catch (e) {
@@ -219,22 +217,22 @@ export const getWhdVisaBoard = cache(async (): Promise<WhdBoard | null> => {
         const t = totals[0] ?? {};
         return {
           program: label,
-          cases: n(t.cases),
-          violations: n(t.v),
-          backWages: n(t.bw),
-          workers: n(t.w),
-          penalties: n(t.pen),
-          byYear: years.map((y) => ({ fy: n(y.fy), cases: n(y.cases), backWages: n(y.bw) })),
+          cases: blankAsZero(t.cases),
+          violations: blankAsZero(t.v),
+          backWages: blankAsZero(t.bw),
+          workers: blankAsZero(t.w),
+          penalties: blankAsZero(t.pen),
+          byYear: years.map((y) => ({ fy: blankAsZero(y.fy), cases: blankAsZero(y.cases), backWages: blankAsZero(y.bw) })),
           top: top.map((r) => ({
             caseId: String(r.case_id),
             name: String(r.legal_name || r.trade_name || ""),
-            city: s(r.city),
-            state: s(r.state),
-            findingsEnd: s(r.findings_end),
-            violations: n(r.v),
-            backWages: n(r.bw),
-            workers: n(r.w),
-            slug: s(r.employer_slug),
+            city: textOrNull(r.city),
+            state: textOrNull(r.state),
+            findingsEnd: textOrNull(r.findings_end),
+            violations: blankAsZero(r.v),
+            backWages: blankAsZero(r.bw),
+            workers: blankAsZero(r.w),
+            slug: textOrNull(r.employer_slug),
           })),
         } satisfies WhdBoardProgram;
       }),

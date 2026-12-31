@@ -7,7 +7,7 @@ import type { FilingProgram } from "@/lib/filingsByDay";
 import { wageRequestNumber } from "@/lib/caseLinks";
 import { softFail } from "@/lib/softRead";
 import { fileOnlyWhere, liveFileCol, liveFileJoins, PROGRAM_FILES } from "@/lib/wageRequestRanges";
-import { formatWage, withWageNote } from "@/lib/wageFormat";
+import { wageLabelWithNote } from "@/lib/wageFormat";
 
 import { shiftMonth } from "@convex/lib/months";
 
@@ -78,13 +78,6 @@ type FileRow = {
 const statusWord = (s: string | null) => String(s ?? "").trim().toUpperCase() || "UNKNOWN";
 const dayOf = (s: string | null) => (s ? String(s).slice(0, 10) : null);
 
-function wageText(wage: number | null, unit: string | null): string | null {
-  const w = wage === null || wage === undefined ? null : Number(wage);
-  const text = formatWage(w, unit);
-  if (!text) return null;
-  return withWageNote(text, w, unit);
-}
-
 const fromLive = (day: string) => (r: LiveRow): DayCase => {
   const fileDate = dayOf(r.file_date);
   return {
@@ -98,7 +91,7 @@ const fromLive = (day: string) => (r: LiveRow): DayCase => {
     fileDate: fileDate && fileDate !== day ? fileDate : null,
     decided: dayOf(r.decided),
     state: r.state ? String(r.state).trim().toUpperCase() : null,
-    wage: wageText(r.wage, r.wage_unit),
+    wage: wageLabelWithNote(r.wage, r.wage_unit),
     wageRequest: wageRequestNumber(r.wage_request),
   };
 };
@@ -114,7 +107,7 @@ const fromFile = (r: FileRow): DayCase => ({
   fileDate: null,
   decided: dayOf(r.decided),
   state: r.state ? String(r.state).trim().toUpperCase() : null,
-  wage: wageText(r.wage, r.wage_unit),
+  wage: wageLabelWithNote(r.wage, r.wage_unit),
   wageRequest: wageRequestNumber(r.wage_request),
 });
 

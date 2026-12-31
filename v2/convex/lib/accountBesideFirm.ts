@@ -65,7 +65,8 @@ export function accountBesideFirm(caseDoc: Doc<"cases">, reads: readonly Doc<"us
   const byReceipt = new Map(reads.map((r) => [watchableReceipt(r.receipt) ?? r.receipt, r]));
   return receiptsOfCase(seen).flatMap(({ field, form, receipt }) => {
     const read = byReceipt.get(receipt);
-    if (!read) return [];
+    // Only what the account itself showed: an update the client typed in is theirs, and no reading.
+    if (!read?.readAt) return [];
     return [
       {
         receipt,
@@ -78,7 +79,7 @@ export function accountBesideFirm(caseDoc: Doc<"cases">, reads: readonly Doc<"us
           status: read.status ?? null,
           changedOn: read.changedAt !== undefined ? easternDay(read.changedAt) : null,
           receivedOn: read.receivedOn ?? null,
-          updates: updateLines(read).slice(0, SHARED_UPDATES_MAX).map(({ on, meaning, silent }) => ({ on, meaning, silent })),
+          updates: updateLines({ updates: read.updates, silentAt: read.silentAt }).slice(0, SHARED_UPDATES_MAX).map(({ on, meaning, silent }) => ({ on, meaning, silent })),
         },
       },
     ];

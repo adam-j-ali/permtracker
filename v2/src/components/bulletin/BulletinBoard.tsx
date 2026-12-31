@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { DAYS_PER_MONTH } from "@/lib/time";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { plainCountWords } from "@convex/lib/format";
 
 export interface BulletinBoardProps {
   /** `boardSummary(board)`: the figures without each cell's history, which this never draws. */
@@ -95,9 +96,6 @@ function stateText(cell: BoardCell): string {
 
 /** The cutoff's months forward for every 12 months that pass: a pace of 1 is 12. */
 const monthsAYear = (pace: number) => Math.round(pace * 120) / 10;
-
-/** "6.8 months", "1 month". */
-const formatMonths = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
 
 export function BulletinBoard({ board, className }: BulletinBoardProps) {
   const [chart, setChart] = useState<ChartKind>("finalAction");
@@ -247,7 +245,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
                               </span>{" "}
                               {cell.pace !== null ? (
                                 <span className="block text-sm text-muted-foreground">
-                                  {cell.pace < 0 ? `back ${formatMonths(-monthsAYear(cell.pace))} a year` : `${formatMonths(monthsAYear(cell.pace))} a year`}
+                                  {cell.pace < 0 ? `back ${plainCountWords(-monthsAYear(cell.pace), "month")} a year` : `${plainCountWords(monthsAYear(cell.pace), "month")} a year`}
                                 </span>
                               ) : null}
                             </>
@@ -298,7 +296,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
                   <li
                     data-tip={[
                       name,
-                      a < 0 ? `Moved back ${formatMonths(-a)} a year` : `${formatMonths(a)} forward a year: ${c.pace >= 1 ? "the wait got shorter" : "the wait got longer"}`,
+                      a < 0 ? `Moved back ${plainCountWords(-a, "month")} a year` : `${plainCountWords(a, "month")} forward a year: ${c.pace >= 1 ? "the wait got shorter" : "the wait got longer"}`,
                       c.movedDays !== null && c.spanMonths !== null
                         ? `${Math.abs(c.movedDays).toLocaleString("en-US")} cutoff days ${c.movedDays < 0 ? "lost" : "gained"} over ${c.spanMonths} ${c.spanMonths === 1 ? "month" : "months"}`
                         : null,
@@ -325,7 +323,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
                     <span className="absolute -inset-y-1 block w-[2px] bg-foreground" style={{ left: `${(12 / top) * 100}%` }} />
                   </span>{" "}
                   <span className="text-base font-bold tabular-nums sm:text-right">
-                    {a < 0 ? `back ${formatMonths(-a)}` : formatMonths(a)}
+                    {a < 0 ? `back ${plainCountWords(-a, "month")}` : plainCountWords(a, "month")}
                   </span>
                   </li>
                 </Fragment>

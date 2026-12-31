@@ -4,9 +4,7 @@
  * reads; every record ends on its own day, and each chart names its years.
  */
 import { US_STATE_NAMES } from "@/lib/usStateNames";
-
-/** The fiscal year a month falls in: USCIS's begins in October. */
-export const fiscalYearOf = (month: string): number => Number(month.slice(0, 4)) + (Number(month.slice(5, 7)) >= 10 ? 1 : 0);
+import { fiscalYearOf } from "@convex/lib/months";
 
 const SPAN = 12;
 
@@ -164,9 +162,6 @@ export function i140PlaceTotals(rows: readonly I140PlaceRow[], fy: number, measu
     .map(([place, byCategory]) => ({ place, byCategory, total: Object.values(byCategory).reduce((a, b) => a + b, 0) }))
     .sort((a, b) => b.total - a.total || a.place.localeCompare(b.place));
 }
-
-/** The years held, oldest first. */
-export const i140Years = (rows: readonly I140PlaceRow[]): number[] => [...new Set(rows.map((r) => r.fy))].sort((a, b) => a - b);
 
 /** The quarters a year's count of this measure and kind covers, in `i140YearName`'s form. */
 export const i140Quarters = (rows: readonly I140PlaceRow[], fy: number, measure: I140Measure, kind: I140PlaceKind): string =>

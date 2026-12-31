@@ -1,4 +1,5 @@
 import { addDays, isDay, pcts, type TimingPercentiles } from "@/lib/seasonalTiming";
+import { plainCountWords } from "@convex/lib/format";
 
 /**
  * How long an H-2A job order waits until its application can be filed: until it's approved, or opened for its
@@ -65,18 +66,16 @@ export function savedJobOrderView(c: Record<string, unknown>, timing: JobOrderTi
   return view && (status !== null || !view.pastMost) ? view : null;
 }
 
-const count = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
-
 /** The wait in words: the usual days, this job order's own dates, and how it stands against them. */
 export function jobOrderWords(view: JobOrderView, day: (iso: string) => string): { usual: string; own: string; past: string | null } {
   const { p25, p50, p75, p90 } = view.timing.daysToReady;
   return {
-    usual: `The middle half of H-2A job orders were ready for their application ${p25 === p75 ? count(p25) : `${p25} to ${count(p75)}`} after filing, and the typical one took ${count(p50)}.`,
+    usual: `The middle half of H-2A job orders were ready for their application ${p25 === p75 ? plainCountWords(p25, "day") : `${p25} to ${plainCountWords(p75, "day")}`} after filing, and the typical one took ${plainCountWords(p50, "day")}.`,
     own: view.early === view.late ? day(view.early) : `${day(view.early)} to ${day(view.late)}`,
     past: view.pastMost
-      ? `It has waited longer than 9 in 10 of them, which were ready within ${count(p90)}.`
+      ? `It has waited longer than 9 in 10 of them, which were ready within ${plainCountWords(p90, "day")}.`
       : view.pastMiddle
-        ? `9 in 10 were ready within ${count(p90)}.`
+        ? `9 in 10 were ready within ${plainCountWords(p90, "day")}.`
         : null,
   };
 }

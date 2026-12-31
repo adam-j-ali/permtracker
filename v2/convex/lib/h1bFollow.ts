@@ -14,7 +14,7 @@
  * Pure apart from the switch, so the pages' forms and the emails read the same words.
  */
 import { formatInt } from "./format";
-import { MONTH_NAMES } from "./months";
+import { monthDayWords } from "./months";
 import { dayFromNumber, dayNumber } from "./time";
 
 const H1B_KEY = "h1b:";
@@ -57,12 +57,10 @@ export function filingWeek(checkedOn: string): FilingWeek | null {
 /** The key a week is told under (`toldMoves`). */
 export const h1bWeekKey = (end: string): string => `h1b|${end}`;
 
-const monthDay = (iso: string): string => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-
 /** "December 14 to December 20, 2026", with both years when the week crosses one. */
 export function weekWords({ start, end }: FilingWeek): string {
   const years = start.slice(0, 4) === end.slice(0, 4);
-  return `${monthDay(start)}${years ? "" : `, ${start.slice(0, 4)}`} to ${monthDay(end)}, ${end.slice(0, 4)}`;
+  return `${monthDayWords(start)}${years ? "" : `, ${start.slice(0, 4)}`} to ${monthDayWords(end)}, ${end.slice(0, 4)}`;
 }
 
 export interface JobCount {

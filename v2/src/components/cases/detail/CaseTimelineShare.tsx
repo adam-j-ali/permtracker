@@ -19,7 +19,8 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { AccountEvent } from "@convex/lib/communityTimeline";
 import { LazyShareTimeline } from "@/components/community/ShareTimelineOnTap";
 import { Button } from "@/components/ui/button";
-import { timelineFromCase, timelineRoadOf, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
+import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
+import { timelineFromCase, timelineRoadOf, typedForTimeline, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { easternDay } from "@/lib/time";
 import type { LaborDates } from "@/lib/timelineTogether";
 
@@ -34,10 +35,15 @@ const Form = (props: FormProps & { accountUpdates?: readonly AccountEvent[] }) =
   <LazyShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" {...props} />
 );
 
-/** The form for the person's own case, with what our extension saved for it to offer; read once the form is asked for. */
-function OwnForm({ caseId, ...props }: FormProps & { caseId: Id<"cases"> }) {
+/** The form for the person's own case, with the updates they typed in on it filled in and what our extension saved for it to offer; read once the form is asked for. */
+function OwnForm({ caseId, caseData, prefill, ...props }: FormProps & { caseId: Id<"cases">; caseData: CaseForTimeline }) {
   const updates = useQuery(api.uscisAccountReads.forTimeline, { caseId });
-  return <Form {...props} accountUpdates={updates as AccountEvent[] | undefined} />;
+  const { receipts } = useAccountUpdates();
+  const filled = useMemo(() => {
+    const typed = typedForTimeline(caseData as Record<string, unknown>, receipts);
+    return typed.length > 0 ? { ...prefill, accountEvents: typed } : prefill;
+  }, [caseData, prefill, receipts]);
+  return <Form {...props} prefill={filled} accountUpdates={updates as AccountEvent[] | undefined} />;
 }
 
 /**
@@ -68,7 +74,7 @@ export function CaseTimelineShare({ caseData, own = false, caseId }: { caseData:
         </p>{" "}
         {picture ? <TimelinePicturePanel form={prefill} labor={caseData as LaborDates} /> : null}{" "}
         {open ? (
-          own && caseId ? <OwnForm caseId={caseId} prefill={prefill} road={road} /> : <Form prefill={prefill} road={road} />
+          own && caseId ? <OwnForm caseId={caseId} caseData={caseData} prefill={prefill} road={road} /> : <Form prefill={prefill} road={road} />
         ) : (
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" className="min-h-11" onClick={() => setOpen(true)}>

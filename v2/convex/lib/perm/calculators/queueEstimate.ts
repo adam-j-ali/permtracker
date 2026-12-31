@@ -1,5 +1,5 @@
 import { differenceInCalendarMonths } from 'date-fns';
-import { addDaysUTC, formatUTC, validateISODate } from '../dates/dateUtils';
+import { formatUTC, validateISODate, addDaysUTC } from '../dates/dateUtils';
 import { monthStart, monthsBetween } from '../dates/monthUtils';
 import { boundISO, estimateByPace, type MeasuredPace, type MeasuredRangeRow } from './decisionPace';
 import { DAYS_PER_MONTH_2DP, MS_PER_DAY } from "../../time";

@@ -14,6 +14,7 @@ import { withFirmPages } from "./entityLinks";
 import { laterDate } from "./sweepCoverage";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
+import { isNonNegativeInt } from "@convex/lib/readValues";
 
 /**
  * One read layer for every non-PERM program DOL's case-status endpoint
@@ -222,7 +223,7 @@ export function parseDisclosureSummaryDoc(json: string, computedAt: number): Fla
   }
   if (!d || typeof d !== "object") return null;
   const o = d as Record<string, unknown>;
-  if (!isInt(o.rows) || !isCountMap(o.files ?? {})) return null;
+  if (!isNonNegativeInt(o.rows) || !isCountMap(o.files ?? {})) return null;
   const date = (v: unknown): string | null =>
     typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
   return {
@@ -437,11 +438,11 @@ export interface FlagPermBlock {
 function parsePermBlock(v: unknown): FlagPermBlock | undefined {
   if (!v || typeof v !== "object") return undefined;
   const o = v as Record<string, unknown>;
-  if (!isInt(o.total) || !isInt(o.pending) || !isInt(o.decided) || !Array.isArray(o.byMonth)) return undefined;
+  if (!isNonNegativeInt(o.total) || !isNonNegativeInt(o.pending) || !isNonNegativeInt(o.decided) || !Array.isArray(o.byMonth)) return undefined;
   const byMonth: FlagMonth[] = [];
   for (const m of o.byMonth) {
     const r = m as Record<string, unknown>;
-    if (!r || typeof r.month !== "string" || !isInt(r.total) || !isInt(r.pending) || !isInt(r.decided)) return undefined;
+    if (!r || typeof r.month !== "string" || !isNonNegativeInt(r.total) || !isNonNegativeInt(r.pending) || !isNonNegativeInt(r.decided)) return undefined;
     byMonth.push({ month: r.month, total: r.total, pending: r.pending, decided: r.decided });
   }
   const open = o.openByMonth;
@@ -469,9 +470,8 @@ function parseOpenByForm(v: unknown): OpenByForm | undefined {
 
 /** A doc older than eight days is absent: a stale "live" count is the misleading case. */
 const MAX_AGE_MS = 8 * MS_PER_DAY;
-const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
 const isCountMap = (v: unknown): v is Record<string, number> =>
-  !!v && typeof v === "object" && Object.values(v as object).every(isInt);
+  !!v && typeof v === "object" && Object.values(v as object).every(isNonNegativeInt);
 
 /**
  * The summary's day. The sweeps stamp the instant they wrote it, in UTC ("2026-12-03T00:10:00Z"), and pages print its
@@ -494,12 +494,12 @@ export function parseFlagSummaryDoc(json: string, computedAt: number, now: numbe
   }
   if (!d || typeof d !== "object") return null;
   const o = d as Record<string, unknown>;
-  if (!isInt(o.total) || !isInt(o.pending) || !isInt(o.decided)) return null;
+  if (!isNonNegativeInt(o.total) || !isNonNegativeInt(o.pending) || !isNonNegativeInt(o.decided)) return null;
   if (!isCountMap(o.byStatus) || !Array.isArray(o.byMonth)) return null;
   const byMonth: FlagMonth[] = [];
   for (const m of o.byMonth) {
     const r = m as Record<string, unknown>;
-    if (!r || typeof r.month !== "string" || !isInt(r.total) || !isInt(r.pending) || !isInt(r.decided)) {
+    if (!r || typeof r.month !== "string" || !isNonNegativeInt(r.total) || !isNonNegativeInt(r.pending) || !isNonNegativeInt(r.decided)) {
       return null;
     }
     byMonth.push({ month: r.month, total: r.total, pending: r.pending, decided: r.decided });

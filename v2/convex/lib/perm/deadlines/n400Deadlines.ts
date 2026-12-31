@@ -24,6 +24,7 @@
 
 import { n400EarliestFiling, type N400EarlyFilingResult, type NaturalizationPath } from "../calculators/naturalization";
 import type { GreenCardPath } from "../greenCard";
+import { isoDayOrNull } from "../../dateValidation";
 
 export const N400_DEADLINE_TYPES = ["n400_filing_opens"] as const;
 export type N400DeadlineType = (typeof N400_DEADLINE_TYPES)[number];
@@ -80,12 +81,9 @@ export function n400FieldsOf(c: N400Facts & { caseBasis?: unknown }): N400Dates 
   return out as N400Dates;
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 /** A case, read for its naturalization facts: any object, its other fields ignored. */
 export type N400Facts = object;
 const get = (c: N400Facts, field: string): unknown => (c as Record<string, unknown>)[field];
-const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
 
 /**
  * The day a green card case's card took effect, as PA-2016-03 says it generally does: its I-485's approval, or for a
@@ -93,7 +91,7 @@ const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(
  * holds neither.
  */
 export function greenCardDay(c: N400Facts): string | null {
-  return get(c, "greenCardPath") === "consular" ? dayOf(get(c, "usEntryDate")) : dayOf(get(c, "i485ApprovalDate"));
+  return get(c, "greenCardPath") === "consular" ? isoDayOrNull(get(c, "usEntryDate")) : isoDayOrNull(get(c, "i485ApprovalDate"));
 }
 
 /** Where the "Resident since" day came from: the person's own entry from the card, or the green card's day on the case. */
@@ -104,7 +102,7 @@ export interface ResidentSince {
 
 /** The day permanent residence began: the card's "Resident since" when typed, else the green card's day on the case. */
 export function residentSinceOf(c: N400Facts): ResidentSince | null {
-  const typed = dayOf(get(c, "residentSinceDate"));
+  const typed = isoDayOrNull(get(c, "residentSinceDate"));
   if (typed) return { day: typed, from: "card" };
   const day = greenCardDay(c);
   return day ? { day, from: "greenCard" } : null;
@@ -113,7 +111,7 @@ export function residentSinceOf(c: N400Facts): ResidentSince | null {
 /** The N-400 is filed: its receipt or its filing day is saved. */
 export function n400Filed(c: N400Facts): boolean {
   const receipt = get(c, "n400ReceiptNumber");
-  return (typeof receipt === "string" && receipt.trim() !== "") || !!dayOf(get(c, "n400FilingDate"));
+  return (typeof receipt === "string" && receipt.trim() !== "") || !!isoDayOrNull(get(c, "n400FilingDate"));
 }
 
 export interface N400FirstDay extends N400EarlyFilingResult {
@@ -132,8 +130,8 @@ export function n400FirstDay(c: N400Facts): N400FirstDay | null {
   const since = residentSinceOf(c);
   if (!since) return null;
   const three = get(c, "naturalizationPath") === "three";
-  const marriedOn = dayOf(get(c, "n400MarriageDate"));
-  const spouseCitizenSince = dayOf(get(c, "n400SpouseCitizenDate"));
+  const marriedOn = isoDayOrNull(get(c, "n400MarriageDate"));
+  const spouseCitizenSince = isoDayOrNull(get(c, "n400SpouseCitizenDate"));
   if (three && (!marriedOn || !spouseCitizenSince)) return null;
   try {
     const result = three

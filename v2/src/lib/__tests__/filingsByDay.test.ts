@@ -6,13 +6,13 @@ import {
   fillDays,
   parseFilingsDoc,
   periodTotal,
-  shiftDay,
   shortDay,
   shortMonth,
   usualFor,
   weekStart,
   type FilingDay,
 } from "../filingsByDay";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 const doc = (programs: unknown) => JSON.stringify({ asOf: "2026-11-05", computedAt: 1793887134000, from: "2019-10-01", programs });
 
@@ -58,12 +58,12 @@ describe("periods and days", () => {
   });
 
   it("moves across a month's end and a year's", () => {
-    expect(shiftDay("2026-10-31", 1)).toBe("2026-11-01");
-    expect(shiftDay("2026-01-01", -1)).toBe("2025-12-31");
+    expect(addDaysToISO("2026-10-31", 1)).toBe("2026-11-01");
+    expect(addDaysToISO("2026-01-01", -1)).toBe("2025-12-31");
   });
 
   it("sets a day against the same weekday, and says nothing with too few", () => {
-    const mondays: FilingDay[] = [1, 2, 3, 4, 5].map((k) => ({ day: shiftDay("2026-11-02", -7 * k), filed: 300 + k * 10, waiting: 0, fileOnly: 0, mismatch: 0 }));
+    const mondays: FilingDay[] = [1, 2, 3, 4, 5].map((k) => ({ day: addDaysToISO("2026-11-02", -7 * k), filed: 300 + k * 10, waiting: 0, fileOnly: 0, mismatch: 0 }));
     expect(usualFor(mondays, "2026-11-02")).toBe(330);
     expect(usualFor(mondays.slice(0, 3), "2026-11-02")).toBeNull();
     expect(usualFor(mondays, "2026-11-03")).toBeNull();

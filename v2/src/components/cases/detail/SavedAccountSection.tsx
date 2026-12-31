@@ -3,7 +3,10 @@
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { TypeUpdateButton } from "@/components/uscis/TypeUpdateButton";
+import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 import { SavedEstimate } from "@/components/uscis/SavedEstimate";
+import type { Id } from "@convex/_generated/dataModel";
 import { savedForCase } from "@/lib/uscis/accountUpdates";
 import { receiptsOfCase } from "@convex/lib/caseReceipts";
 
@@ -13,13 +16,13 @@ import { receiptsOfCase } from "@convex/lib/caseReceipts";
  * road shows the same under each of its steps (MyCaseDetails). Nothing on a case with no USCIS receipt, or while
  * nothing is saved and pasting isn't open.
  */
-export function SavedAccountSection({ caseData, today }: { caseData: Record<string, unknown>; today: string }) {
+export function SavedAccountSection({ caseId, caseData, today }: { caseId: Id<"cases">; caseData: Record<string, unknown>; today: string }) {
   const { doors, receipts } = useAccountUpdates();
   const held = receiptsOfCase(caseData as Record<string, string | undefined>);
   if (held.length === 0 || caseData.isSample === true) return null;
   const saved = savedForCase(caseData, receipts);
   const shown = held.flatMap((r) => (saved[r.field] ? [{ ...r, its: saved[r.field]! }] : []));
-  if (shown.length === 0 && !doors.paste) return null;
+  if (shown.length === 0 && !doors.paste && !doors.typed) return null;
   return (
     <section aria-labelledby="saved-account-title" className="object p-4 sm:p-5">
       <h3 id="saved-account-title" className="font-heading text-xl font-bold">
@@ -28,17 +31,21 @@ export function SavedAccountSection({ caseData, today }: { caseData: Record<stri
       {shown.map((r) => (
         <div key={r.field}>
           <SavedEstimate thing={r.form} saved={r.its} today={today} whose="the" />{" "}
-          <AccountUpdateList thing={r.form} form={r.form} lines={r.its.lines} readAt={r.its.readAt} headingAs="h4" whose="the" />
+          <AccountUpdateList thing={r.form} form={r.form} lines={r.its.lines} readAt={r.its.readAt} receipt={r.receipt} headingAs="h4" whose="the" />
         </div>
       ))}{" "}
       {shown.length === 0 ? (
         <p className="mt-2 text-base text-soft">Paste what the client&apos;s USCIS account shows, and its updates, estimate and letters land here.</p>
       ) : null}{" "}
-      {doors.paste ? (
-        <AccountPasteButton from="case" className="mt-3 text-base font-semibold">
-          {shown.length === 0 ? "Add the updates from USCIS" : "Add newer updates"}
-        </AccountPasteButton>
-      ) : null}
+      {shown.length > 0 && caseData.caseBasis !== "asylum" ? <SavedFactAsk uses={["accountUpdates"]} className="mt-3" /> : null}{" "}
+      <div className="mt-3 flex flex-wrap items-center gap-x-5">
+        {doors.paste ? (
+          <AccountPasteButton from="case" className="text-base font-semibold">
+            {shown.length === 0 ? "Add the updates from USCIS" : "Add newer updates"}
+          </AccountPasteButton>
+        ) : null}{" "}
+        {doors.typed ? <TypeUpdateButton caseId={caseId} receipts={held.map((r) => ({ number: r.receipt, thing: r.form }))} /> : null}
+      </div>
     </section>
   );
 }

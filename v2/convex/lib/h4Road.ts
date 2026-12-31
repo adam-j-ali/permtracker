@@ -24,17 +24,13 @@ import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import { EAD_RENEWAL_LATEST_ADVISED_DAYS, eadRenewalOpens } from "./perm/calculators/eadRenewal";
 import { isValidISODate } from "./perm/dates";
 import { dayFromNumber, dayNumber } from "./time";
+import { validDayAt } from "./dateValidation";
 
 /** The public page on automatic extensions and H-4 work permits, linked under the renewal. */
 export const H4_EAD_PAGE = "/tools/ead-extension";
 
 /** A case, read for its H-4 facts: any object, its other fields ignored. */
 type H4Facts = object;
-
-const dayOf = (c: H4Facts, field: string): string | null => {
-  const v = (c as Record<string, unknown>)[field];
-  return typeof v === "string" && isValidISODate(v) ? v : null;
-};
 
 export interface H4Renewal {
   /** The first day USCIS takes a renewal: 180 days before the card ends. */
@@ -47,7 +43,7 @@ export interface H4Renewal {
 
 /** The renewal's days for the card in hand; null without the day it ends. */
 export function h4RenewalOf(c: H4Facts): H4Renewal | null {
-  const ends = dayOf(c, "h4CardEndDate");
+  const ends = validDayAt(c, "h4CardEndDate");
   return ends ? { opens: eadRenewalOpens(ends), advised: dayFromNumber(dayNumber(ends) - EAD_RENEWAL_LATEST_ADVISED_DAYS), ends } : null;
 }
 
@@ -56,7 +52,7 @@ export function h4RenewalOf(c: H4Facts): H4Renewal | null {
  * ends, so an earlier day is the renewal of a card before this one and doesn't count. With no end date saved, any does.
  */
 export function h4RenewalFiled(c: H4Facts): string | null {
-  const filed = dayOf(c, "h4RenewalFilingDate");
+  const filed = validDayAt(c, "h4RenewalFilingDate");
   const r = h4RenewalOf(c);
   return filed && (!r || filed >= r.opens) ? filed : null;
 }
@@ -70,7 +66,7 @@ export function h4RenewalEvents(c: H4Facts): { label: string; date: string }[] {
 
 /** The day an automatic extension carries the card to, for a renewal filed before October 30, 2025; null otherwise. */
 function extendedTo(c: H4Facts, ends: string, filed: string): string | null {
-  const v = eadExtension({ cardExpires: ends, renewalReceived: filed, category: "C26", sameCategory: true, i94Until: dayOf(c, "i94ExpirationDate") });
+  const v = eadExtension({ cardExpires: ends, renewalReceived: filed, category: "C26", sameCategory: true, i94Until: validDayAt(c, "i94ExpirationDate") });
   return v.kind === "extended" && v.through > ends ? v.through : null;
 }
 
@@ -82,7 +78,7 @@ function extendedTo(c: H4Facts, ends: string, filed: string): string | null {
 export function h4RenewalLines(c: H4Facts, today: string, day: (iso: string) => string): string[] {
   const r = h4RenewalOf(c);
   if (!r || !isValidISODate(today)) return [];
-  const i94 = dayOf(c, "i94ExpirationDate");
+  const i94 = validDayAt(c, "i94ExpirationDate");
   const stay =
     i94 && i94 < r.ends && i94 >= today
       ? [`Your I-94 ends ${day(i94)}, before your card does. The work permit rests on your H-4 status, so that stay has to be extended too, on Form I-539.`]

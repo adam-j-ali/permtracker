@@ -22,6 +22,7 @@ import { DETERMINED, EXPIRES, FIRST_MAX, FIRST_MIN, VALID_DAYS, readPwdValidity 
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
 import { FoldCaret } from "@/components/data/Fold";
+import { swingAngle } from "@/components/figures/motion";
 
 const LABEL =
   "An illustration of a prevailing wage determination's validity as a bench. A lime band on the ruler runs from the determination date to its expiry. A carriage marks the first recruitment step, and an arm runs from it to the last day to file. At the expiry, a gate rises when the expiry still limits the filing.";
@@ -38,11 +39,6 @@ const START_DAY = 47;
 const MID = (FIRST_MIN + FIRST_MAX) / 2;
 const AMP = (FIRST_MAX - FIRST_MIN) / 2;
 const clampDay = (d: number) => Math.min(FIRST_MAX, Math.max(FIRST_MIN, d));
-
-function phaseAt(day: number, dir: 1 | -1): number {
-  const base = Math.acos(Math.min(1, Math.max(-1, (MID - day) / AMP)));
-  return dir > 0 ? base : 2 * Math.PI - base;
-}
 
 /**
  * How far the gate should stand for a first step on `day`: up while the expiry limits the
@@ -87,7 +83,7 @@ export default function PwdValidityFigure() {
 
     let day = START_DAY;
     let dir: 1 | -1 = 1;
-    let phase = phaseAt(day, dir);
+    let phase = swingAngle(day, dir, MID, AMP);
     let gateH = gateTarget(day);
     let pausedUntil = 0;
     let held = false;
@@ -132,7 +128,7 @@ export default function PwdValidityFigure() {
         held = false;
         if (day >= FIRST_MAX - 0.01) dir = -1;
         else if (day <= FIRST_MIN + 0.01) dir = 1;
-        phase = phaseAt(day, dir);
+        phase = swingAngle(day, dir, MID, AMP);
         pausedUntil = 0;
       }
       if (!held && !still.matches && !stopped.current && now >= pausedUntil) {
@@ -163,7 +159,7 @@ export default function PwdValidityFigure() {
     };
     wake.current = () => {
       pausedUntil = 0;
-      phase = phaseAt(day, dir);
+      phase = swingAngle(day, dir, MID, AMP);
       run();
     };
     const hold = () => {

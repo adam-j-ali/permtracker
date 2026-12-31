@@ -4,7 +4,7 @@ import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { LIST_SIZE_OPTIONS, Pagination, useNarrowScreen, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
+import { Pagination, sizesWithPhone, useNarrowScreen, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
 import { PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 import { SortMark } from "@/components/ui/sort-mark";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -292,14 +292,7 @@ export function PagedTable({
   const ownBodyId = `paged-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const bodyId = givenBodyId ?? ownBodyId;
   const narrowScreen = useNarrowScreen();
-  const paged = usePagedRows(rows, {
-    wide: perPage,
-    narrow: phonePerPage,
-    options: phonePerPage ? [...new Set([phonePerPage, ...LIST_SIZE_OPTIONS])].sort((a, b) => a - b) : undefined,
-  });
-  // A size only a phone has is offered on a phone alone: a wide screen's choices stay as they were.
-  const phoneOnly = LIST_SIZE_OPTIONS.some((n) => n === phonePerPage) ? undefined : phonePerPage;
-  const offered = narrowScreen ? paged.per.options : paged.per.options.filter((n) => n !== phoneOnly);
+  const paged = usePagedRows(rows, { wide: perPage, narrow: phonePerPage, options: sizesWithPhone(phonePerPage, narrowScreen) });
   const [picked, setPicked] = useState(AS_LISTED);
   const choices = columns ? [] : (sorts ?? []).slice(0, 3);
   const chosen = choices.find((c) => c.label === picked) ?? null;
@@ -357,7 +350,7 @@ export function PagedTable({
           noun={noun}
           label={`Pages of ${pagerLabel ?? noun}`}
           scrollTo={top}
-          per={{ ...paged.per, options: offered }}
+          per={paged.per}
           className="mt-4"
         />
       )}

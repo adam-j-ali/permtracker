@@ -21,7 +21,6 @@ import {
   onetForSoc,
   projectionFor,
   wageLevelHistory,
-  wageYearLabel,
   type MarketPay,
 } from "@/lib/db/reference";
 
@@ -32,6 +31,7 @@ import { PayBands, type PayBand } from "./PayBands";
 import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { wageYearLabel } from "@convex/lib/months";
 
 /**
  * The occupation outside PERM: what O*NET says the job is and takes, what BLS

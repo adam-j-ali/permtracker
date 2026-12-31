@@ -14,7 +14,8 @@
  * @module
  */
 
-import { addDaysUTC, formatUTC, isValidISODate } from "../dates";
+import { formatUTC, isValidISODate } from "../dates";
+import { addDaysUTC } from "../dates/dateUtils";
 
 /** USCIS: a renewal may be filed "up to 180 days before your current EAD expires". */
 export const EAD_RENEWAL_EARLIEST_DAYS = 180;

@@ -37,7 +37,6 @@ import {
   bestAndWorst,
   bestAndWorstWeek,
   busiestDays,
-  dayWords,
   enoughAverage,
   halfWaitedWords,
   usualByHour,
@@ -56,7 +55,7 @@ import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { fitTitle, metadataTitle, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
-import { longDate, MONTH_ABBR, MONTH_NAMES, monthYear } from "@convex/lib/months";
+import { longDate, MONTH_ABBR, MONTH_NAMES, monthYear, monthDayShort } from "@convex/lib/months";
 
 export const revalidate = 86400;
 
@@ -271,8 +270,8 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
   const hours = usualByHour(detail.hours);
   const pick = bestAndWorst(hours);
   const answer = airportAnswer(a, detail.recent, hours, window.from, window.to);
-  const span = `${dayWords(window.from)} to ${dayWords(window.to)}`;
-  const hourSpan = `${MONTH_ABBR[Number(window.hourMonth.slice(5, 7)) - 1]} to ${dayWords(window.to)}`;
+  const span = `${monthDayShort(window.from)} to ${monthDayShort(window.to)}`;
+  const hourSpan = `${MONTH_ABBR[Number(window.hourMonth.slice(5, 7)) - 1]} to ${monthDayShort(window.to)}`;
   const r = detail.recent;
   const non = r ? enoughAverage(r.nonSum, r.nonPax) : null;
   const us = r ? enoughAverage(r.usSum, r.usPax) : null;
@@ -321,7 +320,7 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
         <p className="mt-4 text-lg leading-relaxed" data-answer="">
           {keepWhole(answer)}
         </p>{" "}
-        <p className="mt-2 text-base text-soft">{`${airportPlace(a)}. CBP's figures run to ${dayWords(window.to)}.`}</p>{" "}
+        <p className="mt-2 text-base text-soft">{`${airportPlace(a)}. CBP's figures run to ${monthDayShort(window.to)}.`}</p>{" "}
         <AnswerShare line={answer} path={path} />{" "}
         <NextTool href="/guides/travel-while-i-485-is-pending">Check what to carry at the desk</NextTool>
       </header>{" "}
@@ -371,7 +370,7 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
               label="Longest non-US wait"
               icon={<WarningCircleIcon weight="bold" className="text-primary-text" />}
               value={waitWords(detail.longest.minutes)}
-              note={`on ${dayWords(detail.longest.day)}${detail.terminals.length > 1 ? `, ${detail.longest.terminal}` : ""}`}
+              note={`on ${monthDayShort(detail.longest.day)}${detail.terminals.length > 1 ? `, ${detail.longest.terminal}` : ""}`}
             />
           ) : null}
         </FigureRow>
@@ -429,7 +428,7 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
         <FigurePlate
           title={`Wait by month since ${firstMonth}`}
           subject="One line a year"
-          caption={`Each month's average wait. ${monthYear(window.to.slice(0, 7))} runs only to ${dayWords(window.to)}.`}
+          caption={`Each month's average wait. ${monthYear(window.to.slice(0, 7))} runs only to ${monthDayShort(window.to)}.`}
           source="CBP Airport Wait Times"
           className="mt-10"
         >

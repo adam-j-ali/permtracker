@@ -91,10 +91,4 @@ export function displayKeyId(keyId: string, sandbox = false): string {
   return `${sandbox ? SANDBOX_KEY_PREFIX : API_KEY_PREFIX}${keyId}…`;
 }
 
-/** SHA-256 of the whole key, lowercase hex. The only form of a key that is stored. */
-export async function hashApiKey(key: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 export const API_KEY_HASH_RE = /^[0-9a-f]{64}$/;

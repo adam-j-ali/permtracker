@@ -13,6 +13,7 @@ import { WHY_MEDIAN, windowText, type I140Summary } from "@/lib/reportedSummary"
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { I140OverTime } from "@/components/cases/detail/I140OverTime";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { countWords } from "@convex/lib/format";
 
 /**
  * "How I-140s like this one are going", on a saved case's I-140 tab: the I-140s people reported in the same category
@@ -185,11 +186,10 @@ function Yours({ days, median, decided }: { days: number; median: number; decide
     <BarRows
       label="This case's days beside the typical wait"
       rows={[
-        { key: "this", label: decided ? "This one took" : "This one, waiting so far", value: days, text: daysText(days), tone: "primary" },
-        { key: "median", label: "Half took this or less", value: median, text: daysText(median), tone: "blue" },
+        { key: "this", label: decided ? "This one took" : "This one, waiting so far", value: days, text: countWords(days, "day"), tone: "primary" },
+        { key: "median", label: "Half took this or less", value: median, text: countWords(median, "day"), tone: "blue" },
       ]}
     />
   );
 }
 
-const daysText = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;

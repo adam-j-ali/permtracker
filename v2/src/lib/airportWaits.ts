@@ -5,7 +5,7 @@
  * filled by scripts/ingest_airport_waits.py. Nothing here forecasts a wait.
  */
 import registry from "../../scripts/data/airports.json";
-import { MONTH_ABBR, shiftMonth } from "@convex/lib/months";
+import { shiftMonth, monthDayShort } from "@convex/lib/months";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 import { hourWords, waitWords } from "@/lib/clockWords";
 
@@ -123,8 +123,6 @@ export function bestAndWorst(hours: readonly UsualHour[]): { best: UsualHour & {
   return best.non === worst.non ? null : { best, worst };
 }
 
-export const dayWords = (day: string): string => `${MONTH_ABBR[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
-
 /** One held day at an airport, its terminals added up. */
 export interface DayTotal {
   day: string;
@@ -143,7 +141,7 @@ export const WEEKS = 52;
 /** Seven-day stretches counted from January 1; the year's last day or two join the 52nd. */
 export const weekOfYear = (day: string): number => Math.min(WEEKS - 1, Math.floor((dayNumber(day) - dayNumber(`${day.slice(0, 4)}-01-01`)) / 7));
 /** "Jan 1", "Jan 8": the day a week of the year starts, in a year without February 29. */
-export const weekWords = (week: number): string => dayWords(dayFromNumber(dayNumber("2027-01-01") + week * 7));
+export const weekWords = (week: number): string => monthDayShort(dayFromNumber(dayNumber("2027-01-01") + week * 7));
 
 /** Each week of the year's usual non-US wait over the days given, null without enough passengers. */
 export function waitByWeek(days: readonly DayTotal[]): (number | null)[] {
@@ -207,9 +205,9 @@ export function yearOverYear(held: readonly MonthOfDays[], { month, yearBefore }
 /** An airport page's first sentence. */
 export function airportAnswer(a: Airport, recent: Sums | null, hours: readonly UsualHour[], from: string, to: string): string {
   const wait = recent ? enoughAverage(recent.nonSum, recent.nonPax) : null;
-  if (wait === null) return `Too few international flights reached ${a.code} from ${dayWords(from)} to ${dayWords(to)} to say a wait.`;
+  if (wait === null) return `Too few international flights reached ${a.code} from ${monthDayShort(from)} to ${monthDayShort(to)} to say a wait.`;
   const pick = bestAndWorst(hours);
-  const said = `Passport control at ${a.code} took non-US passengers ${waitWords(wait)} on average from ${dayWords(from)} to ${dayWords(to)}.`;
+  const said = `Passport control at ${a.code} took non-US passengers ${waitWords(wait)} on average from ${monthDayShort(from)} to ${monthDayShort(to)}.`;
   if (!pick) return said;
   return `${said} Best hour to land: ${hourWords(pick.best.hour)}, worst: ${hourWords(pick.worst.hour)}.`;
 }

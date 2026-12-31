@@ -58,6 +58,7 @@ import {
   type FigureDate,
   type TimelineInput,
 } from "@/lib/communityTimeline";
+import { FIELD_SELECT } from "@/lib/fieldBox";
 import { cn } from "@/lib/utils";
 import { POST_COUNTRY, postCountry } from "@/lib/consular/postCountries";
 import { postNameFromSlug } from "@/lib/consular/postName";
@@ -85,7 +86,6 @@ import {
   ShowOnBoard,
   pickPremium,
   pickRoute,
-  selectCls,
   type Set,
   FigureDates,
   CONSULATE_HINT,
@@ -646,7 +646,7 @@ export function TimelineQuestions({
       <select
         id={`${uid}-${field}`}
         data-q
-        className={cn(selectCls, "mt-5 max-w-md")}
+        className={cn(FIELD_SELECT, "mt-5 max-w-md")}
         value={(form[field] as string | null | undefined) ?? ""}
         onChange={(e) => set(field, (e.target.value || null) as never)}
         aria-describedby={help ? `${uid}-${field}-hint` : undefined}
@@ -777,7 +777,7 @@ export function TimelineQuestions({
                 <label htmlFor={`${uid}-other-form`} className="block text-base font-semibold">
                   Another USCIS form
                 </label>{" "}
-                <select id={`${uid}-other-form`} className={cn(selectCls, "mt-2 w-full min-w-0 max-w-xl truncate")} value={chosen} onChange={(e) => setMenuPick(e.target.value)}>
+                <select id={`${uid}-other-form`} className={cn(FIELD_SELECT, "mt-2 w-full min-w-0 max-w-xl truncate")} value={chosen} onChange={(e) => setMenuPick(e.target.value)}>
                   <option value="">Pick a form</option>
                   {others.map((f) => (
                     <option key={f.id} value={f.id}>{`${f.form}, to ${f.what}`}</option>

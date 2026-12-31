@@ -9,7 +9,6 @@ import { FoldCaret } from "@/components/data/Fold";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { rangeText, roundPeople } from "@/components/tools/GreenCardLine";
-import { cutoffLabel } from "@/lib/bulletinNext";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { LINE_COUNTRIES, LINE_COUNTRY_LABEL, type LineResult, type LineSnapshot } from "@/lib/greenCardLine";
 import { compareLines, plausibleRange, type Fewer } from "@/lib/greenCardLineCompare";
@@ -19,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 
 const SELECT_CLASS =
   `mt-2 block w-full ${FIELD_BOX}`;

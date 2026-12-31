@@ -65,6 +65,8 @@ export function readingEnabled(env: string | undefined): boolean {
 export const MAX_READS = 20;
 export const MAX_UPDATES = 200;
 export const MAX_SILENT = 60;
+/** The most updates a person types on one receipt. */
+export const MAX_TYPED = 60;
 export const MAX_NOTICES = 50;
 
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
@@ -223,6 +225,15 @@ export function cleanRead(raw: {
   };
 }
 
+/** An update as a person types it: a real day that has come, and a code in USCIS's shape or none. The words to say when it isn't. */
+export function typedUpdate(raw: { on: string; code?: string | null }, today: string): { on: string; code: string | null } | { problem: string } {
+  const code = raw.code?.trim().toUpperCase() || null;
+  if (!isCalendarDay(raw.on)) return { problem: "Enter the day your account showed." };
+  if (raw.on > today) return { problem: "That day hasn't come yet." };
+  if (code && !CODE.test(code)) return { problem: "A code is 2 to 6 letters and digits, starting with a letter." };
+  return { on: raw.on, code };
+}
+
 /** Two lists of notices as one: each day and title once, oldest first, the newest MAX_NOTICES kept. */
 export function mergeNotices(a: readonly Notice[], b: readonly Notice[]): Notice[] {
   const seen = new Map<string, Notice>();
@@ -320,6 +331,17 @@ export function mergeUpdates(
   const seen = new Map<string, { on: string; code: string | null }>();
   for (const u of [...a, ...b]) seen.set(`${u.on}|${u.code ?? ""}`, { on: u.on, code: u.code });
   return [...seen.values()].sort((x, y) => x.on.localeCompare(y.on) || (x.code ?? "").localeCompare(y.code ?? "")).slice(-MAX_UPDATES);
+}
+
+/** Every update a receipt's row holds: the ones the account showed, its silent days, and the ones typed in. */
+export function updateDays(read: {
+  updates: readonly { on: string; code?: string | null }[];
+  silentAt?: readonly string[];
+  typed?: readonly { on: string; code?: string | null }[];
+}): { on: string; code: string | null }[] {
+  const coded = (list: readonly { on: string; code?: string | null }[]) => list.map((u) => ({ on: u.on, code: u.code ?? null }));
+  const silent = (read.silentAt ?? []).map((at) => ({ on: easternDay(Date.parse(at)), code: null }));
+  return mergeUpdates(mergeUpdates(coded(read.updates), silent), coded(read.typed ?? []));
 }
 
 /** A receipt as a notification shows it: the letters and the last four digits. */

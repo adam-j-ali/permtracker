@@ -34,13 +34,9 @@
  * @module
  */
 
-const encoder = new TextEncoder();
+import { safeEqual, toBase64Url } from "./bytes";
 
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
+const encoder = new TextEncoder();
 
 function fromBase64Url(value: string): Uint8Array {
   let normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -61,14 +57,6 @@ async function hmacSha256(message: string, secret: string): Promise<Uint8Array> 
   );
   const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
   return new Uint8Array(signature);
-}
-
-/** Constant-time-ish string comparison (length-independent on content). */
-function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
 }
 
 /**

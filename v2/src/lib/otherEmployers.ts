@@ -8,6 +8,9 @@
  * scripts/build_employer_map.py.
  */
 
+
+import { andWords } from "@convex/lib/format";
+
 export interface OtherEmployerCounts {
   /** PERM cases in DOL's older files (FY2008 to FY2023) under a spelling no PERM page answers to. */
   perm: number;
@@ -27,20 +30,15 @@ const PARTS: { key: keyof OtherEmployerCounts; short: string; one: string; many:
   { key: "cw1", short: "CW-1", one: "CW-1 filing", many: "CW-1 filings" },
 ];
 
-function list(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
-
 /** "H-1B and Wage Request", for a title; the programs the employer files, in reading order. */
 export function programsShort(c: OtherEmployerCounts): string {
   const v = PARTS.filter((p) => c[p.key] > 0).map((p) => p.short);
-  return v.length ? list(v) : "DOL";
+  return v.length ? andWords(v) : "DOL";
 }
 
 /** "12 H-1B LCAs, 3 wage requests and 1 H-2B filing". */
 export function programsMix(c: OtherEmployerCounts, format: (n: number) => string): string {
-  return list(
+  return andWords(
     PARTS.filter((p) => c[p.key] > 0).map((p) => `${format(c[p.key])} ${c[p.key] === 1 ? p.one : p.many}`),
   );
 }

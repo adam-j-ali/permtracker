@@ -12,13 +12,14 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { accountEmail, startReceiptAlert } from "./caseReceipts";
+import { startReceiptAlert, accountEmail } from "./caseReceipts";
 import { sessionNow } from "./lib/extensionSession";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import {
   MAX_READS,
   MAX_SILENT,
+  MAX_TYPED,
   OFFICE_FIELD,
   USCIS_READING_CONSENT_VERSION,
   USCIS_READING_VERSIONS,
@@ -36,6 +37,8 @@ import {
   silentOnFirstRead,
   silentUpdate,
   staleRead,
+  typedUpdate,
+  updateDays,
   type AccountEstimate,
 } from "./lib/uscisAccountReads";
 import { receiptsOfCase } from "./lib/caseReceipts";
@@ -117,6 +120,8 @@ const extensionEstimateOn = () => open() && process.env.USCIS_ACCOUNT_ESTIMATE =
  * no picking.
  */
 const pasteClientOpen = () => pasteSaveOpen() && process.env.PASTE_CLIENT_OPEN === "on";
+/** Typing an update in by hand, on once the Privacy Policy names what it keeps: TYPED_UPDATES_OPEN=on. */
+const typedOpen = () => process.env.TYPED_UPDATES_OPEN === "on";
 const isOwnCase = (c: { ownRoad?: unknown; ownCase?: unknown }) => c.ownRoad === true || c.ownCase === true;
 
 async function activeConsent(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisReadingConsents"> | null> {
@@ -195,10 +200,7 @@ export async function saveReads(
   const placedOn: Placed[] = [];
 
   for (const read of reads) {
-    const existing = await ctx.db
-      .query("uscisAccountReads")
-      .withIndex("by_user_receipt", (q) => q.eq("userId", userId).eq("receipt", read.receipt))
-      .first();
+    const existing = await readOf(ctx, userId, read.receipt);
     // Older than the newest USCIS timestamp kept: its updates and notices join, nothing else it says replaces what's newer.
     const stale = staleRead(existing ?? null, read);
     const pick = how.chosen?.get(read.receipt);
@@ -248,9 +250,11 @@ export async function saveReads(
     const office = keepOffice ? newer(read.office, existing?.office) ?? null : null;
 
     const statusChanged = !stale && !!existing?.status && !!read.status && existing.status !== read.status;
-    const silent = existing && !stale ? silentUpdate(existing, read) : null;
+    // A row holding typed updates alone hasn't been read yet.
+    const readBefore = existing?.readAt ? existing : null;
+    const silent = readBefore && !stale ? silentUpdate(readBefore, read) : null;
     // One that was already there when the person first saved the case: kept with the rest, never raised as news.
-    const alreadySilent = silentOnFirstRead(existing ?? null, read);
+    const alreadySilent = silentOnFirstRead(readBefore, read);
     const updates = mergeUpdates(
       (existing?.updates ?? []).map((u) => ({ on: u.on, code: u.code ?? null })),
       read.updates,
@@ -292,7 +296,7 @@ export async function saveReads(
     placedOn.push({ receipt: read.receipt, form: read.form, caseId: caseId ?? null, ...(refused ? { refused } : {}) });
     // A receipt seen for the first time starts its receipt alert, the way a saved case's "Watch it" does: from then
     // on its changes come from our own checks of USCIS's public status page, with no account involved.
-    if (!existing && email) await startReceiptAlert(ctx, userId, email, read.receipt, ACCOUNT_READING_SOURCE);
+    if (!readBefore && email) await startReceiptAlert(ctx, userId, email, read.receipt, ACCOUNT_READING_SOURCE);
 
     if (statusChanged && caseId) {
       const caseDoc = await ctx.db.get(caseId);
@@ -383,9 +387,11 @@ async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<{ rec
         if (Object.keys(back).length > 0) await ctx.db.patch(c._id, back);
       }
     }
-    await ctx.db.delete(r._id);
+    // What the person typed in themselves isn't what reading saved: it stays.
+    if (r.typed?.length) await ctx.db.replace(r._id, { userId, receipt: r.receipt, ...(r.form ? { form: r.form } : {}), updates: [], typed: r.typed, ...(r.caseId ? { caseId: r.caseId } : {}), firstReadAt: r.firstReadAt });
+    else await ctx.db.delete(r._id);
   }
-  return { receipts: rows.length, stopped, kept };
+  return { receipts: rows.filter((r) => r.readAt !== undefined).length, stopped, kept };
 }
 
 /** What turning reading off says, with what a delete took and what it left running. */
@@ -434,6 +440,9 @@ export const readsValidator = v.object({
   ),
 });
 
+/** When a receipt's account was last read, or its first update typed in. */
+const savedAt = (r: Doc<"uscisAccountReads">): number => r.readAt ?? r.firstReadAt;
+
 /** The person's reading state and what it saved, for the extension's popup and Settings. */
 export async function readingFor(ctx: QueryCtx, userId: Id<"users">): Promise<typeof readsValidator.type> {
   const [consent, rows] = await Promise.all([activeConsent(ctx, userId), readsOf(ctx, userId)]);
@@ -452,7 +461,7 @@ export async function readingFor(ctx: QueryCtx, userId: Id<"users">): Promise<ty
     signedIn: consent?.signedIn ?? null,
     sessionCheckedAt: consent?.sessionCheckedAt ?? null,
     reads: rows
-      .sort((a, b) => b.readAt - a.readAt)
+      .sort((a, b) => savedAt(b) - savedAt(a))
       .map((r) => {
         const last = r.updates[r.updates.length - 1];
         return {
@@ -461,8 +470,8 @@ export async function readingFor(ctx: QueryCtx, userId: Id<"users">): Promise<ty
           status: r.status ?? null,
           previousStatus: r.previousStatus ?? null,
           lastUpdate: last ? { on: last.on, code: last.code ?? null } : null,
-          updates: r.updates.length,
-          readAt: r.readAt,
+          updates: r.updates.length + (r.typed?.length ?? 0),
+          readAt: savedAt(r),
           onCase: caseOf(r) !== null,
           caseId: caseOf(r),
         };
@@ -583,7 +592,14 @@ export const noticesMine = query({
   },
 });
 
-const updateLine = v.object({ on: v.string(), code: v.union(v.string(), v.null()), meaning: v.string(), silent: v.boolean(), todo: v.optional(v.string()) });
+const updateLine = v.object({
+  on: v.string(),
+  code: v.union(v.string(), v.null()),
+  meaning: v.string(),
+  silent: v.boolean(),
+  typed: v.optional(v.boolean()),
+  todo: v.optional(v.string()),
+});
 /** USCIS's newest estimate for a receipt and how it moved since the one before (convex/lib/uscisAccountReads.ts `estimateNow`). */
 const estimateLine = v.object({
   on: v.string(),
@@ -605,13 +621,13 @@ const evidenceLine = v.object({ on: v.string(), dueOn: v.union(v.string(), v.nul
 export const updatesMine = query({
   args: {},
   returns: v.object({
-    doors: v.object({ extension: v.boolean(), paste: v.boolean() }),
+    doors: v.object({ extension: v.boolean(), paste: v.boolean(), typed: v.boolean() }),
     receipts: v.array(
-      v.object({ receipt: v.string(), lines: v.array(updateLine), readAt: v.number(), estimate: v.optional(estimateLine), evidence: v.optional(evidenceLine) }),
+      v.object({ receipt: v.string(), lines: v.array(updateLine), readAt: v.optional(v.number()), estimate: v.optional(estimateLine), evidence: v.optional(evidenceLine) }),
     ),
   }),
   handler: async (ctx) => {
-    const doors = { extension: open(), paste: pasteSaveOpen() };
+    const doors = { extension: open(), paste: pasteSaveOpen(), typed: typedOpen() };
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return { doors, receipts: [] };
     const receipts = (await readsOf(ctx, userId)).flatMap((r) => {
@@ -619,9 +635,55 @@ export const updatesMine = query({
       const estimate = estimateNow((r.estimates ?? []).map(keptEstimate));
       const evidence = r.evidence?.open ? { on: r.evidence.on, dueOn: r.evidence.dueOn ?? null } : null;
       if (lines.length === 0 && !estimate && !evidence) return [];
-      return [{ receipt: r.receipt, lines, readAt: r.readAt, ...(estimate ? { estimate } : {}), ...(evidence ? { evidence } : {}) }];
+      return [{ receipt: r.receipt, lines, ...(r.readAt ? { readAt: r.readAt } : {}), ...(estimate ? { estimate } : {}), ...(evidence ? { evidence } : {}) }];
     });
     return { doors, receipts };
+  },
+});
+
+/** The person's row for one receipt. */
+const readOf = async (ctx: QueryCtx, userId: Id<"users">, receipt: string) =>
+  await ctx.db
+    .query("uscisAccountReads")
+    .withIndex("by_user_receipt", (q) => q.eq("userId", userId).eq("receipt", receipt))
+    .first();
+
+/** An update the person saw in their USCIS account and types in: the day, and its code when it had one. It goes on a receipt their own case holds. */
+export const addUpdate = mutation({
+  args: { caseId: v.id("cases"), receipt: v.string(), on: v.string(), code: v.optional(v.string()) },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    if (!typedOpen()) return NOT_OPEN;
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const c = userId ? await ctx.db.get(args.caseId) : null;
+    if (!userId || !c || c.userId !== userId || c.deletedAt !== undefined || c.isSample === true) return { ok: false, message: "That case isn't in your account." };
+    const held = receiptsOfCase(c).find((r) => r.receipt === args.receipt);
+    if (!held) return { ok: false, message: "Save the receipt number on the case first." };
+    const update = typedUpdate(args, easternDay());
+    if ("problem" in update) return { ok: false, message: update.problem };
+    const row = await readOf(ctx, userId, args.receipt);
+    if (updateLines(row ?? { updates: [] }).some((l) => l.on === update.on && l.code === update.code)) return { ok: false, message: "That update is already here." };
+    const kept = row?.typed ?? [];
+    if (kept.length >= MAX_TYPED) return { ok: false, message: `That's ${MAX_TYPED} typed updates, the most one receipt keeps.` };
+    const typed = [...kept, { on: update.on, ...(update.code ? { code: update.code } : {}) }].sort((a, b) => a.on.localeCompare(b.on));
+    if (row) await ctx.db.patch(row._id, { typed });
+    else await ctx.db.insert("uscisAccountReads", { userId, receipt: args.receipt, form: held.form, updates: [], typed, caseId: c._id, firstReadAt: Date.now() });
+    return { ok: true, message: "Added." };
+  },
+});
+
+/** Take back an update the person typed. One their account showed stays; a receipt left with nothing goes with it. */
+export const removeUpdate = mutation({
+  args: { receipt: v.string(), on: v.string(), code: v.optional(v.string()) },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const row = userId ? await readOf(ctx, userId, args.receipt) : null;
+    if (!row) return { ok: false, message: "That update isn't here any more." };
+    const typed = (row.typed ?? []).filter((u) => u.on !== args.on || (u.code ?? null) !== (args.code ?? null));
+    if (typed.length === 0 && !row.readAt) await ctx.db.delete(row._id);
+    else await ctx.db.patch(row._id, { typed: typed.length > 0 ? typed : undefined });
+    return { ok: true, message: "Removed." };
   },
 });
 
@@ -648,8 +710,7 @@ export const forTimeline = query({
         // The extension reads an account's whole list, so what's dated after its last reading came some other way.
         const until = r.extensionAt === undefined ? null : easternDay(r.extensionAt);
         if (!held.has(r.receipt) || !form || !until) return [];
-        const silent = (r.silentAt ?? []).map((at) => ({ on: easternDay(Date.parse(at)) }));
-        return mergeUpdates(r.updates.map((u) => ({ on: u.on, code: u.code ?? null })), silent.map((u) => ({ on: u.on, code: null })))
+        return updateDays({ updates: r.updates, silentAt: r.silentAt })
           .filter((u) => u.on <= until)
           .map((u) => ({ on: u.on, form, ...(u.code ? { code: u.code } : {}) }));
       })

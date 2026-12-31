@@ -12,7 +12,7 @@ import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
 import { isCenter, officeByCode, officeBySlug, officeKey, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 import type { PostedRow, UscisPosted } from "@/lib/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
-import { andList } from "@/lib/describe";
+import { andWords } from "@convex/lib/format";
 
 export const SERVICE_CENTERS_PATH = "/uscis-service-centers";
 /** USCIS's code for Service Center Operations, which posts one time for every center together. */
@@ -140,7 +140,7 @@ export function centerLead(doc: UscisPosted | null, center: UscisOffice): string
   const forms = askedForms(centerRows(doc, center.code)).slice(0, LEAD_FORMS);
   if (!doc || forms.length === 0) return null;
   const parts = forms.map((f) => `${formSpan(doc, center.code, f)!} for the ${f}`);
-  return `The ${center.name} posts ${andList(parts)}, as of ${formatAsOf(doc.published) ?? doc.published}.`;
+  return `The ${center.name} posts ${andWords(parts)}, as of ${formatAsOf(doc.published) ?? doc.published}.`;
 }
 
 /** USCIS's one I-140 time for every center together, "4 to 36 months"; null while this center posts its own or none is posted. */

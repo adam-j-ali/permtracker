@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { DESCRIPTION_MAX, andList, firstThatFits, seeCandidates } from "../describe";
+import { DESCRIPTION_MAX, firstThatFits, seeCandidates } from "../describe";
+import { andWords } from "@convex/lib/format";
 
 /**
  * Search descriptions: the richest candidate that fits 155 characters wins.
@@ -30,9 +31,9 @@ describe("firstThatFits", () => {
 
 describe("seeCandidates", () => {
   it("joins items as a list", () => {
-    expect(andList(["a"])).toBe("a");
-    expect(andList(["a", "b"])).toBe("a and b");
-    expect(andList(["a", "b", "c"])).toBe("a, b and c");
+    expect(andWords(["a"])).toBe("a");
+    expect(andWords(["a", "b"])).toBe("a and b");
+    expect(andWords(["a", "b", "c"])).toBe("a, b and c");
   });
 
   it("keeps the first item and the order, longest first", () => {

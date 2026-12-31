@@ -9,7 +9,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
 import { purgeAllUserData } from "../lib/deletion";
-import { hashShareToken } from "../lib/shareToken";
+import { sha256Hex } from "../lib/bytes";
 
 const caseRow = (userId: Id<"users">) => ({
   userId,
@@ -80,7 +80,7 @@ describe("sharing a case's recruitment record", () => {
 
     const rows = await t.run((ctx) => ctx.db.query("recruitmentShares").collect());
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.tokenHash).toBe(await hashShareToken(token));
+    expect(rows[0]!.tokenHash).toBe(await sha256Hex(token));
     expect(rows[0]!.tokenHash).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(rows)).not.toContain(token);
 
@@ -153,7 +153,7 @@ describe("sharing a case's recruitment record", () => {
     expect(second).not.toBe(first);
     const rows = await t.run((ctx) => ctx.db.query("recruitmentShares").collect());
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.tokenHash).toBe(await hashShareToken(second));
+    expect(rows[0]!.tokenHash).toBe(await sha256Hex(second));
   });
 
   it("never lets another account, or no account, make, read or turn off a case's link", async () => {

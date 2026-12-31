@@ -11,6 +11,8 @@
  * outvoted by the middle. A year before 1700 is a slip and doesn't count.
  */
 
+import { finiteNumberOrNull } from "@convex/lib/readValues";
+
 /** How many of the newest applications the figure is read from. */
 export const SIZE_SAMPLE = 50;
 
@@ -26,12 +28,6 @@ export interface EmployerSize {
   basis: number;
 }
 
-const num = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
-
 function median(xs: number[]): number | null {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
@@ -45,9 +41,9 @@ export function typicalEmployerSize(rowsNewestFirst: EmployerSizeRow[]): Employe
   const years = new Map<number, number>();
   const firstSeen = new Map<number, number>();
   rowsNewestFirst.slice(0, SIZE_SAMPLE).forEach((r, i) => {
-    const e = num(r.emp_payroll);
+    const e = finiteNumberOrNull(r.emp_payroll);
     if (e !== null && e >= 0) heads.push(e);
-    const y = num(r.emp_year);
+    const y = finiteNumberOrNull(r.emp_year);
     if (y !== null && y >= 1700) {
       years.set(y, (years.get(y) ?? 0) + 1);
       if (!firstSeen.has(y)) firstSeen.set(y, i);

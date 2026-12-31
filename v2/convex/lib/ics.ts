@@ -3,6 +3,8 @@
  * Pure: the same events and stamp give the same text, so both are tested byte for byte.
  */
 
+import { nextDay } from "./dateValidation";
+
 /** RFC 5545 text: backslash, semicolon and comma escaped, newlines as \n. */
 export function icsText(s: string): string {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -31,12 +33,6 @@ export function icsFold(line: string): string {
 }
 
 const compact = (iso: string) => iso.replaceAll("-", "");
-
-function nextDay(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
 
 /** One all-day event. `uid` stays the same for the same event, so a calendar updates it instead of adding a copy. */
 export interface IcsEvent {

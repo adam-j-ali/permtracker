@@ -1,6 +1,7 @@
 import "server-only";
 
 import { rows } from "./client";
+import { finiteNumberOrNull } from "@convex/lib/readValues";
 
 /**
  * How many comments each open proposed rule has on regulations.gov, as
@@ -36,12 +37,6 @@ interface DbRow {
   comment_end: string | null;
 }
 
-const toNumber = (v: number | string | null): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
-
 /**
  * Every stored count, by document number. A table that doesn't exist yet
  * (the reader has never run) is no counts; any other failed read throws, so
@@ -60,7 +55,7 @@ export async function getCommentCounts(): Promise<Map<string, CommentCount>> {
   }
   const out = new Map<string, CommentCount>();
   for (const x of r) {
-    const comments = toNumber(x.comments);
+    const comments = finiteNumberOrNull(x.comments);
     if (comments === null || comments < 0) continue;
     const by = x.counted_by === "federalregister.gov" ? "federalregister.gov" : x.counted_by === "regulations.gov" ? "regulations.gov" : null;
     if (!by) continue;
@@ -68,7 +63,7 @@ export async function getCommentCounts(): Promise<Map<string, CommentCount>> {
       documentNumber: x.document_number,
       comments,
       countedBy: by,
-      changedAt: toNumber(x.counted_at),
+      changedAt: finiteNumberOrNull(x.counted_at),
       docketUrl: x.url ?? null,
       commentUrl: x.comment_url ?? null,
       commentEnd: x.comment_end ?? null,

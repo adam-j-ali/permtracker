@@ -82,7 +82,6 @@ import {
 } from "./lib/unsubscribeToken";
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { stageNewsFor } from "./lib/newsConsent";
 import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { queueConfirmedWords } from "./lib/queueAlertPages";
@@ -99,6 +98,7 @@ import type { Scheduler } from "convex/server";
 import { QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
 import { easternDay } from "./lib/time";
 import { overSignUpLimit } from "./lib/signUpLimit";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("QueueAlerts");
 

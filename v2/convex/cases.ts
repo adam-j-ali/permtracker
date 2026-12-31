@@ -53,6 +53,7 @@ import {
   CASE_DETAIL_TEXT_FIELDS,
   DACA_TEXT_FIELDS,
   GREEN_CARD_TEXT_FIELDS,
+  pickGreenCardFields,
   H4_TEXT_FIELDS,
   I751_TEXT_FIELDS,
   K1_TEXT_FIELDS,
@@ -108,7 +109,7 @@ import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } fro
 import { deleteReadsLeavingCase, stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
 import { receiptsOfCase } from "./lib/caseReceipts";
-import { accountEmail, alertsOwnReceipts, startReceiptAlert } from "./caseReceipts";
+import { alertsOwnReceipts, startReceiptAlert, accountEmail } from "./caseReceipts";
 import { queueRecordedApprovals } from "./congratsNotes";
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { scheduleFillForNewNumbers, scheduleRecordFill } from "./lib/recordFill";
@@ -589,25 +590,6 @@ type GreenCardFitsTable = false extends
 const _greenCardFitsTable: GreenCardFitsTable = true;
 void _greenCardFitsTable;
 
-/** The fields greenCard.ts names (the basis, the I-130, past the petition), as a case stores them. */
-type GreenCardStored = Partial<
-  Pick<StoredCase, GreenCardTextField | "greenCardPath" | "ebCategory" | "caseBasis" | "familyCategory">
->;
-
-/** The fields greenCard.ts names as a new case stores them: empty text is no value. */
-function greenCardFieldsForCreate(args: GreenCardStored): GreenCardStored {
-  const out: GreenCardStored = {};
-  for (const f of GREEN_CARD_TEXT_FIELDS) {
-    const value = args[f];
-    if (value) out[f] = value;
-  }
-  if (args.caseBasis) out.caseBasis = args.caseBasis;
-  if (args.familyCategory) out.familyCategory = args.familyCategory;
-  if (args.greenCardPath) out.greenCardPath = args.greenCardPath;
-  if (args.ebCategory) out.ebCategory = args.ebCategory;
-  return out;
-}
-
 /** The details of the person's own kind of case that `create` stores as they came: the kinds no function below handles. */
 const OWN_KIND_FIELDS = [
   ...ASYLUM_TEXT_FIELDS,
@@ -766,7 +748,7 @@ function stageFromDates(args: Omit<CaseCreateArgs, "notes">) {
     additionalRecruitmentMethods: args.additionalRecruitmentMethods,
     additionalRecruitmentEndDate: args.additionalRecruitmentEndDate,
     // Past the I-140
-    ...greenCardFieldsForCreate(args),
+    ...pickGreenCardFields(args),
     ...laterDecisionsOf(args),
     // The person's own kind of case
     ...ownKindFieldsForCreate(args),
@@ -1060,7 +1042,7 @@ export async function insertCaseByCreateRules(
     retainedPriorityDate: args.retainedPriorityDate,
     i140ServiceCenter: args.i140ServiceCenter,
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
-    ...greenCardFieldsForCreate(args),
+    ...pickGreenCardFields(args),
     ...ownKindFieldsForCreate(args),
     ...pickWorkVisaFields(args),
     // The days the person's passport, I-94 and visa stamp end (planCaseCreate refused them while their switch is off).
@@ -3569,7 +3551,7 @@ export const importCases = mutation({
         i140ServiceCenter: caseData.i140ServiceCenter,
         retainedPriorityDate: caseData.retainedPriorityDate,
         // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
-        ...greenCardFieldsForCreate(caseData),
+        ...pickGreenCardFields(caseData),
         ...ownKindFieldsForCreate(caseData),
         ...pickWorkVisaFields(caseData),
         // The offered wage, the court, the passport's days and the rest a switch holds, less what was left out

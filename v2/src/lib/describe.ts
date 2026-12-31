@@ -1,3 +1,6 @@
+import { andWords } from "@convex/lib/format";
+
+
 /**
  * The longest search-result description that fits.
  *
@@ -18,12 +21,6 @@ export function firstThatFits(candidates: readonly string[], max: number = DESCR
   const cut = last.slice(0, max - 1);
   const space = cut.lastIndexOf(" ");
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[,:;\s]+$/, "")}.`;
-}
-
-/** "a", "a and b", "a, b and c". */
-export function andList(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
 /** "a", "a or b", "a, b or c". */
@@ -47,7 +44,7 @@ export function seeCandidates(lead: string, items: readonly string[], tails: rea
   const out = new Set<string>();
   for (let mask = 0; mask < 1 << rest.length; mask++) {
     const picked = [first as string, ...rest.filter((_, i) => mask & (1 << i))];
-    for (const tail of tails) out.add(`${lead} See ${andList(picked)}${tail}.`);
+    for (const tail of tails) out.add(`${lead} See ${andWords(picked)}${tail}.`);
   }
   return [...out].sort((a, b) => b.length - a.length);
 }

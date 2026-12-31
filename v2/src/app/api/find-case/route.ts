@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { findCase } from "@/lib/findCase";
 import { FINDER_PROGRAMS, NEARBY_DAYS, isFinderProgram, type FinderAsk, type FinderProgram } from "@/lib/caseFinder";
 import { CITY_MAX, INDEX_PROGRAMS } from "@/lib/finderQuery";
-import { shiftDay } from "@/lib/filingsByDay";
 import { rows } from "@/lib/db/client";
 import { HIDDEN } from "@/lib/db/records";
 import { sweepDayOf, withStatusSince } from "@/lib/db/searchStatusSince";
@@ -12,6 +11,7 @@ import { seriesOf, type Reader } from "@/lib/search/engine";
 import { parseSearch } from "@/lib/search/query";
 import { searchOn } from "@/lib/search/switch";
 import { easternDay } from "@convex/lib/time";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 /**
  * GET /api/find-case?program=perm&employer=&title=&firm=&from=&to=: a case found from what a person knows about
@@ -50,8 +50,8 @@ async function nearby(program: FinderProgram, employer: string, day: string): Pr
     new URLSearchParams({
       q: employer,
       programs: INDEX_PROGRAMS[program].join(","),
-      filed_from: shiftDay(day, -NEARBY_DAYS),
-      filed_to: shiftDay(day, NEARBY_DAYS),
+      filed_from: addDaysToISO(day, -NEARBY_DAYS),
+      filed_to: addDaysToISO(day, NEARBY_DAYS),
     }),
   );
   try {

@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { hashApiKey, parseApiKey } from "../lib/apiKeyFormat";
+import { parseApiKey } from "../lib/apiKeyFormat";
 import { API_PLANS } from "../lib/apiPlans";
+import { sha256Hex } from "../lib/bytes";
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -39,9 +40,9 @@ describe("API keys", () => {
     const stored = await t.run((ctx) => ctx.db.query("apiKeys").collect());
     expect(stored).toHaveLength(1);
     expect(JSON.stringify(stored)).not.toContain(made.key);
-    expect(stored[0]!.keyHash).toBe(await hashApiKey(made.key));
+    expect(stored[0]!.keyHash).toBe(await sha256Hex(made.key));
 
-    const v = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(made.key) });
+    const v = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(made.key) });
     // The paywall is off by default, so the key's limits are Plus's while the
     // account itself stays on Free.
     expect(v).toMatchObject({ keyId: made.keyId, revoked: false, plan: "plus", accountPlan: "free", paywall: false });
@@ -80,7 +81,7 @@ describe("API keys", () => {
     const made = await as(t, userId).action(api.apiKeys.create, { name: "x" });
     if (!made.ok) throw new Error(made.message);
     await as(t, userId).mutation(api.apiKeys.revoke, { keyId: made.keyId });
-    expect(await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(made.key) })).toEqual({
+    expect(await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(made.key) })).toEqual({
       keyId: made.keyId,
       revoked: true,
     });
@@ -102,7 +103,7 @@ describe("API keys", () => {
     const made = await as(t, userId).action(api.apiKeys.create, { name: "x" });
     if (!made.ok) throw new Error(made.message);
     await t.run((ctx) => ctx.db.patch(userId, { deletedAt: Date.now() + 1000 }));
-    expect(await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(made.key) })).toBeNull();
+    expect(await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(made.key) })).toBeNull();
   });
 
   it("answers null for a hash nobody was issued, and for one that isn't a hash", async () => {
@@ -128,7 +129,7 @@ describe("API keys", () => {
     const made = await as(t, userId).action(api.apiKeys.create, { name: "x" });
     if (!made.ok) throw new Error(made.message);
     await t.mutation(internal.apiKeys.setPlan, { email: "dev@example.com", plan: "plus" });
-    const v = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(made.key) });
+    const v = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(made.key) });
     expect(v).toMatchObject({ plan: "plus", accountPlan: "plus", paywall: true });
     expect((await as(t, userId).action(api.apiKeys.create, { name: "second" })).ok).toBe(true);
   });
@@ -153,7 +154,7 @@ describe("what a key carries", () => {
     const userId = await makeUser(t, "dev@example.com");
     const made = await as(t, userId).action(api.apiKeys.create, { name: "x", scopes: ["export", "cases_write", "nonsense"] });
     if (!made.ok) throw new Error(made.message);
-    const v = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(made.key) });
+    const v = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(made.key) });
     expect(v && "scopes" in v ? v.scopes : null).toEqual(["read", "export"]);
   });
 
@@ -162,7 +163,7 @@ describe("what a key carries", () => {
     const userId = await makeUser(t, "dev@example.com");
     const made = await as(t, userId).action(api.apiKeys.create, { name: "x" });
     if (!made.ok) throw new Error(made.message);
-    const v = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(made.key) });
+    const v = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(made.key) });
     expect(v && "scopes" in v ? v.scopes : null).toEqual(["read", "export", "live_lookup", "webhooks"]);
   });
 
@@ -172,7 +173,7 @@ describe("what a key carries", () => {
     const before = Date.now();
     const made = await as(t, userId).action(api.apiKeys.create, { name: "x", expiresInDays: 30 });
     if (!made.ok) throw new Error(made.message);
-    const v = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(made.key) });
+    const v = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(made.key) });
     const expiresAt = v && "expiresAt" in v ? v.expiresAt : null;
     expect(expiresAt).toBeGreaterThanOrEqual(before + 30 * 86_400_000);
     expect(expiresAt).toBeLessThan(before + 31 * 86_400_000);
@@ -191,7 +192,7 @@ describe("what a key carries", () => {
     expect((await as(t, userId).action(api.apiKeys.create, { name: "test 2", sandbox: true })).ok).toBe(true);
     const s3 = await as(t, userId).action(api.apiKeys.create, { name: "test 3", sandbox: true });
     expect(s3).toEqual({ ok: false, message: "The Free plan has 2 sandbox keys. Revoke one to make a new one." });
-    const v = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(s1.key) });
+    const v = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(s1.key) });
     expect(v).toMatchObject({ sandbox: true });
   });
 
@@ -218,9 +219,9 @@ describe("rotating a key", () => {
     expect(next.name).toBe("deploy");
     expect(next.key).not.toBe(old.key);
 
-    const fresh = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(next.key) });
+    const fresh = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(next.key) });
     expect(fresh).toMatchObject({ revoked: false, scopes: ["read", "webhooks"], graceUntil: null });
-    const stale = await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(old.key) });
+    const stale = await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(old.key) });
     const graceUntil = stale && "graceUntil" in stale ? stale.graceUntil : null;
     expect(stale).toMatchObject({ revoked: false });
     expect(graceUntil).toBeGreaterThanOrEqual(before + 24 * 3_600_000);
@@ -262,10 +263,10 @@ describe("rotating a key", () => {
     const userId = await makeUser(t, "dev@example.com");
     const old = await as(t, userId).action(api.apiKeys.create, { name: "k", expiresInDays: 10 });
     if (!old.ok) throw new Error(old.message);
-    const oldEnd = (await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(old.key) })) as { expiresAt: number };
+    const oldEnd = (await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(old.key) })) as { expiresAt: number };
     const next = await as(t, userId).action(api.apiKeys.rotate, { keyId: old.keyId });
     if (!next.ok) throw new Error(next.message);
-    const newEnd = (await t.query(api.apiKeys.verify, { keyHash: await hashApiKey(next.key) })) as { expiresAt: number };
+    const newEnd = (await t.query(api.apiKeys.verify, { keyHash: await sha256Hex(next.key) })) as { expiresAt: number };
     expect(newEnd.expiresAt).toBeLessThanOrEqual(oldEnd.expiresAt + 86_400_000);
   });
 });

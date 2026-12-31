@@ -5,6 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import type { PppLoan } from "@/lib/db/pppLoans";
 import { formatInt } from "@/lib/format";
 import { shortDate } from "@convex/lib/months";
+import { formatUsdWhole } from "@convex/lib/format";
 
 /**
  * A sponsor's Paycheck Protection Program loans from 2020 and 2021, SBA's records as released: the amount, what was
@@ -13,8 +14,6 @@ import { shortDate } from "@convex/lib/months";
  */
 
 const DATASET_URL = "https://data.sba.gov/dataset/ppp-foia";
-const money = (v: number) =>
-  v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
 export function drawWords(draw: string | null): string {
   if (draw === "PPP") return "first-draw loan";
@@ -34,7 +33,7 @@ export function PaycheckProtection({ rows, pageName }: { rows: PppLoan[]; pageNa
       </h3>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         SBA approved {formatInt(rows.length)} {rows.length === 1 ? "loan" : "loans"} to {pageName} in 2020 and 2021,{" "}
-        {money(total)} in all{forgiven > 0 ? `, ${money(forgiven)} of it forgiven` : ""}.
+        {formatUsdWhole(total)} in all{forgiven > 0 ? `, ${formatUsdWhole(forgiven)} of it forgiven` : ""}.
         {jobs > 0 ? ` The borrower reported ${formatInt(jobs)} jobs at the time${rows.length > 1 ? ", at most" : ""}.` : ""}
       </p>{" "}
       <details className="group mt-3">
@@ -47,10 +46,10 @@ export function PaycheckProtection({ rows, pageName }: { rows: PppLoan[]; pageNa
             <Fragment key={r.loan}>
               {" "}
               <li className="py-3 text-sm leading-relaxed">
-                <span className="font-bold">{r.amount !== null ? money(r.amount) : "Amount not given"}</span>
+                <span className="font-bold">{r.amount !== null ? formatUsdWhole(r.amount) : "Amount not given"}</span>
                 {r.approved ? `, ${drawWords(r.draw)} approved ${shortDate(r.approved) ?? r.approved}` : `, ${drawWords(r.draw)}`}
                 {r.jobs !== null ? `, ${formatInt(r.jobs)} jobs reported` : ""}
-                {r.forgiven ? `, ${money(r.forgiven)} forgiven` : ""}. {r.name}
+                {r.forgiven ? `, ${formatUsdWhole(r.forgiven)} forgiven` : ""}. {r.name}
                 {r.city || r.state ? `, ${[r.city, r.state].filter(Boolean).join(", ")}` : ""}.{" "}
               </li>
             </Fragment>

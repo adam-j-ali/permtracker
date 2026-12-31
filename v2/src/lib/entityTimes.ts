@@ -11,6 +11,7 @@
 
 import type { EntityKind } from "@/lib/entityPayload";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
+import { finiteNumberOrNull } from "@convex/lib/readValues";
 
 /** A wait as the build stores it: the count, and from the floor on the median and middle half, in days. */
 export interface WaitFigure {
@@ -78,16 +79,10 @@ export function shownWait(f: WaitFigure): number | null {
   return f.n >= MIN_DECIDED_FOR_MEDIAN ? f.p50 : null;
 }
 
-const num = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
-
 /** A stored figure from its four columns (libSQL hands integers back as strings); null when the count is empty. */
 export function waitFigure(n: unknown, p25: unknown, p50: unknown, p75: unknown): WaitFigure | null {
-  const count = num(n);
-  return count === null ? null : { n: count, p25: num(p25), p50: num(p50), p75: num(p75) };
+  const count = finiteNumberOrNull(n);
+  return count === null ? null : { n: count, p25: finiteNumberOrNull(p25), p50: finiteNumberOrNull(p50), p75: finiteNumberOrNull(p75) };
 }
 
 function span(v: unknown): TimesSpan | null {
@@ -100,9 +95,9 @@ function span(v: unknown): TimesSpan | null {
   const bySize = Array.isArray(s.bySize)
     ? s.bySize.flatMap((b: Record<string, unknown>) => {
         const f = waitFigure(b.n, b.p25, b.p50, b.p75);
-        const min = num(b.min);
+        const min = finiteNumberOrNull(b.min);
         return f && typeof b.label === "string" && min !== null
-          ? [{ ...f, label: b.label, min, max: num(b.max), employers: num(b.employers) ?? 0 }]
+          ? [{ ...f, label: b.label, min, max: finiteNumberOrNull(b.max), employers: finiteNumberOrNull(b.employers) ?? 0 }]
           : [];
       })
     : undefined;

@@ -6,6 +6,7 @@ import type { FieldWait, FiledToday } from "@/lib/db/employerWait";
 import type { WaitSummary } from "@/lib/waitSummary";
 import { formatInt } from "@/lib/format";
 import { lateBarWords, type LateBar } from "@/lib/lateCases";
+import { longDayOf } from "@convex/lib/months";
 
 /**
  * How long this employer's PERM cases are taking, set against every
@@ -20,9 +21,6 @@ import { lateBarWords, type LateBar } from "@/lib/lateCases";
 
 /** Gaps of this many days or fewer read as the same wait. */
 const NEAR_DAYS = 14;
-
-const day = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export function EmployerWait({
   name,
@@ -102,11 +100,11 @@ export function EmployerWait({
       {today ? (
         <p className="mt-4 border-l-4 border-primary bg-sage px-4 py-3 text-base leading-relaxed">
           <b className="font-bold">Filed today:</b> decided around{" "}
-          <b className="font-bold">{day(today.estimatedDate)}</b>
+          <b className="font-bold">{longDayOf(today.estimatedDate)}</b>
           {today.earliestDate && today.latestDate ? (
             <>
               {" "}
-              ({day(today.earliestDate)} to {day(today.latestDate)})
+              ({longDayOf(today.earliestDate)} to {longDayOf(today.latestDate)})
             </>
           ) : null}
           {today.casesAhead !== null ? <>, behind {formatInt(today.casesAhead)} cases in the same line as anyone&apos;s</> : null}.{" "}

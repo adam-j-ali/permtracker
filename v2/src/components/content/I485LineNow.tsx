@@ -1,6 +1,7 @@
 import { ComparisonTable } from "@/components/content/ComparisonTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { cutoffLabel, bulletinMonthLabel } from "@/lib/bulletinNext";
+import { bulletinMonthLabel } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { getNewestBulletin } from "@/lib/db/bulletin";
 import { getI485Cells, getI485Releases, getI485Trend } from "@/lib/db/publicData";
 import { getEbAwaitingVisa, getI485Offices } from "@/lib/db/uscisQuarterly";

@@ -19,17 +19,19 @@ export type { AccountUpdateLine };
 export interface SavedReceiptUpdates {
   receipt: string;
   lines: readonly AccountUpdateLine[];
-  /** When this receipt was last read from the account. Missing until the server that returns it is deployed. */
+  /** When this receipt was last read from the account; none when its updates were all typed in. */
   readAt?: number;
   /** USCIS's newest estimate for it, and a request for evidence open when it was read. */
   estimate?: EstimateNow;
   evidence?: { on: string; dueOn: string | null };
 }
 
-/** Which ways in are open to add updates: the extension's reading, and a pasted history saved to the case. */
+/** Which ways in are open to add updates: the extension's reading, a pasted history saved to the case, and one typed in by hand. */
 export interface UpdateDoors {
   extension: boolean;
   paste: boolean;
+  /** Missing until the server that returns it is deployed. */
+  typed?: boolean;
 }
 
 /** What was saved for each receipt, by the case field that holds it. */

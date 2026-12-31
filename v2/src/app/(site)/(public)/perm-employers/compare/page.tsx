@@ -14,10 +14,11 @@ import { stateName } from "@/lib/usStateNames";
 import { entityFacets, entityPending, resolveEntity, type EntityFacets, type EntityPending, type ResolvedEntity } from "@/lib/db/entityDetail";
 import { getSponsorProfile } from "@/lib/db/sponsorIndex";
 import { partValue, type SponsorPart } from "@/lib/sponsorProfile";
-import { formatDollars, formatInt, formatPercent } from "@/lib/format";
+import { formatInt, formatPercent } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { formatDollarsOrNa } from "@convex/lib/format";
 
 /**
  * Two to four employers side by side (four since Dec 14 2026; the address is src/lib/employerCompare.ts, and a link
@@ -79,7 +80,6 @@ function partCell(s: Side, id: SponsorPart["id"], none: string): string {
 }
 
 const int = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : formatInt(n));
-const usd = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : formatDollars(n));
 
 function rateCell(certified: number, denied: number): string {
   const decided = certified + denied;
@@ -119,7 +119,7 @@ export default async function CompareEmployersPage({
     { label: "Denied", value: (s) => int(s.entity.row.denied) },
     { label: "Approval rate", value: (s) => rateCell(s.entity.row.certified ?? 0, s.entity.row.denied ?? 0), note: "of decided cases, with the 95% interval on the denial share" },
     { label: "Median days to a decision", value: (s) => int(s.entity.row.medianDays) },
-    { label: "Median offered wage", value: (s) => usd(s.entity.row.medianAnnualWage) },
+    { label: "Median offered wage", value: (s) => formatDollarsOrNa(s.entity.row.medianAnnualWage) },
     { label: "State", value: (s) => (s.entity.row.state ? `${s.entity.row.state}, ${stateName(s.entity.row.state)}` : "n/a") },
     { label: "Pending with DOL now", value: (s) => (s.pending ? int(s.pending.pending) : "n/a"), note: "from DOL's case status" },
     { label: "Oldest pending filing", value: (s) => s.pending?.oldest ?? "n/a" },

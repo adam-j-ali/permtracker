@@ -9,7 +9,6 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Pagination, PER_PAGE_OPTIONS } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SortMark } from "@/components/ui/sort-mark";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { csvCapNote } from "@/lib/lists/serverList";
@@ -39,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { PageCapNote } from "./PageCapNote";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { RowsSkeleton } from "@/components/search/RowsSkeleton";
 
 /**
  * The immigration courts' decisions in the master search (Dec 14 2026): EOIR's own case file counted by any mix of
@@ -196,7 +196,7 @@ export function CourtDecisions({
             </button>
           </div>
         ) : !answer ? (
-          <CourtSkeleton />
+          <RowsSkeleton />
         ) : answer.groups === 0 ? (
           <div className="bg-tint p-4 sm:p-6">
             <p className="text-lg font-semibold">No decision matches this view.</p>{" "}
@@ -531,12 +531,3 @@ function CourtRows({
   );
 }
 
-function CourtSkeleton() {
-  return (
-    <div aria-hidden="true" className="space-y-3">
-      {Array.from({ length: 6 }, (_, i) => (
-        <Skeleton key={i} className="h-11 w-full" />
-      ))}
-    </div>
-  );
-}

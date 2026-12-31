@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearNotifications, createTestContext, finishScheduledFunctions } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { hashApiKey } from "../lib/apiKeyFormat";
+import { accountBesideFirm } from "../lib/accountBesideFirm";
 import { USCIS_READING_CONSENT_VERSION } from "../lib/uscisAccountReads";
 import { dropQueued } from "../lib/alertOutboxStore";
 import { notificationRef } from "../lib/notificationHelpers";
+import { sha256Hex } from "../lib/bytes";
 
 // The person's own USCIS account, saved through one path. Off until Convex's switch is on; nothing without the yes;
 // a held receipt finds its case; an empty field on the one open case is filled and given back on delete; a changed
@@ -36,7 +37,7 @@ async function ownRoadAt(t: T, userId: Id<"users">, caseStatus: "pwd" | "i140" |
 async function signIn(t: T, userId: Id<"users">): Promise<string> {
   const r = await as(t, userId).action(api.extensionLink.connect, { extensionId: EXT });
   if (!r.ok) throw new Error(r.message);
-  return await hashApiKey(r.token);
+  return await sha256Hex(r.token);
 }
 
 const read = (receipt: string, status: string, more: Record<string, unknown> = {}) => ({
@@ -511,6 +512,43 @@ describe("saving a pasted account history to your own case", () => {
     expect(told).toHaveLength(1);
     // A paste keeps the day alone, so no time is ever printed for it.
     expect(told[0]!.message).toContain("was updated on December 8, 2026 with no new notice");
+  });
+
+  it("an update typed in goes on a receipt the person's own case holds, a later read keeps it, and the firm's view never shows it as read", async () => {
+    const t = createTestContext();
+    const [a, b] = [await makeUser(t, "a@example.com"), await makeUser(t, "b@example.com")];
+    const caseId = await ownRoadAt(t, a, "i485");
+    await t.run((ctx) => ctx.db.patch(caseId, { i485ReceiptNumber: R1 }));
+    const type = (who: Id<"users">, over: Record<string, unknown> = {}) => as(t, who).mutation(api.uscisAccountReads.addUpdate, { caseId, receipt: R1, on: "2026-05-02", ...over });
+    const lines = async () => (await as(t, a).query(api.uscisAccountReads.updatesMine, {})).receipts[0]?.lines.map((l) => [l.on, l.code, l.typed === true]);
+    vi.setSystemTime(new Date("2026-12-30T17:00:00Z"));
+    expect(await type(a)).toMatchObject({ ok: false });
+    vi.stubEnv("TYPED_UPDATES_OPEN", "on");
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    for (const [who, over] of [[b, {}], [a, { receipt: R2 }], [a, { on: "2026-12-31" }], [a, { on: "2026-02-30" }], [a, { code: "not a code" }]] as const) {
+      expect(await type(who, over), JSON.stringify(over)).toMatchObject({ ok: false });
+    }
+    expect(await type(a)).toEqual({ ok: true, message: "Added." });
+    expect(await type(a)).toMatchObject({ ok: false });
+    expect(await type(a, { on: "2026-03-04", code: "iaf" })).toMatchObject({ ok: true });
+    expect(await lines()).toEqual([["2026-05-02", null, true], ["2026-03-04", "IAF", true]]);
+    const firmSees = async () => t.run(async (ctx) => accountBesideFirm((await ctx.db.get(caseId))!, await ctx.db.query("uscisAccountReads").collect()));
+    expect(await firmSees()).toEqual([]);
+
+    // The first read of the account: what it shows too becomes the account's, the rest stays typed, and it starts the alert as a first read does.
+    await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });
+    await finishScheduledFunctions(t);
+    expect(await lines()).toEqual([["2026-05-02", null, true], ["2026-03-04", "IAF", false]]);
+    expect((await firmSees())[0]!.account.updates.map((u) => u.on)).toEqual(["2026-03-04"]);
+
+    // Deleting what reading saved leaves what the person typed; taking the last typed one out leaves nothing.
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    await as(t, a).mutation(api.uscisAccountReads.turnOffMine, { deleteSaved: true });
+    expect(await lines()).toEqual([["2026-05-02", null, true], ["2026-03-04", "IAF", true]]);
+    expect(await as(t, b).mutation(api.uscisAccountReads.removeUpdate, { receipt: R1, on: "2026-05-02" })).toMatchObject({ ok: false });
+    await as(t, a).mutation(api.uscisAccountReads.removeUpdate, { receipt: R1, on: "2026-05-02" });
+    await as(t, a).mutation(api.uscisAccountReads.removeUpdate, { receipt: R1, on: "2026-03-04", code: "IAF" });
+    expect(await t.run((ctx) => ctx.db.query("uscisAccountReads").collect())).toEqual([]);
   });
 
   it("says where each receipt went, and puts one on the case the person picks when that case can take it", async () => {

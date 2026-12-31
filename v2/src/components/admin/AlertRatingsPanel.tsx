@@ -17,21 +17,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PagedList } from "@/components/ui/paged-list";
 import { FoldCaret } from "@/components/data/Fold";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { easternDateTime } from "@convex/lib/time";
 
 export type AlertRatingsData = FunctionReturnType<typeof api.alertRatings.forAdmin>;
 type Row = AlertRatingsData[number];
-
-function when(ms: number | null | undefined): string {
-  if (!ms) return "";
-  return new Date(ms).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/New_York",
-  });
-}
 
 /** The browser line cut to the part a person reads: the device and the browser, not the engine's version list. */
 function shortBrowser(line: string | undefined): string {
@@ -51,7 +40,7 @@ function RatingItem({ r }: { r: Row }) {
         <span className="font-heading text-lg font-bold">
           {r.score === null ? "No rating yet: only a mail scanner opened the links" : `${r.score} of 5`}
         </span>{" "}
-        <span className="text-sm text-muted-foreground">{`Last changed ${when(r.updatedAt)}`}</span>
+        <span className="text-sm text-muted-foreground">{`Last changed ${easternDateTime(r.updatedAt)}`}</span>
       </div>{" "}
       {r.note ? (
         <p className="mt-2 whitespace-pre-line border-l-4 border-border pl-3 text-sm [overflow-wrap:anywhere]">{r.note}</p>
@@ -83,10 +72,10 @@ function RatingItem({ r }: { r: Row }) {
             <dt className="font-bold">Alerts</dt>{" "}
             <dd>
               {[
-                `signed up ${when(r.watch.signedUpAt)}${r.watch.source ? ` from ${r.watch.source}` : ""}`,
-                r.watch.confirmedAt ? `confirmed ${when(r.watch.confirmedAt)}` : "never confirmed",
-                `${r.watch.alertCount} sent${r.watch.lastAlertSentAt ? `, the last ${when(r.watch.lastAlertSentAt)}` : ""}`,
-                r.watch.unsubscribedAt ? `stopped ${when(r.watch.unsubscribedAt)}` : null,
+                `signed up ${easternDateTime(r.watch.signedUpAt)}${r.watch.source ? ` from ${r.watch.source}` : ""}`,
+                r.watch.confirmedAt ? `confirmed ${easternDateTime(r.watch.confirmedAt)}` : "never confirmed",
+                `${r.watch.alertCount} sent${r.watch.lastAlertSentAt ? `, the last ${easternDateTime(r.watch.lastAlertSentAt)}` : ""}`,
+                r.watch.unsubscribedAt ? `stopped ${easternDateTime(r.watch.unsubscribedAt)}` : null,
               ]
                 .filter(Boolean)
                 .join("; ")}
@@ -96,12 +85,12 @@ function RatingItem({ r }: { r: Row }) {
         <dt className="font-bold">Review</dt>{" "}
         <dd>
           {r.review
-            ? `${r.review.rating} of 5, ${r.review.status}, ${when(r.review.at)}`
+            ? `${r.review.rating} of 5, ${r.review.status}, ${easternDateTime(r.review.at)}`
             : r.channel === "telegram"
               ? "None linked: a Telegram rating carries no address"
               : "None from this address"}
         </dd>{" "}
-        <dt className="font-bold">First rated</dt> <dd>{when(r.createdAt)}</dd>
+        <dt className="font-bold">First rated</dt> <dd>{easternDateTime(r.createdAt)}</dd>
       </dl>{" "}
       <details className="group/fold mt-3">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold gap-1.5">
@@ -116,8 +105,8 @@ function RatingItem({ r }: { r: Row }) {
             .map((c, i) => (
               <li key={`${c.at}-${i}`} className={c.scanner ? "text-muted-foreground" : undefined}>
                 {c.via === "telegram"
-                  ? `${when(c.at)}: ${c.score} of 5, a Telegram button`
-                  : `${when(c.at)}: ${c.score} of 5, ${c.via === "email" ? "the email's box" : "on the page"}, ${shortBrowser(c.browser)}${c.scanner ? " (scanner, not counted)" : ""}`}
+                  ? `${easternDateTime(c.at)}: ${c.score} of 5, a Telegram button`
+                  : `${easternDateTime(c.at)}: ${c.score} of 5, ${c.via === "email" ? "the email's box" : "on the page"}, ${shortBrowser(c.browser)}${c.scanner ? " (scanner, not counted)" : ""}`}
               </li>
             ))}
         </ol>

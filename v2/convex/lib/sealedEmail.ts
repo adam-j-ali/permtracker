@@ -5,6 +5,8 @@
  * the GCM tag refuses any token that was altered. Opening one gives back only the address it was made for.
  */
 
+import { toBase64Url } from "./bytes";
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -13,12 +15,6 @@ const KEY_LABEL = "permtracker:review-link:v1";
 
 /** How long a review link keeps its prefill. */
 export const REVIEW_LINK_TTL_MS = 120 * 24 * 60 * 60 * 1000;
-
-function toB64Url(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
 
 function fromB64Url(s: string): Uint8Array | null {
   if (!/^[A-Za-z0-9_-]+$/.test(s)) return null;
@@ -43,7 +39,7 @@ export async function sealEmail(email: string, secret: string, expiresAt: number
   const out = new Uint8Array(iv.length + sealed.length);
   out.set(iv);
   out.set(sealed, iv.length);
-  return toB64Url(out);
+  return toBase64Url(out);
 }
 
 /** The address a token was sealed for, or null when it's malformed, altered, expired or from another secret. */

@@ -13,7 +13,7 @@ import { filingDayOf } from "@/lib/filingDay";
 import { filingMonthHref } from "@/lib/universalQuery";
 import { FILING_PROGRAMS, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
-import { easternDay, MS_PER_DAY } from "@convex/lib/time";
+import { easternDay } from "@convex/lib/time";
 import { longDate, monthYear, weekdayName } from "@convex/lib/months";
 import { IntentLink } from "@/components/ui/intent-link";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -21,6 +21,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 /**
  * One filing day: every PERM case, wage request, H-1B LCA and H-2A, H-2B and CW-1 filing DOL's
@@ -41,7 +42,6 @@ export async function generateStaticParams(): Promise<{ month: string; day: stri
 type Params = { month: string; day: string };
 
 const dayOf = (p: Params) => filingDayOf(p.month, p.day, easternDay());
-const shift = (iso: string, days: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10);
 const href = (iso: string) => `/perm-queue/${iso.slice(0, 7)}/${iso.slice(8, 10)}`;
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
@@ -71,8 +71,8 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
   }
   // Counted now, by the list's own rule: the document is as old as its last build.
   counts.pwd = pwdCount;
-  const before = shift(day, -1);
-  const after = shift(day, 1);
+  const before = addDaysToISO(day, -1);
+  const after = addDaysToISO(day, 1);
   const monthHref = filingMonthHref(day.slice(0, 7), easternDay());
 
   return (

@@ -20,6 +20,7 @@ import { MAX_SOURCE, problemOf, splitAnswers, type FoundAnswer, type PasteProble
 import { withDetails, type EstimateFound } from "./pastedDetails";
 import { PASTE_OFFICE_SAVE, officesFound, savesFound } from "./pastedOffice";
 import { caseBody, scrubAccount } from "./scrub";
+import { isPlainObject } from "@convex/lib/readValues";
 
 export interface PastedLetter {
   /** The Eastern day USCIS dated it. */
@@ -82,13 +83,12 @@ export interface PasteReading {
 }
 
 const mask = (receipt: string): string => `${receipt.slice(0, 3)}••••••${receipt.slice(-4)}`;
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Whether an answer is a case's documents: a list of files, each with a type and a day, naming no case itself. */
 function documentsOf(value: unknown): unknown[] | null {
-  const list = Array.isArray(value) ? value : isObject(value) ? (Array.isArray(value.data) ? value.data : Array.isArray(value.documents) ? value.documents : null) : null;
+  const list = Array.isArray(value) ? value : isPlainObject(value) ? (Array.isArray(value.data) ? value.data : Array.isArray(value.documents) ? value.documents : null) : null;
   if (!list || list.length === 0) return null;
-  const files = list.filter((d) => isObject(d) && typeof d.type === "string" && ("createDate" in d || "contentId" in d || "sourceType" in d) && !("eventCode" in d));
+  const files = list.filter((d) => isPlainObject(d) && typeof d.type === "string" && ("createDate" in d || "contentId" in d || "sourceType" in d) && !("eventCode" in d));
   return files.length > 0 ? files : null;
 }
 
@@ -147,13 +147,10 @@ function lettersIn(values: readonly unknown[]): { receipt: string | null; letter
 }
 
 /**
- * Whether what a paste saves, to a case or to a shared timeline, carries the day USCIS last touched it, and so its silent
- * update. Off until the Privacy Policy's paste lines name that day; the reading on the page shows it either way.
+ * Read everything a paste and its files hold. An estimate counts from its file's day, else `copiedOn`. Never throws. Each
+ * case keeps the day USCIS last touched it (`movedOn`), and so its silent update, wherever it's saved.
  */
-export const PASTE_SILENT_SAVE: boolean = false;
-
-/** Read everything a paste and its files hold. An estimate counts from its file's day, else `copiedOn`. Never throws. */
-export function readPaste(sources: readonly PasteSource[], copiedOn: string, silentSave: boolean = PASTE_SILENT_SAVE): PasteReading {
+export function readPaste(sources: readonly PasteSource[], copiedOn: string): PasteReading {
   const splits = sources.map((source): SplitSource => {
     if (source.problem || source.text.length > MAX_SOURCE) return { answers: [], rest: "" };
     const split = splitAnswers(source);
@@ -171,10 +168,10 @@ export function readPaste(sources: readonly PasteSource[], copiedOn: string, sil
     const stamps = bodies.flatMap((b) => caseStamp(b, c.receiptNumber!) ?? []);
     const stamp = stamps.reduce<string | undefined>((last, s) => (last && Date.parse(last) >= Date.parse(s) ? last : s), undefined);
     const on = easternDay(stamp);
-    if (silentSave) c.movedOn = on;
+    c.movedOn = on;
     if (on) touched.set(mask(c.receiptNumber), { on, silent: movedPastUpdates(on, c.updates) !== null, at: momentOf(stamp) });
   }
-  if (silentSave) for (const c of shown) c.movedOn = (c.receipt && touched.get(c.receipt)?.on) || null;
+  for (const c of shown) c.movedOn = (c.receipt && touched.get(c.receipt)?.on) || null;
 
   // An estimate names no receipt. Its address or file name does, or the one case pasted with it, when both started the
   // same day; any other stands alone, never guessed onto a case.

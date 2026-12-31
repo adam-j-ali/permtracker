@@ -34,7 +34,7 @@ import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { stateName } from "@/lib/usStateNames";
 import { withSocialCard } from "@/lib/socialCard";
-import { longDate, monthYear } from "@convex/lib/months";
+import { longDate, monthYear, fiscalYearOf } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
@@ -57,8 +57,6 @@ export const metadata: Metadata = withSocialCard(
 );
 
 const monthName = (key: string) => monthYear(key) ?? key;
-/** The fiscal year a month belongs to: October opens the next one. */
-const fiscalYear = (key: string) => Number(key.slice(0, 4)) + (Number(key.slice(5, 7)) >= 10 ? 1 : 0);
 /** The average stay against another month's, in days. */
 function stayTrend(days: number, month: string) {
   if (days === 0) return { text: `The same as in ${month}`, dir: "level" as const, tone: "neutral" as const };
@@ -71,7 +69,7 @@ const CHART_MONTHS = 36;
 
 function yearColumns(doc: IceDetentionDoc): Column[] {
   const by = new Map<number, number[]>();
-  for (const m of doc.months) if (!m.partial) by.set(fiscalYear(m.month), [...(by.get(fiscalYear(m.month)) ?? []), m.adp]);
+  for (const m of doc.months) if (!m.partial) by.set(fiscalYearOf(m.month), [...(by.get(fiscalYearOf(m.month)) ?? []), m.adp]);
   return [...by.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([fy, xs], i, all) => {

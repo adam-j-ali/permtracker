@@ -6,6 +6,7 @@ import type { RuleRecord, RuleStepEvent, RuleStepKind } from "@convex/lib/ruleSt
 import { RULE_STEP_KINDS, shownInPipeline } from "@convex/lib/ruleSteps";
 
 import { rows } from "./client";
+import { nonBlankString } from "@convex/lib/readValues";
 
 /**
  * The rules on their way, as `scripts/ingest_rule_pipeline.py` keeps them:
@@ -67,8 +68,6 @@ interface DbEvent {
   detail: string | null;
 }
 
-const s = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
-
 function noTable(err: unknown): boolean {
   return /no such table/i.test(String((err as { message?: unknown })?.message ?? err));
 }
@@ -80,53 +79,53 @@ function pubKey(pub: string | null): number {
 }
 
 function toRecord(r: DbRule, newestPub: number): RuleRecord {
-  const aPubId = s(r.a_pub_id);
+  const aPubId = nonBlankString(r.a_pub_id);
   return {
     rin: r.rin,
-    agency: s(r.agency),
-    title: s(r.title),
-    pStage: s(r.p_stage),
-    pReceived: s(r.p_received),
-    pCompleted: s(r.p_completed),
-    pDecision: s(r.p_decision),
-    fStage: s(r.f_stage),
-    fReceived: s(r.f_received),
-    fCompleted: s(r.f_completed),
-    fDecision: s(r.f_decision),
-    major: s(r.major),
-    piDocument: s(r.pi_document),
-    piType: s(r.pi_type),
-    piFiled: s(r.pi_filed),
-    piScheduled: s(r.pi_scheduled),
-    piUrl: s(r.pi_url),
-    proposedDocument: s(r.proposed_document),
-    proposedPublished: s(r.proposed_published),
-    proposedUrl: s(r.proposed_url),
-    proposedCitation: s(r.proposed_citation),
-    commentsClose: s(r.comments_close),
-    finalDocument: s(r.final_document),
-    finalPublished: s(r.final_published),
-    finalUrl: s(r.final_url),
-    finalCitation: s(r.final_citation),
-    effectiveOn: s(r.effective_on),
+    agency: nonBlankString(r.agency),
+    title: nonBlankString(r.title),
+    pStage: nonBlankString(r.p_stage),
+    pReceived: nonBlankString(r.p_received),
+    pCompleted: nonBlankString(r.p_completed),
+    pDecision: nonBlankString(r.p_decision),
+    fStage: nonBlankString(r.f_stage),
+    fReceived: nonBlankString(r.f_received),
+    fCompleted: nonBlankString(r.f_completed),
+    fDecision: nonBlankString(r.f_decision),
+    major: nonBlankString(r.major),
+    piDocument: nonBlankString(r.pi_document),
+    piType: nonBlankString(r.pi_type),
+    piFiled: nonBlankString(r.pi_filed),
+    piScheduled: nonBlankString(r.pi_scheduled),
+    piUrl: nonBlankString(r.pi_url),
+    proposedDocument: nonBlankString(r.proposed_document),
+    proposedPublished: nonBlankString(r.proposed_published),
+    proposedUrl: nonBlankString(r.proposed_url),
+    proposedCitation: nonBlankString(r.proposed_citation),
+    commentsClose: nonBlankString(r.comments_close),
+    finalDocument: nonBlankString(r.final_document),
+    finalPublished: nonBlankString(r.final_published),
+    finalUrl: nonBlankString(r.final_url),
+    finalCitation: nonBlankString(r.final_citation),
+    effectiveOn: nonBlankString(r.effective_on),
     aPubId,
-    aEdition: s(r.a_edition),
-    aPublished: s(r.a_published),
-    aAgency: s(r.a_agency),
-    aStage: s(r.a_stage),
-    aPriority: s(r.a_priority),
-    aNextAction: s(r.a_next_action),
-    aNextDate: s(r.a_next_date),
-    aAbstract: s(r.a_abstract),
-    aUrl: s(r.a_url),
-    aListed: s(r.a_listed),
+    aEdition: nonBlankString(r.a_edition),
+    aPublished: nonBlankString(r.a_published),
+    aAgency: nonBlankString(r.a_agency),
+    aStage: nonBlankString(r.a_stage),
+    aPriority: nonBlankString(r.a_priority),
+    aNextAction: nonBlankString(r.a_next_action),
+    aNextDate: nonBlankString(r.a_next_date),
+    aAbstract: nonBlankString(r.a_abstract),
+    aUrl: nonBlankString(r.a_url),
+    aListed: nonBlankString(r.a_listed),
     aOnCurrent: aPubId ? pubKey(aPubId) >= newestPub : undefined,
   };
 }
 
 /** Every rule, and its records read as the page needs them. Exported for the test. */
 export function toRecords(list: DbRule[]): RuleRecord[] {
-  const newestPub = Math.max(0, ...list.map((r) => pubKey(s(r.a_pub_id))));
+  const newestPub = Math.max(0, ...list.map((r) => pubKey(nonBlankString(r.a_pub_id))));
   return list.map((r) => toRecord(r, newestPub));
 }
 
@@ -211,7 +210,7 @@ export async function getRulePipeline(today: string): Promise<RulePipeline> {
       rules: joinJointRules(toRecords(ruleRows).filter((r) => shownInPipeline(r, today, FINAL_SHOWN_DAYS))),
       events: eventRows
         .filter((e) => kinds.has(e.kind) && typeof e.on_date === "string")
-        .map((e) => ({ rin: e.rin, kind: e.kind as RuleStepKind, onDate: e.on_date, detail: s(e.detail) })),
+        .map((e) => ({ rin: e.rin, kind: e.kind as RuleStepKind, onDate: e.on_date, detail: nonBlankString(e.detail) })),
     };
   } catch (err) {
     if (noTable(err)) return { rules: [], events: [] };
@@ -236,7 +235,7 @@ export const getRules = cache(async (rinsKey: string): Promise<Map<string, RuleR
         throw err;
       }),
     ]);
-    const newestPub = pubKey(s(newest[0]?.p));
+    const newestPub = pubKey(nonBlankString(newest[0]?.p));
     return new Map(ruleRows.map((r) => [r.rin, toRecord(r, newestPub)]));
   } catch (err) {
     if (noTable(err)) return new Map();

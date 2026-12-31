@@ -18,6 +18,7 @@ import { postName, postSlug, POST_SLUG, postNameFromSlug } from "./consularRepor
 import { ISO_MONTH_RE, longDate, monthYear, shiftMonth } from "./months";
 import { withIoeNumbers } from "./receiptWords";
 import { formReached, monthFigures, type BlockFigures, type FormFigure, type SampleMonthsDoc } from "./sampleMonths";
+import { countOrNull } from "./readValues";
 
 /**
  * The forms a filing month can be followed for, with their names: scripts/data/month_forms.json, which says which
@@ -280,21 +281,19 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_MONTHS = 240;
 const GROUPS = ["approved", "denied", "withdrawn", "closed", "revoked", "rfe", "waiting"] as const;
 
-const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : null);
-
 /** One form's figure in a month, kept to what the reached rule reads; null when it isn't one. */
 function figureOf(raw: unknown): FormFigure | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  const counted = num(r.counted);
-  const drawn = num(r.drawn_cases);
+  const counted = countOrNull(r.counted);
+  const drawn = countOrNull(r.drawn_cases);
   if (counted === null || drawn === null || typeof r.groups !== "object" || r.groups === null) return null;
   const g = r.groups as Record<string, unknown>;
   const groups = {} as FormFigure["groups"];
   for (const name of GROUPS) {
     const x = (g[name] ?? {}) as Record<string, unknown>;
-    const share = num(x.share) ?? 0;
-    groups[name] = { count: num(x.count) ?? 0, estimated: 0, share, low: num(x.low) ?? share, high: num(x.high) ?? share };
+    const share = countOrNull(x.share) ?? 0;
+    groups[name] = { count: countOrNull(x.count) ?? 0, estimated: 0, share, low: countOrNull(x.low) ?? share, high: countOrNull(x.high) ?? share };
   }
   return { counted, walked_cases: 0, drawn_cases: drawn, rest_unknown: false, rest_share: null, groups };
 }
@@ -315,8 +314,8 @@ export function parseMonthUpdate(body: unknown): { asOf: string; forms: FormMont
     if (!ISO_MONTH_RE.test(month) || typeof raw !== "object" || raw === null) return null;
     const m = raw as Record<string, unknown>;
     const out: BlockFigures = {};
-    const walked = num(m._walked_share);
-    const whole = num(m._whole);
+    const walked = countOrNull(m._walked_share);
+    const whole = countOrNull(m._whole);
     if (walked !== null) out._walked_share = walked;
     if (whole !== null) out._whole = whole;
     for (const form of MONTH_FORMS) {

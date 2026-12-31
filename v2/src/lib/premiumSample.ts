@@ -17,6 +17,7 @@ import {
 import { wilsonInterval } from "@convex/lib/wilson";
 import { longDate } from "@convex/lib/months";
 import { formatInt, formatShareOf } from "@/lib/format";
+import { countWords } from "@convex/lib/format";
 
 export interface PremiumPeriod {
   /** The period's last business day (15, 30 or 45). */
@@ -191,8 +192,6 @@ export function premiumLead(f: PremiumFormFigures | null, floor: number): Premiu
   };
 }
 
-const plural = (n: number, one: string, many: string) => `${formatInt(n)} ${n === 1 ? one : many}`;
-
 /** "likely 5 to 7 business days", or null when the range is the day itself. */
 export function decidedRange(d: NonNullable<PremiumLead["decidedIn"]>): string | null {
   if (d.low === null || d.high === null || (d.low === d.days && d.high === d.days)) return null;
@@ -202,7 +201,7 @@ export function decidedRange(d: NonNullable<PremiumLead["decidedIn"]>): string |
 /** "about 6 business days", with its range when the range is wider than the day. */
 export function decidedInWords(d: NonNullable<PremiumLead["decidedIn"]>): string {
   const range = decidedRange(d);
-  return `about ${plural(d.days, "business day", "business days")}${range ? ` (${range})` : ""}`;
+  return `about ${countWords(d.days, "business day", "business days")}${range ? ` (${range})` : ""}`;
 }
 
 /** What USCIS did on the clocks it met, each a share of all watched: "approved 80%, asked for evidence on 17%". */
@@ -216,7 +215,7 @@ export function missedAfterWords(a: PremiumMissed): string {
   const parts = [
     a.refunded > 0 ? `${formatInt(a.refunded)} showed the refund` : "none showed the refund",
     a.decided > 0 && a.median_days_past !== null
-      ? `${formatInt(a.decided)} decided since, a median of ${plural(a.median_days_past, "business day", "business days")} past the clock`
+      ? `${formatInt(a.decided)} decided since, a median of ${countWords(a.median_days_past, "business day", "business days")} past the clock`
       : "none decided yet",
     ...(a.evidence > 0 ? [`${formatInt(a.evidence)} asked for evidence after it`] : []),
     ...(a.closed > 0 ? [`${formatInt(a.closed)} closed`] : []),

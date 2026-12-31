@@ -13,7 +13,7 @@ import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { SECTION_TITLE } from "@/lib/pageTitle";
-import { FIELD_BOX } from "@/lib/fieldBox";
+import { FIELD_SELECT } from "@/lib/fieldBox";
 
 /**
  * People with your priority date (N27 section Q.2, Nov 29 2026): pick a category, a country and a priority date month,
@@ -23,8 +23,6 @@ import { FIELD_BOX } from "@/lib/fieldBox";
  */
 const API = "/api/priority-date-cohorts";
 const ANCHOR = PD_ANCHOR;
-const selectCls =
-  `mt-1.5 block w-full ${FIELD_BOX}`;
 
 const STEP_WORDS: Record<PdStepId, [string, string]> = {
   filed: ["I-485 filed", "I-485s filed"],
@@ -123,7 +121,7 @@ export function PriorityDateCohorts() {
           <Label htmlFor={ids.category}>Category</Label>
           <select
             id={ids.category}
-            className={selectCls}
+            className={FIELD_SELECT}
             value={pick.category ?? ""}
             disabled={!index}
             onChange={(e) => setPick({ category: e.target.value || undefined })}
@@ -140,7 +138,7 @@ export function PriorityDateCohorts() {
           <Label htmlFor={ids.country}>Country</Label>
           <select
             id={ids.country}
-            className={selectCls}
+            className={FIELD_SELECT}
             value={pick.country ?? ""}
             disabled={!index || !pick.category}
             onChange={(e) => setPick({ category: pick.category, country: e.target.value || undefined })}
@@ -157,7 +155,7 @@ export function PriorityDateCohorts() {
           <Label htmlFor={ids.month}>Priority date month</Label>
           <select
             id={ids.month}
-            className={selectCls}
+            className={FIELD_SELECT}
             value={pick.month ?? ""}
             disabled={!index || !pick.country}
             onChange={(e) => setPick({ ...pick, month: e.target.value || undefined })}

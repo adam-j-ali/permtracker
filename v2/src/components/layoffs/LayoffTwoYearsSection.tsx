@@ -4,11 +4,11 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { LayoffTwoYearsTable } from "@/components/layoffs/LayoffTwoYearsTable";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BarRows } from "@/components/data/BarRows";
-import { andList } from "@/lib/describe";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { areaAddress, busiestStates, openingArea, summaries, TWO_YEARS_ID, type TwoYearDoc } from "@/lib/layoffTwoYears";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { warnStateName } from "@/lib/warnStates";
+import { andWords } from "@convex/lib/format";
 
 /** How many of the left out states the note names. */
 const NAMED_LEFT_OUT = 4;
@@ -63,7 +63,7 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
         before filing. A notice rarely lists job titles, layoffs too small for WARN file none, and the proposed bar is by
         job, so nobody can say from these filings how many applications it would stop. Temporary layoffs are left out.{" "}
         {leftOut > 0
-          ? `${formatInt(leftOut)} applications aren't counted, because their state's list of notices doesn't cover the whole two years before them, most of them in ${andList(doc.uncounted.slice(0, NAMED_LEFT_OUT).map(([s]) => warnStateName(s)))}.`
+          ? `${formatInt(leftOut)} applications aren't counted, because their state's list of notices doesn't cover the whole two years before them, most of them in ${andWords(doc.uncounted.slice(0, NAMED_LEFT_OUT).map(([s]) => warnStateName(s)))}.`
           : null}
       </p>{" "}
       <SearchParamsBoundary>

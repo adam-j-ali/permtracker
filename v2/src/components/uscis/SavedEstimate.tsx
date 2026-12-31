@@ -6,15 +6,14 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import type { SavedReceiptUpdates } from "@/lib/uscis/accountUpdates";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
-import { lowerFirst } from "@convex/lib/format";
+import { lowerFirst, countWords } from "@convex/lib/format";
 
-const count = (n: number): string => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
 const on = (d: string): string => shortDate(d) ?? d;
 
 /** Where the newest estimate stands against the one before it: a later day is worse news, an earlier one better. */
 function movedLine(moved: { days: number; since: string }): string {
   if (moved.days === 0) return `The same day its estimate gave on ${on(moved.since)}.`;
-  return `${count(Math.abs(moved.days))} ${moved.days > 0 ? "later" : "earlier"} than its estimate on ${on(moved.since)}.`;
+  return `${countWords(Math.abs(moved.days), "day")} ${moved.days > 0 ? "later" : "earlier"} than its estimate on ${on(moved.since)}.`;
 }
 
 /**
@@ -57,7 +56,7 @@ export function SavedEstimate({
               </KeepWhole>
             </p>{" "}
             <ul className="text-soft">
-              {answerIn !== null && answerIn >= 0 ? <li>{answerIn === 0 ? "That's today." : `${count(answerIn)} from today.`}</li> : null}{" "}
+              {answerIn !== null && answerIn >= 0 ? <li>{answerIn === 0 ? "That's today." : `${countWords(answerIn, "day")} from today.`}</li> : null}{" "}
               <li>
                 {answerIn !== null && answerIn < 0
                   ? `${account} gave ${on(evidence.dueOn!)}. Add newer updates to see where it stands.`
@@ -84,9 +83,9 @@ export function SavedEstimate({
               </KeepWhole>
             </p>{" "}
             <ul className="text-soft">
-              {left !== null && left > 0 && e.days !== 0 ? <li>{`About ${count(left)} from today.`}</li> : null}{" "}
+              {left !== null && left > 0 && e.days !== 0 ? <li>{`About ${countWords(left, "day")} from today.`}</li> : null}{" "}
               {e.moved ? <li>{movedLine(e.moved)}</li> : null}{" "}
-              {e.step ? <li>{`Next step, in USCIS's words: ${e.step}${e.stepDays ? `, about ${count(e.stepDays)} from ${on(e.on)}` : ""}.`}</li> : null}{" "}
+              {e.step ? <li>{`Next step, in USCIS's words: ${e.step}${e.stepDays ? `, about ${countWords(e.stepDays, "day")} from ${on(e.on)}` : ""}.`}</li> : null}{" "}
               <li className="text-sm">{`Read from ${whose} USCIS account ${on(e.on)}.`}</li>
             </ul>
           </div>

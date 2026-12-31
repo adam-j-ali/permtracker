@@ -16,11 +16,11 @@ import {
   i140Preference,
   i140Quarters,
   i140YearName,
-  i140Years,
   stateCodeOfPlace,
   type I140PlaceKind,
   type I140PlaceRow,
 } from "@/lib/uscisRecords";
+import { fiscalYearsOf } from "@convex/lib/months";
 
 export const I140_PLACES_ID = "i140-places";
 const SET = "uscis-i140-places";
@@ -39,7 +39,7 @@ function hrefOf(place: string, kind: I140PlaceKind): string | undefined {
 
 /** The newest year's petitions received by place, most first, with the year before and those approved under each. */
 function placeBars(rows: readonly I140PlaceRow[], kind: I140PlaceKind): BarRow[] {
-  const years = i140Years(rows);
+  const years = fiscalYearsOf(rows);
   const newest = years.at(-1)!;
   const earlier = years.at(-2);
   const before = earlier === undefined ? [] : i140PlaceTotals(rows, earlier, "received", kind);
@@ -70,11 +70,11 @@ function placeBars(rows: readonly I140PlaceRow[], kind: I140PlaceKind): BarRow[]
 /** USCIS's I-140s by state and country of birth, on the I-140 trends page. */
 export function I140ByPlace({ rows }: { rows: readonly I140PlaceRow[] }) {
   if (!rows.length) return null;
-  const newest = i140Years(rows).at(-1)!;
+  const newest = fiscalYearsOf(rows).at(-1)!;
   const countries = i140PlaceTotals(rows, newest, "received", "country").filter((p) => p.place !== "UNKNOWN");
   const states = i140PlaceTotals(rows, newest, "received", "state");
   const unstated = states.find((p) => p.place === UNKNOWN);
-  const years = i140Years(rows).map((y) => `fiscal ${y}`).join(" and ");
+  const years = fiscalYearsOf(rows).map((y) => `fiscal ${y}`).join(" and ");
   const [first, second] = countries;
   return (
     <section id={I140_PLACES_ID} aria-labelledby={`${I140_PLACES_ID}-title`} className="mt-12">
@@ -112,7 +112,7 @@ export function I140ByPlace({ rows }: { rows: readonly I140PlaceRow[] }) {
 
 /** One state's I-140s: what USCIS received and approved each year, and the newest year by category. */
 export function StateI140({ rows, place, inPlace }: { rows: readonly I140PlaceRow[]; place: string; inPlace: string }) {
-  const years = i140Years(rows);
+  const years = fiscalYearsOf(rows);
   if (!years.length) return null;
   const newest = years.at(-1)!;
   const total = (fy: number, m: "received" | "approved") => i140PlaceTotals(rows, fy, m, "state")[0]?.total;
@@ -168,7 +168,7 @@ export function StateI140({ rows, place, inPlace }: { rows: readonly I140PlaceRo
 export function LineI140({ rows, preference, place, where }: { rows: readonly I140PlaceRow[]; preference: string; place: string; where: string }) {
   const group = I140_PREFERENCES.find((p) => p.id === preference);
   if (!group || !rows.length) return null;
-  const years = i140Years(rows);
+  const years = fiscalYearsOf(rows);
   const found = years.flatMap((fy) => {
     const p = i140PlaceTotals(rows, fy, "received", "country").find((x) => x.place === place);
     return p ? [{ fy, n: i140Preference(p, group.codes) }] : [];

@@ -8,10 +8,10 @@
  * Plain module: the page, its FAQ markup and its opening line read the same words.
  */
 
-import { andList } from "@/lib/describe";
 import { formatAsOf } from "@/lib/dolFormat";
 import { officeMove, postedRange, type OfficeTimes } from "@/lib/postedOffices";
 import type { WaitSource } from "@/lib/uscisWaits";
+import { andWords } from "@convex/lib/format";
 
 /** USCIS's page for premium processing, the day it says it was last updated and the day we last read it. */
 export const PREMIUM_PAGE_SOURCE: WaitSource = {
@@ -82,8 +82,8 @@ export function postedRowsLead(rows: readonly { times: OfficeTimes | null; subje
   const shown = rows.flatMap(({ times, subject }) =>
     times && times.now.length > 0 ? [{ words: `${postedRange(times.now)} for ${subject.leadOne}`, published: times.published }] : [],
   );
-  if (shown.length === 0) return `How long USCIS takes with ${andList(rows.map((r) => r.subject.leadOne))}, from its own posted times.`;
-  return `USCIS posts ${andList(shown.map((r) => r.words))}, as of ${day(shown[0]!.published)}.`;
+  if (shown.length === 0) return `How long USCIS takes with ${andWords(rows.map((r) => r.subject.leadOne))}, from its own posted times.`;
+  return `USCIS posts ${andWords(shown.map((r) => r.words))}, as of ${day(shown[0]!.published)}.`;
 }
 
 /** The questions the figures answer, each answer worded from them. Premium processing's is there where USCIS sells it. */
@@ -104,7 +104,7 @@ export function postedFaqs(times: OfficeTimes | null, s: PostedSubject): PostedF
       out.push({
         q: s.ask.howLong,
         a:
-          `In its ${when} posting, USCIS posts ${andList(times.now.map((l) => `${l.last.text} at ${l.name}`))} for ${s.plural}: ` +
+          `In its ${when} posting, USCIS posts ${andWords(times.now.map((l) => `${l.last.text} at ${l.name}`))} for ${s.plural}: ` +
           `at each, the time within which it finished 8 in 10 of the ${s.plural} decided there over the past six months.${after}`,
       });
     } else {

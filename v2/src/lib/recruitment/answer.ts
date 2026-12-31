@@ -3,11 +3,10 @@
  * which day is still missing. Every date comes from the one reading of the rules (convex/lib/perm/recruitment/standing.ts);
  * these are only the words. The employer and its law firm do these steps, so nothing here tells the person to do one.
  */
-import { lowerFirst } from "@convex/lib/format";
+import { lowerFirst, andWords } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
-import { andList } from "@/lib/describe";
 import { inDays } from "@/lib/greenCard/doNow";
 import { ADDITIONAL_STEPS_REQUIRED, filingShut, recruitmentDaysOf, recruitmentStanding, shortAdName, adName, type FilingShut, type RecruitmentDays, type RecruitmentPart } from "@/lib/perm";
 
@@ -112,7 +111,7 @@ export function recruitmentAnswer(caseData: Readonly<Record<string, unknown>>, t
   if (!opens || !closes) {
     return {
       kind: "missing",
-      line: `Add ${andList(standing.parts.flatMap((p) => stillNeeded(p, days)))} to see the day your PERM can be filed.`,
+      line: `Add ${andWords(standing.parts.flatMap((p) => stillNeeded(p, days)))} to see the day your PERM can be filed.`,
       notes: [...(closes ? [`With the days added so far, ${day(closes)} is the last day it can be filed.`] : []), ...wage],
     };
   }
@@ -128,7 +127,7 @@ export function partDays(part: RecruitmentPart, days: RecruitmentDays): string |
   if (part.key === "extraSteps") return part.stepsToAdd > 0 ? `${ADDITIONAL_STEPS_REQUIRED - part.stepsToAdd} of ${ADDITIONAL_STEPS_REQUIRED} added` : span(part.from, part.to);
   if (part.key === "sundayAds" && part.missing.length === 0) return `${day(part.from!)} and ${day(part.to!)}`;
   const needs = stillNeeded(part, days);
-  return needs.length > 0 ? `${day((part.from ?? part.to)!)}. Add ${andList(needs)}.` : span(part.from, part.to);
+  return needs.length > 0 ? `${day((part.from ?? part.to)!)}. Add ${andWords(needs)}.` : span(part.from, part.to);
 }
 
 function span(from: string | undefined, to: string | undefined): string {

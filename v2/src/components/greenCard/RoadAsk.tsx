@@ -14,14 +14,13 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { useAskTurn } from "@/hooks/useAskTurn";
 import { handleOperationError } from "@/lib/errors";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { nonBlankString } from "@convex/lib/readValues";
 
 type AskCase = OwnRoadCandidate & Record<string, unknown> & { _id: string };
 
-const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
-
 /** The number that names a case on its row: the petition's receipt first, then PERM's, then the rest. */
 function numberOf(c: AskCase): string | null {
-  return text(c.i140ReceiptNumber) ?? text(c.i130ReceiptNumber) ?? text(c.caseNumber) ?? text(c.i485ReceiptNumber) ?? text(c.i589ReceiptNumber);
+  return nonBlankString(c.i140ReceiptNumber) ?? nonBlankString(c.i130ReceiptNumber) ?? nonBlankString(c.caseNumber) ?? nonBlankString(c.i485ReceiptNumber) ?? nonBlankString(c.i589ReceiptNumber);
 }
 
 /**
@@ -117,7 +116,7 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
  * screen-sharing mask is on). */
 function CaseLine({ c }: { c: AskCase }): ReactNode {
   const step = nowStepLabel(c as never);
-  const employer = text(c.employerName);
+  const employer = nonBlankString(c.employerName);
   const number = numberOf(c);
   return (
     <div className="min-w-0">

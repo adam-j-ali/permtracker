@@ -10,6 +10,7 @@ import {
   STATE_PERCENTILE_SELECT,
   type WageOption,
 } from "./publicData";
+import { numberUnlessNull } from "@convex/lib/readValues";
 
 /**
  * H-1B LCA wages: the same five-point ladder the PERM salary explorer draws,
@@ -121,8 +122,6 @@ async function defaultView(): Promise<LcaDefaultView | null> {
   return pre?.stats && pre.byState?.length ? pre : null;
 }
 
-const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-
 export async function getLcaWageStats(f: LcaWageFilters): Promise<LcaWagePercentileRow> {
   // Every selection of 5,000+ filings is precomputed, and every one that names no job (wageViews.ts). A miss is a job's
   // small selection, which the live query below serves quickly.
@@ -144,12 +143,12 @@ export async function getLcaWageStats(f: LcaWageFilters): Promise<LcaWagePercent
   );
   return {
     n: Number(r?.n ?? 0),
-    avg: num(r?.avg),
-    p5: num(r?.p5),
-    p25: num(r?.p25),
-    p50: num(r?.p50),
-    p75: num(r?.p75),
-    p95: num(r?.p95),
+    avg: numberUnlessNull(r?.avg),
+    p5: numberUnlessNull(r?.p5),
+    p25: numberUnlessNull(r?.p25),
+    p50: numberUnlessNull(r?.p50),
+    p75: numberUnlessNull(r?.p75),
+    p95: numberUnlessNull(r?.p95),
   };
 }
 
@@ -208,12 +207,12 @@ export async function getLcaWageByState(
   return r.map((x) => ({
     state: String(x.state),
     n: Number(x.n),
-    avg: num(x.avg),
-    p5: num(x.p5),
-    p25: num(x.p25),
-    p50: num(x.p50),
-    p75: num(x.p75),
-    p95: num(x.p95),
+    avg: numberUnlessNull(x.avg),
+    p5: numberUnlessNull(x.p5),
+    p25: numberUnlessNull(x.p25),
+    p50: numberUnlessNull(x.p50),
+    p75: numberUnlessNull(x.p75),
+    p95: numberUnlessNull(x.p95),
   }));
 }
 

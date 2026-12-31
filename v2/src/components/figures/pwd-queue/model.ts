@@ -8,8 +8,9 @@
  * no DOM.
  */
 import { dolDaysAfter, estimatePwdDay, type PwdDayQueue } from "@/lib/perm";
-import { longDate, monthYear } from "@convex/lib/months";
+import { longDate, monthYear, lastDayOf, monthFromIndex, monthIndex } from "@convex/lib/months";
 import type { QueueMonth } from "../dol-queue/model";
+import { frontMonth } from "@/components/figures/queueRun";
 
 export interface PwdQueueRun {
   /** The months drawn, oldest first: from the month before DOL's to the newest. */
@@ -37,9 +38,6 @@ export interface PwdQueueRun {
   endDate: string;
 }
 
-const index = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
-const monthOf = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
-const lastDay = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
 const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 /** Requests filed before `day`, with that day's own counted half: estimatePwdDay's rule. */
@@ -68,17 +66,17 @@ export function buildPwdQueueRun(input: {
   if (!queue || !dolMonth || !/^\d{4}-\d{2}$/.test(dolMonth)) return null;
   const byMonth = new Map<string, number>();
   for (const [fd, n] of queue.byDay) byMonth.set(fd.slice(0, 7), (byMonth.get(fd.slice(0, 7)) ?? 0) + n);
-  const first = monthOf(index(dolMonth) - 1);
+  const first = monthFromIndex(monthIndex(dolMonth) - 1);
   const held = [...byMonth.keys()].sort();
   const months = held.filter((m) => m >= first).map((m) => ({ month: m, inLine: byMonth.get(m)! }));
   const earlier = held.filter((m) => m < first).reduce((sum, m) => sum + byMonth.get(m)!, 0);
   // The month to watch: three after DOL's, or the newest before it that has requests waiting.
-  let pick = monthOf(index(dolMonth) + pickAfter);
-  while (!byMonth.get(pick) && index(pick) > index(dolMonth) + 1) pick = monthOf(index(pick) - 1);
+  let pick = monthFromIndex(monthIndex(dolMonth) + pickAfter);
+  while (!byMonth.get(pick) && monthIndex(pick) > monthIndex(dolMonth) + 1) pick = monthFromIndex(monthIndex(pick) - 1);
   if (!byMonth.get(pick)) return null;
 
   const firstDay = `${pick}-01`;
-  const endDay = lastDay(pick);
+  const endDay = lastDayOf(pick);
   const reach = estimatePwdDay({ filingDate: firstDay, today, queue });
   const end = estimatePwdDay({ filingDate: endDay, today, queue });
   if (reach.kind !== "estimate" || end.kind !== "estimate") return null;
@@ -102,25 +100,6 @@ export function buildPwdQueueRun(input: {
   };
 }
 
-/** What's left in line, month by month, `w` working days into the run (DOL works the oldest first). */
-export function pwdRemainingAt(run: PwdQueueRun, w: number): { earlier: number; months: number[] } {
-  let decided = Math.max(0, run.pace * w);
-  const earlier = Math.max(0, run.earlier - decided);
-  decided = Math.max(0, decided - run.earlier);
-  const months = run.months.map((m) => {
-    const left = Math.max(0, m.inLine - decided);
-    decided = Math.max(0, decided - m.inLine);
-    return left;
-  });
-  return { earlier, months };
-}
-
-/** The oldest drawn month with requests left `w` working days in: the front tray. */
-export function pwdFrontMonth(run: PwdQueueRun, w: number): string {
-  const left = pwdRemainingAt(run, w);
-  return run.months.find((_, i) => left.months[i]! > 0)?.month ?? run.pick;
-}
-
 /** The calendar day `w` working days after the count, the way the estimator walks: the days DOL is closed skipped. */
 export function pwdDayAt(run: PwdQueueRun, w: number): string {
   const n = Math.round(w);
@@ -134,7 +113,7 @@ export function pwdReading(run: PwdQueueRun, w: number): string {
   const day = pwdDayAt(run, w);
   const lead = w < 0.5 ? `${longDate(day)}, as DOL left it` : longDate(day);
   // A month older than the one DOL publishes is its tail: say so, beside a page that quotes DOL's month.
-  const front = pwdFrontMonth(run, w);
-  if (index(front) < index(run.dolMonth)) return `${lead}: DOL is finishing ${monthYear(front)}'s last requests.`;
+  const front = frontMonth(run, w);
+  if (monthIndex(front) < monthIndex(run.dolMonth)) return `${lead}: DOL is finishing ${monthYear(front)}'s last requests.`;
   return `${lead}: the front tray is ${monthYear(front)}.`;
 }

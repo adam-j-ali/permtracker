@@ -5,6 +5,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NextCodeLine } from "@/components/uscis/NextCodeLine";
+import { RemoveTypedUpdate } from "@/components/uscis/RemoveTypedUpdate";
 import { Fold } from "@/components/ui/fold";
 import { nextCode } from "@/lib/uscis/nextCodes";
 import { shortDate } from "@convex/lib/months";
@@ -37,6 +38,7 @@ export function AccountUpdateList({
   place,
   readAt,
   form,
+  receipt,
   className,
 }: {
   /** What the receipt is for, as its step names it: "I-485", "Work permit". */
@@ -51,6 +53,8 @@ export function AccountUpdateList({
   readAt?: number;
   /** The receipt's form: given, what came next for other people after the newest code is folded under the list. */
   form?: string | null;
+  /** The receipt they're on: given, an update the person typed in can be taken out again. */
+  receipt?: string;
   className?: string;
 }) {
   const [all, setAll] = useState(false);
@@ -86,6 +90,7 @@ export function AccountUpdateList({
               <span className={l.silent ? "text-muted-foreground" : undefined}>{keepWhole(l.meaning)}</span>
               {fresh.has(lineKey(l)) ? <b className="font-bold">{" "}(new)</b> : null}
               {l.todo ? <span className="mt-1 block font-semibold">{keepWhole(l.todo)}</span> : null}
+              {l.typed && receipt ? <RemoveTypedUpdate receipt={receipt} line={l} /> : null}
             </span>
           </li>
         ))}

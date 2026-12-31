@@ -45,6 +45,7 @@ import { getEntityBySlug, getFreshness } from "@/lib/db/publicData";
 import type { ReadResult } from "./reads";
 import { certifiedShare } from "./share";
 import { softFail } from "@/lib/softRead";
+import { finiteNumberOrNull } from "@convex/lib/readValues";
 
 /** Below this many decided cases the site prints no certified share. */
 export const MIN_DECIDED_FOR_SHARE = 30;
@@ -94,11 +95,6 @@ export type LookupData = {
   shareFloor: number;
 } & ({ match: "none"; employer: null } | { match: "exact" | "possible"; employer: LookupEmployer });
 
-const num = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
 const day = (v: unknown): string | null => (v ? String(v).slice(0, 10) : null);
 
 let mapKeyIndexed: Promise<boolean> | null = null;
@@ -169,7 +165,7 @@ async function spellingCounts(slug: string): Promise<{ lcas: number | null; newe
     ).catch(softFail("api/employerLookup.livePending", null)),
   ]);
   // A read that answered with no row of the employer's (SUM over nothing) is zero H-1B LCAs.
-  return { lcas: lca ? (num(lca.n) ?? 0) : null, newestFiling: day(live?.newest), livePending: num(live?.pending) };
+  return { lcas: lca ? (finiteNumberOrNull(lca.n) ?? 0) : null, newestFiling: day(live?.newest), livePending: finiteNumberOrNull(live?.pending) };
 }
 
 async function describe(slug: string, kind: PageKind): Promise<LookupEmployer | null> {

@@ -149,3 +149,56 @@ export function monthTick(iso: string | null | undefined): string | null {
   return m && name ? `${name} \u2019${m[1]!.slice(2)}` : null;
 }
 
+
+/** "2026-09" (or any ISO date's month) to "September 2026". For a month known to be one; `monthYear` answers null. */
+export const monthWords = (month: string): string => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+
+/** `monthWords`, showing what it was given where the month isn't one of the twelve. */
+export function monthLabel(ym: string): string {
+  const n = Number(ym.slice(5, 7));
+  return `${MONTH_NAMES[n - 1] ?? ym} ${ym.slice(0, 4)}`;
+}
+
+/** "2026-09-11" to "September 11". For a day known to be one. */
+export const monthDayWords = (iso: string): string => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+
+/** "2026-09-11" to "Sep 11". For a day known to be one; `monthDay` answers null. */
+export const monthDayShort = (day: string): string => `${MONTH_ABBR[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
+
+/** Whole months from one month (or day) to another: 2025-12 to 2026-01 is 1. */
+export function monthsBetween(from: string, to: string): number {
+  return monthIndex(to) - monthIndex(from);
+}
+
+/** How many days a `YYYY-MM` has. */
+export const daysInMonth = (month: string): number =>
+  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+
+/** A month's last day, as "YYYY-MM-DD". */
+export const lastDayOf = (month: string): string =>
+  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+const utcWords = (iso: string, options: Intl.DateTimeFormatOptions): string =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+
+/** "September 11, 2026", as the calendar reads the day ("2026-02-31" is March 3). */
+export const longDayOf = (iso: string): string => utcWords(iso, { month: "long", day: "numeric", year: "numeric" });
+
+/** "Sep 11, 2026", read the same way. */
+export const shortDayOf = (iso: string): string => utcWords(iso, { month: "short", day: "numeric", year: "numeric" });
+
+/** "Sep 2026"; null for no day. */
+export const shortMonthYearOf = (iso: string | null): string | null =>
+  iso ? utcWords(iso, { month: "short", year: "numeric" }) : null;
+
+/** "Fri, Sep 11". */
+export const weekdayDayOf = (iso: string): string => utcWords(iso, { weekday: "short", month: "short", day: "numeric" });
+
+/** "2026-09" (or a day) to "Sep 2026". For a month known to be one. */
+export const monthAbbrWords = (month: string): string => `${MONTH_ABBR[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+
+/** The fiscal years a set of rows covers, oldest first. */
+export const fiscalYearsOf = (rows: readonly { fy: number }[]): number[] => [...new Set(rows.map((r) => r.fy))].sort((a, b) => a - b);
+
+/** A wage year as DOL names it, July to June: 2026 is "2026-27". */
+export const wageYearLabel = (year: number): string => `${year}-${String((year + 1) % 100).padStart(2, "0")}`;

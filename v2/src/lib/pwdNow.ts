@@ -290,9 +290,6 @@ export interface WaitWindow {
   newest: boolean;
 }
 
-/** A month's federal fiscal year: October starts the next one. */
-const fiscalYearOf = (m: string) => Number(m.slice(0, 4)) + (Number(m.slice(5, 7)) >= 10 ? 1 : 0);
-
 // Three fiscal years a window, on fixed edges (FY2015 to FY2017, FY2018 to FY2020 and so on), so a window's years
 // never move as months are added.
 const WINDOW_YEARS = 3;
@@ -328,5 +325,5 @@ export function waitWindows(series: readonly SeriesMonth[]): WaitWindow[] {
     })
     .reverse();
 }
-import { monthYear } from "@convex/lib/months";
+import { monthYear, fiscalYearOf } from "@convex/lib/months";
 

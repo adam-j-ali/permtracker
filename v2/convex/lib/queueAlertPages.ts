@@ -5,7 +5,7 @@
  * names none.
  */
 import { type DolQueue, queueLabel } from "./mailKinds";
-import { monthLabel } from "./newsletterCompose";
+import { monthLabel } from "./months";
 
 /** Before the confirming click, the link carries only the address: no queue is named. */
 export const QUEUE_CONFIRM_ASK =

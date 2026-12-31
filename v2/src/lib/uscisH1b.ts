@@ -10,6 +10,7 @@
  */
 
 import { approvedShareOfDecisions } from "@convex/lib/approval";
+import { numberOrZero } from "@convex/lib/readValues";
 
 export const USCIS_H1B_HUB = "https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub";
 export const USCIS_H1B_GLOSSARY =
@@ -51,21 +52,16 @@ export interface UscisH1bRecord {
 /** The read layer's per-year row; libSQL may hand numbers back as strings. */
 export type H1bYearRow = { fy: number | string } & Record<`${H1bKindKey}_appr` | `${H1bKindKey}_den`, number | string | null>;
 
-const n = (v: number | string | null | undefined) => {
-  const x = Number(v ?? 0);
-  return Number.isFinite(x) ? x : 0;
-};
-
 export function shapeYears(rows: readonly H1bYearRow[]): H1bYear[] {
   return rows
     .map((r) => {
       const approved = {} as Record<H1bKindKey, number>;
       const denied = {} as Record<H1bKindKey, number>;
       for (const k of H1B_KINDS) {
-        approved[k.key] = n(r[`${k.key}_appr`]);
-        denied[k.key] = n(r[`${k.key}_den`]);
+        approved[k.key] = numberOrZero(r[`${k.key}_appr`]);
+        denied[k.key] = numberOrZero(r[`${k.key}_den`]);
       }
-      return { fy: n(r.fy), approved, denied };
+      return { fy: numberOrZero(r.fy), approved, denied };
     })
     .filter((y) => y.fy > 0)
     .sort((a, b) => a.fy - b.fy);

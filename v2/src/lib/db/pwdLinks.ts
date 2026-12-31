@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "./client";
+import { blankableNumber } from "@convex/lib/readValues";
 
 /**
  * Each decided PERM joined to the wage request it names (scripts/build_pwd_links.py): how long
@@ -31,15 +32,13 @@ export interface PwdLinks {
   all: PwdLinkRow | null;
 }
 
-const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
-
 export function pwdLinkRow(r: Record<string, unknown> | undefined): PwdLinkRow | null {
   if (!r) return null;
-  const quietP50 = num(r.quiet_to_file_p50);
-  const within = num(r.quiet_within);
+  const quietP50 = blankableNumber(r.quiet_to_file_p50);
+  const within = blankableNumber(r.quiet_within);
   return {
     linked: Number(r.linked),
-    clients: num(r.clients),
+    clients: blankableNumber(r.clients),
     pwdToPerm: { p25: Number(r.pwd_to_perm_p25), p50: Number(r.pwd_to_perm_p50), p75: Number(r.pwd_to_perm_p75) },
     quiet: quietP50 !== null && within !== null ? { n: Number(r.quiet_n), p50: quietP50, within } : null,
     window: { from: String(r.from_day), to: String(r.to_day) },

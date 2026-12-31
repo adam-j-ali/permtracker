@@ -6,15 +6,13 @@ import { useEffect, useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import { formatInt } from "@/lib/format";
-import { EASTERN_TIMEZONE } from "@/lib/time";
 import { PagedTable } from "@/components/ui/paged-table";
 import { monthDay } from "@convex/lib/months";
+import { easternShortDay } from "@convex/lib/time";
 
 type Summary = FunctionReturnType<typeof api.adminDevelopers.summary>;
 
 const shortDay = (iso: string) => monthDay(iso) ?? iso;
-const signedUp = (ms: number) =>
-  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: EASTERN_TIMEZONE });
 
 /**
  * Who uses the API and the assistants: accounts with their plan, keys,
@@ -152,7 +150,7 @@ export function DevelopersPanel() {
                     ? "none "
                     : `${a.endpoints} endpoint${a.endpoints === 1 ? "" : "s"}${a.pausedEndpoints ? ` (${a.pausedEndpoints} paused)` : ""}, ${a.watches} watch${a.watches === 1 ? "" : "es"} `}
                 </td>
-                <td className="py-2 pr-3">{`${signedUp(a.createdAt)} `}</td>
+                <td className="py-2 pr-3">{`${easternShortDay(a.createdAt)} `}</td>
                 <td className="py-2 pr-3 tabular-nums">{`${formatInt(a.callsYesterday)} `}</td>
                 <td className="py-2 tabular-nums">{`${formatInt(a.calls30d)} `}</td>
               </tr>

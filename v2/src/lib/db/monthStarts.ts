@@ -2,7 +2,6 @@ import "server-only";
 
 import type { BacklogMonth } from "@/lib/backlogMonths";
 import { HOLD_STATUS } from "@/lib/employerStages";
-import { shiftDay } from "@/lib/filingsByDay";
 import { estimateNextStart, findMonthStarts, gradeNextStarts, liveMonthFrom, type MonthDay, type NextStart, type StartGrade } from "@/lib/monthStart";
 import { ANALYST_REVIEW } from "@/lib/searchStages";
 import { shiftMonth } from "@convex/lib/months";
@@ -10,6 +9,7 @@ import { easternDay } from "@convex/lib/time";
 
 import { getBacklogMatrix } from "./backlog";
 import { rows } from "./client";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 /**
  * Calendar days of the past-day census the start estimate reads: room for the
@@ -43,7 +43,7 @@ export async function getStartRecord(today: string): Promise<MonthDay[]> {
     const got = await rows<Record<string, unknown>>(SQL, [
       HOLD_STATUS,
       ANALYST_REVIEW,
-      shiftDay(today, -START_RECORD_DAYS),
+      addDaysToISO(today, -START_RECORD_DAYS),
       shiftMonth(today.slice(0, 7), -START_RECORD_MONTHS),
     ]);
     return got.map((r) => ({

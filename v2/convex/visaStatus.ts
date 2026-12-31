@@ -42,6 +42,7 @@ import {
   withoutExtensionLooks,
   type VisaLook,
 } from "./lib/visaLooks";
+import { ownCase } from "./caseReceipts";
 
 const NOT_OPEN = "Keeping a visa status isn't open yet.";
 const SIGNED_OUT = "This browser is signed out. Sign in again from the extension.";
@@ -72,12 +73,6 @@ const rowOfCase = (ctx: QueryCtx, caseId: Id<"cases">) =>
     .query("visaStatuses")
     .withIndex("by_case", (q) => q.eq("caseId", caseId))
     .first();
-
-/** A live case of this account's, or null: someone else's reads exactly like a missing one. */
-async function ownCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
-  const c = await ctx.db.get(caseId);
-  return c && c.userId === userId && c.deletedAt === undefined ? c : null;
-}
 
 const summary = (r: Doc<"visaStatuses">) => ({
   caseId: r.caseId,

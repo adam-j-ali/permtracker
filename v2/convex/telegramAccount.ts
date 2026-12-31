@@ -40,7 +40,7 @@ import { sideOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { digestRoadsOf } from "./lib/digestRoads";
 import { i140FilingDayLine } from "./lib/savedFilingDay";
-import { finalActionValidator, parseFinalActionChart } from "./lib/road/finalActionRead";
+import { finalActionValidator } from "./lib/road/finalActionRead";
 import { withFinalAction, type FinalActionChart } from "./lib/road/visaFinalAction";
 import { SITE_URL } from "./lib/links";
 import { subscriptionRows } from "./lib/mailKinds";
@@ -72,6 +72,7 @@ import {
 } from "./lib/telegramWords";
 import { easternDay } from "./lib/time";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
+import { parseJsonObject } from "./lib/readValues";
 
 /** The most saved cases read for one person's roads: a person waiting on their own green card keeps a handful. */
 const CASES_READ = 100;
@@ -320,7 +321,7 @@ export const mineFromChat = internalMutation({
           .take(CASES_READ)
       : [];
     const account = await ctx.db.get("users", userId);
-    const { roads, numbers } = roadsOf(cases, parseFinalActionChart(a.finalAction), {
+    const { roads, numbers } = roadsOf(cases, parseJsonObject(a.finalAction), {
       priority: savedFactUseFor(account, "priorityOutside"),
       filingDay: savedFactUseFor(account, "filingDayOutside"),
     });

@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { one, rows } from "./client";
 import type { RfeMonth } from "@/lib/uscisRfe";
+import { blankableNumber } from "@convex/lib/readValues";
 
 /**
  * USCIS's I-129 request-for-evidence counts, as `scripts/ingest_uscis_rfe.py`
@@ -20,7 +21,6 @@ import type { RfeMonth } from "@/lib/uscisRfe";
 const missingTable = (e: unknown) => /no such table/i.test(String((e as Error)?.message ?? e));
 
 const n = (v: unknown): number => Number(v ?? 0);
-const nOrNull = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
 
 /** Every month held, every visa, oldest first. About 1,400 rows. */
 export const getRfeMonths = cache(async (): Promise<RfeMonth[]> => {
@@ -40,7 +40,7 @@ export const getRfeMonths = cache(async (): Promise<RfeMonth[]> => {
     approved: n(r.approved),
     denied: n(r.denied),
     completions: n(r.completions),
-    pending: nOrNull(r.pending),
+    pending: blankableNumber(r.pending),
     rfeCompletions: n(r.rfe_completions),
     rfeApproved: n(r.rfe_approved),
     sourceFile: String(r.source_file ?? ""),

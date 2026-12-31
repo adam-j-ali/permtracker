@@ -70,6 +70,11 @@ export function countsPermReviews(h: Holder & { user: SavedFactAccount | null | 
   return countsFacts(h) && savedFactUseFor(h.user, "permReviews");
 }
 
+/** Whether the updates saved from this account's USCIS account count: its cases do, and it agreed to these by name. */
+export function countsAccountUpdates(h: Holder & { user: SavedFactAccount | null | undefined }): boolean {
+  return countsFacts(h) && savedFactUseFor(h.user, "accountUpdates");
+}
+
 const PERM = ["pwdFilingDate", "pwdDeterminationDate", "eta9089FilingDate", "eta9089AuditDate", "eta9089CertificationDate", "eta9089DenialDate"] as const;
 const WAGE_REVIEWS = [
   "pwdRedeterminationAskedDate", "pwdRedeterminationAnsweredDate", "pwdDirectorAskedDate", "pwdDirectorAnsweredDate",

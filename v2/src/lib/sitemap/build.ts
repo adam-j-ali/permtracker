@@ -68,6 +68,7 @@ import { statusPages } from "@/lib/uscisStatusPages";
 import { PAPER_BLOCK_INDEX_MIN, blockForms, parseBlock } from "@/lib/uscisSample";
 import { getSocTitlePages } from "@/lib/db/socTitles";
 import { SOC_TITLES_BASE, titleBucketCounts } from "@/lib/socTitleBrowse";
+import { escapeXml } from "@/lib/xml";
 
 /**
  * The sitemap, split into an index and per-kind children.
@@ -843,16 +844,6 @@ export function parseChildName(
   return { kind, chunk };
 }
 
-// Both quote marks too: these values also go inside quoted attributes (CodeQL
-// js/incomplete-html-attribute-sanitization, Oct 29 2026).
-const esc = (s: string) =>
-  s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-
 export function urlsetXml(entries: Entry[]): string {
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -860,8 +851,8 @@ export function urlsetXml(entries: Entry[]): string {
     entries
       .map(
         (e) =>
-          `<url><loc>${esc(e.url)}</loc><lastmod>${e.lastModified}</lastmod>${(e.images ?? [])
-            .map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`)
+          `<url><loc>${escapeXml(e.url)}</loc><lastmod>${e.lastModified}</lastmod>${(e.images ?? [])
+            .map((i) => `<image:image><image:loc>${escapeXml(i)}</image:loc></image:image>`)
             .join("")}</url>`,
       )
       .join("\n") +
@@ -898,7 +889,7 @@ export function indexXml(names: string[], dates: Readonly<Record<string, string>
     names
       .map(
         (n) =>
-          `<sitemap><loc>${esc(`${base}/sitemaps/${n}.xml`)}</loc>${dated(n)}</sitemap>`,
+          `<sitemap><loc>${escapeXml(`${base}/sitemaps/${n}.xml`)}</loc>${dated(n)}</sitemap>`,
       )
       .join("\n") +
     "\n</sitemapindex>\n"

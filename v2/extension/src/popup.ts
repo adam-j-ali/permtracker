@@ -24,7 +24,7 @@ import { routeQuery, type Routed } from "./route";
 import { readSaved, removeNumber, saveNumber, type SavedNumber } from "./saved";
 import { blocksEl } from "./blocks";
 import type { Answer } from "./lookups";
-import { accountEl, el, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler } from "./view";
+import { accountEl, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler, el } from "./view";
 import { clearBadge, forgetOnSignOut, keepConsent, keepSwitch, turnOff, askToTurnOn } from "./uscis/control";
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";

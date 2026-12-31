@@ -5,7 +5,7 @@
  *
  * Plain module: the unit project tests it.
  */
-import { formatInt, formatShare } from "@convex/lib/format";
+import { formatInt, formatShare, countWords } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { LookupFound } from "@convex/lib/telegramLookup";
 import type { RecordsAsk } from "@convex/lib/telegramRecords";
@@ -16,7 +16,6 @@ import { WARN_STATE_COUNT } from "@/lib/warnStates";
 import { stateName } from "@/lib/usStateNames";
 
 const name = (month: string) => monthYear(month) ?? month;
-const plural = (n: number, one: string, many: string) => `${formatInt(n)} ${n === 1 ? one : many}`;
 /** ", 12% more than a year earlier", or nothing with no such month to compare. */
 const against = (now: number, before: number | undefined): string => {
   if (!before) return "";
@@ -47,7 +46,7 @@ export function detentionAnswer(asked: string | null, doc: IceDetentionDoc): Loo
       ...(total > 0 && parts.every((p) => p !== undefined)
         ? [`${formatShare(m.adpConvicted! / total)} had a criminal conviction, ${formatShare(m.adpPending! / total)} had charges pending and ${formatShare(m.adpOther! / total)} had neither.`]
         : []),
-      ...(m.alos ? [`Stays that ended that month lasted ${plural(Math.round(m.alos), "day", "days")} on average.`] : []),
+      ...(m.alos ? [`Stays that ended that month lasted ${countWords(Math.round(m.alos), "day", "days")} on average.`] : []),
       `From ICE's detention statistics${pulled ? `, pulled on ${pulled}` : ""}.`,
     ],
     link: { label: title, path: ICE_DETENTION_PATH },
@@ -63,7 +62,7 @@ export function borderAnswer(asked: string | null, doc: CbpEncountersDoc): Looku
     found: true,
     title,
     lines: [
-      `CBP recorded ${plural(m.total, "encounter", "encounters")} in ${name(m.month)}${against(m.total, cbpYearEarlier(doc, m.month)?.total)}.`,
+      `CBP recorded ${countWords(m.total, "encounter", "encounters")} in ${name(m.month)}${against(m.total, cbpYearEarlier(doc, m.month)?.total)}.`,
       ...regions.map(([r, n]) => `${regionName(r)}: ${formatInt(n)}`),
       "An encounter is one event, so a person met twice counts twice. The figures are CBP's own.",
     ],
@@ -88,9 +87,9 @@ export function layoffsAnswer(got: WarnMonth, today: string): LookupFound {
     found: true,
     title: link.label,
     lines: [
-      `States published ${plural(notices, "layoff notice", "layoff notices")} dated ${name(got.month)}${soFar}.`,
+      `States published ${countWords(notices, "layoff notice", "layoff notices")} dated ${name(got.month)}${soFar}.`,
       ...(workers > 0
-        ? [`${counted === notices ? "They name" : `The ${formatInt(counted)} that give a number name`} ${plural(workers, "worker", "workers")}.`]
+        ? [`${counted === notices ? "They name" : `The ${formatInt(counted)} that give a number name`} ${countWords(workers, "worker", "workers")}.`]
         : []),
       ...(sponsors > 0 ? [`${formatInt(sponsors)} ${sponsors === 1 ? "is" : "are"} from ${sponsors === 1 ? "a company" : "companies"} that sponsored green cards.`] : []),
       `The most: ${top.map((s) => `${stateName(s.state)} ${formatInt(s.notices)}`).join(", ")}.`,
@@ -117,13 +116,13 @@ export function courtsAnswer(asked: string | null, doc: EoirDoc): LookupFound {
     found: true,
     title,
     lines: [
-      ...(decided !== undefined ? [`Immigration judges decided ${plural(decided, "case", "cases")} in FY${fy}${Number(fy) > doc.fy ? " so far" : ""}.`] : []),
-      ...(received !== undefined ? [`The courts received ${plural(received, "case", "cases")} that year.`] : []),
-      ...(newest && n.median_days !== null ? [`Half were decided within ${plural(n.median_days, "day", "days")}.`] : []),
+      ...(decided !== undefined ? [`Immigration judges decided ${countWords(decided, "case", "cases")} in FY${fy}${Number(fy) > doc.fy ? " so far" : ""}.`] : []),
+      ...(received !== undefined ? [`The courts received ${countWords(received, "case", "cases")} that year.`] : []),
+      ...(newest && n.median_days !== null ? [`Half were decided within ${countWords(n.median_days, "day", "days")}.`] : []),
       ...(newest && n.asylum && n.asylum.decided > 0
         ? [`Asylum was granted in ${formatShare(n.asylum.granted / n.asylum.decided)} of ${formatInt(n.asylum.decided)} asylum decisions.`]
         : []),
-      `${plural(n.pending, "case was", "cases were")} waiting on ${asOf}.`,
+      `${countWords(n.pending, "case was", "cases were")} waiting on ${asOf}.`,
       "From the Justice Department's immigration court case file. For one court, send /court and its city.",
     ],
     link,

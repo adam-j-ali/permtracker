@@ -6,7 +6,7 @@
  *
  * Plain module: the unit project tests it. It stores nothing.
  */
-import { formatInt } from "@convex/lib/format";
+import { formatInt, countWords } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import { calculateH1bMaxOut, PERM_ADVANCE_DAYS, type H1bMaxOutResult } from "@convex/lib/perm";
 import { isValidISODate } from "@convex/lib/perm/dates";
@@ -56,11 +56,9 @@ export function h1bSixYear(ask: H1bSixYearAsk, today: string): H1bSixYear {
   return { ok: true, r, daysOutside, warnings };
 }
 
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /** The verdict on a PERM's filing day: "Meets the 365-day rule", or how many days short it is. */
 export const permVerdict = (perm: NonNullable<H1bMaxOutResult["perm"]>): string =>
-  perm.qualifies ? "Meets the 365-day rule" : `Short by ${days(PERM_ADVANCE_DAYS - perm.daysBeforeMaxOut)}`;
+  perm.qualifies ? "Meets the 365-day rule" : `Short by ${countWords(PERM_ADVANCE_DAYS - perm.daysBeforeMaxOut, "day")}`;
 
 /** A date as people type one in a chat: 2021-02-01, 2/1/2021, "Feb 1, 2021" or "1 February 2021". */
 const DATE_WORDS = /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}\/\d{4}|[A-Za-z]{3,9}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th)? [A-Za-z]{3,9}\.?,? \d{4}/g;
@@ -93,12 +91,12 @@ export function h1bAnswer(words: string, today: string): LookupFound {
   const a = h1bSixYear(ask, today);
   if (!a.ok) return note(a.error);
   const { r } = a;
-  const left = r.daysOfMargin !== null && r.daysOfMargin >= 0 ? `, ${r.daysOfMargin === 0 ? "which is today" : `${days(r.daysOfMargin)} from today`}` : null;
+  const left = r.daysOfMargin !== null && r.daysOfMargin >= 0 ? `, ${r.daysOfMargin === 0 ? "which is today" : `${countWords(r.daysOfMargin, "day")} from today`}` : null;
   return {
     found: true,
     title: H1B_LIMIT_LINK.label,
     lines: [
-      `Status that began ${long(ask.start)} reaches six years on ${long(r.maxOutDate)}${a.daysOutside > 0 ? `, with ${days(a.daysOutside)} abroad added back` : ""}.`,
+      `Status that began ${long(ask.start)} reaches six years on ${long(r.maxOutDate)}${a.daysOutside > 0 ? `, with ${countWords(a.daysOutside, "day")} abroad added back` : ""}.`,
       ...(left === null ? [] : [`File the PERM by ${long(r.permFileBy)}${left}, to keep one-year extensions open past that.`]),
       ...(r.perm ? [`A PERM filed ${long(r.perm.filed)}: ${permVerdict(r.perm).toLowerCase()}.`] : []),
       ...a.warnings,

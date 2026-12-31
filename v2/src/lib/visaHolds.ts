@@ -7,6 +7,7 @@
  */
 import { HOLD_REASONS, REPORT_CATEGORIES } from "@/lib/consularReport";
 import { formatInt, formatShare } from "@/lib/format";
+import { plainCountWords } from "@convex/lib/format";
 
 export interface HoldFigures {
   people: number;
@@ -86,14 +87,12 @@ export const holdVisaLabel = (id: string): string => REPORT_CATEGORIES.find((c) 
 /** One consulate's own figures, or null when too few people reported it. */
 export const holdsAt = (h: VisaHolds | null, post: string): HoldGroup | null => h?.groups.post.find((g) => g.id === post) ?? null;
 
-const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
-
 /** One consulate's figures in words, for its page, the bot and nothing else. */
 export function postHoldWords(g: HoldGroup): string {
   const reported = `${formatInt(g.people)} people reported a 221(g) at this consulate`;
   return g.approved === null || g.approvedMedian === null
     ? `${reported}. Too few had been approved when last heard from to give a time.`
-    : `${reported}, and ${formatInt(g.approved)} of them were approved. The middle wait of those approved was ${days(g.approvedMedian)} from the interview.`;
+    : `${reported}, and ${formatInt(g.approved)} of them were approved. The middle wait of those approved was ${plainCountWords(g.approvedMedian, "day")} from the interview.`;
 }
 
 /** For a case held at one consulate: that consulate's own figures, or everyone's where too few reported it there. */
@@ -107,7 +106,7 @@ export function holdAnswer(f: HoldFigures): string | null {
   const last = f.byDay.at(-1);
   if (f.approved === null || f.approvedMedian === null || !last) return null;
   return (
-    `Half of the people whose visa was approved after a 221(g) had it within ${days(f.approvedMedian)} of the interview. ` +
+    `Half of the people whose visa was approved after a 221(g) had it within ${plainCountWords(f.approvedMedian, "day")} of the interview. ` +
     `Many were still waiting: counting them too, about ${formatShare(last.share)} were approved by day ${last.day}.`
   );
 }

@@ -6,6 +6,7 @@ import { LIST_EMPLOYER_SQL, employersOfLists, type ListEmployer } from "@convex/
 import { jobPlaces, type JobPlace } from "@convex/lib/jobMatch";
 
 import { rows } from "./client";
+import { textOrNull } from "@convex/lib/readValues";
 
 export type OpenJobEmployer = ListEmployer;
 
@@ -28,8 +29,6 @@ export interface OpenJobs {
   /** The newest day a list behind these jobs was read. A job on a list read earlier says its own. */
   read: string | null;
 }
-
-const text = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
 
 async function employersByList(): Promise<Map<string, OpenJobEmployer>> {
   const [listed, mains] = await Promise.all(LIST_EMPLOYER_SQL.map((sql) => rows<Record<string, unknown>>(sql)));
@@ -65,7 +64,7 @@ export async function openJobs(f: OpenJobsFilters, today: string): Promise<OpenJ
       jobs: page.map((r) => ({
         title: String(r.title),
         places: jobPlaces(r.places),
-        posted: text(r.posted),
+        posted: textOrNull(r.posted),
         says: r.sponsor === "yes" || r.sponsor === "no" ? r.sponsor : "unsaid",
         readDay: String(r.read_day),
         employer: employers.get(`${r.system}/${r.board}`)!,

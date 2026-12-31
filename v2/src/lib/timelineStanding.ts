@@ -8,9 +8,7 @@ import { daysBetween } from "@convex/lib/perm";
 import { formatInt } from "@/lib/format";
 import { SHARE_MIN_PEOPLE, shareBeyond } from "@/lib/reportedSummary";
 import type { ReportedStep, StepFiguresPayload } from "@/lib/caseStepEstimates";
-
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const day = (v: unknown): string | null => (typeof v === "string" && ISO.test(v) ? v : null);
+import { isoDayOrNull } from "@convex/lib/dateValidation";
 
 /**
  * The verdict and the group it's out of. An outer quarter is given as a share from the buckets when that says at least
@@ -37,9 +35,9 @@ function line(what: string, from: string | null, to: string | null, today: strin
 }
 
 export function timelineStanding(form: Readonly<Record<string, unknown>>, figures: StepFiguresPayload, today: string): string[] {
-  const filed = day(form.i485FiledOn);
+  const filed = isoDayOrNull(form.i485FiledOn);
   return [
-    line("I-485, from filing to approval", filed, day(form.greenCardOn), today, figures.steps.i485?.community),
-    line("work permit, from the I-485's filing", filed, day(form.eadOn), today, figures.steps.ead?.community),
+    line("I-485, from filing to approval", filed, isoDayOrNull(form.greenCardOn), today, figures.steps.i485?.community),
+    line("work permit, from the I-485's filing", filed, isoDayOrNull(form.eadOn), today, figures.steps.ead?.community),
   ].filter((x): x is string => x !== null);
 }

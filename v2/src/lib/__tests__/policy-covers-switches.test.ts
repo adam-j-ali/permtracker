@@ -179,6 +179,33 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     ),
   },
   {
+    name: "ACCOUNT_UPDATES_COUNTED_OPEN (the updates saved from a USCIS account, in the public figures)",
+    // A Convex setting (convex/lib/savedFactUses.ts accountUpdates), so the text stays whatever it says.
+    on: true,
+    heading: 'id="counted-cases"',
+    says: phrase(
+      "If you save updates from your USCIS account to a case, the day, form and code of each one count too, including updates with no new notice. " +
+        "For an account made before this line was added, they count only if you say yes when we ask.",
+    ),
+  },
+  {
+    name: "TYPED_UPDATES_OPEN (an update of the USCIS account typed in by hand)",
+    // A Convex setting (convex/uscisAccountReads.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("Any update from the USCIS account behind a case that you type in: its day, its code if it had one, and the receipt number it belongs to."),
+  },
+  {
+    name: "a paste keeps the day USCIS last updated the case (src/lib/uscis/pastedInput.ts `movedOn`)",
+    on: true,
+    heading: "Timelines You Share",
+    says: passage(
+      "It keeps only each update's day, form and code and the day USCIS last updated the case, even with no new notice",
+      "each update's day, form and code and the day USCIS last updated the case, even with no new notice, and the receipt number they belong to",
+      2500,
+    ),
+  },
+  {
     name: "ASYLUM_WAIT_BESIDE_OPEN (the days since a person's own I-589 was filed, beside the shared asylum waits)",
     // A Convex setting (convex/lib/savedFactUses.ts asylumWait), so the text stays whatever it says.
     on: true,

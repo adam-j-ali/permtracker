@@ -4,9 +4,9 @@ import { createTestContext, finishScheduledFunctions } from "../../test-utils/co
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { EXTENSION_RECEIPTS_ACTION, EXTENSION_RECEIPTS_DAILY_MAX, EXTENSION_RECEIPTS_PER_ACCOUNT } from "../lib/alertBudgets";
-import { hashApiKey } from "../lib/apiKeyFormat";
 import { MAX_SESSIONS, SESSION_TOKEN_RE } from "../lib/extensionLink";
 import { easternDay, MS_PER_DAY } from "../lib/time";
+import { sha256Hex } from "../lib/bytes";
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -31,7 +31,7 @@ const as = (t: T, userId: Id<"users">) => t.withIdentity({ subject: userId });
 async function signIn(t: T, userId: Id<"users">): Promise<{ token: string; hash: string }> {
   const r = await as(t, userId).action(api.extensionLink.connect, { extensionId: EXT });
   if (!r.ok) throw new Error(r.message);
-  return { token: r.token, hash: await hashApiKey(r.token) };
+  return { token: r.token, hash: await sha256Hex(r.token) };
 }
 
 // The fake clock goes in before createTestContext, so scheduled work runs on it (finishScheduledFunctions).
@@ -63,7 +63,7 @@ describe("extension sign-in", () => {
     const rows = await t.run((ctx) => ctx.db.query("extensionSessions").collect());
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain(r.token);
-    expect(rows[0]!.tokenHash).toBe(await hashApiKey(r.token));
+    expect(rows[0]!.tokenHash).toBe(await sha256Hex(r.token));
     expect(await as(t, userId).query(api.extensionLink.mine, {})).toEqual({ browsers: 1 });
   });
 

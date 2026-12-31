@@ -9,7 +9,7 @@ import { searchOn } from "@/lib/search/switch";
 import { formatInt, formatShare } from "@/lib/format";
 import { uscisMonthRows, uscisMonthTrend, type UscisMonthRow, type UscisMonthTrend } from "@/lib/uscisMonthRows";
 import type { MonthlyPoint } from "@/lib/uscisMonthly";
-import { MONTH_NAMES } from "@convex/lib/months";
+import { MONTH_NAMES, monthWords } from "@convex/lib/months";
 
 /**
  * One part of a monthly USCIS write-up, every figure read from USCIS's monthly report to Congress
@@ -21,7 +21,6 @@ import { MONTH_NAMES } from "@convex/lib/months";
  *   <UscisMonthNow month="2026-10" part="trend" />   the I-485s filed and approved, the 13 months ending at this one
  */
 
-const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const count = (n: number | null) => (n === null ? "Not given" : formatInt(n));
 
 /** "12% more than", "the same as": a count against the same month a year before. */

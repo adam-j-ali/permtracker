@@ -22,10 +22,11 @@ import "server-only";
 import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
-import { hashApiKey, parseApiKey } from "@convex/lib/apiKeyFormat";
+import { parseApiKey } from "@convex/lib/apiKeyFormat";
 import { ACCESS_PREFIX, ACCESS_TOKEN_RE } from "@convex/lib/connectorRules";
 import { apiPlan, isApiScope, withWatchLimit, type ApiPlan, type ApiPlanId, type ApiScope } from "@convex/lib/apiPlans";
 import { checkedLabel } from "@/lib/time";
+import { sha256Hex } from "@convex/lib/bytes";
 
 export type ApiCaller =
   | {
@@ -139,7 +140,7 @@ export async function authenticate(request: Request, now = Date.now(), { apps = 
     };
   }
 
-  const keyHash = await hashApiKey(parsed.key);
+  const keyHash = await sha256Hex(parsed.key);
   const unknown = appToken ? ended : { ok: false as const, code: "invalid_key" as const, message: "This key isn't recognised. Make a new one in Settings, under API keys." };
   const missedAt = misses.get(keyHash);
   if (missedAt !== undefined && now - missedAt <= TTL_MS) return unknown;

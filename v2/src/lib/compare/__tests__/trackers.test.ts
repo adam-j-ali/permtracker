@@ -6,7 +6,8 @@ import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { TELEGRAM_ON } from "@/lib/alertChannels";
 import { USCIS_READING_ENABLED } from "../../../../extension/src/uscis/flags";
 import { RIVALS } from "../rivals";
-import { checkedPhrase, compareFaq, GROUPS, nameList, namesWhere, PERM_TRACKER, readingDays, ROWS } from "../trackers";
+import { checkedPhrase, compareFaq, GROUPS, namesWhere, PERM_TRACKER, readingDays, ROWS } from "../trackers";
+import { andWords } from "@convex/lib/format";
 
 /**
  * The comparison names other sites, so every mark on one of them has to be
@@ -167,7 +168,7 @@ describe("the PERM tracker comparison", () => {
     const free = faq.find((f) => f.q.startsWith("Which are free"))!.a;
     const clean = all.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark === "yes");
     const withAds = all.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark !== "yes");
-    expect(free.split("Free with ads")[0]).toContain(nameList(namesWhere(clean, "free", ["yes"])));
+    expect(free.split("Free with ads")[0]).toContain(andWords(namesWhere(clean, "free", ["yes"])));
     for (const t of withAds) expect(free.split("Free with ads")[0], t.slug).not.toContain(`${t.name},`);
     // A free site with no ad code yet (a "partial" mark) is named in its own sentence, never under "Free with ads".
     const later = all.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark === "partial");
@@ -232,10 +233,10 @@ describe("the PERM tracker comparison", () => {
   });
 
   it("lists names in a sentence the plain way", () => {
-    expect(nameList([])).toBe("");
-    expect(nameList(["A"])).toBe("A");
-    expect(nameList(["A", "B"])).toBe("A and B");
-    expect(nameList(["A", "B", "C"])).toBe("A, B and C");
+    expect(andWords([])).toBe("");
+    expect(andWords(["A"])).toBe("A");
+    expect(andWords(["A", "B"])).toBe("A and B");
+    expect(andWords(["A", "B", "C"])).toBe("A, B and C");
   });
 });
 

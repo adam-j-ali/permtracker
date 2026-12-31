@@ -31,6 +31,7 @@ import {
   RECRUITMENT_WINDOW_DAYS,
   PWD_RECRUITMENT_BUFFER_DAYS,
 } from "../constants";
+import { addDaysUTC } from "./dateUtils";
 
 // Re-export for consumers that import from this file
 export {
@@ -110,15 +111,6 @@ function safeParseISO(dateStr: string | undefined | null): Date | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Add days to a date in UTC (avoids DST issues)
- */
-function addDaysUTC(date: Date, days: number): Date {
-  const result = new Date(date);
-  result.setUTCDate(result.getUTCDate() + days);
-  return result;
 }
 
 /**

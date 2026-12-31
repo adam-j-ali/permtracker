@@ -178,3 +178,27 @@ export function formatRelativeDays(daysUntil: number): string {
   if (daysUntil < 0) return `${Math.abs(daysUntil)} days overdue`;
   return `in ${daysUntil} days`;
 }
+
+/** An instant as its Eastern day in words: "Sep 11, 2026". */
+export function easternShortDay(ms: number): string {
+  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: EASTERN_TIMEZONE });
+}
+
+const easternParts = (ms: number, extra: Intl.DateTimeFormatOptions): string =>
+  new Date(ms).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: EASTERN_TIMEZONE,
+    ...extra,
+  });
+
+/** "Sep 11, 2026, 9:20 AM" in Eastern; empty for no time. */
+export const easternDateTime = (ms: number | null | undefined): string => (ms ? easternParts(ms, { year: "numeric" }) : "");
+
+/** `easternDateTime` without the year. */
+export const easternDayTime = (ms: number | null | undefined): string => (ms ? easternParts(ms, {}) : "");
+
+/** "Sep 11, 9:20 AM EDT", naming the zone. */
+export const easternZoneTime = (ms: number): string => easternParts(ms, { timeZoneName: "short" });

@@ -13,11 +13,11 @@
  */
 
 import { longDate } from "@convex/lib/months";
-import { andList } from "@/lib/describe";
 import type { TrendReading } from "@/lib/figureTrend";
 import { monthsLabel, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { formatAsOf } from "@/lib/dolFormat";
 import { paperOffice, type PaperTime, type PostedCategory, type UscisPosted } from "@/lib/uscisPosted";
+import { andWords } from "@convex/lib/format";
 
 /** One posting of the row at one office, as `uscis_posted_times` holds it. */
 export interface PostedReading {
@@ -166,7 +166,7 @@ export function officeMove(times: OfficeTimes | null): OfficeMove | null {
     since: only.first.published,
     under: only.name,
     until,
-    centers: andList([...times.ended].sort((a, b) => a.name.localeCompare(b.name)).map((l) => `the ${l.name}`)),
+    centers: andWords([...times.ended].sort((a, b) => a.name.localeCompare(b.name)).map((l) => `the ${l.name}`)),
     several: times.ended.length > 1,
   };
 }

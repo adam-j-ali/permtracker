@@ -31,15 +31,8 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import {
-  CATEGORY_LABEL,
-  COUNTRY_LABEL,
-  bulletinMonthLabel,
-  classifyMove,
-  cutoffLabel,
-  moveLabel,
-  type MoveKind,
-} from "@/lib/bulletinNext";
+import { CATEGORY_LABEL, COUNTRY_LABEL, bulletinMonthLabel, classifyMove, moveLabel, type MoveKind } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { parseCutoff, type BulletinMonth, type ChartKind, type CountryKey } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";

@@ -5,14 +5,13 @@ import { cache } from "react";
 import type { AsylumMonth, FearRow, I140PlaceRow, I407Row } from "@/lib/uscisRecords";
 import { beforeFirstLoad } from "./firstLoad";
 import { rows } from "./client";
+import { numberUnlessNull } from "@convex/lib/readValues";
 
 /**
  * USCIS's record files that pages chart (`scripts/ingest_uscis_quarterly.py --local`): the asylum offices' months and
  * fear screenings, and the I-140s by place. Each is a few thousand rows that end on a fixed day, so one read takes it. A file not
  * loaded yet answers empty; any other failed read throws, and each page names its own fallback (`softFail`).
  */
-
-const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
 export const getAsylumMonths = cache(async (): Promise<AsylumMonth[]> => {
   const list = await rows<Record<string, unknown>>(
@@ -21,9 +20,9 @@ export const getAsylumMonths = cache(async (): Promise<AsylumMonth[]> => {
   return list.map((r) => ({
     office: String(r.office),
     month: String(r.month),
-    received: num(r.received),
-    completed: num(r.completed),
-    pending: num(r.pending),
+    received: numberUnlessNull(r.received),
+    completed: numberUnlessNull(r.completed),
+    pending: numberUnlessNull(r.pending),
   }));
 });
 
@@ -35,8 +34,8 @@ export const getFearMonths = cache(async (): Promise<FearRow[]> => {
     office: String(r.office),
     screening: String(r.screening),
     month: String(r.month),
-    established: num(r.established),
-    notEstablished: num(r.not_established),
+    established: numberUnlessNull(r.established),
+    notEstablished: numberUnlessNull(r.not_established),
   }));
 });
 
@@ -87,6 +86,6 @@ export const getI407Rows = cache(async (): Promise<I407Row[]> => {
     office: String(r.office),
     code: String(r.code),
     place: String(r.place),
-    processed: num(r.processed),
+    processed: numberUnlessNull(r.processed),
   }));
 });

@@ -116,6 +116,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/every_test_file_runs.mjs
 
+      # A function written out in two files is two places for one rule to drift.
+      - name: One copy of each function
+        if: ${{ !cancelled() }}
+        run: node scripts/audit_copies.mjs
+
 
   # eslint over the whole tree (the site, Convex, the scripts, the extension and
   # the SDK). No workflow ran it until Oct 25 2026, so errors had piled up unseen

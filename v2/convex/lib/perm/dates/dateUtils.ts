@@ -91,3 +91,12 @@ export function lastSundayOnOrBefore(dateStr: string): string {
 
   return format(subDays(date, dayOfWeek), 'yyyy-MM-dd');
 }
+
+/** A calculator's input as a date, refused unless it names a real day; `name` says which input was wrong. */
+export function parseRealDay(name: string, v: string): Date {
+  const d = parseISO(v);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !isValid(d) || format(d, 'yyyy-MM-dd') !== v) {
+    throw new Error(`${name}: expected a real date as YYYY-MM-DD, got ${JSON.stringify(v)}`);
+  }
+  return d;
+}

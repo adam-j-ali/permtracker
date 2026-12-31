@@ -43,7 +43,6 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { SampleRfe } from "@/components/uscis/SampleRfe";
 import { softFail } from "@/lib/softRead";
 import {
-  fiscalYears,
   monthLabel,
   monthSeries,
   monthShort,
@@ -64,6 +63,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PhonePart } from "@/components/ui/phone-part";
+import { fiscalYearsOf } from "@convex/lib/months";
 
 const TITLE = "USCIS RFE Rates: H-1B, L-1, O-1 and More";
 const DESCRIPTION =
@@ -229,7 +229,7 @@ export default async function UscisRfeRatesPage() {
     );
   }
 
-  const fys = fiscalYears(months);
+  const fys = fiscalYearsOf(months);
   const series = monthSeries(months, "h1b");
   const peak = peakMonth(series);
   const h1bYears = yearsFor(months, "h1b");

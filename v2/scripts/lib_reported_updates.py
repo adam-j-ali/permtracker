@@ -44,13 +44,20 @@ _I140 = (("filed", "i140_receipt"), ("rfe", "i140_rfe_issued"), ("rfe-answered",
          ("approved", "i140_decided"))
 _I130 = (("filed", "i130_receipt"), ("rfe", "i130_rfe_issued"), ("rfe-answered", "i130_rfe_answered"),
          ("interview", "i130_interview"), ("approved", "i130_decided"))
-TRACKS = {"I-485": _I485, "I-765": _I485, "I-131": _I485, "I-485J": _I485, "I-140": _I140, "I-130": _I130}
+_N400 = (("filed", "n400_filed"), ("biometrics", "n400_biometrics"), ("rfe", "n400_rfe_issued"),
+         ("rfe-answered", "n400_rfe_answered"), ("interview", "n400_interview"), ("approved", "n400_approved"))
+_I751 = (("filed", "i751_filed"), ("biometrics", "i751_biometrics"), ("rfe", "i751_rfe_issued"),
+         ("interview", "i751_interview"), ("approved", "i751_approved"))
+_I821 = (("filed", "i821_filed"), ("biometrics", "i821_biometrics"), ("rfe", "i821_rfe"), ("approved", "i821_approved"))
+_I821D = (("filed", "i821d_filed"), ("biometrics", "i821d_biometrics"), ("rfe", "i821d_rfe"), ("approved", "i821d_approved"))
+TRACKS = {"I-485": _I485, "I-765": _I485, "I-131": _I485, "I-485J": _I485, "I-140": _I140, "I-130": _I130,
+          "N-400": _N400, "I-751": _I751, "I-821": _I821, "I-821D": _I821D}
 
 
 def form_name(raw: object) -> str | None:
     """A form as USCIS names it ("I-485"), from either spelling ("i485" is what a timeline stores); None for one with no
     track."""
-    name = re.sub(r"^I-?", "I-", str(raw or "").strip().upper())
+    name = re.sub(r"^([A-Z]+)-?(?=\d)", r"\1-", str(raw or "").strip().upper())
     return name if name in TRACKS else None
 
 
@@ -74,7 +81,7 @@ def timeline_events(timelines: list[dict]) -> list[dict] | None:
             continue  # these figures are the green card cases' alone
         for e in r.get("accountEvents") or []:
             form = form_name(e.get("form") or "I-485")
-            if form:
+            if form in EVENT_FILED:  # the forms a shared timeline takes updates for
                 out.append(_event(f"timeline:{r['id']}", e.get("on"), form, e.get("code"), r.get(EVENT_FILED[form])))
     return [e for e in out if e]
 
@@ -125,12 +132,20 @@ def post_events(rows: list[dict]) -> list[dict]:
     return [e for e in out if e]
 
 
+def app_events(rows: list[dict]) -> list[dict]:
+    """The updates kept on saved cases, from accounts that agreed to count them (Convex's caseFigures.exportForMerge
+    sends no one else's): counted, never a row."""
+    return [e for r in rows for u in r.get("updates") or []
+            if (e := _event(f"app:{r['id']}", u.get("on"), u.get("form"), u.get("code"), None))]
+
+
 def events_of(sources: dict[str, list[dict]]) -> tuple[list[dict], bool]:
     """Every source's events as one list, and whether the timelines' were among them (an export older than the field
     sends none)."""
     shared = timeline_events(sources["timelines"]) if sources.get("timelines") else None
     return ([*(shared or []), *sheet_events(sources.get("sheets") or []),
-             *visastats_events(sources.get("visastats") or []), *post_events(sources.get("posts") or [])],
+             *visastats_events(sources.get("visastats") or []), *post_events(sources.get("posts") or []),
+             *app_events(sources.get("app") or [])],
             shared is not None)
 
 

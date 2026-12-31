@@ -7,23 +7,11 @@
  */
 
 import { Scrypt } from "lucia";
+import { fromBase64, toBase64 } from "./bytes";
 
 const PREFIX = "pbkdf2-sha512";
 /** OWASP's floor for PBKDF2-HMAC-SHA-512. */
 export const PBKDF2_ITERATIONS = 210_000;
-
-function toBase64(bytes: Uint8Array): string {
-  let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s);
-}
-
-function fromBase64(s: string): Uint8Array<ArrayBuffer> {
-  const bin = atob(s);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
 
 async function derive(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFKC")), "PBKDF2", false, [

@@ -43,11 +43,10 @@ import { bulletinNextSteps, nextStepsText } from "./lib/alertNextSteps";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { BUDGETS, noteRefusal, windowFor, CONFIRMATION_COOLDOWN_MS, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
 import { scaled } from "./lib/emailAllowance";
-import { monthLabel } from "./lib/newsletterCompose";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
 import { seriesLabel } from "./lib/mailKinds";
-import { longDate } from "./lib/months";
+import { longDate, monthLabel } from "./lib/months";
 import { ALERT_CATEGORIES, linePath } from "./lib/bulletinLineNames";
 import { chartCells, latestFinalAction, type LatestBulletin } from "./lib/bulletinChart";
 import { alertChartValidator, cutoffName, FILING_CHART, uscisChartSentence, type AlertChart, type UscisChartMonth } from "./lib/bulletinChartWords";
@@ -60,7 +59,6 @@ import {
 } from "./lib/unsubscribeToken";
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
 import { createLogger } from "./lib/logging";
@@ -73,6 +71,7 @@ import { bulletinDateProblem, bulletinStopped, ownDateVerdict } from "./lib/bull
 import { easternDay } from "./lib/time";
 import { overSignUpLimit } from "./lib/signUpLimit";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("BulletinAlerts");
 

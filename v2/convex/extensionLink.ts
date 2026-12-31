@@ -22,7 +22,7 @@ import { action, internalMutation, mutation, query, type QueryCtx } from "./_gen
 import { watchCaseForUser } from "./caseAlerts";
 import { disableForEmail, stateForEmail, stateValidator } from "./emailPrefs";
 import { EXTENSION_RECEIPTS_ACTION, EXTENSION_RECEIPTS_DAILY_MAX, EXTENSION_RECEIPTS_PER_ACCOUNT } from "./lib/alertBudgets";
-import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
+import { randomBase62 } from "./lib/apiKeyFormat";
 import { audienceOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { liveSession, sessionNow } from "./lib/extensionSession";
@@ -46,6 +46,7 @@ import { readingFor, readsValidator } from "./uscisAccountReads";
 import { readingValidator, visaReadingFor } from "./visaStatus";
 import { recordTyped } from "./uscisTyped";
 import { watchableReceipt } from "./lib/uscisWatch";
+import { sha256Hex } from "./lib/bytes";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
@@ -99,7 +100,7 @@ export const connect = action({
     const token = `${SESSION_TOKEN_PREFIX}${randomBase62(SESSION_TOKEN_BODY, randomBytes)}`;
     const saved: Result = await ctx.runMutation(internal.extensionLink.insertSession, {
       userId: extractUserIdFromAction(identity.subject),
-      tokenHash: await hashApiKey(token),
+      tokenHash: await sha256Hex(token),
       extensionId,
     });
     if (!saved.ok) return { ok: false, message: saved.message };

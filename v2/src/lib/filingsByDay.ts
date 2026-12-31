@@ -7,7 +7,8 @@
  */
 
 import { MONTH_ABBR, monthDay } from "@convex/lib/months";
-import { MS_PER_DAY, daysBetween } from "@convex/lib/time";
+import { daysBetween } from "@convex/lib/time";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 export const FILING_PROGRAMS = ["perm", "pwd", "lca", "seasonal"] as const;
 export type FilingProgram = (typeof FILING_PROGRAMS)[number];
@@ -87,11 +88,6 @@ export function parseFilingsDoc(json: string | null | undefined): FilingsDoc | n
   return { asOf: r.asOf, computedAt: n(r.computedAt), from: typeof r.from === "string" ? r.from : "", programs };
 }
 
-/** `iso` moved by `days` calendar days. */
-export function shiftDay(iso: string, days: number): string {
-  return new Date(Date.parse(`${iso}T12:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10);
-}
-
 export interface PeriodTotal {
   from: string;
   to: string;
@@ -121,7 +117,7 @@ export function periodTotal(days: readonly FilingDay[], from: string, to: string
 export function fillDays(days: readonly FilingDay[], from: string, to: string): FilingDay[] {
   const by = new Map(days.map((d) => [d.day, d]));
   const out: FilingDay[] = [];
-  for (let d = from; d <= to; d = shiftDay(d, 1)) {
+  for (let d = from; d <= to; d = addDaysToISO(d, 1)) {
     out.push(by.get(d) ?? { day: d, filed: 0, waiting: 0, fileOnly: 0, mismatch: 0 });
     if (out.length > 4000) break;
   }
@@ -140,7 +136,7 @@ export function usualFor(days: readonly FilingDay[], day: string): number | null
   const wd = weekday(day);
   const vals: number[] = [];
   for (let k = 1; k <= 8; k++) {
-    const d = shiftDay(day, -7 * k);
+    const d = addDaysToISO(day, -7 * k);
     if (weekday(d) === wd && by.has(d)) vals.push(by.get(d) ?? 0);
   }
   if (vals.length < 4) return null;
@@ -191,7 +187,7 @@ export function shortMonth(iso: string): string {
 /** Monday of `iso`'s week. */
 export function weekStart(iso: string): string {
   const wd = (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7;
-  return shiftDay(iso, -wd);
+  return addDaysToISO(iso, -wd);
 }
 
 /**
@@ -218,7 +214,7 @@ export function buckets(days: readonly FilingDay[], from: string, to: string, to
     b.waiting += d.waiting;
   }
   for (const b of rows) {
-    const end = unit === "day" ? b.from : unit === "week" ? shiftDay(b.key, 6) : shiftDay(`${b.key}-01`, 40).slice(0, 7) + "-01";
+    const end = unit === "day" ? b.from : unit === "week" ? addDaysToISO(b.key, 6) : addDaysToISO(`${b.key}-01`, 40).slice(0, 7) + "-01";
     b.partial = unit === "day" ? b.from >= today : unit === "week" ? end >= today : today < end && today >= `${b.key}-01`;
   }
   return { unit, rows };

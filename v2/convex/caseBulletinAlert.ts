@@ -18,15 +18,15 @@ import { ConvexError, v } from "convex/values";
 
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Doc } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { ALERT_CATEGORIES } from "./lib/bulletinLineNames";
 import { bulletinLineOf } from "./lib/perm/greenCard";
 import { dropQueued } from "./lib/alertOutboxStore";
-import { isPlausibleEmail } from "./lib/emailShape";
 import { bulletinStopped } from "./lib/bulletinDate";
 import { turnOnLine } from "./lib/bulletinTurnOn";
 import { rateLimiter } from "./rateLimitConfig";
+import { accountEmail } from "./caseReceipts";
 
 const lineValidator = v.union(
   v.object({
@@ -44,13 +44,6 @@ type AlertState = "off" | "on" | "pending";
 function lineOfCase(c: Doc<"cases">) {
   const line = bulletinLineOf(c);
   return line && { category: line.category, country: line.country };
-}
-
-/** The account's own address as the alert table keys it, or null when it has none fit to send to. */
-async function accountEmail(ctx: QueryCtx, userId: Id<"users">): Promise<string | null> {
-  const user = await ctx.db.get(userId);
-  const email = user?.email?.trim().toLowerCase();
-  return user && !user.deletedAt && email && isPlausibleEmail(email) ? email : null;
 }
 
 function stateOf(row: Doc<"bulletinAlerts"> | null): AlertState {

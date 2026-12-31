@@ -11,9 +11,8 @@ import { packCountry, type N400Counts, type PackedQuarters } from "@/lib/n400Off
 import { everyMonth, leadLine, type UscisMonthly } from "@/lib/uscisMonthly";
 import { monthFigures, progressParts, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { shiftMonth } from "@convex/lib/months";
+import { numberUnlessNull } from "@convex/lib/readValues";
 
-/** A database cell as a count; a cell USCIS withholds stays null. */
-export const count = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 export const both = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a + b);
 
 /** The columns the line reads from `uscis_n400_offices`, for a `WHERE` of the caller's. */
@@ -50,7 +49,7 @@ export function n400CountsOf(country: readonly CountryMonth[], list: readonly Re
   for (const r of list) {
     const at = ends.indexOf(String(r.quarter_end));
     const mine = (offices[String(r.code)] ??= ends.map(() => [null, null, null]));
-    mine[at] = [count(r.civ_received), both(count(r.civ_approved), count(r.civ_denied)), count(r.civ_pending)];
+    mine[at] = [numberUnlessNull(r.civ_received), both(numberUnlessNull(r.civ_approved), numberUnlessNull(r.civ_denied)), numberUnlessNull(r.civ_pending)];
   }
   return { country: packCountry(country), ends, offices };
 }

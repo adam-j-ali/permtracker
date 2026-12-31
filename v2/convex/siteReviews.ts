@@ -43,6 +43,7 @@ import { INSIDER_REVIEW_IDS, parseSenjaWidget, senjaTime } from "../src/lib/revi
 import { reviewViaValidator, type ReviewVia } from "./lib/reviewSources";
 import { accountFirstName } from "./lib/replyName";
 import { tellLowScore } from "./lowScores";
+import { sha256Hex } from "./lib/bytes";
 
 const log = createLogger("SiteReviews");
 
@@ -411,8 +412,7 @@ async function unnamedLabel(ctx: MutationCtx, linkEmail: string | undefined, ema
 
 /** One key per address, sha256 of it lowercased: where a rating and a written review from one person meet. */
 export async function raterKeyFor(email: string): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.trim().toLowerCase()));
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(email.trim().toLowerCase());
 }
 
 /**

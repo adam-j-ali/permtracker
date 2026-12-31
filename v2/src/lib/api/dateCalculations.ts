@@ -40,7 +40,7 @@ import {
   USCIS_RFE_RULES,
 } from "@/lib/calculatorRules";
 import { SITE_URL } from "@/lib/constants/site";
-import { cspaDateWarnings, cspaVerdict, long } from "@/lib/cspaWords";
+import { cspaDateWarnings, cspaVerdict } from "@/lib/cspaWords";
 import { EAD_CATEGORIES, eadExtension, eadVerdictText } from "@/lib/eadExtension";
 import { permDeadlines } from "@/lib/permDeadlines";
 import { softFail } from "@/lib/softRead";
@@ -48,6 +48,7 @@ import { softFail } from "@/lib/softRead";
 import { CHECK_CALCULATIONS } from "./checkCalculations";
 import { Unreadable, asked, on, withinReach, type Asked, type Bulletins, type Calculation, type DateAsk, type Worked } from "./dateAsk";
 import type { ReadResult } from "./reads";
+import { longDayOf } from "@convex/lib/months";
 
 export type { Bulletins, DateAsk, DatedDay } from "./dateAsk";
 
@@ -114,7 +115,7 @@ export const DATE_CALCULATIONS = {
           ...r.warnings,
           ...(missing ? [`Send ${missing} to get the first day the application can be filed.`] : []),
           ...(r.shutdownRecruitmentEnd
-            ? [`This recruitment ended during the 2025 government shutdown (${long(r.shutdownRecruitmentEnd)}), which DOL treated differently. The calculator's page explains it.`]
+            ? [`This recruitment ended during the 2025 government shutdown (${longDayOf(r.shutdownRecruitmentEnd)}), which DOL treated differently. The calculator's page explains it.`]
             : []),
         ],
       };
@@ -163,7 +164,7 @@ export const DATE_CALCULATIONS = {
       if (mailed !== "yes" && mailed !== "no") throw new Unreadable("Send mailed: yes if USCIS mailed the notice, no if it posted it to the online account.");
       const r = rfeResponseDeadline({ noticeDate, responseDays: days, mailed: mailed === "yes" });
       return {
-        dates: [on("Response must arrive by", r.due, r.movedBecause ? `Counted to ${long(r.counted)}, which was ${r.movedBecause}, so it moves to the next business day.` : null)],
+        dates: [on("Response must arrive by", r.due, r.movedBecause ? `Counted to ${longDayOf(r.counted)}, which was ${r.movedBecause}, so it moves to the next business day.` : null)],
         summary: null,
         warnings: ["The date printed on the notice is the one USCIS holds the answer to."],
       };
@@ -270,7 +271,7 @@ export const DATE_CALCULATIONS = {
         dates: [
           on("The period starts", r.periodStart, `${r.presentDays} days in the US of the ${r.needDays} needed; ${r.daysAbroad} days abroad.`),
           ...(clear && !presumed.length ? [] : [on("First day your trips allow, with no more of them", n400FirstFilingDay({ path, from: filingOn, trips, unpresumed: true }))]),
-          ...broken.map((t) => on("First day to file again after a break", n400RefileDay(path, t), `The trip from ${long(t.left)} to ${long(t.returned)} breaks continuous residence.`)),
+          ...broken.map((t) => on("First day to file again after a break", n400RefileDay(path, t), `The trip from ${longDayOf(t.left)} to ${longDayOf(t.returned)} breaks continuous residence.`)),
         ],
         summary: broken.length
           ? "A trip of a year or more breaks your residence."
@@ -279,7 +280,7 @@ export const DATE_CALCULATIONS = {
             : presumed.length
               ? "Enough days, and a long trip to explain."
               : "Enough days, and no trip over 180 days.",
-        warnings: presumed.map((t) => `The trip from ${long(t.left)} to ${long(t.returned)} is over 180 days, so USCIS presumes it broke your residence unless you show it didn't.`),
+        warnings: presumed.map((t) => `The trip from ${longDayOf(t.left)} to ${longDayOf(t.returned)} is over 180 days, so USCIS presumes it broke your residence unless you show it didn't.`),
       };
     },
   },
@@ -337,7 +338,7 @@ export const DATE_CALCULATIONS = {
       let chart = a.text("chart");
       if (sought && sought < CSPA_FINAL_ACTION_POLICY_FROM) {
         if (chart !== "finalAction" && chart !== "datesForFiling") {
-          throw new Unreadable(`The child filed before ${long(CSPA_FINAL_ACTION_POLICY_FROM)}, so send chart, the one USCIS named for filing that month: finalAction or datesForFiling.`);
+          throw new Unreadable(`The child filed before ${longDayOf(CSPA_FINAL_ACTION_POLICY_FROM)}, so send chart, the one USCIS named for filing that month: finalAction or datesForFiling.`);
         }
       } else chart = "finalAction";
       const r = calculateCspa({

@@ -374,11 +374,6 @@ export interface WageLevelYear {
   label: string | null;
 }
 
-/** "2026-27" for the year that opened in July 2026. */
-export function wageYearLabel(year: number): string {
-  return `${year}-${String((year + 1) % 100).padStart(2, "0")}`;
-}
-
 
 /**
  * DOL's label on a row whose four levels are yearly amounts. Teachers,

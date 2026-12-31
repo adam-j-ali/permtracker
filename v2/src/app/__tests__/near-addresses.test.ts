@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { land } from "../../../test-utils/redirects";
 import { employerKeys, nearAddress, nearPost } from "@/lib/nearAddress";
@@ -225,13 +225,15 @@ describe("the keys a near employer name is read under", () => {
 });
 
 describe("the employer page a near name means", () => {
+  // A name refused before the read leaves its answer waiting for the next test: each one starts with none.
+  beforeEach(() => void read.mockReset());
+
   it.each(["quietfield-labs-inc", "employer-7"])("never answers a withheld page reached by another name: %s", async (page) => {
     read.mockResolvedValueOnce([{ page_slug: page }]);
     expect(await nearEmployerPage("pretend-former-name")).toBeNull();
   });
 
   it("asks a statement whose rows the withheld rule drops", async () => {
-    read.mockClear();
     read.mockResolvedValueOnce([]);
     await nearEmployerPage("another-pretend-name");
     const [sql, args] = read.mock.calls[0]!;
@@ -250,7 +252,6 @@ describe("the employer page a near name means", () => {
   });
 
   it.each(["quietfield-labs", "quietfield-labs-llc", "quiet-field-labs"])("never reads or answers a withheld name: %s", async (asked) => {
-    read.mockClear();
     read.mockResolvedValueOnce([{ page_slug: "quietfield-labs-inc" }]);
     expect(await nearEmployerPage(asked)).toBeNull();
   });

@@ -11,6 +11,7 @@ import { ProgressStrip } from "@/components/ui/progress-strip";
 import { browserStore } from "@/lib/caseWatchMemory";
 import { H1B_TRANSFER_STEPS, type TransferStep } from "@/lib/h1bTransfer";
 import { cn } from "@/lib/utils";
+import { onWindowEvents } from "@/lib/windowEvents";
 
 /** The ticked steps, in this browser's own storage and nowhere else: a transfer runs for weeks and people come back. */
 const KEY = "pt-h1b-transfer";
@@ -35,14 +36,7 @@ function write(next: string) {
   }
   window.dispatchEvent(new Event(CHANGED));
 }
-function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGED, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGED, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+const subscribe = onWindowEvents(CHANGED, "storage");
 
 const WHO = {
   you: { name: "You", Icon: UserIcon, look: "bg-foreground text-background" },

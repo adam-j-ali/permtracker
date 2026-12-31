@@ -84,6 +84,7 @@ import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { receiptThing, savedForCase, type SavedByField, type UpdateDoors } from "@/lib/uscis/accountUpdates";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { TypeUpdateButton } from "@/components/uscis/TypeUpdateButton";
 import { filedWithOf } from "@/lib/i485FiledWith";
 import { ReceiptStanding } from "@/components/receipts/ReceiptStanding";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
@@ -834,8 +835,9 @@ function RoadStep({
   const receipts = step.numbers.flatMap((n) =>
     RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, number: watchableReceipt(String(n.value)) ?? "", form: formOfReceiptField(n.field) ?? "", thing: receiptThing(n.label), lines: saved[n.field as CaseReceiptField]?.lines ?? [], its: saved[n.field as CaseReceiptField] }] : [],
   );
-  // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
-  const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
+  // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since;
+  // one already decided takes the updates that came before its decision.
+  const offer = !!doors && (doors.extension || doors.paste || !!doors.typed) && step.state !== "ahead" && receipts.length > 0;
   // The premium note asks for the day USCIS received the I-907: on a folded step its place is right under the note.
   const premiumDay =
     !opened && step.key === "petition" && caseData && premiumWords(caseData, today, false)?.owed === "if" ? dates.filter((d) => d.field === "i140I907ReceivedDate") : [];
@@ -926,8 +928,9 @@ function RoadStep({
           <ReceiptStanding key={`standing-${r.field}`} receipt={r.number} form={r.form} payload={samples} filedWith={filedWithOf(caseData ?? {})} />
         ))}{" "}
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
-        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures?.[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
-        {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
+        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures?.[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} receipt={r.number} place={`${caseId}:${r.field}`} /> : null))}{" "}
+        {offer && doors ? <AddAccountUpdates caseId={caseId} receipts={receipts} doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
+        {receipts.some((r) => r.lines.length > 0) && caseData?.caseBasis !== "asylum" ? <SavedFactAsk uses={["accountUpdates"]} className="mt-3" /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}
         {caseData && step.state !== "ahead" ? <WorkPermitCounts caseData={caseData} step={step.key} className="mt-3" /> : null}{" "}
@@ -954,9 +957,9 @@ function RoadStep({
 
 /**
  * How to add a receipt's updates from the person's own USCIS account, by the ways open: a paste on the account reader
- * saved to the case, or the Chrome extension's reading. Both keep only what the Privacy Policy already names.
+ * saved to the case, the Chrome extension's reading, or one typed in. Each keeps only what the Privacy Policy names.
  */
-function AddAccountUpdates({ doors, none }: { doors: UpdateDoors; none: boolean }) {
+function AddAccountUpdates({ caseId, receipts, doors, none }: { caseId: Id<"cases">; receipts: readonly { number: string; thing: string }[]; doors: UpdateDoors; none: boolean }) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-5">
       {doors.paste ? (
@@ -968,7 +971,8 @@ function AddAccountUpdates({ doors, none }: { doors: UpdateDoors; none: boolean 
         <Link href="/extension" className="link inline-flex min-h-11 items-center text-base">
           Let our Chrome extension read them
         </Link>
-      ) : null}
+      ) : null}{" "}
+      {doors.typed ? <TypeUpdateButton caseId={caseId} receipts={receipts} /> : null}
     </div>
   );
 }

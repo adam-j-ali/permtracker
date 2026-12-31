@@ -12,6 +12,7 @@
  */
 
 import type { FigureTrend } from "@/components/data/FigureRow";
+import { parseJsonObject } from "@convex/lib/readValues";
 
 export interface RecordDocs {
   /** perm_docs['cases_meta']: the published PERM files. */
@@ -59,16 +60,6 @@ export interface RecordFigure {
   trend?: FigureTrend;
 }
 
-function parse(json: string | null): Record<string, unknown> | null {
-  if (!json) return null;
-  try {
-    const d = JSON.parse(json) as unknown;
-    return d && typeof d === "object" ? (d as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
-
 // YYYY-MM or longer; the strip slices what it prints, so a full timestamp is fine.
 const isDate = (v: unknown): v is string => typeof v === "string" && v.length >= 7 && /^\d{4}-\d{2}/.test(v);
 const isCount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
@@ -77,7 +68,7 @@ const isCount = (v: unknown): v is number => typeof v === "number" && Number.isF
 export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
   const out: RecordFigure[] = [];
 
-  const meta = parse(docs.casesMeta);
+  const meta = parseJsonObject(docs.casesMeta);
   if (meta && isCount(meta.totalCases) && isDate(meta.lastDecisionDate)) {
     // The FY2008 to FY2023 files are counted with the newer ones, as the LCA's are and as /perm-cases counts them
     // (Dec 2 2026: the homepage printed 432,465 while that page printed 1,821,648); the date stays the newer files'.
@@ -90,13 +81,13 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
     });
   }
 
-  const live = parse(docs.liveRemainder);
-  const sweep = parse(docs.sweepCoverage);
+  const live = parseJsonObject(docs.liveRemainder);
+  const sweep = parseJsonObject(docs.sweepCoverage);
   const checked = sweep && isDate(sweep.finishedOn) ? sweep.finishedOn.slice(0, 10) : null;
   // Pending at DOL is one count everywhere: DOL's own scan of every pending status, the census the RFI page sums. The
   // live remainder leaves out a case DOL's file already lists as decided that is open again (an appeal or a
   // reconsideration), so it reads a little low; it stands in only while the census is missing.
-  const census = parse(docs.reviewStages ?? null);
+  const census = parseJsonObject(docs.reviewStages ?? null);
   const pending = census && isCount(census.pendingTotal) ? census.pendingTotal : live && isCount(live.pending) ? live.pending : null;
   if (pending !== null && checked) {
     out.push({
@@ -108,7 +99,7 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
     });
   }
 
-  const pw = parse(docs.pwSummary);
+  const pw = parseJsonObject(docs.pwSummary);
   if (pw && isCount(pw.rows) && isDate(pw.latestDecision)) {
     out.push({
       href: "/pwd-cases",
@@ -119,10 +110,10 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
     });
   }
 
-  const lca = parse(docs.lcaSummary);
+  const lca = parseJsonObject(docs.lcaSummary);
   if (lca && isCount(lca.rows) && isDate(lca.latestDecision)) {
     // The FY2008 to FY2019 files are counted with the newer ones (src/lib/disclosureSummary.ts); the date stays the newer's.
-    const older = parse(docs.lcaHistorySummary);
+    const older = parseJsonObject(docs.lcaHistorySummary);
     out.push({
       href: "/lca-cases",
       value: lca.rows + (older && isCount(older.rows) ? older.rows : 0),
@@ -143,7 +134,7 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
   }
 
   // The steps after PERM, in the road's order (Dec 2 2026).
-  const sample = parse(docs.uscisSample ?? null);
+  const sample = parseJsonObject(docs.uscisSample ?? null);
   if (sample && isCount(sample.cases) && isDate(sample.as_of)) {
     out.push({
       href: "/uscis-receipt-blocks",

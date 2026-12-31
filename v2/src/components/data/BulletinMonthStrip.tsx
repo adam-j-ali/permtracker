@@ -1,6 +1,6 @@
 import Link from "next/link";
 import * as React from "react";
-import { MONTH_ABBR } from "@convex/lib/months";
+import { MONTH_ABBR, monthAbbrWords } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
@@ -24,10 +24,6 @@ export interface BulletinMonthStripProps {
   months: readonly string[];
   /** The newest month, marked as the current page target. */
   newest: string;
-}
-
-function label(ym: string): string {
-  return `${MONTH_ABBR[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 }
 
 /** Years drawn open; the rest fold, their links still in the HTML. */
@@ -64,11 +60,11 @@ function YearRow({ year, held, newest, earliest }: { year: string; held: Set<str
                   </Link>
                 ) : (
                   <span
-                    title={`${label(ym)}: not held`}
+                    title={`${monthAbbrWords(ym)}: not held`}
                     className="month-cell-missing"
                   >
                     <span aria-hidden="true">{m}</span>{" "}
-                    <span className="sr-only">{`${label(ym)}, not held`}</span>
+                    <span className="sr-only">{`${monthAbbrWords(ym)}, not held`}</span>
                   </span>
                 )}
               </li>
