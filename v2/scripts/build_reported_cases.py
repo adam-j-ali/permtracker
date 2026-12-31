@@ -588,7 +588,7 @@ def report_row(row: dict) -> dict:
 
 
 #: What a stored post carries of a merge record.
-POSTED_COLUMNS = frozenset((*rc.FIELDS, *rc.META_FIELDS, *rc.POST_FORM_FIELDS))
+POSTED_COLUMNS = frozenset((*rc.FIELDS, *rc.META_FIELDS, *rc.POST_FORM_FIELDS, *rc.LIST_FIELDS))
 
 
 def post_record(row: dict) -> dict:
@@ -597,6 +597,9 @@ def post_record(row: dict) -> dict:
     for k in ("checked", "shows", "visa_available"):
         if k in out:
             out[k] = bool(int(out[k]))
+    for k in rc.LIST_FIELDS:  # stored as JSON text (ingest_community_posts)
+        if isinstance(out.get(k), str):
+            out[k] = json.loads(out[k])
     return out
 
 
@@ -638,7 +641,7 @@ def merge_records(records: list[dict], left_out: int) -> tuple[list[dict], dict]
     lone = 0
     for case in cases:
         if rc.lone_step(case, posted):
-            case.update(shows=False, adds_nothing=True)
+            case.update(shows=False, adds_nothing=True, lone=True)
             lone += 1
     counts = {
         "records": len(records), "left_out": left_out, "cases": len(cases), "people": rc.count_people(cases),
