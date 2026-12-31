@@ -95,10 +95,10 @@ def main() -> int:
         where = f"employer_slug IN (?, ?){kind}"
         count = (f"SELECT COUNT(*) AS n, SUM(CASE WHEN ({annual}) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS wage_n "
                  f"FROM {table} INDEXED BY {index} WHERE {where}")
-        median = (f"SELECT ({annual}) AS annual FROM {table} INDEXED BY {index} WHERE {where} "
-                  f"AND ({annual}) BETWEEN ? AND ? ORDER BY annual LIMIT 1 OFFSET ?")
+        median = (f"SELECT AVG(annual) AS annual FROM (SELECT ({annual}) AS annual FROM {table} INDEXED BY {index} WHERE {where} "
+                  f"AND ({annual}) BETWEEN ? AND ? ORDER BY annual LIMIT ? OFFSET ?)")
         for label, sql, args in (("count", count, [lo, hi, "google", "google-llc"]),
-                                 ("median", median, ["google", "google-llc", lo, hi, 100])):
+                                 ("median", median, ["google", "google-llc", lo, hi, 2, 100])):
             try:
                 got = " | ".join(r[3] for r in ledger.execute("EXPLAIN QUERY PLAN " + sql, args).fetchall())
             except sqlite3.Error as exc:

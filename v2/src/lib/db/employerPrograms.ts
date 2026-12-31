@@ -129,9 +129,10 @@ async function programLine(
     const mid = await ledgerRead<{ annual: number | string }>(
       program,
       (index) =>
-        `SELECT (${t.annual}) AS annual FROM ${t.published} INDEXED BY ${index} ` +
-        `WHERE ${filed} AND (${t.annual}) BETWEEN ? AND ? ORDER BY annual LIMIT 1 OFFSET ?`,
-      [...match.args, MIN_ANNUAL, MAX_ANNUAL, medianOffset(wageN)],
+        // The mean of the middle two when the count is even, as the stored record's median is: one employer, one figure.
+        `SELECT AVG(annual) AS annual FROM (SELECT (${t.annual}) AS annual FROM ${t.published} INDEXED BY ${index} ` +
+        `WHERE ${filed} AND (${t.annual}) BETWEEN ? AND ? ORDER BY annual LIMIT ? OFFSET ?)`,
+      [...match.args, MIN_ANNUAL, MAX_ANNUAL, wageN % 2 ? 1 : 2, medianOffset(wageN)],
     );
     median = mid ? Number(mid.annual) : null;
   }
