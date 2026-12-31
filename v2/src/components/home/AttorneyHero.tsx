@@ -29,7 +29,7 @@ import { buttonVariants } from "@/components/ui/button";
 const HUB_WIDE = { light: TOUR_SHOTS.hub.light, dark: TOUR_SHOTS.hub.dark };
 
 const HUB_ALT =
-  "The dashboard's Deadlines panel for eight sample cases, with none overdue. An RFI response is due this week, an I-140 filing and a filing window fall this month, and nine deadlines come later.";
+  "The dashboard's Deadlines panel for a sample firm: a to-do four days late, an RFI response due in 7 days, an I-140 filing and a filing day this month, and three deadlines later.";
 const CARD_ALT =
   "A sample case's card on the cases page: Juniper Biologics, ETA 9089 stage, RFI response due in 7 days.";
 

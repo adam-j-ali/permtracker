@@ -59,7 +59,7 @@ const SECTIONS: TourSection[] = [
     ],
     surface: "edit-case",
     url: "permtracker.app/cases/tidewater/edit",
-    alt: "The case form for a sample case: the wage expiration worked out from the determination date, and the recruitment deadline with 84 days left.",
+    alt: "The case form for a sample case: the wage expiration filled in from the determination date, and the recruitment deadline of March 18, 2027 worked out under it.",
   },
   {
     id: "reminders",
@@ -89,7 +89,7 @@ const SECTIONS: TourSection[] = [
     ],
     surface: "calendar",
     url: "permtracker.app/calendar",
-    alt: "The calendar's month view for October 2026 with the sample firm's RFI response and I-140 deadline.",
+    alt: "The calendar with sample cases: the to-do, RFI response and I-140 deadline coming up, then December 2026 with each date in its stage's colour.",
   },
   {
     id: "timeline",
@@ -103,7 +103,7 @@ const SECTIONS: TourSection[] = [
     ],
     surface: "timeline",
     url: "permtracker.app/timeline",
-    alt: "The case timeline with eight sample cases on one screen: wage determinations, recruitment, ETA 9089 filings, an I-140 and an RFI response due.",
+    alt: "The case timeline with nine sample cases from June 2026 to May 2027: each stage drawn as a bar, with today marked.",
   },
   {
     id: "cases",
@@ -134,7 +134,7 @@ const SECTIONS: TourSection[] = [
     ],
     surface: "case-detail",
     url: "permtracker.app/cases/juniper",
-    alt: "A sample case's page: the RFI response due in 7 days, the timeline of completed steps, the prevailing wage and quick stats.",
+    alt: "A sample case's page: the RFI response due in 7 days, the road to the green card, the prevailing wage and quick stats.",
   },
   // The stop shows while a case can be an H-1B or H-2 one (the same switch as the form's kind choice).
   ...(WORK_VISA_CASES_OPEN
@@ -151,7 +151,7 @@ const SECTIONS: TourSection[] = [
           ],
           surface: "work-visa" as const,
           url: "permtracker.app/cases/larkspur",
-          alt: "A sample H-1B case's page: the extension filing day, the end of the stay and of the six years, then the LCA and petition dates.",
+          alt: "A sample H-1B case's page: the steps so far, then the day the extension filing opens and the days the stay and the six years end.",
         },
       ]
     : []),
@@ -215,7 +215,7 @@ function EmailOverlay() {
 }
 
 const ASSISTANT_ALT =
-  "The assistant answering which sample cases have something due in the next two weeks: the Juniper Biologics RFI response on October 8 and the Cobalt Freight Systems I-140 on October 15.";
+  "The assistant answering which sample cases have something due in the next two weeks: the Juniper Biologics RFI response on January 4 and the Cobalt Freight Systems I-140 on January 11.";
 
 /**
  * Second pictures laid under or over a section's window: the example case,

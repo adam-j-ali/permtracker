@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useState, type ReactNode } from "react";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { render } from "react-email";
 
 import type { ActionMode } from "@/components/chat/ActionModeToggle";
 import { ChatPanel } from "@/components/chat/ChatPanel";
+import Header from "@/components/layout/Header";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
 import type { DisplayMessage } from "@/hooks/useChatWithPersistence";
@@ -17,7 +19,7 @@ import { CalendarPageClient } from "../../app/(authenticated)/calendar/CalendarP
 import { TimelinePageClient } from "../../app/(authenticated)/timeline/TimelinePageClient";
 import { NotificationsPageClient } from "../../app/(authenticated)/notifications/NotificationsPageClient";
 import { SettingsPageClient } from "../../app/(authenticated)/settings/SettingsPageClient";
-import { TOUR_CASE_IDS, TourConvex } from "./fakeConvex";
+import { fakeClient, TOUR_CASE_IDS, TourConvex } from "./fakeConvex";
 import { installTourFetch } from "./fakeFetch";
 import fixtures from "./tour-fixtures.json";
 
@@ -41,15 +43,23 @@ const JUNIPER_PARAMS = Object.assign(Promise.resolve({ id: JUNIPER! }), {
 });
 
 /**
- * The signed-in layout's main column. The header is left out: it needs a live
- * sign-in session, and the pictures frame each page with its own address bar.
+ * The signed-in layout's main column, with the header only where a picture shows the app's frame (the dashboard):
+ * on the others it would take room from the page, and each picture already has its own address bar.
  */
-function AppShell({ children, extra }: { children: ReactNode; extra?: Record<string, unknown> }) {
+function AppShell({ children, extra, header }: { children: ReactNode; extra?: Record<string, unknown>; header?: boolean }) {
   return (
     <TourConvex extra={extra}>
       <AuthProvider>
         <OnboardingProvider>
           <div id="tour-capture" className="bg-background text-foreground">
+            {/* The header reads the sign-in's actions, so it gets the auth provider over the same recorded client. */}
+            {header ? (
+              <ConvexAuthProvider client={fakeClient} storageNamespace="tour">
+                <Header />
+              </ConvexAuthProvider>
+            ) : null}
+            {/* The sample firm holds none of DOL's figures, so the estimate cards would only say they couldn't load them. */}
+            <style>{'section[aria-label="DOL decision estimate"],section[aria-labelledby="decisions-title"]{display:none}'}</style>
             <main className="relative mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 break-words sm:px-8">{children}</main>
           </div>
         </OnboardingProvider>
@@ -78,7 +88,7 @@ type Story = StoryObj;
 export const Dashboard: Story = {
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: "/dashboard" } } },
   render: () => (
-    <AppShell>
+    <AppShell header>
       <DashboardPageClient />
     </AppShell>
   ),
@@ -124,24 +134,24 @@ const H1B_PARAMS = Object.assign(Promise.resolve({ id: H1B_ID }), { status: "ful
 const H1B_EXTRA: Record<string, unknown> = {
   [`cases:get ${JSON.stringify({ id: H1B_ID })}`]: {
     _id: H1B_ID,
-    _creationTime: 1790859600000,
-    createdAt: 1790859600000,
-    updatedAt: 1790859600000,
+    _creationTime: 1798117200000,
+    createdAt: 1798117200000,
+    updatedAt: 1798117200000,
     caseType: "h1b",
     employerName: "Larkspur Robotics",
     positionTitle: "Machine Learning Engineer",
     beneficiaryIdentifier: "R. Okafor",
     caseStatus: "pwd",
     progressStatus: "working",
-    lcaFilingDate: "2026-07-06",
-    lcaCertificationDate: "2026-07-13",
-    lcaStartDate: "2026-10-01",
-    lcaEndDate: "2029-09-30",
-    h1bFilingDate: "2026-07-20",
-    h1bApprovalDate: "2026-09-09",
-    h1bStartDate: "2026-10-01",
-    h1bEndDate: "2029-09-30",
-    h1bFirstStatusDate: "2023-10-01",
+    lcaFilingDate: "2026-09-28",
+    lcaCertificationDate: "2026-10-05",
+    lcaStartDate: "2026-12-24",
+    lcaEndDate: "2029-12-23",
+    h1bFilingDate: "2026-10-12",
+    h1bApprovalDate: "2026-12-02",
+    h1bStartDate: "2026-12-24",
+    h1bEndDate: "2029-12-23",
+    h1bFirstStatusDate: "2023-12-24",
     additionalRecruitmentMethods: [],
     rfiEntries: [],
     rfeEntries: [],
@@ -243,7 +253,8 @@ function AssistantPanel() {
   const [mode, setMode] = useState<ActionMode>("confirm");
   return (
     <TourConvex>
-      <div id="tour-capture" className="h-[640px] w-[420px] bg-background">
+      {/* Sizes are inline: the styles leave story files out, so a class only a story names draws nothing. */}
+      <div id="tour-capture" className="bg-background" style={{ width: 420, height: 640 }}>
         <ChatPanel
           messages={MESSAGES}
           input=""
@@ -272,8 +283,8 @@ function DigestEmail() {
     void render(<DeadlineDigest userName="Jordan" items={DIGEST.items} />).then(setHtml);
   }, []);
   return (
-    <div id="tour-capture" className="w-[640px] bg-white">
-      {html ? <iframe title="Reminder email" srcDoc={html} className="block h-[900px] w-full border-0" /> : null}
+    <div id="tour-capture" className="bg-white" style={{ width: 640 }}>
+      {html ? <iframe title="Reminder email" srcDoc={html} className="block w-full border-0" style={{ height: 900 }} /> : null}
     </div>
   );
 }

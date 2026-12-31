@@ -9,11 +9,15 @@ const RECORDED = answers as Record<string, unknown>;
 
 export function installTourFetch() {
   if (typeof window === "undefined" || (window.fetch as { tour?: true }).tour) return;
+  // A story has no Cloudflare check to pass, so the data reads don't wait for one (src/lib/net/clearance.ts).
+  window.localStorage.setItem("pt:clearance-until", String(Date.now() + 365 * 86_400_000));
   const real = window.fetch.bind(window);
   const fake = (input: RequestInfo | URL, init?: RequestInit) => {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const url = new URL(raw, window.location.origin);
     const key = url.pathname + url.search;
+    // DOL's wage levels aren't recorded: the read stays open, so the card says nothing rather than that it failed.
+    if (url.pathname.startsWith("/api/wage-levels")) return new Promise<Response>(() => {});
     if (url.pathname.startsWith("/api/soc")) {
       const body = RECORDED[key];
       return Promise.resolve(

@@ -28,11 +28,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public/images/for-attorneys"
 MANIFEST = ROOT / "src/components/marketing/tourShots.ts"
 SCALE = 2  # the captures are at device scale 2
-WIDE_WIDTH = 1800  # twice the widest the frame is drawn
-QUALITY = 85
+WIDE_WIDTH = 1600  # about twice the widest the frame is drawn
+QUALITY = 62
+PHONE_QUALITY = 50  # the phone's pictures are the tallest, and drawn narrow
 
 
-def encode(src: Path, crop: list[int] | None, width: int | None, out: Path) -> tuple[int, int]:
+def encode(src: Path, crop: list[int] | None, width: int | None, out: Path, quality: int = QUALITY) -> tuple[int, int]:
     im = Image.open(src).convert("RGB")
     if crop:
         left, top, right, bottom = crop
@@ -40,7 +41,7 @@ def encode(src: Path, crop: list[int] | None, width: int | None, out: Path) -> t
     if width and im.width > width:
         im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
     out.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out, "WEBP", quality=QUALITY, method=6)
+    im.save(out, "WEBP", quality=quality, method=6)
     return im.size
 
 
@@ -102,7 +103,7 @@ def main(folder: str, only: set[str] | None = None) -> int:
             png = src / f"{entry['capture']}.png"
             if not png.exists():
                 raise SystemExit(f"missing capture {png}")
-            w, h = encode(png, entry["crop"], None if narrow else WIDE_WIDTH, out)
+            w, h = encode(png, entry["crop"], None if narrow else WIDE_WIDTH, out, PHONE_QUALITY if narrow else QUALITY)
             print(f"{out.relative_to(ROOT)}  {w}x{h}  {out.stat().st_size // 1024} KB{' (guides)' if guide else ''}")
             if not guide:
                 shots.setdefault(picture, {})[manifest_key(theme, narrow)] = (f"/images/for-attorneys/{name}.webp", w, h)

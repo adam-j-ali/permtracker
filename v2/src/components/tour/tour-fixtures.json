@@ -1,51 +1,59 @@
 {
-  "tour:today": "2026-10-01",
+  "tour:today": "2026-12-28",
   "tour:digest": {
     "userName": "Dana",
     "items": [
       {
-        "caseId": "000000000000000000000010009cases",
+        "caseId": "000000000000000000000010013cases",
         "employerName": "Juniper Biologics",
         "beneficiaryIdentifier": "A. Lindqvist",
         "deadlineType": "RFI response due",
-        "deadlineDate": "2026-10-08",
+        "deadlineDate": "2027-01-04",
         "daysUntil": 7,
         "urgency": "urgent"
       },
       {
-        "caseId": "000000000000000000000010012cases",
+        "caseId": "000000000000000000000010018cases",
         "employerName": "Cobalt Freight Systems",
         "beneficiaryIdentifier": "S. Iyer",
         "deadlineType": "I-140 filing deadline",
-        "deadlineDate": "2026-10-15",
+        "deadlineDate": "2027-01-11",
         "daysUntil": 14,
         "urgency": "upcoming"
       }
     ]
   },
   "users:currentUser {}": {
-    "_creationTime": 1790859600000,
+    "_creationTime": 1798462800000,
     "_id": "000000000000000000000010000users",
     "email": "dana@whitfield-immigration.example",
-    "emailVerificationTime": 1790859600000,
+    "emailVerificationTime": 1798462800000,
     "name": "Dana Whitfield"
   },
   "users:currentUserProfile {}": {
-    "_creationTime": 1790859600000.001,
+    "_creationTime": 1798462800000.001,
     "_id": "00000000000000010001userProfiles",
     "autoDeadlineEnforcementEnabled": false,
+    "calendarSyncBiometrics": true,
+    "calendarSyncEadAp": true,
     "calendarSyncEnabled": true,
     "calendarSyncEta9089": true,
     "calendarSyncFilingWindow": true,
+    "calendarSyncHearings": true,
     "calendarSyncI140": true,
+    "calendarSyncInterviews": true,
+    "calendarSyncN400": true,
+    "calendarSyncOpt": true,
     "calendarSyncPwd": true,
     "calendarSyncRecruitment": true,
     "calendarSyncRfe": true,
     "calendarSyncRfi": true,
+    "calendarSyncWorkVisa": true,
     "casesPerPage": 20,
     "casesSortBy": "updatedAt",
     "casesSortOrder": "desc",
-    "createdAt": 1790859600000,
+    "countCaseDatesAskedAt": 1798462800000,
+    "createdAt": 1798462800000,
     "darkModeEnabled": false,
     "dismissedDeadlines": [],
     "emailDeadlineReminders": true,
@@ -56,10 +64,12 @@
     "fullName": "Dana Whitfield",
     "gmailConnected": false,
     "googleCalendarConnected": true,
-    "lastLoginAt": 1790859600000,
+    "hasAssistant": true,
+    "jobTitle": "Immigration Attorney",
+    "lastLoginAt": 1798462800000,
     "loginCount": 0,
     "onboardingChecklistDismissed": true,
-    "onboardingCompletedAt": 1790859600000,
+    "onboardingCompletedAt": 1798462800000,
     "onboardingStep": "done",
     "pushNotificationsEnabled": true,
     "quietHoursEnabled": true,
@@ -73,10 +83,10 @@
       30
     ],
     "smsNotificationsEnabled": false,
-    "termsAcceptedAt": 1790859600000,
+    "termsAcceptedAt": 1798462800000,
     "termsVersion": "2026-02-17",
     "timezone": "America/New_York",
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "urgentDeadlineDays": 7,
     "userId": "000000000000000000000010000users",
     "userType": "individual"
@@ -89,297 +99,336 @@
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2026-08-26",
-          "endDate": "2026-09-25",
+          "date": "2026-11-18",
+          "endDate": "2026-12-18",
           "method": "employer_website",
-          "startDate": "2026-08-26"
+          "startDate": "2026-11-18"
         },
         {
-          "date": "2026-08-27",
-          "endDate": "2026-09-26",
+          "date": "2026-11-19",
+          "endDate": "2026-12-19",
           "method": "job_website_ad",
-          "startDate": "2026-08-27"
+          "startDate": "2026-11-19"
         },
         {
-          "date": "2026-09-03",
+          "date": "2026-11-26",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
       ],
+      "beneficiaryIdentifier": "R. Okafor",
       "caseStatus": "recruitment",
       "employerName": "Northwind Analytics",
-      "filingWindowCloses": "2027-02-20",
-      "filingWindowOpens": "2026-10-25",
+      "filingWindowCloses": "2027-05-15",
+      "filingWindowOpens": "2027-01-14",
       "id": "000000000000000000000010003cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2026-09-22",
-      "jobOrderStartDate": "2026-08-24",
-      "noticeOfFilingEndDate": "2026-09-08",
-      "noticeOfFilingStartDate": "2026-08-24",
+      "jobOrderEndDate": "2026-12-15",
+      "jobOrderStartDate": "2026-11-16",
+      "noticeOfFilingEndDate": "2026-12-01",
+      "noticeOfFilingStartDate": "2026-11-16",
       "positionTitle": "Senior Data Engineer",
-      "progressStatus": "filed",
-      "pwdDeterminationDate": "2026-07-15",
+      "progressStatus": "waiting_period",
+      "pwdDeterminationDate": "2026-10-07",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-04-14",
-      "recruitmentWindowCloses": "2027-01-21",
+      "pwdFilingDate": "2026-07-07",
+      "recruitmentWindowCloses": "2027-04-15",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2026-08-30",
-      "sundayAdSecondDate": "2026-09-06"
+      "sundayAdFirstDate": "2026-11-22",
+      "sundayAdSecondDate": "2026-11-29"
     },
     {
       "additionalRecruitmentMethods": [],
+      "beneficiaryIdentifier": "M. Castillo",
       "caseStatus": "eta9089",
       "employerName": "Tidewater Logistics",
-      "filingWindowCloses": "2027-01-23",
-      "filingWindowOpens": "2026-09-24",
-      "id": "000000000000000000000010006cases",
+      "filingWindowCloses": "2027-04-17",
+      "filingWindowOpens": "2026-12-17",
+      "id": "000000000000000000000010008cases",
       "isProfessionalOccupation": false,
-      "jobOrderEndDate": "2026-08-25",
-      "jobOrderStartDate": "2026-07-27",
-      "noticeOfFilingEndDate": "2026-08-10",
-      "noticeOfFilingStartDate": "2026-07-27",
+      "jobOrderEndDate": "2026-11-17",
+      "jobOrderStartDate": "2026-10-19",
+      "noticeOfFilingEndDate": "2026-11-02",
+      "noticeOfFilingStartDate": "2026-10-19",
       "positionTitle": "Operations Research Analyst",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2026-07-06",
+      "pwdDeterminationDate": "2026-09-28",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-05-11",
-      "recruitmentWindowCloses": "2026-12-24",
+      "pwdFilingDate": "2026-08-03",
+      "recruitmentWindowCloses": "2027-03-18",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2026-08-02",
-      "sundayAdSecondDate": "2026-08-09"
+      "sundayAdFirstDate": "2026-10-25",
+      "sundayAdSecondDate": "2026-11-01"
     },
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2026-01-14",
-          "endDate": "2026-02-13",
+          "date": "2026-04-08",
+          "endDate": "2026-05-08",
           "method": "employer_website",
-          "startDate": "2026-01-14"
+          "startDate": "2026-04-08"
         },
         {
-          "date": "2026-01-15",
-          "endDate": "2026-02-14",
+          "date": "2026-04-09",
+          "endDate": "2026-05-09",
           "method": "job_website_ad",
-          "startDate": "2026-01-15"
+          "startDate": "2026-04-09"
         },
         {
-          "date": "2026-01-22",
+          "date": "2026-04-16",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
       ],
+      "beneficiaryIdentifier": "A. Lindqvist",
       "caseStatus": "eta9089",
       "employerName": "Juniper Biologics",
-      "eta9089FilingDate": "2026-04-02",
-      "filingWindowCloses": "2026-07-11",
-      "filingWindowOpens": "2026-03-15",
-      "id": "000000000000000000000010009cases",
+      "eta9089FilingDate": "2026-06-25",
+      "filingWindowCloses": "2026-10-03",
+      "filingWindowOpens": "2026-06-04",
+      "id": "000000000000000000000010013cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2026-02-10",
-      "jobOrderStartDate": "2026-01-12",
-      "noticeOfFilingEndDate": "2026-01-27",
-      "noticeOfFilingStartDate": "2026-01-12",
+      "jobOrderEndDate": "2026-05-05",
+      "jobOrderStartDate": "2026-04-06",
+      "noticeOfFilingEndDate": "2026-04-20",
+      "noticeOfFilingStartDate": "2026-04-06",
       "positionTitle": "Senior Statistician",
       "progressStatus": "rfi_rfe",
-      "pwdDeterminationDate": "2025-11-18",
+      "pwdDeterminationDate": "2026-02-10",
       "pwdExpirationDate": "2026-06-30",
-      "pwdFilingDate": "2025-09-02",
-      "recruitmentWindowCloses": "2026-06-11",
+      "pwdFilingDate": "2025-11-25",
+      "recruitmentWindowCloses": "2026-09-03",
       "rfeEntries": [],
       "rfiEntries": [
         {
-          "createdAt": 1788876000000,
+          "createdAt": 1796392800000,
           "description": "DOL asked for the recruitment report and a copy of the posted notice.",
           "id": "rfi-sample-1",
-          "receivedDate": "2026-09-08",
-          "responseDueDate": "2026-10-08",
+          "receivedDate": "2026-12-04",
+          "responseDueDate": "2027-01-04",
           "title": "Request for information"
         }
       ],
-      "sundayAdFirstDate": "2026-01-18",
-      "sundayAdSecondDate": "2026-01-25"
+      "sundayAdFirstDate": "2026-04-12",
+      "sundayAdSecondDate": "2026-04-19"
     },
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2025-01-08",
-          "endDate": "2025-02-07",
+          "date": "2025-04-02",
+          "endDate": "2025-05-02",
           "method": "employer_website",
-          "startDate": "2025-01-08"
+          "startDate": "2025-04-02"
         },
         {
-          "date": "2025-01-09",
-          "endDate": "2025-02-08",
+          "date": "2025-04-03",
+          "endDate": "2025-05-03",
           "method": "job_website_ad",
-          "startDate": "2025-01-09"
+          "startDate": "2025-04-03"
         },
         {
-          "date": "2025-01-16",
+          "date": "2025-04-10",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
       ],
+      "beneficiaryIdentifier": "S. Iyer",
       "caseStatus": "i140",
       "employerName": "Cobalt Freight Systems",
-      "eta9089CertificationDate": "2026-04-19",
-      "eta9089ExpirationDate": "2026-10-15",
-      "eta9089FilingDate": "2025-04-14",
-      "filingWindowCloses": "2025-07-05",
-      "filingWindowOpens": "2025-03-09",
-      "id": "000000000000000000000010012cases",
+      "eta9089CertificationDate": "2026-07-16",
+      "eta9089ExpirationDate": "2027-01-11",
+      "eta9089FilingDate": "2025-07-07",
+      "filingWindowCloses": "2025-09-27",
+      "filingWindowOpens": "2025-05-29",
+      "id": "000000000000000000000010018cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2025-02-04",
-      "jobOrderStartDate": "2025-01-06",
-      "noticeOfFilingEndDate": "2025-01-21",
-      "noticeOfFilingStartDate": "2025-01-06",
+      "jobOrderEndDate": "2025-04-29",
+      "jobOrderStartDate": "2025-03-31",
+      "noticeOfFilingEndDate": "2025-04-14",
+      "noticeOfFilingStartDate": "2025-03-31",
       "positionTitle": "Software Engineer II",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2024-11-12",
+      "pwdDeterminationDate": "2025-02-04",
       "pwdExpirationDate": "2025-06-30",
-      "pwdFilingDate": "2024-09-03",
-      "recruitmentWindowCloses": "2025-06-05",
+      "pwdFilingDate": "2024-11-26",
+      "recruitmentWindowCloses": "2025-08-28",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2025-01-12",
-      "sundayAdSecondDate": "2025-01-19"
-    },
-    {
-      "additionalRecruitmentMethods": [
-        {
-          "date": "2025-10-08",
-          "endDate": "2025-11-07",
-          "method": "employer_website",
-          "startDate": "2025-10-08"
-        },
-        {
-          "date": "2025-10-09",
-          "endDate": "2025-11-08",
-          "method": "job_website_ad",
-          "startDate": "2025-10-09"
-        },
-        {
-          "date": "2025-10-16",
-          "description": "Regional engineering and analytics fair",
-          "method": "job_fair"
-        }
-      ],
-      "caseStatus": "eta9089",
-      "employerName": "Bellweather Health",
-      "eta9089FilingDate": "2026-01-21",
-      "filingWindowCloses": "2026-04-04",
-      "filingWindowOpens": "2025-12-07",
-      "id": "000000000000000000000010015cases",
-      "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2025-11-04",
-      "jobOrderStartDate": "2025-10-06",
-      "noticeOfFilingEndDate": "2025-10-21",
-      "noticeOfFilingStartDate": "2025-10-06",
-      "positionTitle": "Clinical Research Scientist",
-      "progressStatus": "filed",
-      "pwdDeterminationDate": "2025-08-25",
-      "pwdExpirationDate": "2026-06-30",
-      "pwdFilingDate": "2025-06-16",
-      "recruitmentWindowCloses": "2026-03-05",
-      "rfeEntries": [],
-      "rfiEntries": [],
-      "sundayAdFirstDate": "2025-10-12",
-      "sundayAdSecondDate": "2025-10-19"
+      "sundayAdFirstDate": "2025-04-06",
+      "sundayAdSecondDate": "2025-04-13"
     },
     {
       "additionalRecruitmentMethods": [],
+      "beneficiaryIdentifier": "K. Osei",
+      "cardReceivedDate": "2026-02-09",
+      "caseStatus": "complete",
+      "employerName": "Larchmont Energy",
+      "eta9089CertificationDate": "2025-08-11",
+      "eta9089ExpirationDate": "2026-02-06",
+      "eta9089FilingDate": "2024-11-04",
+      "filingWindowCloses": "2025-02-15",
+      "filingWindowOpens": "2024-10-17",
+      "i140ApprovalDate": "2025-10-06",
+      "i140FilingDate": "2025-09-08",
+      "i140ReceiptDate": "2025-09-11",
+      "id": "000000000000000000000010023cases",
+      "isProfessionalOccupation": true,
+      "jobOrderEndDate": "2024-09-17",
+      "jobOrderStartDate": "2024-08-19",
+      "noticeOfFilingEndDate": "2024-09-03",
+      "noticeOfFilingStartDate": "2024-08-19",
+      "positionTitle": "Grid Systems Engineer",
+      "progressStatus": "approved",
+      "pwdDeterminationDate": "2024-07-15",
+      "pwdExpirationDate": "2025-06-30",
+      "pwdFilingDate": "2024-05-06",
+      "recruitmentWindowCloses": "2025-01-16",
+      "rfeEntries": [],
+      "rfiEntries": [],
+      "sundayAdFirstDate": "2024-08-25",
+      "sundayAdSecondDate": "2024-09-01"
+    },
+    {
+      "additionalRecruitmentMethods": [
+        {
+          "date": "2025-12-31",
+          "endDate": "2026-01-30",
+          "method": "employer_website",
+          "startDate": "2025-12-31"
+        },
+        {
+          "date": "2026-01-01",
+          "endDate": "2026-01-31",
+          "method": "job_website_ad",
+          "startDate": "2026-01-01"
+        },
+        {
+          "date": "2026-01-08",
+          "description": "Regional engineering and analytics fair",
+          "method": "job_fair"
+        }
+      ],
+      "beneficiaryIdentifier": "J. Moreau",
+      "caseStatus": "eta9089",
+      "employerName": "Bellweather Health",
+      "eta9089FilingDate": "2026-04-15",
+      "filingWindowCloses": "2026-06-27",
+      "filingWindowOpens": "2026-02-26",
+      "id": "000000000000000000000010033cases",
+      "isProfessionalOccupation": true,
+      "jobOrderEndDate": "2026-01-27",
+      "jobOrderStartDate": "2025-12-29",
+      "noticeOfFilingEndDate": "2026-01-13",
+      "noticeOfFilingStartDate": "2025-12-29",
+      "positionTitle": "Clinical Research Scientist",
+      "progressStatus": "filed",
+      "pwdDeterminationDate": "2025-11-17",
+      "pwdExpirationDate": "2026-06-30",
+      "pwdFilingDate": "2025-09-08",
+      "recruitmentWindowCloses": "2026-05-28",
+      "rfeEntries": [],
+      "rfiEntries": [],
+      "sundayAdFirstDate": "2026-01-04",
+      "sundayAdSecondDate": "2026-01-11"
+    },
+    {
+      "additionalRecruitmentMethods": [],
+      "beneficiaryIdentifier": "T. Nakamura",
       "caseStatus": "recruitment",
       "employerName": "Halcyon Robotics",
-      "id": "000000000000000000000010018cases",
+      "id": "000000000000000000000010038cases",
       "isProfessionalOccupation": false,
       "positionTitle": "Controls Engineer",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2026-09-11",
+      "pwdDeterminationDate": "2026-12-04",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-07-20",
+      "pwdFilingDate": "2026-10-12",
       "rfeEntries": [],
       "rfiEntries": []
     },
     {
       "additionalRecruitmentMethods": [],
+      "beneficiaryIdentifier": "D. Petrov",
       "caseStatus": "pwd",
       "employerName": "Meridian Microsystems",
-      "id": "000000000000000000000010021cases",
+      "id": "000000000000000000000010043cases",
       "isProfessionalOccupation": true,
       "positionTitle": "Firmware Engineer",
       "progressStatus": "filed",
-      "pwdFilingDate": "2026-08-31",
+      "pwdFilingDate": "2026-11-23",
       "rfeEntries": [],
       "rfiEntries": []
     },
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2024-11-20",
-          "endDate": "2024-12-20",
+          "date": "2025-02-12",
+          "endDate": "2025-03-14",
           "method": "employer_website",
-          "startDate": "2024-11-20"
+          "startDate": "2025-02-12"
         },
         {
-          "date": "2024-11-21",
-          "endDate": "2024-12-21",
+          "date": "2025-02-13",
+          "endDate": "2025-03-15",
           "method": "job_website_ad",
-          "startDate": "2024-11-21"
+          "startDate": "2025-02-13"
         },
         {
-          "date": "2024-11-28",
+          "date": "2025-02-20",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
       ],
+      "beneficiaryIdentifier": "L. Haddad",
       "caseStatus": "i140",
       "employerName": "Ashgrove Partners",
-      "eta9089CertificationDate": "2026-02-02",
-      "eta9089ExpirationDate": "2026-07-31",
-      "eta9089FilingDate": "2025-02-10",
-      "filingWindowCloses": "2025-05-17",
-      "filingWindowOpens": "2025-01-19",
-      "i140ApprovalDate": "2026-06-23",
-      "i140FilingDate": "2026-03-09",
-      "i140ReceiptDate": "2026-03-12",
-      "id": "000000000000000000000010024cases",
+      "eta9089CertificationDate": "2026-04-27",
+      "eta9089ExpirationDate": "2026-10-23",
+      "eta9089FilingDate": "2025-05-05",
+      "filingWindowCloses": "2025-08-09",
+      "filingWindowOpens": "2025-04-10",
+      "i140ApprovalDate": "2026-09-15",
+      "i140FilingDate": "2026-06-01",
+      "i140ReceiptDate": "2026-06-04",
+      "id": "000000000000000000000010048cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2024-12-17",
-      "jobOrderStartDate": "2024-11-18",
-      "noticeOfFilingEndDate": "2024-12-03",
-      "noticeOfFilingStartDate": "2024-11-18",
+      "jobOrderEndDate": "2025-03-11",
+      "jobOrderStartDate": "2025-02-10",
+      "noticeOfFilingEndDate": "2025-02-25",
+      "noticeOfFilingStartDate": "2025-02-10",
       "positionTitle": "Financial Analyst",
       "progressStatus": "approved",
-      "pwdDeterminationDate": "2024-10-14",
+      "pwdDeterminationDate": "2025-01-06",
       "pwdExpirationDate": "2025-06-30",
-      "pwdFilingDate": "2024-08-05",
-      "recruitmentWindowCloses": "2025-04-17",
+      "pwdFilingDate": "2024-10-28",
+      "recruitmentWindowCloses": "2025-07-10",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2024-11-24",
-      "sundayAdSecondDate": "2024-12-01"
+      "sundayAdFirstDate": "2025-02-16",
+      "sundayAdSecondDate": "2025-02-23"
     }
   ],
   "cases:list {}": [
     {
-      "_creationTime": 1790859600000.003,
+      "_creationTime": 1798462800001,
       "_id": "000000000000000000000010003cases",
       "additionalRecruitmentMethods": [
         {
-          "date": "2026-08-26",
-          "endDate": "2026-09-25",
+          "date": "2026-11-18",
+          "endDate": "2026-12-18",
           "method": "employer_website",
-          "startDate": "2026-08-26"
+          "startDate": "2026-11-18"
         },
         {
-          "date": "2026-08-27",
-          "endDate": "2026-09-26",
+          "date": "2026-11-19",
+          "endDate": "2026-12-19",
           "method": "job_website_ad",
-          "startDate": "2026-08-27"
+          "startDate": "2026-11-19"
         },
         {
-          "date": "2026-09-03",
+          "date": "2026-11-26",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -388,104 +437,102 @@
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "recruitment",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Northwind Analytics",
-      "filingWindowCloses": "2027-02-20",
-      "filingWindowOpens": "2026-10-25",
+      "filingWindowCloses": "2027-05-15",
+      "filingWindowOpens": "2027-01-14",
       "isFavorite": false,
       "isPinned": false,
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2026-09-22",
-      "jobOrderStartDate": "2026-08-24",
+      "jobOrderEndDate": "2026-12-15",
+      "jobOrderStartDate": "2026-11-16",
       "jobOrderState": "WA",
-      "noticeOfFilingEndDate": "2026-09-08",
-      "noticeOfFilingStartDate": "2026-08-24",
+      "noticeOfFilingEndDate": "2026-12-01",
+      "noticeOfFilingStartDate": "2026-11-16",
       "positionTitle": "Senior Data Engineer",
       "priorityLevel": "normal",
-      "progressStatus": "filed",
-      "pwdDeterminationDate": "2026-07-15",
+      "progressStatus": "waiting_period",
+      "pwdDeterminationDate": "2026-10-07",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-04-14",
+      "pwdFilingDate": "2026-07-07",
       "pwdWageAmount": 151320,
       "pwdWageLevel": "Level III",
       "recruitmentApplicantsCount": 0,
-      "recruitmentEndDate": "2026-09-25",
-      "recruitmentStartDate": "2026-08-24",
-      "recruitmentWindowCloses": "2027-01-21",
+      "recruitmentEndDate": "2026-12-15",
+      "recruitmentStartDate": "2026-11-16",
+      "recruitmentWindowCloses": "2027-04-15",
       "rfeEntries": [],
       "rfiEntries": [],
-      "showOnTimeline": true,
       "socCode": "15-1243",
       "socTitle": "Database Architects",
-      "sundayAdFirstDate": "2026-08-30",
-      "sundayAdSecondDate": "2026-09-06",
+      "sundayAdFirstDate": "2026-11-22",
+      "sundayAdSecondDate": "2026-11-29",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     },
     {
-      "_creationTime": 1790859600000.0059,
-      "_id": "000000000000000000000010006cases",
+      "_creationTime": 1798462800001.005,
+      "_id": "000000000000000000000010008cases",
       "additionalRecruitmentMethods": [],
       "beneficiaryIdentifier": "M. Castillo",
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "eta9089",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Tidewater Logistics",
-      "filingWindowCloses": "2027-01-23",
-      "filingWindowOpens": "2026-09-24",
+      "filingWindowCloses": "2027-04-17",
+      "filingWindowOpens": "2026-12-17",
       "isFavorite": false,
       "isPinned": false,
       "isProfessionalOccupation": false,
-      "jobOrderEndDate": "2026-08-25",
-      "jobOrderStartDate": "2026-07-27",
+      "jobOrderEndDate": "2026-11-17",
+      "jobOrderStartDate": "2026-10-19",
       "jobOrderState": "VA",
-      "noticeOfFilingEndDate": "2026-08-10",
-      "noticeOfFilingStartDate": "2026-07-27",
+      "noticeOfFilingEndDate": "2026-11-02",
+      "noticeOfFilingStartDate": "2026-10-19",
       "positionTitle": "Operations Research Analyst",
       "priorityLevel": "normal",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2026-07-06",
+      "pwdDeterminationDate": "2026-09-28",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-05-11",
+      "pwdFilingDate": "2026-08-03",
       "pwdWageAmount": 98093,
       "pwdWageLevel": "Level II",
       "recruitmentApplicantsCount": 0,
-      "recruitmentEndDate": "2026-08-25",
-      "recruitmentStartDate": "2026-07-27",
-      "recruitmentWindowCloses": "2026-12-24",
+      "recruitmentEndDate": "2026-11-17",
+      "recruitmentStartDate": "2026-10-19",
+      "recruitmentWindowCloses": "2027-03-18",
       "rfeEntries": [],
       "rfiEntries": [],
-      "showOnTimeline": true,
       "socCode": "15-2031",
       "socTitle": "Operations Research Analysts",
-      "sundayAdFirstDate": "2026-08-02",
-      "sundayAdSecondDate": "2026-08-09",
+      "sundayAdFirstDate": "2026-10-25",
+      "sundayAdSecondDate": "2026-11-01",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     },
     {
-      "_creationTime": 1790859600000.0088,
-      "_id": "000000000000000000000010009cases",
+      "_creationTime": 1798462800001.0098,
+      "_id": "000000000000000000000010013cases",
       "additionalRecruitmentMethods": [
         {
-          "date": "2026-01-14",
-          "endDate": "2026-02-13",
+          "date": "2026-04-08",
+          "endDate": "2026-05-08",
           "method": "employer_website",
-          "startDate": "2026-01-14"
+          "startDate": "2026-04-08"
         },
         {
-          "date": "2026-01-15",
-          "endDate": "2026-02-14",
+          "date": "2026-04-09",
+          "endDate": "2026-05-09",
           "method": "job_website_ad",
-          "startDate": "2026-01-15"
+          "startDate": "2026-04-09"
         },
         {
-          "date": "2026-01-22",
+          "date": "2026-04-16",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -494,25 +541,25 @@
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "eta9089",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Juniper Biologics",
-      "eta9089FilingDate": "2026-04-02",
-      "filingWindowCloses": "2026-07-11",
-      "filingWindowOpens": "2026-03-15",
+      "eta9089FilingDate": "2026-06-25",
+      "filingWindowCloses": "2026-10-03",
+      "filingWindowOpens": "2026-06-04",
       "isFavorite": false,
       "isPinned": false,
       "isProfessionalOccupation": true,
       "jobDescription": "Design and analyze clinical and preclinical studies; write statistical analysis plans; build models in R and SAS; review study protocols and report results to regulatory and research teams. Requires a master's degree in statistics or biostatistics and 3 years of experience in the job offered.",
       "jobDescriptionPositionTitle": "Senior Statistician",
-      "jobOrderEndDate": "2026-02-10",
-      "jobOrderStartDate": "2026-01-12",
+      "jobOrderEndDate": "2026-05-05",
+      "jobOrderStartDate": "2026-04-06",
       "jobOrderState": "MA",
       "notes": [
         {
           "category": "follow-up",
           "content": "RFI in: DOL wants the recruitment report and a copy of the posted notice. Asked HR for the signed notice.",
-          "createdAt": 1788880800000,
+          "createdAt": 1796397600000,
           "id": "note-sample-1",
           "priority": "high",
           "status": "done"
@@ -520,7 +567,7 @@
         {
           "category": "document",
           "content": "HR sent the signed notice of filing and the posting dates. Filed with the RFI documents.",
-          "createdAt": 1790100300000,
+          "createdAt": 1797357900000,
           "id": "note-sample-2",
           "priority": "medium",
           "status": "done"
@@ -528,64 +575,64 @@
         {
           "category": "deadline",
           "content": "Final review of the recruitment report with the hiring manager before the response goes in.",
-          "createdAt": 1790775600000,
+          "createdAt": 1798033200000,
+          "dueDate": "2026-12-24",
           "id": "note-sample-3",
           "priority": "high",
           "status": "pending"
         }
       ],
-      "noticeOfFilingEndDate": "2026-01-27",
-      "noticeOfFilingStartDate": "2026-01-12",
+      "noticeOfFilingEndDate": "2026-04-20",
+      "noticeOfFilingStartDate": "2026-04-06",
       "positionTitle": "Senior Statistician",
       "priorityLevel": "normal",
       "progressStatus": "rfi_rfe",
-      "pwdDeterminationDate": "2025-11-18",
+      "pwdDeterminationDate": "2026-02-10",
       "pwdExpirationDate": "2026-06-30",
-      "pwdFilingDate": "2025-09-02",
+      "pwdFilingDate": "2025-11-25",
       "pwdWageAmount": 128410,
       "pwdWageLevel": "Level III",
       "recruitmentApplicantsCount": 0,
-      "recruitmentEndDate": "2026-02-13",
-      "recruitmentStartDate": "2026-01-12",
-      "recruitmentWindowCloses": "2026-06-11",
+      "recruitmentEndDate": "2026-05-05",
+      "recruitmentStartDate": "2026-04-06",
+      "recruitmentWindowCloses": "2026-09-03",
       "rfeEntries": [],
       "rfiEntries": [
         {
-          "createdAt": 1788876000000,
+          "createdAt": 1796392800000,
           "description": "DOL asked for the recruitment report and a copy of the posted notice.",
           "id": "rfi-sample-1",
-          "receivedDate": "2026-09-08",
-          "responseDueDate": "2026-10-08",
+          "receivedDate": "2026-12-04",
+          "responseDueDate": "2027-01-04",
           "title": "Request for information"
         }
       ],
-      "showOnTimeline": true,
       "socCode": "15-2041",
       "socTitle": "Statisticians",
-      "sundayAdFirstDate": "2026-01-18",
-      "sundayAdSecondDate": "2026-01-25",
+      "sundayAdFirstDate": "2026-04-12",
+      "sundayAdSecondDate": "2026-04-19",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     },
     {
-      "_creationTime": 1790859600000.0117,
-      "_id": "000000000000000000000010012cases",
+      "_creationTime": 1798462800001.0146,
+      "_id": "000000000000000000000010018cases",
       "additionalRecruitmentMethods": [
         {
-          "date": "2025-01-08",
-          "endDate": "2025-02-07",
+          "date": "2025-04-02",
+          "endDate": "2025-05-02",
           "method": "employer_website",
-          "startDate": "2025-01-08"
+          "startDate": "2025-04-02"
         },
         {
-          "date": "2025-01-09",
-          "endDate": "2025-02-08",
+          "date": "2025-04-03",
+          "endDate": "2025-05-03",
           "method": "job_website_ad",
-          "startDate": "2025-01-09"
+          "startDate": "2025-04-03"
         },
         {
-          "date": "2025-01-16",
+          "date": "2025-04-10",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -594,63 +641,135 @@
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "i140",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Cobalt Freight Systems",
-      "eta9089CertificationDate": "2026-04-19",
-      "eta9089ExpirationDate": "2026-10-15",
-      "eta9089FilingDate": "2025-04-14",
-      "filingWindowCloses": "2025-07-05",
-      "filingWindowOpens": "2025-03-09",
+      "eta9089CertificationDate": "2026-07-16",
+      "eta9089ExpirationDate": "2027-01-11",
+      "eta9089FilingDate": "2025-07-07",
+      "filingWindowCloses": "2025-09-27",
+      "filingWindowOpens": "2025-05-29",
       "isFavorite": false,
       "isPinned": false,
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2025-02-04",
-      "jobOrderStartDate": "2025-01-06",
+      "jobOrderEndDate": "2025-04-29",
+      "jobOrderStartDate": "2025-03-31",
       "jobOrderState": "TX",
-      "noticeOfFilingEndDate": "2025-01-21",
-      "noticeOfFilingStartDate": "2025-01-06",
+      "noticeOfFilingEndDate": "2025-04-14",
+      "noticeOfFilingStartDate": "2025-03-31",
       "positionTitle": "Software Engineer II",
       "priorityLevel": "normal",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2024-11-12",
+      "pwdDeterminationDate": "2025-02-04",
       "pwdExpirationDate": "2025-06-30",
-      "pwdFilingDate": "2024-09-03",
+      "pwdFilingDate": "2024-11-26",
       "pwdWageAmount": 118997,
       "pwdWageLevel": "Level II",
       "recruitmentApplicantsCount": 0,
-      "recruitmentEndDate": "2025-02-07",
-      "recruitmentStartDate": "2025-01-06",
-      "recruitmentWindowCloses": "2025-06-05",
+      "recruitmentEndDate": "2025-04-29",
+      "recruitmentStartDate": "2025-03-31",
+      "recruitmentWindowCloses": "2025-08-28",
       "rfeEntries": [],
       "rfiEntries": [],
-      "showOnTimeline": true,
       "socCode": "15-1252",
       "socTitle": "Software Developers",
-      "sundayAdFirstDate": "2025-01-12",
-      "sundayAdSecondDate": "2025-01-19",
+      "sundayAdFirstDate": "2025-04-06",
+      "sundayAdSecondDate": "2025-04-13",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     },
     {
-      "_creationTime": 1790859600000.0146,
-      "_id": "000000000000000000000010015cases",
+      "_creationTime": 1798462800001.0195,
+      "_id": "000000000000000000000010023cases",
+      "additionalRecruitmentMethods": [],
+      "beneficiaryIdentifier": "K. Osei",
+      "calendarEventIds": {},
+      "calendarSyncEnabled": true,
+      "cardReceivedDate": "2026-02-09",
+      "caseStatus": "complete",
+      "createdAt": 1798462800001,
+      "documents": [],
+      "employerName": "Larchmont Energy",
+      "eta9089CertificationDate": "2025-08-11",
+      "eta9089ExpirationDate": "2026-02-06",
+      "eta9089FilingDate": "2024-11-04",
+      "filingWindowCloses": "2025-02-15",
+      "filingWindowOpens": "2024-10-17",
+      "i140ApprovalDate": "2025-10-06",
+      "i140FilingDate": "2025-09-08",
+      "i140ReceiptDate": "2025-09-11",
+      "isFavorite": false,
+      "isPinned": false,
+      "isProfessionalOccupation": true,
+      "jobOrderEndDate": "2024-09-17",
+      "jobOrderStartDate": "2024-08-19",
+      "noticeOfFilingEndDate": "2024-09-03",
+      "noticeOfFilingStartDate": "2024-08-19",
+      "positionTitle": "Grid Systems Engineer",
+      "priorityLevel": "normal",
+      "progressStatus": "approved",
+      "pwdDeterminationDate": "2024-07-15",
+      "pwdExpirationDate": "2025-06-30",
+      "pwdFilingDate": "2024-05-06",
+      "recruitmentApplicantsCount": 0,
+      "recruitmentEndDate": "2024-09-17",
+      "recruitmentStartDate": "2024-08-19",
+      "recruitmentWindowCloses": "2025-01-16",
+      "rfeEntries": [],
+      "rfiEntries": [],
+      "sundayAdFirstDate": "2024-08-25",
+      "sundayAdSecondDate": "2024-09-01",
+      "tags": [],
+      "updatedAt": 1798462800001,
+      "userId": "000000000000000000000010000users"
+    },
+    {
+      "_creationTime": 1798462800001.0244,
+      "_id": "000000000000000000000010028cases",
+      "additionalRecruitmentMethods": [],
+      "beneficiaryIdentifier": "E. Varga",
+      "calendarEventIds": {},
+      "calendarSyncEnabled": true,
+      "caseStatus": "closed",
+      "closedAt": 1798462800001,
+      "closureReason": "withdrawn",
+      "createdAt": 1798462800001,
+      "documents": [],
+      "employerName": "Sable Point Studios",
+      "isFavorite": false,
+      "isPinned": false,
+      "isProfessionalOccupation": true,
+      "positionTitle": "Product Designer",
+      "priorityLevel": "normal",
+      "progressStatus": "filed",
+      "progressStatusOverride": true,
+      "pwdFilingDate": "2025-03-03",
+      "recruitmentApplicantsCount": 0,
+      "rfeEntries": [],
+      "rfiEntries": [],
+      "tags": [],
+      "updatedAt": 1798462800001,
+      "userId": "000000000000000000000010000users"
+    },
+    {
+      "_creationTime": 1798462800001.0293,
+      "_id": "000000000000000000000010033cases",
       "additionalRecruitmentMethods": [
         {
-          "date": "2025-10-08",
-          "endDate": "2025-11-07",
+          "date": "2025-12-31",
+          "endDate": "2026-01-30",
           "method": "employer_website",
-          "startDate": "2025-10-08"
+          "startDate": "2025-12-31"
         },
         {
-          "date": "2025-10-09",
-          "endDate": "2025-11-08",
+          "date": "2026-01-01",
+          "endDate": "2026-01-31",
           "method": "job_website_ad",
-          "startDate": "2025-10-09"
+          "startDate": "2026-01-01"
         },
         {
-          "date": "2025-10-16",
+          "date": "2026-01-08",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -659,52 +778,51 @@
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "eta9089",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Bellweather Health",
-      "eta9089FilingDate": "2026-01-21",
-      "filingWindowCloses": "2026-04-04",
-      "filingWindowOpens": "2025-12-07",
+      "eta9089FilingDate": "2026-04-15",
+      "filingWindowCloses": "2026-06-27",
+      "filingWindowOpens": "2026-02-26",
       "isFavorite": false,
       "isPinned": false,
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2025-11-04",
-      "jobOrderStartDate": "2025-10-06",
+      "jobOrderEndDate": "2026-01-27",
+      "jobOrderStartDate": "2025-12-29",
       "jobOrderState": "MN",
-      "noticeOfFilingEndDate": "2025-10-21",
-      "noticeOfFilingStartDate": "2025-10-06",
+      "noticeOfFilingEndDate": "2026-01-13",
+      "noticeOfFilingStartDate": "2025-12-29",
       "positionTitle": "Clinical Research Scientist",
       "priorityLevel": "normal",
       "progressStatus": "filed",
-      "pwdDeterminationDate": "2025-08-25",
+      "pwdDeterminationDate": "2025-11-17",
       "pwdExpirationDate": "2026-06-30",
-      "pwdFilingDate": "2025-06-16",
+      "pwdFilingDate": "2025-09-08",
       "pwdWageAmount": 96637,
       "pwdWageLevel": "Level II",
       "recruitmentApplicantsCount": 0,
-      "recruitmentEndDate": "2025-11-07",
-      "recruitmentStartDate": "2025-10-06",
-      "recruitmentWindowCloses": "2026-03-05",
+      "recruitmentEndDate": "2026-01-27",
+      "recruitmentStartDate": "2025-12-29",
+      "recruitmentWindowCloses": "2026-05-28",
       "rfeEntries": [],
       "rfiEntries": [],
-      "showOnTimeline": true,
       "socCode": "19-1042",
       "socTitle": "Medical Scientists",
-      "sundayAdFirstDate": "2025-10-12",
-      "sundayAdSecondDate": "2025-10-19",
+      "sundayAdFirstDate": "2026-01-04",
+      "sundayAdSecondDate": "2026-01-11",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     },
     {
-      "_creationTime": 1790859600000.0176,
-      "_id": "000000000000000000000010018cases",
+      "_creationTime": 1798462800001.0342,
+      "_id": "000000000000000000000010038cases",
       "additionalRecruitmentMethods": [],
       "beneficiaryIdentifier": "T. Nakamura",
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "recruitment",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Halcyon Robotics",
       "isFavorite": false,
@@ -714,30 +832,29 @@
       "positionTitle": "Controls Engineer",
       "priorityLevel": "normal",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2026-09-11",
+      "pwdDeterminationDate": "2026-12-04",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-07-20",
+      "pwdFilingDate": "2026-10-12",
       "pwdWageAmount": 92706,
       "pwdWageLevel": "Level II",
       "recruitmentApplicantsCount": 0,
       "rfeEntries": [],
       "rfiEntries": [],
-      "showOnTimeline": true,
       "socCode": "17-2071",
       "socTitle": "Electrical Engineers",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     },
     {
-      "_creationTime": 1790859600000.0205,
-      "_id": "000000000000000000000010021cases",
+      "_creationTime": 1798462800001.039,
+      "_id": "000000000000000000000010043cases",
       "additionalRecruitmentMethods": [],
       "beneficiaryIdentifier": "D. Petrov",
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "pwd",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Meridian Microsystems",
       "isFavorite": false,
@@ -747,35 +864,34 @@
       "positionTitle": "Firmware Engineer",
       "priorityLevel": "normal",
       "progressStatus": "filed",
-      "pwdFilingDate": "2026-08-31",
+      "pwdFilingDate": "2026-11-23",
       "recruitmentApplicantsCount": 0,
       "rfeEntries": [],
       "rfiEntries": [],
-      "showOnTimeline": true,
       "socCode": "15-1252",
       "socTitle": "Software Developers",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     },
     {
-      "_creationTime": 1790859600000.0234,
-      "_id": "000000000000000000000010024cases",
+      "_creationTime": 1798462800001.044,
+      "_id": "000000000000000000000010048cases",
       "additionalRecruitmentMethods": [
         {
-          "date": "2024-11-20",
-          "endDate": "2024-12-20",
+          "date": "2025-02-12",
+          "endDate": "2025-03-14",
           "method": "employer_website",
-          "startDate": "2024-11-20"
+          "startDate": "2025-02-12"
         },
         {
-          "date": "2024-11-21",
-          "endDate": "2024-12-21",
+          "date": "2025-02-13",
+          "endDate": "2025-03-15",
           "method": "job_website_ad",
-          "startDate": "2024-11-21"
+          "startDate": "2025-02-13"
         },
         {
-          "date": "2024-11-28",
+          "date": "2025-02-20",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -784,46 +900,45 @@
       "calendarEventIds": {},
       "calendarSyncEnabled": true,
       "caseStatus": "i140",
-      "createdAt": 1790859600000,
+      "createdAt": 1798462800001,
       "documents": [],
       "employerName": "Ashgrove Partners",
-      "eta9089CertificationDate": "2026-02-02",
-      "eta9089ExpirationDate": "2026-07-31",
-      "eta9089FilingDate": "2025-02-10",
-      "filingWindowCloses": "2025-05-17",
-      "filingWindowOpens": "2025-01-19",
-      "i140ApprovalDate": "2026-06-23",
-      "i140FilingDate": "2026-03-09",
-      "i140ReceiptDate": "2026-03-12",
+      "eta9089CertificationDate": "2026-04-27",
+      "eta9089ExpirationDate": "2026-10-23",
+      "eta9089FilingDate": "2025-05-05",
+      "filingWindowCloses": "2025-08-09",
+      "filingWindowOpens": "2025-04-10",
+      "i140ApprovalDate": "2026-09-15",
+      "i140FilingDate": "2026-06-01",
+      "i140ReceiptDate": "2026-06-04",
       "isFavorite": false,
       "isPinned": false,
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2024-12-17",
-      "jobOrderStartDate": "2024-11-18",
+      "jobOrderEndDate": "2025-03-11",
+      "jobOrderStartDate": "2025-02-10",
       "jobOrderState": "NY",
-      "noticeOfFilingEndDate": "2024-12-03",
-      "noticeOfFilingStartDate": "2024-11-18",
+      "noticeOfFilingEndDate": "2025-02-25",
+      "noticeOfFilingStartDate": "2025-02-10",
       "positionTitle": "Financial Analyst",
       "priorityLevel": "normal",
       "progressStatus": "approved",
-      "pwdDeterminationDate": "2024-10-14",
+      "pwdDeterminationDate": "2025-01-06",
       "pwdExpirationDate": "2025-06-30",
-      "pwdFilingDate": "2024-08-05",
+      "pwdFilingDate": "2024-10-28",
       "pwdWageAmount": 104187,
       "pwdWageLevel": "Level II",
       "recruitmentApplicantsCount": 0,
-      "recruitmentEndDate": "2024-12-20",
-      "recruitmentStartDate": "2024-11-18",
-      "recruitmentWindowCloses": "2025-04-17",
+      "recruitmentEndDate": "2025-03-11",
+      "recruitmentStartDate": "2025-02-10",
+      "recruitmentWindowCloses": "2025-07-10",
       "rfeEntries": [],
       "rfiEntries": [],
-      "showOnTimeline": true,
       "socCode": "13-2051",
       "socTitle": "Financial and Investment Analysts",
-      "sundayAdFirstDate": "2024-11-24",
-      "sundayAdSecondDate": "2024-12-01",
+      "sundayAdFirstDate": "2025-02-16",
+      "sundayAdSecondDate": "2025-02-23",
       "tags": [],
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     }
   ],
@@ -831,10 +946,10 @@
     "later": [
       {
         "beneficiaryName": "M. Castillo",
-        "caseId": "000000000000000000000010006cases",
+        "caseId": "000000000000000000000010008cases",
         "caseStatus": "eta9089",
-        "daysUntil": 114,
-        "dueDate": "2027-01-23",
+        "daysUntil": 110,
+        "dueDate": "2027-04-17",
         "employerName": "Tidewater Logistics",
         "label": "ETA 9089 filing window closes",
         "positionTitle": "Operations Research Analyst",
@@ -846,20 +961,20 @@
         "beneficiaryName": "R. Okafor",
         "caseId": "000000000000000000000010003cases",
         "caseStatus": "recruitment",
-        "daysUntil": 142,
-        "dueDate": "2027-02-20",
+        "daysUntil": 138,
+        "dueDate": "2027-05-15",
         "employerName": "Northwind Analytics",
         "label": "ETA 9089 filing window closes",
         "positionTitle": "Senior Data Engineer",
-        "progressStatus": "filed",
+        "progressStatus": "waiting_period",
         "type": "recruitment_window",
         "urgency": "later"
       },
       {
         "beneficiaryName": "T. Nakamura",
-        "caseId": "000000000000000000000010018cases",
+        "caseId": "000000000000000000000010038cases",
         "caseStatus": "recruitment",
-        "daysUntil": 272,
+        "daysUntil": 184,
         "dueDate": "2027-06-30",
         "employerName": "Halcyon Robotics",
         "label": "PWD expiration",
@@ -869,14 +984,29 @@
         "urgency": "later"
       }
     ],
-    "overdue": [],
+    "overdue": [
+      {
+        "beneficiaryName": "A. Lindqvist",
+        "caseId": "000000000000000000000010013cases",
+        "caseStatus": "eta9089",
+        "daysUntil": -4,
+        "dueDate": "2026-12-24",
+        "employerName": "Juniper Biologics",
+        "label": "Your to-do: Final review of the recruitment report with the hiring manager before the response goes in.",
+        "noteId": "note-sample-3",
+        "positionTitle": "Senior Statistician",
+        "progressStatus": "rfi_rfe",
+        "type": "todo",
+        "urgency": "overdue"
+      }
+    ],
     "thisMonth": [
       {
         "beneficiaryName": "S. Iyer",
-        "caseId": "000000000000000000000010012cases",
+        "caseId": "000000000000000000000010018cases",
         "caseStatus": "i140",
         "daysUntil": 14,
-        "dueDate": "2026-10-15",
+        "dueDate": "2027-01-11",
         "employerName": "Cobalt Freight Systems",
         "label": "I-140 filing deadline",
         "positionTitle": "Software Engineer II",
@@ -888,12 +1018,12 @@
         "beneficiaryName": "R. Okafor",
         "caseId": "000000000000000000000010003cases",
         "caseStatus": "recruitment",
-        "daysUntil": 24,
-        "dueDate": "2026-10-25",
+        "daysUntil": 17,
+        "dueDate": "2027-01-14",
         "employerName": "Northwind Analytics",
         "label": "Ready to file ETA 9089",
         "positionTitle": "Senior Data Engineer",
-        "progressStatus": "filed",
+        "progressStatus": "waiting_period",
         "type": "filing_window_opens",
         "urgency": "thisMonth"
       }
@@ -901,10 +1031,10 @@
     "thisWeek": [
       {
         "beneficiaryName": "A. Lindqvist",
-        "caseId": "000000000000000000000010009cases",
+        "caseId": "000000000000000000000010013cases",
         "caseStatus": "eta9089",
         "daysUntil": 7,
-        "dueDate": "2026-10-08",
+        "dueDate": "2027-01-04",
         "employerName": "Juniper Biologics",
         "label": "RFI response due",
         "positionTitle": "Senior Statistician",
@@ -916,14 +1046,19 @@
   },
   "dashboard:getSummary {}": {
     "closed": {
-      "count": 0,
+      "count": 1,
       "progress": 100,
       "subtext": ""
     },
     "complete": {
       "count": 1,
       "progress": 100,
-      "subtext": "I-140 Approved"
+      "subtext": "Green card received"
+    },
+    "consular": {
+      "count": 0,
+      "progress": 0,
+      "subtext": "0 filed"
     },
     "duplicates": {
       "count": 0,
@@ -935,10 +1070,20 @@
       "progress": 33,
       "subtext": "1 prep, 1 RFI, 1 filed"
     },
-    "i140": {
-      "count": 1,
+    "i130": {
+      "count": 0,
       "progress": 0,
-      "subtext": "1 prep"
+      "subtext": "0 prep"
+    },
+    "i140": {
+      "count": 2,
+      "progress": 0,
+      "subtext": "1 prep, 1 approved"
+    },
+    "i485": {
+      "count": 0,
+      "progress": 0,
+      "subtext": "0 filed"
     },
     "pwd": {
       "count": 1,
@@ -949,58 +1094,88 @@
       "count": 2,
       "progress": 50,
       "subtext": "1 ready to start, 1 in progress"
+    },
+    "workVisa": {
+      "count": 0,
+      "progress": 0,
+      "subtext": ""
     }
   },
   "dashboard:getRecentActivity {}": [
     {
-      "action": "Updated",
+      "action": "Added",
       "beneficiaryIdentifier": "L. Haddad",
       "caseStatus": "i140",
       "employerName": "Ashgrove Partners",
-      "id": "000000000000000000000010024cases",
+      "id": "000000000000000000000010048cases",
+      "lastStep": {
+        "date": "2026-09-15",
+        "label": "I-140 approved"
+      },
+      "petitionForm": "I-140",
       "positionTitle": "Financial Analyst",
       "progressStatus": "approved",
-      "timestamp": 1790859600000
+      "timestamp": 1798462800001
     },
     {
-      "action": "Updated",
+      "action": "Added",
       "beneficiaryIdentifier": "D. Petrov",
       "caseStatus": "pwd",
       "employerName": "Meridian Microsystems",
-      "id": "000000000000000000000010021cases",
+      "id": "000000000000000000000010043cases",
+      "lastStep": {
+        "date": "2026-11-23",
+        "label": "Wage request filed"
+      },
+      "petitionForm": "I-140",
       "positionTitle": "Firmware Engineer",
       "progressStatus": "filed",
-      "timestamp": 1790859600000
+      "timestamp": 1798462800001
     },
     {
-      "action": "Updated",
+      "action": "Added",
       "beneficiaryIdentifier": "T. Nakamura",
       "caseStatus": "recruitment",
       "employerName": "Halcyon Robotics",
-      "id": "000000000000000000000010018cases",
+      "id": "000000000000000000000010038cases",
+      "lastStep": {
+        "date": "2026-12-04",
+        "label": "Wage determined"
+      },
+      "petitionForm": "I-140",
       "positionTitle": "Controls Engineer",
       "progressStatus": "working",
-      "timestamp": 1790859600000
+      "timestamp": 1798462800001
     },
     {
-      "action": "Updated",
+      "action": "Added",
       "beneficiaryIdentifier": "J. Moreau",
       "caseStatus": "eta9089",
       "employerName": "Bellweather Health",
-      "id": "000000000000000000000010015cases",
+      "id": "000000000000000000000010033cases",
+      "lastStep": {
+        "date": "2026-04-15",
+        "label": "PERM filed"
+      },
+      "petitionForm": "I-140",
       "positionTitle": "Clinical Research Scientist",
       "progressStatus": "filed",
-      "timestamp": 1790859600000
+      "timestamp": 1798462800001
     },
     {
-      "action": "Updated",
-      "beneficiaryIdentifier": "S. Iyer",
-      "caseStatus": "i140",
-      "employerName": "Cobalt Freight Systems",
-      "id": "000000000000000000000010012cases",
-      "positionTitle": "Software Engineer II",
-      "progressStatus": "working",
-      "timestamp": 1790859600000
+      "action": "Added",
+      "beneficiaryIdentifier": "E. Varga",
+      "caseStatus": "closed",
+      "employerName": "Sable Point Studios",
+      "id": "000000000000000000000010028cases",
+      "lastStep": {
+        "date": "2025-03-03",
+        "label": "Wage request filed"
+      },
+      "petitionForm": "I-140",
+      "positionTitle": "Product Designer",
+      "progressStatus": "filed",
+      "timestamp": 1798462800001
     }
   ],
   "calendar:getCalendarPreferences {}": {
@@ -1013,19 +1188,19 @@
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2026-08-26",
-          "endDate": "2026-09-25",
+          "date": "2026-11-18",
+          "endDate": "2026-12-18",
           "method": "employer_website",
-          "startDate": "2026-08-26"
+          "startDate": "2026-11-18"
         },
         {
-          "date": "2026-08-27",
-          "endDate": "2026-09-26",
+          "date": "2026-11-19",
+          "endDate": "2026-12-19",
           "method": "job_website_ad",
-          "startDate": "2026-08-27"
+          "startDate": "2026-11-19"
         },
         {
-          "date": "2026-09-03",
+          "date": "2026-11-26",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -1033,65 +1208,65 @@
       "beneficiaryIdentifier": "R. Okafor",
       "caseStatus": "recruitment",
       "employerName": "Northwind Analytics",
-      "filingWindowCloses": "2027-02-20",
-      "filingWindowOpens": "2026-10-25",
+      "filingWindowCloses": "2027-05-15",
+      "filingWindowOpens": "2027-01-14",
       "id": "000000000000000000000010003cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2026-09-22",
-      "jobOrderStartDate": "2026-08-24",
-      "noticeOfFilingEndDate": "2026-09-08",
-      "noticeOfFilingStartDate": "2026-08-24",
+      "jobOrderEndDate": "2026-12-15",
+      "jobOrderStartDate": "2026-11-16",
+      "noticeOfFilingEndDate": "2026-12-01",
+      "noticeOfFilingStartDate": "2026-11-16",
       "positionTitle": "Senior Data Engineer",
-      "progressStatus": "filed",
-      "pwdDeterminationDate": "2026-07-15",
+      "progressStatus": "waiting_period",
+      "pwdDeterminationDate": "2026-10-07",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-04-14",
-      "recruitmentWindowCloses": "2027-01-21",
+      "pwdFilingDate": "2026-07-07",
+      "recruitmentWindowCloses": "2027-04-15",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2026-08-30",
-      "sundayAdSecondDate": "2026-09-06"
+      "sundayAdFirstDate": "2026-11-22",
+      "sundayAdSecondDate": "2026-11-29"
     },
     {
       "additionalRecruitmentMethods": [],
       "beneficiaryIdentifier": "M. Castillo",
       "caseStatus": "eta9089",
       "employerName": "Tidewater Logistics",
-      "filingWindowCloses": "2027-01-23",
-      "filingWindowOpens": "2026-09-24",
-      "id": "000000000000000000000010006cases",
+      "filingWindowCloses": "2027-04-17",
+      "filingWindowOpens": "2026-12-17",
+      "id": "000000000000000000000010008cases",
       "isProfessionalOccupation": false,
-      "jobOrderEndDate": "2026-08-25",
-      "jobOrderStartDate": "2026-07-27",
-      "noticeOfFilingEndDate": "2026-08-10",
-      "noticeOfFilingStartDate": "2026-07-27",
+      "jobOrderEndDate": "2026-11-17",
+      "jobOrderStartDate": "2026-10-19",
+      "noticeOfFilingEndDate": "2026-11-02",
+      "noticeOfFilingStartDate": "2026-10-19",
       "positionTitle": "Operations Research Analyst",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2026-07-06",
+      "pwdDeterminationDate": "2026-09-28",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-05-11",
-      "recruitmentWindowCloses": "2026-12-24",
+      "pwdFilingDate": "2026-08-03",
+      "recruitmentWindowCloses": "2027-03-18",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2026-08-02",
-      "sundayAdSecondDate": "2026-08-09"
+      "sundayAdFirstDate": "2026-10-25",
+      "sundayAdSecondDate": "2026-11-01"
     },
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2026-01-14",
-          "endDate": "2026-02-13",
+          "date": "2026-04-08",
+          "endDate": "2026-05-08",
           "method": "employer_website",
-          "startDate": "2026-01-14"
+          "startDate": "2026-04-08"
         },
         {
-          "date": "2026-01-15",
-          "endDate": "2026-02-14",
+          "date": "2026-04-09",
+          "endDate": "2026-05-09",
           "method": "job_website_ad",
-          "startDate": "2026-01-15"
+          "startDate": "2026-04-09"
         },
         {
-          "date": "2026-01-22",
+          "date": "2026-04-16",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -1099,51 +1274,59 @@
       "beneficiaryIdentifier": "A. Lindqvist",
       "caseStatus": "eta9089",
       "employerName": "Juniper Biologics",
-      "eta9089FilingDate": "2026-04-02",
-      "filingWindowCloses": "2026-07-11",
-      "filingWindowOpens": "2026-03-15",
-      "id": "000000000000000000000010009cases",
+      "eta9089FilingDate": "2026-06-25",
+      "filingWindowCloses": "2026-10-03",
+      "filingWindowOpens": "2026-06-04",
+      "id": "000000000000000000000010013cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2026-02-10",
-      "jobOrderStartDate": "2026-01-12",
-      "noticeOfFilingEndDate": "2026-01-27",
-      "noticeOfFilingStartDate": "2026-01-12",
+      "jobOrderEndDate": "2026-05-05",
+      "jobOrderStartDate": "2026-04-06",
+      "noticeOfFilingEndDate": "2026-04-20",
+      "noticeOfFilingStartDate": "2026-04-06",
       "positionTitle": "Senior Statistician",
       "progressStatus": "rfi_rfe",
-      "pwdDeterminationDate": "2025-11-18",
+      "pwdDeterminationDate": "2026-02-10",
       "pwdExpirationDate": "2026-06-30",
-      "pwdFilingDate": "2025-09-02",
-      "recruitmentWindowCloses": "2026-06-11",
+      "pwdFilingDate": "2025-11-25",
+      "recruitmentWindowCloses": "2026-09-03",
       "rfeEntries": [],
       "rfiEntries": [
         {
-          "createdAt": 1788876000000,
+          "createdAt": 1796392800000,
           "description": "DOL asked for the recruitment report and a copy of the posted notice.",
           "id": "rfi-sample-1",
-          "receivedDate": "2026-09-08",
-          "responseDueDate": "2026-10-08",
+          "receivedDate": "2026-12-04",
+          "responseDueDate": "2027-01-04",
           "title": "Request for information"
         }
       ],
-      "sundayAdFirstDate": "2026-01-18",
-      "sundayAdSecondDate": "2026-01-25"
+      "sundayAdFirstDate": "2026-04-12",
+      "sundayAdSecondDate": "2026-04-19",
+      "todos": [
+        {
+          "day": "2026-12-24",
+          "done": false,
+          "noteId": "note-sample-3",
+          "words": "Final review of the recruitment report with the hiring manager before the response goes in."
+        }
+      ]
     },
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2025-01-08",
-          "endDate": "2025-02-07",
+          "date": "2025-04-02",
+          "endDate": "2025-05-02",
           "method": "employer_website",
-          "startDate": "2025-01-08"
+          "startDate": "2025-04-02"
         },
         {
-          "date": "2025-01-09",
-          "endDate": "2025-02-08",
+          "date": "2025-04-03",
+          "endDate": "2025-05-03",
           "method": "job_website_ad",
-          "startDate": "2025-01-09"
+          "startDate": "2025-04-03"
         },
         {
-          "date": "2025-01-16",
+          "date": "2025-04-10",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -1151,44 +1334,44 @@
       "beneficiaryIdentifier": "S. Iyer",
       "caseStatus": "i140",
       "employerName": "Cobalt Freight Systems",
-      "eta9089CertificationDate": "2026-04-19",
-      "eta9089ExpirationDate": "2026-10-15",
-      "eta9089FilingDate": "2025-04-14",
-      "filingWindowCloses": "2025-07-05",
-      "filingWindowOpens": "2025-03-09",
-      "id": "000000000000000000000010012cases",
+      "eta9089CertificationDate": "2026-07-16",
+      "eta9089ExpirationDate": "2027-01-11",
+      "eta9089FilingDate": "2025-07-07",
+      "filingWindowCloses": "2025-09-27",
+      "filingWindowOpens": "2025-05-29",
+      "id": "000000000000000000000010018cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2025-02-04",
-      "jobOrderStartDate": "2025-01-06",
-      "noticeOfFilingEndDate": "2025-01-21",
-      "noticeOfFilingStartDate": "2025-01-06",
+      "jobOrderEndDate": "2025-04-29",
+      "jobOrderStartDate": "2025-03-31",
+      "noticeOfFilingEndDate": "2025-04-14",
+      "noticeOfFilingStartDate": "2025-03-31",
       "positionTitle": "Software Engineer II",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2024-11-12",
+      "pwdDeterminationDate": "2025-02-04",
       "pwdExpirationDate": "2025-06-30",
-      "pwdFilingDate": "2024-09-03",
-      "recruitmentWindowCloses": "2025-06-05",
+      "pwdFilingDate": "2024-11-26",
+      "recruitmentWindowCloses": "2025-08-28",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2025-01-12",
-      "sundayAdSecondDate": "2025-01-19"
+      "sundayAdFirstDate": "2025-04-06",
+      "sundayAdSecondDate": "2025-04-13"
     },
     {
       "additionalRecruitmentMethods": [
         {
-          "date": "2025-10-08",
-          "endDate": "2025-11-07",
+          "date": "2025-12-31",
+          "endDate": "2026-01-30",
           "method": "employer_website",
-          "startDate": "2025-10-08"
+          "startDate": "2025-12-31"
         },
         {
-          "date": "2025-10-09",
-          "endDate": "2025-11-08",
+          "date": "2026-01-01",
+          "endDate": "2026-01-31",
           "method": "job_website_ad",
-          "startDate": "2025-10-09"
+          "startDate": "2026-01-01"
         },
         {
-          "date": "2025-10-16",
+          "date": "2026-01-08",
           "description": "Regional engineering and analytics fair",
           "method": "job_fair"
         }
@@ -1196,38 +1379,38 @@
       "beneficiaryIdentifier": "J. Moreau",
       "caseStatus": "eta9089",
       "employerName": "Bellweather Health",
-      "eta9089FilingDate": "2026-01-21",
-      "filingWindowCloses": "2026-04-04",
-      "filingWindowOpens": "2025-12-07",
-      "id": "000000000000000000000010015cases",
+      "eta9089FilingDate": "2026-04-15",
+      "filingWindowCloses": "2026-06-27",
+      "filingWindowOpens": "2026-02-26",
+      "id": "000000000000000000000010033cases",
       "isProfessionalOccupation": true,
-      "jobOrderEndDate": "2025-11-04",
-      "jobOrderStartDate": "2025-10-06",
-      "noticeOfFilingEndDate": "2025-10-21",
-      "noticeOfFilingStartDate": "2025-10-06",
+      "jobOrderEndDate": "2026-01-27",
+      "jobOrderStartDate": "2025-12-29",
+      "noticeOfFilingEndDate": "2026-01-13",
+      "noticeOfFilingStartDate": "2025-12-29",
       "positionTitle": "Clinical Research Scientist",
       "progressStatus": "filed",
-      "pwdDeterminationDate": "2025-08-25",
+      "pwdDeterminationDate": "2025-11-17",
       "pwdExpirationDate": "2026-06-30",
-      "pwdFilingDate": "2025-06-16",
-      "recruitmentWindowCloses": "2026-03-05",
+      "pwdFilingDate": "2025-09-08",
+      "recruitmentWindowCloses": "2026-05-28",
       "rfeEntries": [],
       "rfiEntries": [],
-      "sundayAdFirstDate": "2025-10-12",
-      "sundayAdSecondDate": "2025-10-19"
+      "sundayAdFirstDate": "2026-01-04",
+      "sundayAdSecondDate": "2026-01-11"
     },
     {
       "additionalRecruitmentMethods": [],
       "beneficiaryIdentifier": "T. Nakamura",
       "caseStatus": "recruitment",
       "employerName": "Halcyon Robotics",
-      "id": "000000000000000000000010018cases",
+      "id": "000000000000000000000010038cases",
       "isProfessionalOccupation": false,
       "positionTitle": "Controls Engineer",
       "progressStatus": "working",
-      "pwdDeterminationDate": "2026-09-11",
+      "pwdDeterminationDate": "2026-12-04",
       "pwdExpirationDate": "2027-06-30",
-      "pwdFilingDate": "2026-07-20",
+      "pwdFilingDate": "2026-10-12",
       "rfeEntries": [],
       "rfiEntries": []
     },
@@ -1236,13 +1419,61 @@
       "beneficiaryIdentifier": "D. Petrov",
       "caseStatus": "pwd",
       "employerName": "Meridian Microsystems",
-      "id": "000000000000000000000010021cases",
+      "id": "000000000000000000000010043cases",
       "isProfessionalOccupation": true,
       "positionTitle": "Firmware Engineer",
       "progressStatus": "filed",
-      "pwdFilingDate": "2026-08-31",
+      "pwdFilingDate": "2026-11-23",
       "rfeEntries": [],
       "rfiEntries": []
+    },
+    {
+      "additionalRecruitmentMethods": [
+        {
+          "date": "2025-02-12",
+          "endDate": "2025-03-14",
+          "method": "employer_website",
+          "startDate": "2025-02-12"
+        },
+        {
+          "date": "2025-02-13",
+          "endDate": "2025-03-15",
+          "method": "job_website_ad",
+          "startDate": "2025-02-13"
+        },
+        {
+          "date": "2025-02-20",
+          "description": "Regional engineering and analytics fair",
+          "method": "job_fair"
+        }
+      ],
+      "beneficiaryIdentifier": "L. Haddad",
+      "caseStatus": "i140",
+      "employerName": "Ashgrove Partners",
+      "eta9089CertificationDate": "2026-04-27",
+      "eta9089ExpirationDate": "2026-10-23",
+      "eta9089FilingDate": "2025-05-05",
+      "filingWindowCloses": "2025-08-09",
+      "filingWindowOpens": "2025-04-10",
+      "i140ApprovalDate": "2026-09-15",
+      "i140FilingDate": "2026-06-01",
+      "i140ReceiptDate": "2026-06-04",
+      "id": "000000000000000000000010048cases",
+      "isProfessionalOccupation": true,
+      "jobOrderEndDate": "2025-03-11",
+      "jobOrderStartDate": "2025-02-10",
+      "noticeOfFilingEndDate": "2025-02-25",
+      "noticeOfFilingStartDate": "2025-02-10",
+      "positionTitle": "Financial Analyst",
+      "progressStatus": "approved",
+      "pwdDeterminationDate": "2025-01-06",
+      "pwdExpirationDate": "2025-06-30",
+      "pwdFilingDate": "2024-10-28",
+      "recruitmentWindowCloses": "2025-07-10",
+      "rfeEntries": [],
+      "rfiEntries": [],
+      "sundayAdFirstDate": "2025-02-16",
+      "sundayAdSecondDate": "2025-02-23"
     }
   ],
   "notifications:getNotificationStats {}": {
@@ -1260,143 +1491,143 @@
     "nextCursor": null,
     "notifications": [
       {
-        "_creationTime": 1790859600000.0303,
-        "_id": "0000000000000010031notifications",
-        "caseId": "000000000000000000000010012cases",
+        "_creationTime": 1798462800001.0557,
+        "_id": "0000000000000010060notifications",
+        "caseId": "000000000000000000000010018cases",
         "caseInfo": {
           "beneficiaryIdentifier": "S. Iyer",
           "caseStatus": "i140",
           "employerName": "Cobalt Freight Systems",
           "positionTitle": "Software Engineer II"
         },
-        "createdAt": 1790859600000,
+        "createdAt": 1798462800000,
         "daysUntilDeadline": 14,
-        "deadlineDate": "2026-10-15",
+        "deadlineDate": "2027-01-11",
         "deadlineType": "i140_filing_deadline",
         "emailSent": false,
         "isRead": false,
-        "message": "I-140 filing for S. Iyer at Cobalt Freight Systems is due on October 15, 2026.",
+        "message": "I-140 filing for S. Iyer at Cobalt Freight Systems is due on January 11, 2027.",
         "priority": "high",
         "title": "I-140 filing due in 14 days",
         "type": "deadline_reminder",
-        "updatedAt": 1790859600000,
+        "updatedAt": 1798462800001,
         "userId": "000000000000000000000010000users"
       },
       {
-        "_creationTime": 1790859600000.0293,
-        "_id": "0000000000000010030notifications",
-        "caseId": "000000000000000000000010009cases",
-        "caseInfo": {
-          "beneficiaryIdentifier": "A. Lindqvist",
-          "caseStatus": "eta9089",
-          "employerName": "Juniper Biologics",
-          "positionTitle": "Senior Statistician"
-        },
-        "createdAt": 1790859600000,
-        "daysUntilDeadline": 7,
-        "deadlineDate": "2026-10-08",
-        "deadlineType": "rfi_due",
-        "emailSent": false,
-        "isRead": false,
-        "message": "RFI response for A. Lindqvist at Juniper Biologics is due on October 8, 2026. Prepare your response to the DOL.",
-        "priority": "urgent",
-        "title": "RFI response due in 7 days",
-        "type": "rfi_alert",
-        "updatedAt": 1790859600000,
-        "userId": "000000000000000000000010000users"
-      },
-      {
-        "_creationTime": 1790859600000.0283,
-        "_id": "0000000000000010029notifications",
-        "caseId": "000000000000000000000010009cases",
-        "caseInfo": {
-          "beneficiaryIdentifier": "A. Lindqvist",
-          "caseStatus": "eta9089",
-          "employerName": "Juniper Biologics",
-          "positionTitle": "Senior Statistician"
-        },
-        "createdAt": 1790254800000,
-        "daysUntilDeadline": 14,
-        "deadlineDate": "2026-10-08",
-        "deadlineType": "rfi_due",
-        "emailSent": false,
-        "isRead": true,
-        "message": "RFI response for A. Lindqvist at Juniper Biologics is due on October 8, 2026. Prepare your response to the DOL.",
-        "priority": "high",
-        "readAt": 1790341200000,
-        "title": "RFI response due in 14 days",
-        "type": "rfi_alert",
-        "updatedAt": 1790254800000,
-        "userId": "000000000000000000000010000users"
-      },
-      {
-        "_creationTime": 1790859600000.0273,
-        "_id": "0000000000000010028notifications",
-        "caseId": "000000000000000000000010012cases",
+        "_creationTime": 1798462800001.0547,
+        "_id": "0000000000000010059notifications",
+        "caseId": "000000000000000000000010018cases",
         "caseInfo": {
           "beneficiaryIdentifier": "S. Iyer",
           "caseStatus": "i140",
           "employerName": "Cobalt Freight Systems",
           "positionTitle": "Software Engineer II"
         },
-        "createdAt": 1789477200000,
+        "createdAt": 1797080400000,
         "daysUntilDeadline": 30,
-        "deadlineDate": "2026-10-15",
+        "deadlineDate": "2027-01-11",
         "deadlineType": "i140_filing_deadline",
         "emailSent": false,
         "isRead": true,
-        "message": "I-140 filing for S. Iyer at Cobalt Freight Systems is due on October 15, 2026.",
+        "message": "I-140 filing for S. Iyer at Cobalt Freight Systems is due on January 11, 2027.",
         "priority": "normal",
-        "readAt": 1789563600000,
+        "readAt": 1797166800000,
         "title": "I-140 filing due in 30 days",
         "type": "deadline_reminder",
-        "updatedAt": 1789477200000,
+        "updatedAt": 1798462800001,
         "userId": "000000000000000000000010000users"
       },
       {
-        "_creationTime": 1790859600000.0264,
-        "_id": "0000000000000010027notifications",
-        "caseId": "000000000000000000000010009cases",
+        "_creationTime": 1798462800001.0537,
+        "_id": "0000000000000010058notifications",
+        "caseId": "000000000000000000000010013cases",
         "caseInfo": {
           "beneficiaryIdentifier": "A. Lindqvist",
           "caseStatus": "eta9089",
           "employerName": "Juniper Biologics",
           "positionTitle": "Senior Statistician"
         },
-        "createdAt": 1788872400000,
-        "daysUntilDeadline": 30,
-        "deadlineDate": "2026-10-08",
+        "createdAt": 1798462800000,
+        "daysUntilDeadline": 7,
+        "deadlineDate": "2027-01-04",
+        "deadlineType": "rfi_due",
+        "emailSent": false,
+        "isRead": false,
+        "message": "RFI response for A. Lindqvist at Juniper Biologics is due on January 4, 2027. Prepare your response to DOL.",
+        "priority": "urgent",
+        "title": "RFI response due in 7 days",
+        "type": "rfi_alert",
+        "updatedAt": 1798462800001,
+        "userId": "000000000000000000000010000users"
+      },
+      {
+        "_creationTime": 1798462800001.0527,
+        "_id": "0000000000000010057notifications",
+        "caseId": "000000000000000000000010013cases",
+        "caseInfo": {
+          "beneficiaryIdentifier": "A. Lindqvist",
+          "caseStatus": "eta9089",
+          "employerName": "Juniper Biologics",
+          "positionTitle": "Senior Statistician"
+        },
+        "createdAt": 1797858000000,
+        "daysUntilDeadline": 14,
+        "deadlineDate": "2027-01-04",
         "deadlineType": "rfi_due",
         "emailSent": false,
         "isRead": true,
-        "message": "RFI response for A. Lindqvist at Juniper Biologics is due on October 8, 2026. Prepare your response to the DOL.",
+        "message": "RFI response for A. Lindqvist at Juniper Biologics is due on January 4, 2027. Prepare your response to DOL.",
         "priority": "high",
-        "readAt": 1788958800000,
+        "readAt": 1797944400000,
+        "title": "RFI response due in 14 days",
+        "type": "rfi_alert",
+        "updatedAt": 1798462800001,
+        "userId": "000000000000000000000010000users"
+      },
+      {
+        "_creationTime": 1798462800001.0518,
+        "_id": "0000000000000010056notifications",
+        "caseId": "000000000000000000000010013cases",
+        "caseInfo": {
+          "beneficiaryIdentifier": "A. Lindqvist",
+          "caseStatus": "eta9089",
+          "employerName": "Juniper Biologics",
+          "positionTitle": "Senior Statistician"
+        },
+        "createdAt": 1796475600000,
+        "daysUntilDeadline": 30,
+        "deadlineDate": "2027-01-04",
+        "deadlineType": "rfi_due",
+        "emailSent": false,
+        "isRead": true,
+        "message": "RFI response for A. Lindqvist at Juniper Biologics is due on January 4, 2027. Prepare your response to DOL.",
+        "priority": "high",
+        "readAt": 1796562000000,
         "title": "RFI response due in 30 days",
         "type": "rfi_alert",
-        "updatedAt": 1788872400000,
+        "updatedAt": 1798462800001,
         "userId": "000000000000000000000010000users"
       }
     ]
   },
   "cases:get {\"id\":\"000000000000000000000010003cases\"}": {
-    "_creationTime": 1790859600000.003,
+    "_creationTime": 1798462800001,
     "_id": "000000000000000000000010003cases",
     "additionalRecruitmentMethods": [
       {
-        "date": "2026-08-26",
-        "endDate": "2026-09-25",
+        "date": "2026-11-18",
+        "endDate": "2026-12-18",
         "method": "employer_website",
-        "startDate": "2026-08-26"
+        "startDate": "2026-11-18"
       },
       {
-        "date": "2026-08-27",
-        "endDate": "2026-09-26",
+        "date": "2026-11-19",
+        "endDate": "2026-12-19",
         "method": "job_website_ad",
-        "startDate": "2026-08-27"
+        "startDate": "2026-11-19"
       },
       {
-        "date": "2026-09-03",
+        "date": "2026-11-26",
         "description": "Regional engineering and analytics fair",
         "method": "job_fair"
       }
@@ -1405,104 +1636,102 @@
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "recruitment",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Northwind Analytics",
-    "filingWindowCloses": "2027-02-20",
-    "filingWindowOpens": "2026-10-25",
+    "filingWindowCloses": "2027-05-15",
+    "filingWindowOpens": "2027-01-14",
     "isFavorite": false,
     "isPinned": false,
     "isProfessionalOccupation": true,
-    "jobOrderEndDate": "2026-09-22",
-    "jobOrderStartDate": "2026-08-24",
+    "jobOrderEndDate": "2026-12-15",
+    "jobOrderStartDate": "2026-11-16",
     "jobOrderState": "WA",
-    "noticeOfFilingEndDate": "2026-09-08",
-    "noticeOfFilingStartDate": "2026-08-24",
+    "noticeOfFilingEndDate": "2026-12-01",
+    "noticeOfFilingStartDate": "2026-11-16",
     "positionTitle": "Senior Data Engineer",
     "priorityLevel": "normal",
-    "progressStatus": "filed",
-    "pwdDeterminationDate": "2026-07-15",
+    "progressStatus": "waiting_period",
+    "pwdDeterminationDate": "2026-10-07",
     "pwdExpirationDate": "2027-06-30",
-    "pwdFilingDate": "2026-04-14",
+    "pwdFilingDate": "2026-07-07",
     "pwdWageAmount": 151320,
     "pwdWageLevel": "Level III",
     "recruitmentApplicantsCount": 0,
-    "recruitmentEndDate": "2026-09-25",
-    "recruitmentStartDate": "2026-08-24",
-    "recruitmentWindowCloses": "2027-01-21",
+    "recruitmentEndDate": "2026-12-15",
+    "recruitmentStartDate": "2026-11-16",
+    "recruitmentWindowCloses": "2027-04-15",
     "rfeEntries": [],
     "rfiEntries": [],
-    "showOnTimeline": true,
     "socCode": "15-1243",
     "socTitle": "Database Architects",
-    "sundayAdFirstDate": "2026-08-30",
-    "sundayAdSecondDate": "2026-09-06",
+    "sundayAdFirstDate": "2026-11-22",
+    "sundayAdSecondDate": "2026-11-29",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
-  "cases:get {\"id\":\"000000000000000000000010006cases\"}": {
-    "_creationTime": 1790859600000.0059,
-    "_id": "000000000000000000000010006cases",
+  "cases:get {\"id\":\"000000000000000000000010008cases\"}": {
+    "_creationTime": 1798462800001.005,
+    "_id": "000000000000000000000010008cases",
     "additionalRecruitmentMethods": [],
     "beneficiaryIdentifier": "M. Castillo",
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "eta9089",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Tidewater Logistics",
-    "filingWindowCloses": "2027-01-23",
-    "filingWindowOpens": "2026-09-24",
+    "filingWindowCloses": "2027-04-17",
+    "filingWindowOpens": "2026-12-17",
     "isFavorite": false,
     "isPinned": false,
     "isProfessionalOccupation": false,
-    "jobOrderEndDate": "2026-08-25",
-    "jobOrderStartDate": "2026-07-27",
+    "jobOrderEndDate": "2026-11-17",
+    "jobOrderStartDate": "2026-10-19",
     "jobOrderState": "VA",
-    "noticeOfFilingEndDate": "2026-08-10",
-    "noticeOfFilingStartDate": "2026-07-27",
+    "noticeOfFilingEndDate": "2026-11-02",
+    "noticeOfFilingStartDate": "2026-10-19",
     "positionTitle": "Operations Research Analyst",
     "priorityLevel": "normal",
     "progressStatus": "working",
-    "pwdDeterminationDate": "2026-07-06",
+    "pwdDeterminationDate": "2026-09-28",
     "pwdExpirationDate": "2027-06-30",
-    "pwdFilingDate": "2026-05-11",
+    "pwdFilingDate": "2026-08-03",
     "pwdWageAmount": 98093,
     "pwdWageLevel": "Level II",
     "recruitmentApplicantsCount": 0,
-    "recruitmentEndDate": "2026-08-25",
-    "recruitmentStartDate": "2026-07-27",
-    "recruitmentWindowCloses": "2026-12-24",
+    "recruitmentEndDate": "2026-11-17",
+    "recruitmentStartDate": "2026-10-19",
+    "recruitmentWindowCloses": "2027-03-18",
     "rfeEntries": [],
     "rfiEntries": [],
-    "showOnTimeline": true,
     "socCode": "15-2031",
     "socTitle": "Operations Research Analysts",
-    "sundayAdFirstDate": "2026-08-02",
-    "sundayAdSecondDate": "2026-08-09",
+    "sundayAdFirstDate": "2026-10-25",
+    "sundayAdSecondDate": "2026-11-01",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
-  "cases:get {\"id\":\"000000000000000000000010009cases\"}": {
-    "_creationTime": 1790859600000.0088,
-    "_id": "000000000000000000000010009cases",
+  "cases:get {\"id\":\"000000000000000000000010013cases\"}": {
+    "_creationTime": 1798462800001.0098,
+    "_id": "000000000000000000000010013cases",
     "additionalRecruitmentMethods": [
       {
-        "date": "2026-01-14",
-        "endDate": "2026-02-13",
+        "date": "2026-04-08",
+        "endDate": "2026-05-08",
         "method": "employer_website",
-        "startDate": "2026-01-14"
+        "startDate": "2026-04-08"
       },
       {
-        "date": "2026-01-15",
-        "endDate": "2026-02-14",
+        "date": "2026-04-09",
+        "endDate": "2026-05-09",
         "method": "job_website_ad",
-        "startDate": "2026-01-15"
+        "startDate": "2026-04-09"
       },
       {
-        "date": "2026-01-22",
+        "date": "2026-04-16",
         "description": "Regional engineering and analytics fair",
         "method": "job_fair"
       }
@@ -1511,25 +1740,25 @@
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "eta9089",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Juniper Biologics",
-    "eta9089FilingDate": "2026-04-02",
-    "filingWindowCloses": "2026-07-11",
-    "filingWindowOpens": "2026-03-15",
+    "eta9089FilingDate": "2026-06-25",
+    "filingWindowCloses": "2026-10-03",
+    "filingWindowOpens": "2026-06-04",
     "isFavorite": false,
     "isPinned": false,
     "isProfessionalOccupation": true,
     "jobDescription": "Design and analyze clinical and preclinical studies; write statistical analysis plans; build models in R and SAS; review study protocols and report results to regulatory and research teams. Requires a master's degree in statistics or biostatistics and 3 years of experience in the job offered.",
     "jobDescriptionPositionTitle": "Senior Statistician",
-    "jobOrderEndDate": "2026-02-10",
-    "jobOrderStartDate": "2026-01-12",
+    "jobOrderEndDate": "2026-05-05",
+    "jobOrderStartDate": "2026-04-06",
     "jobOrderState": "MA",
     "notes": [
       {
         "category": "follow-up",
         "content": "RFI in: DOL wants the recruitment report and a copy of the posted notice. Asked HR for the signed notice.",
-        "createdAt": 1788880800000,
+        "createdAt": 1796397600000,
         "id": "note-sample-1",
         "priority": "high",
         "status": "done"
@@ -1537,7 +1766,7 @@
       {
         "category": "document",
         "content": "HR sent the signed notice of filing and the posting dates. Filed with the RFI documents.",
-        "createdAt": 1790100300000,
+        "createdAt": 1797357900000,
         "id": "note-sample-2",
         "priority": "medium",
         "status": "done"
@@ -1545,64 +1774,64 @@
       {
         "category": "deadline",
         "content": "Final review of the recruitment report with the hiring manager before the response goes in.",
-        "createdAt": 1790775600000,
+        "createdAt": 1798033200000,
+        "dueDate": "2026-12-24",
         "id": "note-sample-3",
         "priority": "high",
         "status": "pending"
       }
     ],
-    "noticeOfFilingEndDate": "2026-01-27",
-    "noticeOfFilingStartDate": "2026-01-12",
+    "noticeOfFilingEndDate": "2026-04-20",
+    "noticeOfFilingStartDate": "2026-04-06",
     "positionTitle": "Senior Statistician",
     "priorityLevel": "normal",
     "progressStatus": "rfi_rfe",
-    "pwdDeterminationDate": "2025-11-18",
+    "pwdDeterminationDate": "2026-02-10",
     "pwdExpirationDate": "2026-06-30",
-    "pwdFilingDate": "2025-09-02",
+    "pwdFilingDate": "2025-11-25",
     "pwdWageAmount": 128410,
     "pwdWageLevel": "Level III",
     "recruitmentApplicantsCount": 0,
-    "recruitmentEndDate": "2026-02-13",
-    "recruitmentStartDate": "2026-01-12",
-    "recruitmentWindowCloses": "2026-06-11",
+    "recruitmentEndDate": "2026-05-05",
+    "recruitmentStartDate": "2026-04-06",
+    "recruitmentWindowCloses": "2026-09-03",
     "rfeEntries": [],
     "rfiEntries": [
       {
-        "createdAt": 1788876000000,
+        "createdAt": 1796392800000,
         "description": "DOL asked for the recruitment report and a copy of the posted notice.",
         "id": "rfi-sample-1",
-        "receivedDate": "2026-09-08",
-        "responseDueDate": "2026-10-08",
+        "receivedDate": "2026-12-04",
+        "responseDueDate": "2027-01-04",
         "title": "Request for information"
       }
     ],
-    "showOnTimeline": true,
     "socCode": "15-2041",
     "socTitle": "Statisticians",
-    "sundayAdFirstDate": "2026-01-18",
-    "sundayAdSecondDate": "2026-01-25",
+    "sundayAdFirstDate": "2026-04-12",
+    "sundayAdSecondDate": "2026-04-19",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
-  "cases:get {\"id\":\"000000000000000000000010012cases\"}": {
-    "_creationTime": 1790859600000.0117,
-    "_id": "000000000000000000000010012cases",
+  "cases:get {\"id\":\"000000000000000000000010018cases\"}": {
+    "_creationTime": 1798462800001.0146,
+    "_id": "000000000000000000000010018cases",
     "additionalRecruitmentMethods": [
       {
-        "date": "2025-01-08",
-        "endDate": "2025-02-07",
+        "date": "2025-04-02",
+        "endDate": "2025-05-02",
         "method": "employer_website",
-        "startDate": "2025-01-08"
+        "startDate": "2025-04-02"
       },
       {
-        "date": "2025-01-09",
-        "endDate": "2025-02-08",
+        "date": "2025-04-03",
+        "endDate": "2025-05-03",
         "method": "job_website_ad",
-        "startDate": "2025-01-09"
+        "startDate": "2025-04-03"
       },
       {
-        "date": "2025-01-16",
+        "date": "2025-04-10",
         "description": "Regional engineering and analytics fair",
         "method": "job_fair"
       }
@@ -1611,63 +1840,135 @@
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "i140",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Cobalt Freight Systems",
-    "eta9089CertificationDate": "2026-04-19",
-    "eta9089ExpirationDate": "2026-10-15",
-    "eta9089FilingDate": "2025-04-14",
-    "filingWindowCloses": "2025-07-05",
-    "filingWindowOpens": "2025-03-09",
+    "eta9089CertificationDate": "2026-07-16",
+    "eta9089ExpirationDate": "2027-01-11",
+    "eta9089FilingDate": "2025-07-07",
+    "filingWindowCloses": "2025-09-27",
+    "filingWindowOpens": "2025-05-29",
     "isFavorite": false,
     "isPinned": false,
     "isProfessionalOccupation": true,
-    "jobOrderEndDate": "2025-02-04",
-    "jobOrderStartDate": "2025-01-06",
+    "jobOrderEndDate": "2025-04-29",
+    "jobOrderStartDate": "2025-03-31",
     "jobOrderState": "TX",
-    "noticeOfFilingEndDate": "2025-01-21",
-    "noticeOfFilingStartDate": "2025-01-06",
+    "noticeOfFilingEndDate": "2025-04-14",
+    "noticeOfFilingStartDate": "2025-03-31",
     "positionTitle": "Software Engineer II",
     "priorityLevel": "normal",
     "progressStatus": "working",
-    "pwdDeterminationDate": "2024-11-12",
+    "pwdDeterminationDate": "2025-02-04",
     "pwdExpirationDate": "2025-06-30",
-    "pwdFilingDate": "2024-09-03",
+    "pwdFilingDate": "2024-11-26",
     "pwdWageAmount": 118997,
     "pwdWageLevel": "Level II",
     "recruitmentApplicantsCount": 0,
-    "recruitmentEndDate": "2025-02-07",
-    "recruitmentStartDate": "2025-01-06",
-    "recruitmentWindowCloses": "2025-06-05",
+    "recruitmentEndDate": "2025-04-29",
+    "recruitmentStartDate": "2025-03-31",
+    "recruitmentWindowCloses": "2025-08-28",
     "rfeEntries": [],
     "rfiEntries": [],
-    "showOnTimeline": true,
     "socCode": "15-1252",
     "socTitle": "Software Developers",
-    "sundayAdFirstDate": "2025-01-12",
-    "sundayAdSecondDate": "2025-01-19",
+    "sundayAdFirstDate": "2025-04-06",
+    "sundayAdSecondDate": "2025-04-13",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
-  "cases:get {\"id\":\"000000000000000000000010015cases\"}": {
-    "_creationTime": 1790859600000.0146,
-    "_id": "000000000000000000000010015cases",
+  "cases:get {\"id\":\"000000000000000000000010023cases\"}": {
+    "_creationTime": 1798462800001.0195,
+    "_id": "000000000000000000000010023cases",
+    "additionalRecruitmentMethods": [],
+    "beneficiaryIdentifier": "K. Osei",
+    "calendarEventIds": {},
+    "calendarSyncEnabled": true,
+    "cardReceivedDate": "2026-02-09",
+    "caseStatus": "complete",
+    "createdAt": 1798462800001,
+    "documents": [],
+    "employerName": "Larchmont Energy",
+    "eta9089CertificationDate": "2025-08-11",
+    "eta9089ExpirationDate": "2026-02-06",
+    "eta9089FilingDate": "2024-11-04",
+    "filingWindowCloses": "2025-02-15",
+    "filingWindowOpens": "2024-10-17",
+    "i140ApprovalDate": "2025-10-06",
+    "i140FilingDate": "2025-09-08",
+    "i140ReceiptDate": "2025-09-11",
+    "isFavorite": false,
+    "isPinned": false,
+    "isProfessionalOccupation": true,
+    "jobOrderEndDate": "2024-09-17",
+    "jobOrderStartDate": "2024-08-19",
+    "noticeOfFilingEndDate": "2024-09-03",
+    "noticeOfFilingStartDate": "2024-08-19",
+    "positionTitle": "Grid Systems Engineer",
+    "priorityLevel": "normal",
+    "progressStatus": "approved",
+    "pwdDeterminationDate": "2024-07-15",
+    "pwdExpirationDate": "2025-06-30",
+    "pwdFilingDate": "2024-05-06",
+    "recruitmentApplicantsCount": 0,
+    "recruitmentEndDate": "2024-09-17",
+    "recruitmentStartDate": "2024-08-19",
+    "recruitmentWindowCloses": "2025-01-16",
+    "rfeEntries": [],
+    "rfiEntries": [],
+    "sundayAdFirstDate": "2024-08-25",
+    "sundayAdSecondDate": "2024-09-01",
+    "tags": [],
+    "updatedAt": 1798462800001,
+    "userId": "000000000000000000000010000users"
+  },
+  "cases:get {\"id\":\"000000000000000000000010028cases\"}": {
+    "_creationTime": 1798462800001.0244,
+    "_id": "000000000000000000000010028cases",
+    "additionalRecruitmentMethods": [],
+    "beneficiaryIdentifier": "E. Varga",
+    "calendarEventIds": {},
+    "calendarSyncEnabled": true,
+    "caseStatus": "closed",
+    "closedAt": 1798462800001,
+    "closureReason": "withdrawn",
+    "createdAt": 1798462800001,
+    "documents": [],
+    "employerName": "Sable Point Studios",
+    "isFavorite": false,
+    "isPinned": false,
+    "isProfessionalOccupation": true,
+    "positionTitle": "Product Designer",
+    "priorityLevel": "normal",
+    "progressStatus": "filed",
+    "progressStatusOverride": true,
+    "pwdFilingDate": "2025-03-03",
+    "recruitmentApplicantsCount": 0,
+    "rfeEntries": [],
+    "rfiEntries": [],
+    "tags": [],
+    "updatedAt": 1798462800001,
+    "userId": "000000000000000000000010000users"
+  },
+  "cases:get {\"id\":\"000000000000000000000010033cases\"}": {
+    "_creationTime": 1798462800001.0293,
+    "_id": "000000000000000000000010033cases",
     "additionalRecruitmentMethods": [
       {
-        "date": "2025-10-08",
-        "endDate": "2025-11-07",
+        "date": "2025-12-31",
+        "endDate": "2026-01-30",
         "method": "employer_website",
-        "startDate": "2025-10-08"
+        "startDate": "2025-12-31"
       },
       {
-        "date": "2025-10-09",
-        "endDate": "2025-11-08",
+        "date": "2026-01-01",
+        "endDate": "2026-01-31",
         "method": "job_website_ad",
-        "startDate": "2025-10-09"
+        "startDate": "2026-01-01"
       },
       {
-        "date": "2025-10-16",
+        "date": "2026-01-08",
         "description": "Regional engineering and analytics fair",
         "method": "job_fair"
       }
@@ -1676,52 +1977,51 @@
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "eta9089",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Bellweather Health",
-    "eta9089FilingDate": "2026-01-21",
-    "filingWindowCloses": "2026-04-04",
-    "filingWindowOpens": "2025-12-07",
+    "eta9089FilingDate": "2026-04-15",
+    "filingWindowCloses": "2026-06-27",
+    "filingWindowOpens": "2026-02-26",
     "isFavorite": false,
     "isPinned": false,
     "isProfessionalOccupation": true,
-    "jobOrderEndDate": "2025-11-04",
-    "jobOrderStartDate": "2025-10-06",
+    "jobOrderEndDate": "2026-01-27",
+    "jobOrderStartDate": "2025-12-29",
     "jobOrderState": "MN",
-    "noticeOfFilingEndDate": "2025-10-21",
-    "noticeOfFilingStartDate": "2025-10-06",
+    "noticeOfFilingEndDate": "2026-01-13",
+    "noticeOfFilingStartDate": "2025-12-29",
     "positionTitle": "Clinical Research Scientist",
     "priorityLevel": "normal",
     "progressStatus": "filed",
-    "pwdDeterminationDate": "2025-08-25",
+    "pwdDeterminationDate": "2025-11-17",
     "pwdExpirationDate": "2026-06-30",
-    "pwdFilingDate": "2025-06-16",
+    "pwdFilingDate": "2025-09-08",
     "pwdWageAmount": 96637,
     "pwdWageLevel": "Level II",
     "recruitmentApplicantsCount": 0,
-    "recruitmentEndDate": "2025-11-07",
-    "recruitmentStartDate": "2025-10-06",
-    "recruitmentWindowCloses": "2026-03-05",
+    "recruitmentEndDate": "2026-01-27",
+    "recruitmentStartDate": "2025-12-29",
+    "recruitmentWindowCloses": "2026-05-28",
     "rfeEntries": [],
     "rfiEntries": [],
-    "showOnTimeline": true,
     "socCode": "19-1042",
     "socTitle": "Medical Scientists",
-    "sundayAdFirstDate": "2025-10-12",
-    "sundayAdSecondDate": "2025-10-19",
+    "sundayAdFirstDate": "2026-01-04",
+    "sundayAdSecondDate": "2026-01-11",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
-  "cases:get {\"id\":\"000000000000000000000010018cases\"}": {
-    "_creationTime": 1790859600000.0176,
-    "_id": "000000000000000000000010018cases",
+  "cases:get {\"id\":\"000000000000000000000010038cases\"}": {
+    "_creationTime": 1798462800001.0342,
+    "_id": "000000000000000000000010038cases",
     "additionalRecruitmentMethods": [],
     "beneficiaryIdentifier": "T. Nakamura",
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "recruitment",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Halcyon Robotics",
     "isFavorite": false,
@@ -1731,30 +2031,29 @@
     "positionTitle": "Controls Engineer",
     "priorityLevel": "normal",
     "progressStatus": "working",
-    "pwdDeterminationDate": "2026-09-11",
+    "pwdDeterminationDate": "2026-12-04",
     "pwdExpirationDate": "2027-06-30",
-    "pwdFilingDate": "2026-07-20",
+    "pwdFilingDate": "2026-10-12",
     "pwdWageAmount": 92706,
     "pwdWageLevel": "Level II",
     "recruitmentApplicantsCount": 0,
     "rfeEntries": [],
     "rfiEntries": [],
-    "showOnTimeline": true,
     "socCode": "17-2071",
     "socTitle": "Electrical Engineers",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
-  "cases:get {\"id\":\"000000000000000000000010021cases\"}": {
-    "_creationTime": 1790859600000.0205,
-    "_id": "000000000000000000000010021cases",
+  "cases:get {\"id\":\"000000000000000000000010043cases\"}": {
+    "_creationTime": 1798462800001.039,
+    "_id": "000000000000000000000010043cases",
     "additionalRecruitmentMethods": [],
     "beneficiaryIdentifier": "D. Petrov",
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "pwd",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Meridian Microsystems",
     "isFavorite": false,
@@ -1764,35 +2063,34 @@
     "positionTitle": "Firmware Engineer",
     "priorityLevel": "normal",
     "progressStatus": "filed",
-    "pwdFilingDate": "2026-08-31",
+    "pwdFilingDate": "2026-11-23",
     "recruitmentApplicantsCount": 0,
     "rfeEntries": [],
     "rfiEntries": [],
-    "showOnTimeline": true,
     "socCode": "15-1252",
     "socTitle": "Software Developers",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
-  "cases:get {\"id\":\"000000000000000000000010024cases\"}": {
-    "_creationTime": 1790859600000.0234,
-    "_id": "000000000000000000000010024cases",
+  "cases:get {\"id\":\"000000000000000000000010048cases\"}": {
+    "_creationTime": 1798462800001.044,
+    "_id": "000000000000000000000010048cases",
     "additionalRecruitmentMethods": [
       {
-        "date": "2024-11-20",
-        "endDate": "2024-12-20",
+        "date": "2025-02-12",
+        "endDate": "2025-03-14",
         "method": "employer_website",
-        "startDate": "2024-11-20"
+        "startDate": "2025-02-12"
       },
       {
-        "date": "2024-11-21",
-        "endDate": "2024-12-21",
+        "date": "2025-02-13",
+        "endDate": "2025-03-15",
         "method": "job_website_ad",
-        "startDate": "2024-11-21"
+        "startDate": "2025-02-13"
       },
       {
-        "date": "2024-11-28",
+        "date": "2025-02-20",
         "description": "Regional engineering and analytics fair",
         "method": "job_fair"
       }
@@ -1801,72 +2099,75 @@
     "calendarEventIds": {},
     "calendarSyncEnabled": true,
     "caseStatus": "i140",
-    "createdAt": 1790859600000,
+    "createdAt": 1798462800001,
     "documents": [],
     "employerName": "Ashgrove Partners",
-    "eta9089CertificationDate": "2026-02-02",
-    "eta9089ExpirationDate": "2026-07-31",
-    "eta9089FilingDate": "2025-02-10",
-    "filingWindowCloses": "2025-05-17",
-    "filingWindowOpens": "2025-01-19",
-    "i140ApprovalDate": "2026-06-23",
-    "i140FilingDate": "2026-03-09",
-    "i140ReceiptDate": "2026-03-12",
+    "eta9089CertificationDate": "2026-04-27",
+    "eta9089ExpirationDate": "2026-10-23",
+    "eta9089FilingDate": "2025-05-05",
+    "filingWindowCloses": "2025-08-09",
+    "filingWindowOpens": "2025-04-10",
+    "i140ApprovalDate": "2026-09-15",
+    "i140FilingDate": "2026-06-01",
+    "i140ReceiptDate": "2026-06-04",
     "isFavorite": false,
     "isPinned": false,
     "isProfessionalOccupation": true,
-    "jobOrderEndDate": "2024-12-17",
-    "jobOrderStartDate": "2024-11-18",
+    "jobOrderEndDate": "2025-03-11",
+    "jobOrderStartDate": "2025-02-10",
     "jobOrderState": "NY",
-    "noticeOfFilingEndDate": "2024-12-03",
-    "noticeOfFilingStartDate": "2024-11-18",
+    "noticeOfFilingEndDate": "2025-02-25",
+    "noticeOfFilingStartDate": "2025-02-10",
     "positionTitle": "Financial Analyst",
     "priorityLevel": "normal",
     "progressStatus": "approved",
-    "pwdDeterminationDate": "2024-10-14",
+    "pwdDeterminationDate": "2025-01-06",
     "pwdExpirationDate": "2025-06-30",
-    "pwdFilingDate": "2024-08-05",
+    "pwdFilingDate": "2024-10-28",
     "pwdWageAmount": 104187,
     "pwdWageLevel": "Level II",
     "recruitmentApplicantsCount": 0,
-    "recruitmentEndDate": "2024-12-20",
-    "recruitmentStartDate": "2024-11-18",
-    "recruitmentWindowCloses": "2025-04-17",
+    "recruitmentEndDate": "2025-03-11",
+    "recruitmentStartDate": "2025-02-10",
+    "recruitmentWindowCloses": "2025-07-10",
     "rfeEntries": [],
     "rfiEntries": [],
-    "showOnTimeline": true,
     "socCode": "13-2051",
     "socTitle": "Financial and Investment Analysts",
-    "sundayAdFirstDate": "2024-11-24",
-    "sundayAdSecondDate": "2024-12-01",
+    "sundayAdFirstDate": "2025-02-16",
+    "sundayAdSecondDate": "2025-02-23",
     "tags": [],
-    "updatedAt": 1790859600000,
+    "updatedAt": 1798462800001,
     "userId": "000000000000000000000010000users"
   },
   "cases:listFiltered {\"activeOnly\":true,\"sortBy\":\"deadline\",\"sortOrder\":\"asc\",\"page\":1,\"pageSize\":12}": {
     "cases": [
       {
-        "_id": "000000000000000000000010009cases",
+        "_id": "000000000000000000000010013cases",
         "beneficiaryIdentifier": "A. Lindqvist",
         "calendarSyncEnabled": true,
         "caseStatus": "eta9089",
         "dates": {
-          "created": 1790859600000.0088,
-          "etaFiled": "2026-04-02",
-          "pwdDetermined": "2025-11-18",
+          "created": 1798462800001.0098,
+          "etaFiled": "2026-06-25",
+          "pwdDetermined": "2026-02-10",
           "pwdExpires": "2026-06-30",
-          "pwdFiled": "2025-09-02",
-          "recruitmentEnd": "2026-02-13",
-          "recruitmentStart": "2026-01-12",
-          "updated": 1790859600000
+          "pwdFiled": "2025-11-25",
+          "recruitmentEnd": "2026-05-05",
+          "recruitmentStart": "2026-04-06",
+          "updated": 1798462800001
         },
         "employerName": "Juniper Biologics",
+        "filingInHand": {
+          "filed": "2026-06-25",
+          "what": "the ETA 9089"
+        },
         "hasActiveRfe": false,
         "hasActiveRfi": true,
         "isFavorite": false,
         "isPinned": false,
         "isProfessionalOccupation": true,
-        "nextDeadline": "2026-10-08",
+        "nextDeadline": "2027-01-04",
         "nextDeadlineLabel": "RFI due",
         "notes": "RFI in: DOL wants the recruitment report and a copy of the posted notice. Asked HR for the signed notice. | HR sent the signed notice of filing and the posting dates. Filed with the RFI documents. | F",
         "positionTitle": "Senior Statistician",
@@ -1875,21 +2176,21 @@
         "socCode": "15-2041"
       },
       {
-        "_id": "000000000000000000000010012cases",
+        "_id": "000000000000000000000010018cases",
         "beneficiaryIdentifier": "S. Iyer",
         "calendarSyncEnabled": true,
         "caseStatus": "i140",
         "dates": {
-          "created": 1790859600000.0117,
-          "etaCertified": "2026-04-19",
-          "etaExpires": "2026-10-15",
-          "etaFiled": "2025-04-14",
-          "pwdDetermined": "2024-11-12",
+          "created": 1798462800001.0146,
+          "etaCertified": "2026-07-16",
+          "etaExpires": "2027-01-11",
+          "etaFiled": "2025-07-07",
+          "pwdDetermined": "2025-02-04",
           "pwdExpires": "2025-06-30",
-          "pwdFiled": "2024-09-03",
-          "recruitmentEnd": "2025-02-07",
-          "recruitmentStart": "2025-01-06",
-          "updated": 1790859600000
+          "pwdFiled": "2024-11-26",
+          "recruitmentEnd": "2025-04-29",
+          "recruitmentStart": "2025-03-31",
+          "updated": 1798462800001
         },
         "employerName": "Cobalt Freight Systems",
         "hasActiveRfe": false,
@@ -1897,7 +2198,7 @@
         "isFavorite": false,
         "isPinned": false,
         "isProfessionalOccupation": true,
-        "nextDeadline": "2026-10-15",
+        "nextDeadline": "2027-01-11",
         "nextDeadlineLabel": "I-140 deadline",
         "positionTitle": "Software Engineer II",
         "progressStatus": "working",
@@ -1910,14 +2211,15 @@
         "calendarSyncEnabled": true,
         "caseStatus": "recruitment",
         "dates": {
-          "created": 1790859600000.003,
-          "etaWindowOpens": "2026-10-25",
-          "pwdDetermined": "2026-07-15",
+          "created": 1798462800001,
+          "etaWindowOpens": "2027-01-14",
+          "pwdDetermined": "2026-10-07",
           "pwdExpires": "2027-06-30",
-          "pwdFiled": "2026-04-14",
-          "recruitmentEnd": "2026-09-25",
-          "recruitmentStart": "2026-08-24",
-          "updated": 1790859600000
+          "pwdFiled": "2026-07-07",
+          "recruitmentEnd": "2026-12-15",
+          "recruitmentExpires": "2027-05-15",
+          "recruitmentStart": "2026-11-16",
+          "updated": 1798462800001
         },
         "employerName": "Northwind Analytics",
         "hasActiveRfe": false,
@@ -1925,27 +2227,29 @@
         "isFavorite": false,
         "isPinned": false,
         "isProfessionalOccupation": true,
-        "nextDeadline": "2026-10-25",
-        "nextDeadlineLabel": "Filing opens",
+        "nextDeadline": "2027-01-14",
+        "nextDeadlineLabel": "Ready to file",
         "positionTitle": "Senior Data Engineer",
-        "progressStatus": "filed",
+        "progressStatus": "waiting_period",
         "searchNumbers": "15-1243",
-        "socCode": "15-1243"
+        "socCode": "15-1243",
+        "waitingDaysLeft": 17
       },
       {
-        "_id": "000000000000000000000010006cases",
+        "_id": "000000000000000000000010008cases",
         "beneficiaryIdentifier": "M. Castillo",
         "calendarSyncEnabled": true,
         "caseStatus": "eta9089",
         "dates": {
-          "created": 1790859600000.0059,
-          "etaWindowOpens": "2026-09-24",
-          "pwdDetermined": "2026-07-06",
+          "created": 1798462800001.005,
+          "etaWindowOpens": "2026-12-17",
+          "pwdDetermined": "2026-09-28",
           "pwdExpires": "2027-06-30",
-          "pwdFiled": "2026-05-11",
-          "recruitmentEnd": "2026-08-25",
-          "recruitmentStart": "2026-07-27",
-          "updated": 1790859600000
+          "pwdFiled": "2026-08-03",
+          "recruitmentEnd": "2026-11-17",
+          "recruitmentExpires": "2027-04-17",
+          "recruitmentStart": "2026-10-19",
+          "updated": 1798462800001
         },
         "employerName": "Tidewater Logistics",
         "hasActiveRfe": false,
@@ -1953,7 +2257,7 @@
         "isFavorite": false,
         "isPinned": false,
         "isProfessionalOccupation": false,
-        "nextDeadline": "2027-01-23",
+        "nextDeadline": "2027-04-17",
         "nextDeadlineLabel": "ETA window closes",
         "positionTitle": "Operations Research Analyst",
         "progressStatus": "working",
@@ -1961,16 +2265,16 @@
         "socCode": "15-2031"
       },
       {
-        "_id": "000000000000000000000010018cases",
+        "_id": "000000000000000000000010038cases",
         "beneficiaryIdentifier": "T. Nakamura",
         "calendarSyncEnabled": true,
         "caseStatus": "recruitment",
         "dates": {
-          "created": 1790859600000.0176,
-          "pwdDetermined": "2026-09-11",
+          "created": 1798462800001.0342,
+          "pwdDetermined": "2026-12-04",
           "pwdExpires": "2027-06-30",
-          "pwdFiled": "2026-07-20",
-          "updated": 1790859600000
+          "pwdFiled": "2026-10-12",
+          "updated": 1798462800001
         },
         "employerName": "Halcyon Robotics",
         "hasActiveRfe": false,
@@ -1986,21 +2290,25 @@
         "socCode": "17-2071"
       },
       {
-        "_id": "000000000000000000000010015cases",
+        "_id": "000000000000000000000010033cases",
         "beneficiaryIdentifier": "J. Moreau",
         "calendarSyncEnabled": true,
         "caseStatus": "eta9089",
         "dates": {
-          "created": 1790859600000.0146,
-          "etaFiled": "2026-01-21",
-          "pwdDetermined": "2025-08-25",
+          "created": 1798462800001.0293,
+          "etaFiled": "2026-04-15",
+          "pwdDetermined": "2025-11-17",
           "pwdExpires": "2026-06-30",
-          "pwdFiled": "2025-06-16",
-          "recruitmentEnd": "2025-11-07",
-          "recruitmentStart": "2025-10-06",
-          "updated": 1790859600000
+          "pwdFiled": "2025-09-08",
+          "recruitmentEnd": "2026-01-27",
+          "recruitmentStart": "2025-12-29",
+          "updated": 1798462800001
         },
         "employerName": "Bellweather Health",
+        "filingInHand": {
+          "filed": "2026-04-15",
+          "what": "the ETA 9089"
+        },
         "hasActiveRfe": false,
         "hasActiveRfi": false,
         "isFavorite": false,
@@ -2012,16 +2320,20 @@
         "socCode": "19-1042"
       },
       {
-        "_id": "000000000000000000000010021cases",
+        "_id": "000000000000000000000010043cases",
         "beneficiaryIdentifier": "D. Petrov",
         "calendarSyncEnabled": true,
         "caseStatus": "pwd",
         "dates": {
-          "created": 1790859600000.0205,
-          "pwdFiled": "2026-08-31",
-          "updated": 1790859600000
+          "created": 1798462800001.039,
+          "pwdFiled": "2026-11-23",
+          "updated": 1798462800001
         },
         "employerName": "Meridian Microsystems",
+        "filingInHand": {
+          "filed": "2026-11-23",
+          "what": "the wage request"
+        },
         "hasActiveRfe": false,
         "hasActiveRfi": false,
         "isFavorite": false,
@@ -2031,14 +2343,44 @@
         "progressStatus": "filed",
         "searchNumbers": "15-1252",
         "socCode": "15-1252"
+      },
+      {
+        "_id": "000000000000000000000010048cases",
+        "beneficiaryIdentifier": "L. Haddad",
+        "calendarSyncEnabled": true,
+        "caseStatus": "i140",
+        "dates": {
+          "created": 1798462800001.044,
+          "etaCertified": "2026-04-27",
+          "etaExpires": "2026-10-23",
+          "etaFiled": "2025-05-05",
+          "i140Approved": "2026-09-15",
+          "i140Filed": "2026-06-01",
+          "pwdDetermined": "2025-01-06",
+          "pwdExpires": "2025-06-30",
+          "pwdFiled": "2024-10-28",
+          "recruitmentEnd": "2025-03-11",
+          "recruitmentStart": "2025-02-10",
+          "updated": 1798462800001
+        },
+        "employerName": "Ashgrove Partners",
+        "hasActiveRfe": false,
+        "hasActiveRfi": false,
+        "isFavorite": false,
+        "isPinned": false,
+        "isProfessionalOccupation": true,
+        "positionTitle": "Financial Analyst",
+        "progressStatus": "approved",
+        "searchNumbers": "13-2051",
+        "socCode": "13-2051"
       }
     ],
     "pagination": {
       "page": 1,
       "pageSize": 12,
-      "totalCount": 7,
+      "totalCount": 8,
       "totalPages": 1,
-      "totalUnfilteredCount": 8,
+      "totalUnfilteredCount": 10,
       "truncated": false
     }
   },
@@ -2050,21 +2392,25 @@
     "fullName": "Dana Whitfield",
     "onboardingChecklist": [],
     "onboardingChecklistDismissed": true,
-    "onboardingCompletedAt": 1790859600000,
+    "onboardingCompletedAt": 1798462800000,
     "onboardingStep": "done",
-    "termsAcceptedAt": 1790859600000
+    "termsAcceptedAt": 1798462800000
   },
   "jobDescriptionTemplates:list {}": [],
   "userCaseOrder:getCaseOrder {}": null,
   "googleAuth:isGoogleCalendarConnected {}": true,
   "deadlineEnforcement:isEnforcementEnabled {}": false,
   "emailPrefs:mine {}": {
+    "blockAlerts": [],
     "bulletinAlerts": [],
     "caseAlerts": [],
     "email": "dana@whitfield-immigration.example",
     "employerAlerts": [],
+    "monthAlerts": [],
     "news": false,
     "newsletter": false,
+    "policyAlerts": [],
+    "postedAlerts": [],
     "queueAlerts": [],
     "uscisAlerts": [],
     "weeklyDigest": true
@@ -2073,40 +2419,40 @@
   "dolProcessingTimes:getLatest {}": null,
   "conversations:list {}": [
     {
-      "_creationTime": 1790859600000.0312,
-      "_id": "0000000000000010032conversations",
-      "createdAt": 1790859600000,
+      "_creationTime": 1798462800001.0566,
+      "_id": "0000000000000010061conversations",
+      "createdAt": 1798462800001,
       "isArchived": false,
       "metadata": {
         "conversationType": "general",
-        "lastActiveAt": 1790859600000,
+        "lastActiveAt": 1798462800001,
         "tags": []
       },
       "title": "Deadlines in the next two weeks",
-      "updatedAt": 1790859600000,
+      "updatedAt": 1798462800001,
       "userId": "000000000000000000000010000users"
     }
   ],
-  "conversationMessages:list {\"conversationId\":\"0000000000000010032conversations\"}": [
+  "conversationMessages:list {\"conversationId\":\"0000000000000010061conversations\"}": [
     {
-      "_creationTime": 1790859600000.0322,
-      "_id": "000000010033conversationMessages",
+      "_creationTime": 1798462800001.0576,
+      "_id": "000000010062conversationMessages",
       "content": "Which of my cases have something due in the next two weeks?",
-      "conversationId": "0000000000000010032conversations",
-      "createdAt": 1790859600000,
+      "conversationId": "0000000000000010061conversations",
+      "createdAt": 1798462800001,
       "role": "user"
     },
     {
-      "_creationTime": 1790859600000.0332,
-      "_id": "000000010034conversationMessages",
-      "content": "Two cases have a deadline in the next 14 days:\n\n- **Juniper Biologics**: RFI response due **October 8** (7 days).\n- **Cobalt Freight Systems**: I-140 due **October 15** (14 days), the day the certification expires.\n\nAdd both to your calendar?",
-      "conversationId": "0000000000000010032conversations",
-      "createdAt": 1790859600000,
+      "_creationTime": 1798462800001.0586,
+      "_id": "000000010063conversationMessages",
+      "content": "Two cases have a deadline in the next 14 days:\n\n- **Juniper Biologics**: RFI response due **January 4** (7 days).\n- **Cobalt Freight Systems**: I-140 due **January 11** (14 days), the day the certification expires.\n\nAdd both to your calendar?",
+      "conversationId": "0000000000000010061conversations",
+      "createdAt": 1798462800001,
       "role": "assistant",
       "toolCalls": [
         {
           "arguments": "{\"deadlineWithinDays\":14}",
-          "executedAt": 1790859600000,
+          "executedAt": 1798462800000,
           "result": "{\"count\":2}",
           "status": "success",
           "tool": "queryCases"
@@ -2114,14 +2460,1194 @@
       ]
     }
   ],
+  "notifications:getRecentNotifications {\"limit\":5}": [
+    {
+      "_creationTime": 1798462800001.0557,
+      "_id": "0000000000000010060notifications",
+      "caseId": "000000000000000000000010018cases",
+      "caseInfo": {
+        "beneficiaryIdentifier": "S. Iyer",
+        "caseStatus": "i140",
+        "employerName": "Cobalt Freight Systems",
+        "positionTitle": "Software Engineer II"
+      },
+      "createdAt": 1798462800000,
+      "daysUntilDeadline": 14,
+      "deadlineDate": "2027-01-11",
+      "deadlineType": "i140_filing_deadline",
+      "emailSent": false,
+      "isRead": false,
+      "message": "I-140 filing for S. Iyer at Cobalt Freight Systems is due on January 11, 2027.",
+      "priority": "high",
+      "title": "I-140 filing due in 14 days",
+      "type": "deadline_reminder",
+      "updatedAt": 1798462800001,
+      "userId": "000000000000000000000010000users"
+    },
+    {
+      "_creationTime": 1798462800001.0547,
+      "_id": "0000000000000010059notifications",
+      "caseId": "000000000000000000000010018cases",
+      "caseInfo": {
+        "beneficiaryIdentifier": "S. Iyer",
+        "caseStatus": "i140",
+        "employerName": "Cobalt Freight Systems",
+        "positionTitle": "Software Engineer II"
+      },
+      "createdAt": 1797080400000,
+      "daysUntilDeadline": 30,
+      "deadlineDate": "2027-01-11",
+      "deadlineType": "i140_filing_deadline",
+      "emailSent": false,
+      "isRead": true,
+      "message": "I-140 filing for S. Iyer at Cobalt Freight Systems is due on January 11, 2027.",
+      "priority": "normal",
+      "readAt": 1797166800000,
+      "title": "I-140 filing due in 30 days",
+      "type": "deadline_reminder",
+      "updatedAt": 1798462800001,
+      "userId": "000000000000000000000010000users"
+    },
+    {
+      "_creationTime": 1798462800001.0537,
+      "_id": "0000000000000010058notifications",
+      "caseId": "000000000000000000000010013cases",
+      "caseInfo": {
+        "beneficiaryIdentifier": "A. Lindqvist",
+        "caseStatus": "eta9089",
+        "employerName": "Juniper Biologics",
+        "positionTitle": "Senior Statistician"
+      },
+      "createdAt": 1798462800000,
+      "daysUntilDeadline": 7,
+      "deadlineDate": "2027-01-04",
+      "deadlineType": "rfi_due",
+      "emailSent": false,
+      "isRead": false,
+      "message": "RFI response for A. Lindqvist at Juniper Biologics is due on January 4, 2027. Prepare your response to DOL.",
+      "priority": "urgent",
+      "title": "RFI response due in 7 days",
+      "type": "rfi_alert",
+      "updatedAt": 1798462800001,
+      "userId": "000000000000000000000010000users"
+    },
+    {
+      "_creationTime": 1798462800001.0527,
+      "_id": "0000000000000010057notifications",
+      "caseId": "000000000000000000000010013cases",
+      "caseInfo": {
+        "beneficiaryIdentifier": "A. Lindqvist",
+        "caseStatus": "eta9089",
+        "employerName": "Juniper Biologics",
+        "positionTitle": "Senior Statistician"
+      },
+      "createdAt": 1797858000000,
+      "daysUntilDeadline": 14,
+      "deadlineDate": "2027-01-04",
+      "deadlineType": "rfi_due",
+      "emailSent": false,
+      "isRead": true,
+      "message": "RFI response for A. Lindqvist at Juniper Biologics is due on January 4, 2027. Prepare your response to DOL.",
+      "priority": "high",
+      "readAt": 1797944400000,
+      "title": "RFI response due in 14 days",
+      "type": "rfi_alert",
+      "updatedAt": 1798462800001,
+      "userId": "000000000000000000000010000users"
+    },
+    {
+      "_creationTime": 1798462800001.0518,
+      "_id": "0000000000000010056notifications",
+      "caseId": "000000000000000000000010013cases",
+      "caseInfo": {
+        "beneficiaryIdentifier": "A. Lindqvist",
+        "caseStatus": "eta9089",
+        "employerName": "Juniper Biologics",
+        "positionTitle": "Senior Statistician"
+      },
+      "createdAt": 1796475600000,
+      "daysUntilDeadline": 30,
+      "deadlineDate": "2027-01-04",
+      "deadlineType": "rfi_due",
+      "emailSent": false,
+      "isRead": true,
+      "message": "RFI response for A. Lindqvist at Juniper Biologics is due on January 4, 2027. Prepare your response to DOL.",
+      "priority": "high",
+      "readAt": 1796562000000,
+      "title": "RFI response due in 30 days",
+      "type": "rfi_alert",
+      "updatedAt": 1798462800001,
+      "userId": "000000000000000000000010000users"
+    }
+  ],
+  "caseReceipts:mine {}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "dashboard:getWaitingCases {}": [
+    {
+      "_id": "000000000000000000000010013cases",
+      "atDol": true,
+      "beneficiaryIdentifier": "A. Lindqvist",
+      "employerName": "Juniper Biologics",
+      "eta9089FilingDate": "2026-06-25",
+      "positionTitle": "Senior Statistician",
+      "pwdFilingDate": "2025-11-25",
+      "rfeEntries": [],
+      "rfiEntries": [
+        {
+          "receivedDate": "2026-12-04"
+        }
+      ],
+      "steps": [
+        {
+          "id": "pwd",
+          "name": "Wage request",
+          "state": "done"
+        },
+        {
+          "id": "recruitment",
+          "name": "Recruitment",
+          "state": "done"
+        },
+        {
+          "id": "perm",
+          "name": "PERM",
+          "state": "now"
+        },
+        {
+          "id": "i140",
+          "name": "I-140",
+          "state": "ahead"
+        },
+        {
+          "id": "visa",
+          "name": "Visa availability",
+          "state": "ahead"
+        },
+        {
+          "id": "i485",
+          "name": "I-485 or consulate",
+          "state": "ahead"
+        },
+        {
+          "id": "card",
+          "name": "Green card",
+          "state": "ahead"
+        }
+      ]
+    },
+    {
+      "_id": "000000000000000000000010033cases",
+      "atDol": true,
+      "beneficiaryIdentifier": "J. Moreau",
+      "employerName": "Bellweather Health",
+      "eta9089FilingDate": "2026-04-15",
+      "positionTitle": "Clinical Research Scientist",
+      "pwdFilingDate": "2025-09-08",
+      "rfeEntries": [],
+      "rfiEntries": [],
+      "steps": [
+        {
+          "id": "pwd",
+          "name": "Wage request",
+          "state": "done"
+        },
+        {
+          "id": "recruitment",
+          "name": "Recruitment",
+          "state": "done"
+        },
+        {
+          "id": "perm",
+          "name": "PERM",
+          "state": "now"
+        },
+        {
+          "id": "i140",
+          "name": "I-140",
+          "state": "ahead"
+        },
+        {
+          "id": "visa",
+          "name": "Visa availability",
+          "state": "ahead"
+        },
+        {
+          "id": "i485",
+          "name": "I-485 or consulate",
+          "state": "ahead"
+        },
+        {
+          "id": "card",
+          "name": "Green card",
+          "state": "ahead"
+        }
+      ]
+    },
+    {
+      "_id": "000000000000000000000010043cases",
+      "atDol": true,
+      "beneficiaryIdentifier": "D. Petrov",
+      "employerName": "Meridian Microsystems",
+      "positionTitle": "Firmware Engineer",
+      "pwdFilingDate": "2026-11-23",
+      "rfeEntries": [],
+      "rfiEntries": [],
+      "steps": [
+        {
+          "id": "pwd",
+          "name": "Wage request",
+          "state": "now"
+        },
+        {
+          "id": "recruitment",
+          "name": "Recruitment",
+          "state": "ahead"
+        },
+        {
+          "id": "perm",
+          "name": "PERM",
+          "state": "ahead"
+        },
+        {
+          "id": "i140",
+          "name": "I-140",
+          "state": "ahead"
+        },
+        {
+          "id": "visa",
+          "name": "Visa availability",
+          "state": "ahead"
+        },
+        {
+          "id": "i485",
+          "name": "I-485 or consulate",
+          "state": "ahead"
+        },
+        {
+          "id": "card",
+          "name": "Green card",
+          "state": "ahead"
+        }
+      ]
+    }
+  ],
+  "receiptPaste:room {}": {
+    "email": "dana@whitfield-immigration.example",
+    "left": 100,
+    "verified": true
+  },
+  "teamCases:load {}": null,
+  "uscisAccountReads:pasteSaveIsOpen {}": true,
+  "users:caseCounting {}": {
+    "all": false,
+    "facts": true,
+    "on": false
+  },
+  "users:countCasesAsk {}": false,
+  "users:isAdmin {}": {
+    "isAdmin": false
+  },
+  "calendarFeeds:listMine {}": [
+    {
+      "beneficiaryIdentifier": "R. Okafor",
+      "caseId": "000000000000000000000010003cases",
+      "employerName": "Northwind Analytics",
+      "name": "Northwind Analytics",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "M. Castillo",
+      "caseId": "000000000000000000000010008cases",
+      "employerName": "Tidewater Logistics",
+      "name": "Tidewater Logistics",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "A. Lindqvist",
+      "caseId": "000000000000000000000010013cases",
+      "employerName": "Juniper Biologics",
+      "name": "Juniper Biologics",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "S. Iyer",
+      "caseId": "000000000000000000000010018cases",
+      "employerName": "Cobalt Freight Systems",
+      "name": "Cobalt Freight Systems",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "K. Osei",
+      "caseId": "000000000000000000000010023cases",
+      "employerName": "Larchmont Energy",
+      "name": "Larchmont Energy",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "E. Varga",
+      "caseId": "000000000000000000000010028cases",
+      "employerName": "Sable Point Studios",
+      "name": "Sable Point Studios",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "J. Moreau",
+      "caseId": "000000000000000000000010033cases",
+      "employerName": "Bellweather Health",
+      "name": "Bellweather Health",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "T. Nakamura",
+      "caseId": "000000000000000000000010038cases",
+      "employerName": "Halcyon Robotics",
+      "name": "Halcyon Robotics",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "D. Petrov",
+      "caseId": "000000000000000000000010043cases",
+      "employerName": "Meridian Microsystems",
+      "name": "Meridian Microsystems",
+      "onSince": null
+    },
+    {
+      "beneficiaryIdentifier": "L. Haddad",
+      "caseId": "000000000000000000000010048cases",
+      "employerName": "Ashgrove Partners",
+      "name": "Ashgrove Partners",
+      "onSince": null
+    }
+  ],
+  "cases:getCasesWithEventsCount {}": {
+    "ahead": 6,
+    "caseCount": 0,
+    "estimatedEventCount": 0
+  },
+  "cases:getSyncEligibleCaseCount {}": 10,
+  "citizenship:isOpen {}": true,
+  "clientAsks:mine {}": [],
+  "clientAsks:settingShown {}": false,
+  "clientCaseLinks:sharedDates {}": [],
+  "clientCaseLinks:sharedWithMe {}": [],
+  "groups:names {}": [],
+  "i485jReceipts:isOpen {}": true,
+  "myRoad:asylumCourtClockOpen {}": true,
+  "myRoad:caseDraftsOpen {}": true,
+  "myRoad:caseOutcomesOpen {}": true,
+  "myRoad:cw1CasesOpen {}": true,
+  "myRoad:dolReviewStepsOpen {}": true,
+  "myRoad:firmRoads {}": [
+    "asylum"
+  ],
+  "myRoad:h2AppealOpen {}": true,
+  "myRoad:h4StatusOpen {}": false,
+  "myRoad:n400RemindersOpen {}": false,
+  "myRoad:offeredWageOpen {}": true,
+  "myRoad:openRoads {}": {
+    "daca": false,
+    "h4": false,
+    "i751": false,
+    "k1": false,
+    "n400": false,
+    "o1": false,
+    "opt": false,
+    "other": false,
+    "tps": false
+  },
+  "myRoad:optRemindersOpen {}": false,
+  "myRoad:petitionKindOpen {}": true,
+  "myRoad:premiumFormsOpen {}": true,
+  "myRoad:stepDetailsOpen {}": true,
+  "myRoad:visaRefusalOpen {}": true,
+  "myRoad:workVisaDetailsOpen {}": true,
+  "nvcDayNotices:isOpen {}": true,
+  "savedFactUses:mine {}": [
+    {
+      "ask": true,
+      "on": false,
+      "use": "opt"
+    },
+    {
+      "ask": true,
+      "on": false,
+      "use": "n400"
+    },
+    {
+      "ask": true,
+      "on": false,
+      "use": "sharedVisa"
+    },
+    {
+      "ask": true,
+      "on": false,
+      "use": "relativeWindow"
+    },
+    {
+      "ask": true,
+      "on": false,
+      "use": "appointments"
+    },
+    {
+      "ask": true,
+      "on": false,
+      "use": "nvcDay"
+    },
+    {
+      "ask": true,
+      "on": false,
+      "use": "seasonalNext"
+    }
+  ],
+  "suggestedDates:isOpen {}": true,
+  "team:mine {}": {
+    "canInvite": true,
+    "max": 10,
+    "place": null,
+    "team": []
+  },
+  "teamCases:people {}": null,
+  "telegramAccount:state {}": {
+    "linked": false,
+    "linkedAt": null,
+    "on": false
+  },
+  "uscisAccountReads:noticesMine {}": [],
+  "uscisAccountReads:pasteClientIsOpen {}": true,
+  "uscisAccountReads:updatesMine {}": {
+    "doors": {
+      "extension": false,
+      "paste": true,
+      "typed": true
+    },
+    "receipts": []
+  },
+  "visaStatus:isOpen {}": true,
+  "visaStatus:mine {}": [],
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010003cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010003cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010003cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010003cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010003cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010003cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010003cases",
+      "caseStatus": "recruitment",
+      "employerName": "Northwind Analytics",
+      "name": "R. Okafor",
+      "receipts": [],
+      "role": null,
+      "step": "Now: PERM"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010003cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010003cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010003cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010003cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010003cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010003cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010008cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010008cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010008cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010008cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010008cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010008cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010008cases",
+      "caseStatus": "eta9089",
+      "employerName": "Tidewater Logistics",
+      "name": "M. Castillo",
+      "receipts": [],
+      "role": null,
+      "step": "Now: PERM"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010008cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010008cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010008cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010008cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010008cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010008cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010013cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010013cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010013cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010013cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010013cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010013cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010013cases",
+      "caseStatus": "eta9089",
+      "employerName": "Juniper Biologics",
+      "name": "A. Lindqvist",
+      "receipts": [],
+      "role": null,
+      "step": "Now: PERM"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010013cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010013cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010013cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010013cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010013cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010013cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010018cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010018cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010018cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010018cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010018cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010018cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010018cases",
+      "caseStatus": "i140",
+      "employerName": "Cobalt Freight Systems",
+      "name": "S. Iyer",
+      "receipts": [],
+      "role": null,
+      "step": "Now: I-140"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010018cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010018cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010018cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010018cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010018cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010018cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010023cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010023cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010023cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010023cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010023cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010023cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010023cases",
+      "caseStatus": "complete",
+      "employerName": "Larchmont Energy",
+      "name": "K. Osei",
+      "receipts": [],
+      "role": null,
+      "step": "Green card received"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010023cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010023cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010023cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010023cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010023cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010023cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010028cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010028cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010028cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010028cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010028cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010028cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010028cases",
+      "caseStatus": "closed",
+      "employerName": "Sable Point Studios",
+      "name": "E. Varga",
+      "receipts": [],
+      "role": null
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010028cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010028cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010028cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010028cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010028cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010028cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010033cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010033cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010033cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010033cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010033cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010033cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010033cases",
+      "caseStatus": "eta9089",
+      "employerName": "Bellweather Health",
+      "name": "J. Moreau",
+      "receipts": [],
+      "role": null,
+      "step": "Now: PERM"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010033cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010033cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010033cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010033cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010033cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010033cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010038cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010038cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010038cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010038cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010038cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010038cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010038cases",
+      "caseStatus": "recruitment",
+      "employerName": "Halcyon Robotics",
+      "name": "T. Nakamura",
+      "receipts": [],
+      "role": null,
+      "step": "Now: Recruitment"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010038cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010038cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010038cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010038cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010038cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010038cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010043cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010043cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010043cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010043cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010043cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010043cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010048cases",
+        "name": "L. Haddad"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010043cases",
+      "caseStatus": "pwd",
+      "employerName": "Meridian Microsystems",
+      "name": "D. Petrov",
+      "receipts": [],
+      "role": null,
+      "step": "Now: Wage request"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010043cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010043cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010043cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010043cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010043cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010043cases\"}": null,
+  "caseReceipts:forCase {\"caseId\":\"000000000000000000000010048cases\"}": {
+    "canWatch": true,
+    "email": "dana@whitfield-immigration.example",
+    "followed": [],
+    "receipts": [],
+    "verified": true
+  },
+  "clientAsks:forFirm {\"caseId\":\"000000000000000000000010048cases\"}": [],
+  "clientCaseLinks:accountForFirm {\"caseId\":\"000000000000000000000010048cases\"}": [],
+  "clientCaseLinks:forCase {\"caseId\":\"000000000000000000000010048cases\"}": [],
+  "groups:names {\"caseId\":\"000000000000000000000010048cases\"}": [],
+  "households:forCase {\"caseId\":\"000000000000000000000010048cases\"}": {
+    "candidates": [
+      {
+        "caseId": "000000000000000000000010003cases",
+        "name": "R. Okafor"
+      },
+      {
+        "caseId": "000000000000000000000010008cases",
+        "name": "M. Castillo"
+      },
+      {
+        "caseId": "000000000000000000000010013cases",
+        "name": "A. Lindqvist"
+      },
+      {
+        "caseId": "000000000000000000000010018cases",
+        "name": "S. Iyer"
+      },
+      {
+        "caseId": "000000000000000000000010023cases",
+        "name": "K. Osei"
+      },
+      {
+        "caseId": "000000000000000000000010028cases",
+        "name": "E. Varga"
+      },
+      {
+        "caseId": "000000000000000000000010033cases",
+        "name": "J. Moreau"
+      },
+      {
+        "caseId": "000000000000000000000010038cases",
+        "name": "T. Nakamura"
+      },
+      {
+        "caseId": "000000000000000000000010043cases",
+        "name": "D. Petrov"
+      }
+    ],
+    "isMain": true,
+    "main": {
+      "caseId": "000000000000000000000010048cases",
+      "caseStatus": "i140",
+      "employerName": "Ashgrove Partners",
+      "name": "L. Haddad",
+      "receipts": [],
+      "role": null,
+      "step": "Now: Visa availability"
+    },
+    "members": []
+  },
+  "households:possibleOthers {\"caseId\":\"000000000000000000000010048cases\"}": {
+    "matches": [],
+    "more": false
+  },
+  "recruitmentApplicants:listForCase {\"caseId\":\"000000000000000000000010048cases\"}": [],
+  "reminderRecipients:forCase {\"caseId\":\"000000000000000000000010048cases\"}": null,
+  "suggestedDates:forFirm {\"caseId\":\"000000000000000000000010048cases\"}": [],
+  "teamCases:people {\"caseId\":\"000000000000000000000010048cases\"}": null,
+  "cases:greenCardForPerson {\"id\":\"000000000000000000000010048cases\"}": null,
   "tour:caseIds": [
     "000000000000000000000010003cases",
-    "000000000000000000000010006cases",
-    "000000000000000000000010009cases",
-    "000000000000000000000010012cases",
-    "000000000000000000000010015cases",
+    "000000000000000000000010008cases",
+    "000000000000000000000010013cases",
     "000000000000000000000010018cases",
-    "000000000000000000000010021cases",
-    "000000000000000000000010024cases"
+    "000000000000000000000010023cases",
+    "000000000000000000000010028cases",
+    "000000000000000000000010033cases",
+    "000000000000000000000010038cases",
+    "000000000000000000000010043cases",
+    "000000000000000000000010048cases"
   ]
 }

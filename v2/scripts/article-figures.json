@@ -628,7 +628,7 @@
  "guides/getting-started/recent-activity": {
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--dashboard",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
    "clip": "h:Recent changes",
@@ -638,10 +638,10 @@
   "alt": "The dashboard's recent changes: the latest updates across a firm's cases, each with its job and stage"
  },
  "guides/getting-started/timeline": {
-  "phone": {"alt": "Cases on one timeline around October 2026, each stage drawn as a bar, with today marked"},
+  "phone": {"alt": "Cases on one timeline around December 2026, each stage drawn as a bar, with today marked"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=home-attorney-hero-timeline--hero-timeline",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root > *",
    "wait": 2500,
    "clip": "sel:#storybook-root",
@@ -649,13 +649,13 @@
    "maxHeight": 1000
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "Every case on one timeline from April 2026 to March 2027, each stage drawn as a bar, with today marked"
+  "alt": "Every case on one timeline from June 2026 to May 2027, each stage drawn as a bar, with today marked"
  },
  "guides/getting-started/settings-notifications": {
   "phone": {"css": "[role=tablist] { visibility: hidden !important; }"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--settings-notifications",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
    "clip": "fromm:Email notifications",
@@ -671,12 +671,12 @@
   "phone": {"ready": "body", "wait": 15000},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--assistant",
-   "clock": "2026-10-01T15:00:00Z",
-   "ready": "#storybook-root main, #tour-capture",
-   "wait": 2500,
+   "clock": "tour",
+   "ready": "body",
+   "wait": 15000,
    "clip": "sel:#tour-capture",
    "maxHeight": 700,
-   "css": "#tour-capture .fixed { display: flex !important; position: relative !important; inset: auto !important; opacity: 1 !important; transform: none !important; }"
+   "css": "#tour-capture .fixed { display: flex !important; position: relative !important; inset: auto !important; opacity: 1 !important; transform: none !important; width: 100% !important; max-width: 100% !important; }"
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
   "alt": "The assistant answering which cases have something due in the next two weeks: an RFI response and an I-140 deadline"
@@ -685,7 +685,7 @@
   "phone": {"alt": "A case's own page: its stage, its progress through each step and the next thing due"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--case-detail",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
    "clip": "fromm:Juniper Biologics",
@@ -693,12 +693,12 @@
    "width": 1440
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "A case's own page: its stage, the next thing due, a timeline of every date entered, and the prevailing wage details"
+  "alt": "A case's own page: its stage, the next thing due, the road to the green card and the prevailing wage details"
  },
  "blog/what-is-perm-labor-certification/pwd-section": {
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--edit-case",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 8000,
    "clip": "fromm:PWD (Prevailing Wage Determination)",
@@ -713,7 +713,7 @@
  "guides/manual-vs-automated-tracking/reminder-settings": {
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--settings-notifications",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
    "clip": "h:Reminder settings",
@@ -726,7 +726,7 @@
   "phone": {"css": "[role=tablist] { visibility: hidden !important; }"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--settings-calendar",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
    "clip": "fromm:Google Calendar sync",
@@ -741,12 +741,12 @@
  "guides/tracking-perm-deadlines/cases-phone": {
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--cases",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
    "width": 430,
    "clip": "fromm:Juniper Biologics",
-   "maxHeight": 900
+   "maxHeight": 790
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
   "alt": "Case cards on a phone: an RFI due in 7 days in red, an I-140 deadline in 14 days in amber",
@@ -755,7 +755,7 @@
  "guides/ultimate-perm-guide-2026/case-detail-phone": {
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--case-detail",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
    "width": 430
@@ -768,29 +768,30 @@
   "phone": {"css": "[class*=sticky][class*=bottom-0] { display: none !important; }"},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--edit-case",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 8000,
    "clip": "fromm:Recruitment",
-   "maxHeight": 900,
+   "maxHeight": 870,
    "settle": 3000,
+   "css": "[class*=sticky][class*=bottom-0] { display: none !important; }",
    "scroll": "text:PWD (Prevailing Wage Determination)"
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "The recruitment part of a case form, its deadline worked out: 84 days left to finish by December 24, 2026"
+  "alt": "The recruitment part of a case form, its deadline worked out: recruitment has to finish by March 18, 2027"
  },
  "guides/tracking-perm-deadlines/calendar-phone": {
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--calendar",
-   "clock": "2026-10-01T15:00:00Z",
+   "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
-   "clip": "fromm:Oct 4 - Oct 10, 2026",
-   "maxHeight": 540,
+   "clip": "fromm:Calendar",
+   "maxHeight": 1120,
    "width": 430
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "The calendar on a phone as a list by week: an RFI response due October 8 and an expiry on October 15",
+  "alt": "The calendar on a phone as a list by week: a to-do four days late, an RFI response due January 4, an I-140 deadline on January 11 and a filing day on January 14",
   "phone": false
  },
  "guides/dol-average-vs-your-wait/transitions": {

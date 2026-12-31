@@ -14,7 +14,7 @@ import fixtures from "@/components/tour/tour-fixtures.json";
 const CASES = Object.entries(fixtures)
   .filter(([key]) => key.startsWith("cases:get "))
   .map(([, doc]) => ({ ...(doc as object), id: (doc as { _id: string })._id }) as unknown as TimelineCaseData)
-  .filter((c) => c.caseStatus !== "closed");
+  .filter((c) => c.caseStatus !== "closed" && c.caseStatus !== "complete");
 
 const meta = {
   title: "Home/Attorney hero timeline",
@@ -27,7 +27,7 @@ export const HeroTimeline: Story = {
   name: "Hero timeline",
   render: () => (
     <TourConvex>
-      <div id="hero-capture" className="w-[1180px] bg-background p-5">
+      <div id="hero-capture" className="bg-background p-5" style={{ width: 1180 }}>
         <TimelineLegendCompact className="mb-3" />
         <TimelineGrid cases={CASES} timeRange={12} rowHeight={56} />
       </div>
@@ -40,7 +40,7 @@ export const HeroTimelinePhone: Story = {
   name: "Hero timeline, phone",
   render: () => (
     <TourConvex>
-      <div id="hero-capture" className="w-[600px] bg-background p-4">
+      <div id="hero-capture" className="bg-background p-4" style={{ width: 600 }}>
         <TimelineLegendCompact className="mb-3" />
         <TimelineGrid cases={CASES} timeRange={6} rowHeight={56} />
       </div>

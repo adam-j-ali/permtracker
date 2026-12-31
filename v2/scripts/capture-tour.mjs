@@ -9,7 +9,7 @@
  *   python3 scripts/tour_shots.py <out-dir>
  *
  * Each story is loaded with the clock fixed to the recording's day
- * (2026-10-01), reduced motion, device scale 2, in both themes, at the widths
+ * (lib_tour_day.mjs), reduced motion, device scale 2, in both themes, at the widths
  * below. The theme is Storybook's own global, set in the address
  * (`globals=theme:dark`): its decorator owns the class on <html> and removes
  * one added by hand. Writes
@@ -21,10 +21,11 @@
 import { chromium } from "playwright-core";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { TOUR_NOW } from "./lib_tour_day.mjs";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const TODAY = new Date("2026-10-01T15:00:00Z");
 const SCALE = 2;
+const MAX_SHOT = 16_000;
 /** The two widths an app page is drawn at: a laptop and a large phone. */
 const WIDE = 1248;
 const PHONE = 398;
@@ -39,6 +40,7 @@ const PHONE = 398;
  * open list that lies over the form under it); `el` crops to the
  * first element a selector matches instead; `x: selector` narrows a crop to that element's width. No crop keeps
  * the whole capture.
+ * `height` makes the screen that tall, for a list that opens below its box and must be in the picture.
  * `phone: false` takes the wide capture only. `act` runs steps on the story before the capture, in order:
  * `["clear", selector]` empties a box, `["focus", selector]` focuses one (and keeps it focused),
  * `["click", name]` presses the button whose name matches, `["wait", selector]` waits for an element.
@@ -59,28 +61,29 @@ const CAPTURES = [
     name: "cases",
     story: "tour-app-pages--cases",
     pictures: {
-      cases: { wide: { through: ['[data-testid="case-card"]', 6] }, phone: { through: ['[data-testid="case-card"]', 2] } },
+      cases: { wide: { through: ['[data-testid="case-card"]', 4] }, phone: { through: ['[data-testid="case-card"]', 2] } },
       // The first case card on the phone capture, where a card is drawn at a card's own width. The pad
       // keeps the folder's tab, which sits above the card's own box.
       "case-card": { phone: { el: '[data-testid="case-card"]', pad: 12, padTop: 40 } },
     },
   },
-  { name: "case-detail", story: "tour-app-pages--case-detail", pictures: { "case-detail": { wide: { through: [".detail-card", 1], pad: 6 }, phone: { maxHeight: 1200 } } } },
-  { name: "work-visa", story: "tour-app-pages--work-visa-case", pictures: { "work-visa": { wide: { to: "The employer in DOL's files" }, phone: { maxHeight: 1200 } } } },
+  { name: "case-detail", story: "tour-app-pages--case-detail", pictures: { "case-detail": { wide: { to: "The job", pad: 6 }, phone: { maxHeight: 1200 } } } },
+  { name: "work-visa", story: "tour-app-pages--work-visa-case", pictures: { "work-visa": { wide: { to: "The case, step by step" }, phone: { to: "The case, step by step" } } } },
   { name: "edit-case", story: "tour-app-pages--edit-case", pictures: { "edit-case": { wide: { from: "PWD (Prevailing", to: "Sunday newspaper ads" }, phone: { from: "PWD (Prevailing", to: "Sunday newspaper ads" } } } },
-  { name: "calendar", story: "tour-app-pages--calendar", pictures: { calendar: { wide: { maxHeight: 1080 }, phone: { maxHeight: 1200 } } } },
+  { name: "calendar", story: "tour-app-pages--calendar", pictures: { calendar: { wide: { through: [".rbc-month-row", 4], padBottom: 0 }, phone: { maxHeight: 1200 } } } },
   { name: "notifications", story: "tour-app-pages--notifications", pictures: { notifications: { wide: { maxHeight: 900 }, phone: { maxHeight: 960 } } } },
   // The assistant's panel is fixed to the screen's corner, outside the story's box: capture the panel itself.
   { name: "assistant", story: "tour-app-pages--assistant", root: '[role="dialog"]', phone: false, keepFixed: true, pictures: { assistant: { wide: null } } },
   // The email is drawn inside a frame, so it's ready when the frame's body has text, and its
   // headings can't be measured from outside: the crop keeps the message and drops the footer by height.
-  { name: "email", story: "tour-app-pages--reminder-email", phone: false, themes: ["light"], frame: true, pictures: { email: { wide: { maxHeight: 610, pad: 0 } } } },
+  { name: "email", story: "tour-app-pages--reminder-email", phone: false, themes: ["light"], frame: true, pictures: { email: { wide: { maxHeight: 700, pad: 0 } } } },
   // The job code, three ways: the SOC box focused while empty offers the codes employers filed the position
   // title under; the description the code suggests; and the code's card on the case page.
   {
     name: "job-code",
     story: "tour-app-pages--edit-case",
-    act: [["clear", "#socCode"], ["focus", "#socCode"], ["wait", '[role="listbox"] [role="option"]']],
+    height: 4000,
+    act: [["clear", "#socCode"], ["focus", "#socCode"], ["wait", '[role="listbox"] [role="option"]:not([aria-disabled])']],
     // A phone version of each, or the wide capture shrinks to unreadable text in a phone's column (Nov 2 2026).
     pictures: {
       "job-code": {
@@ -160,7 +163,9 @@ function measure([spec, rootSelector]) {
   if (spec.through) {
     // End below the nth element a selector matches (a whole row of cards, never half of one).
     const [sel, n] = spec.through;
-    const el = root.querySelectorAll(sel)[n - 1];
+    // A list that opens in a portal (the SOC box's) is outside the capture's root, but still over it on screen.
+    const inRoot = root.querySelectorAll(sel);
+    const el = (inRoot.length ? inRoot : document.querySelectorAll(sel))[n - 1];
     if (!el) throw new Error(`fewer than ${n} of ${sel}`);
     bottom = el.getBoundingClientRect().bottom - r.top + (spec.padBottom ?? pad);
   }
@@ -190,10 +195,10 @@ try {
     for (const theme of cap.themes ?? ["light", "dark"]) {
       for (const [kind, width] of Object.entries(widths)) {
         const file = `${cap.name}-${theme}${kind === "phone" ? "-phone" : ""}`;
-        const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: SCALE, colorScheme: theme, reducedMotion: "reduce" });
+        const ctx = await browser.newContext({ viewport: { width, height: cap.height ?? 900 }, deviceScaleFactor: SCALE, colorScheme: theme, reducedMotion: "reduce" });
         const page = await ctx.newPage();
         try {
-          await page.clock.setFixedTime(TODAY);
+          await page.clock.setFixedTime(TOUR_NOW);
           const story = typeof cap.story === "string" ? cap.story : cap.story[kind];
           const root = cap.root ?? "#tour-capture";
           const res = await page.goto(`${base}/iframe.html?id=${story}&viewMode=story&globals=theme:${theme}`, { waitUntil: "load", timeout: 240_000 });
@@ -233,9 +238,21 @@ try {
           for (const [picture, specs] of Object.entries(cap.pictures)) {
             if (!(kind in specs)) continue;
             const spec = specs[kind];
-            crops[`${picture}${kind === "phone" ? "-phone" : ""}-${theme}`] = {
-              capture: file,
-              crop: spec ? await page.evaluate(measure, [spec, root]) : null,
+            const key = `${picture}${kind === "phone" ? "-phone" : ""}-${theme}`;
+            let from = file;
+            let crop = spec ? await page.evaluate(measure, [spec, root]) : null;
+            // Chrome draws at most 16,384 pixels of one image and repeats itself past that: a crop far down a long
+            // page is taken on its own.
+            if (crop && crop[3] * SCALE > MAX_SHOT) {
+              const box = await el.boundingBox();
+              const [left, top, right, bottom] = crop;
+              from = `${file}-${picture}`;
+              await page.screenshot({ path: join(outDir, `${from}.png`), fullPage: true, clip: { x: box.x + left, y: box.y + top, width: right - left, height: bottom - top } });
+              crop = null;
+            }
+            crops[key] = {
+              capture: from,
+              crop,
               guide: Boolean(specs.guide),
             };
           }

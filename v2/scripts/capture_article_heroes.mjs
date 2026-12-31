@@ -18,6 +18,7 @@
  * `phone` entry in article-figures.json changes any part of its `capture` for the phone, and `"phone": false` leaves
  * the wide picture on both. `make_article_heroes.py --phone` turns these into the `-phone.webp` files.
  */
+import { TOUR_NOW } from "./lib_tour_day.mjs";
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import { execSync } from "node:child_process";
@@ -96,7 +97,7 @@ try {
       await page.setViewportSize({ width: width ?? 1200, height: height ?? 900 });
       // A Storybook capture of the app runs on the day its sample firm was
       // recorded, so "due in 12 days" says what it said then.
-      if (clock) await page.clock.setFixedTime(new Date(clock));
+      if (clock) await page.clock.setFixedTime(clock === "tour" ? TOUR_NOW : new Date(clock));
       const res = await page.goto(url.startsWith("http") ? url : base + url, { waitUntil: "load", timeout: 180000 });
       if (ready) await page.waitForSelector(ready, { timeout: 240000 });
       if (!res || res.status() !== 200) throw new Error(`status ${res?.status()}`);
