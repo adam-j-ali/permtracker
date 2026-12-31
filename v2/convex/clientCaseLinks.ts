@@ -999,6 +999,18 @@ export const setAccountShown = mutation({
   },
 });
 
+/**
+ * What one link shows its owner of the client's account: only an accepted link, only while the client's choice stands,
+ * and only the receipts they agreed to that this case still holds. The one rule for every firm's read of it.
+ */
+export async function shownByClient(ctx: QueryCtx, row: Doc<"clientCaseLinks">, ownerId: Id<"users">, caseDoc: Doc<"cases">) {
+  if (!CLIENT_LINK_OPEN || !firmSeesAccountOpen()) return [];
+  if (caseDoc.userId !== ownerId || caseDoc.deletedAt !== undefined || row.caseId !== caseDoc._id) return [];
+  if (row.status !== "accepted" || row.ownerId !== ownerId || row.ownShare === true || !row.clientId || !row.accountReceipts?.length) return [];
+  const agreed = new Set(row.accountReceipts);
+  return (await besideFor(ctx, row.clientId, caseDoc)).filter((b) => agreed.has(b.receipt));
+}
+
 /** For the firm: what each client who chose to shows beside the firm's dates, named by the address the firm invited. */
 export const accountForFirm = query({
   args: { caseId: v.id("cases") },
@@ -1010,9 +1022,7 @@ export const accountForFirm = query({
     if (!caseDoc || caseDoc.userId !== userId || caseDoc.deletedAt !== undefined) return [];
     const out = [];
     for (const row of await rowsOf(ctx, caseId)) {
-      if (row.status !== "accepted" || row.ownerId !== userId || row.ownShare === true || !row.clientId || !row.accountReceipts?.length) continue;
-      const agreed = new Set(row.accountReceipts);
-      const receipts = (await besideFor(ctx, row.clientId, caseDoc)).filter((b) => agreed.has(b.receipt));
+      const receipts = await shownByClient(ctx, row, userId, caseDoc);
       if (receipts.length > 0) out.push({ linkId: row._id, email: row.email ?? null, receipts });
     }
     return out;
