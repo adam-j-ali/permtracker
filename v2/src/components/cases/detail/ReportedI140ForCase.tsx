@@ -8,7 +8,7 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { BarRows } from "@/components/data/BarRows";
 import { formatInt, formatShare } from "@/lib/format";
 import { easternDay } from "@/lib/time";
-import type { Premium } from "@/lib/reportedI140";
+import { evidenceShare, type Premium } from "@/lib/reportedI140";
 import { WHY_MEDIAN, windowText, type I140Summary } from "@/lib/reportedSummary";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { I140OverTime } from "@/components/cases/detail/I140OverTime";
@@ -166,7 +166,7 @@ function Rows({ rows, cat, days, decided, posted }: { rows: I140Summary[]; cat: 
                 {[
                   `${r.decided} decided in ${windowText(r.windowDays)}`,
                   r.approvedShare !== null ? `${formatShare(r.approvedShare)} approved` : null,
-                  r.rfeShare !== null ? `${formatShare(r.rfeShare)} had an RFE or a notice of intent to deny` : null,
+                  evidenceShare(r, "had an RFE or a notice of intent to deny"),
                 ]
                   .filter(Boolean)
                   .join(", ")}

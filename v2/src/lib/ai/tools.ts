@@ -272,6 +272,11 @@ export const QueryCasesInputSchema = z.object({
     .optional()
     .describe('Cases whose furthest filing waits on this agency for a decision, whatever the form: DOL (a wage request, an ETA 9089) or USCIS (an I-140, an I-130, an I-485, an H-1B or H-2 petition)'),
 
+  eta9089NotFiled: z
+    .boolean()
+    .optional()
+    .describe('True for every PERM case whose ETA 9089 is still to file, whatever stage it is kept in. Each says in canFileEta9089 when it can go in, or in cantFileEta9089 why it can\'t'),
+
   hasOverdueDeadline: z
     .boolean()
     .optional()

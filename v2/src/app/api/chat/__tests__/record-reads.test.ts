@@ -88,7 +88,7 @@ describe("a date said in the chat against the bulletin", () => {
     const place = r.ok ? (r.data.placeInLine as Record<string, string>) : {};
     expect(place).toMatchObject({ currentForApproval: false, currentForFiling: true });
     expect(place.whoIsAhead).toContain("13,000 to 47,000 people");
-    expect(place.howLong).toMatch(/^3\.\d to 12 years/);
+    expect(place.whenApproval).toMatch(/^About 3\.\d to 12 years/);
     expect(place.basis).toContain("September 2026");
     expect(readLine).toHaveBeenCalledWith({ category: "EB2", country: "india", priorityDate: "2014-06-01" });
   });

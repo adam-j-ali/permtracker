@@ -211,7 +211,7 @@ function openPermitRfe(input: StatusCalculationInput): boolean {
 }
 
 /** The day the ETA 9089 may first be filed, once recruitment has all its dates (getReadyToFileDate). */
-function filingOpensOn(input: StatusCalculationInput): string | null {
+export function filingOpensOn(input: StatusCalculationInput): string | null {
   return isRecruitmentComplete(input) ? (getReadyToFileDate(input) ?? null) : null;
 }
 

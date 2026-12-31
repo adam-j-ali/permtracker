@@ -397,6 +397,30 @@ describe("queryCases", () => {
       expect(await waiting("DOL")).toEqual([["At DOL", "the ETA 9089"]]);
     });
 
+    it("lists every PERM case still to file, whatever stage it's kept in, with when each can go in", async () => {
+      vi.setSystemTime(new Date("2026-03-10T17:00:00Z"));
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      const steps = (last: string) => ({
+        pwdFilingDate: "2025-07-01", pwdDeterminationDate: "2025-12-01", pwdExpirationDate: "2026-06-30", isProfessionalOccupation: false,
+        jobOrderStartDate: "2025-12-05", jobOrderEndDate: "2026-01-05", noticeOfFilingStartDate: "2025-12-05", noticeOfFilingEndDate: "2025-12-19",
+        sundayAdFirstDate: "2025-12-07", sundayAdSecondDate: last,
+      });
+      await asUser.run(async (ctx) => {
+        const add = (employerName: string, more: object) => ctx.db.insert("cases", { ...createCaseData({ employerName }), ...more, userId: asUser.userId });
+        await add("Open", { ...steps("2025-12-14"), caseStatus: "recruitment" as const, filingWindowCloses: "2026-06-03" });
+        await add("Ahead", { ...steps("2026-02-22"), caseStatus: "recruitment" as const, filingWindowCloses: "2026-06-03" });
+        await add("Unfinished", { pwdDeterminationDate: "2025-12-01", pwdExpirationDate: "2026-06-30", sundayAdFirstDate: "2026-03-01", caseStatus: "recruitment" as const });
+        await add("Filed", { ...steps("2025-12-14"), eta9089FilingDate: "2026-02-20", caseStatus: "eta9089" as const });
+      });
+      const rows = getCases(await asUser.query(api.chatCaseData.queryCases, { eta9089NotFiled: true })) as { employerName?: string; canFileEta9089?: string }[];
+      expect(Object.fromEntries(rows.map((c) => [c.employerName, c.canFileEta9089]))).toEqual({
+        Open: "Now, through June 3, 2026.",
+        Ahead: "From March 24, 2026, through June 3, 2026.",
+        Unfinished: "Not yet: its recruitment doesn't have all its dates.",
+      });
+    });
+
     it("says the last USCIS update the person saved, only when the site asks and never on a filing that's their own business", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

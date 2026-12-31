@@ -328,7 +328,7 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>, ope
 
 const QUERY_CASES_DESCRIPTION = `Query the user's PERM cases with flexible filters and field projection.
 Use for: listing/counting cases, finding by employer/beneficiary/status, deadline inquiries, RFI/RFE tracking, professional occupation cases.
-Parameters: caseStatus, progressStatus, hasRfi/hasRfe, waitingAt, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
+Parameters: caseStatus, progressStatus, hasRfi/hasRfe, waitingAt, eta9089NotFiled, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
 Every case carries its deadlines, soonest first, with the days left; sortBy "deadline" puts the most urgent case first.
 Every case waiting on an agency carries waitingOn: which filing, whose it is (DOL or USCIS) and since when. For "which cases are waiting at USCIS?" use waitingAt "USCIS": it covers every form, never one.
 A case with a saved USCIS account carries lastUscisUpdate: its newest update's day, code and meaning (a silent one is a date with no notice). An update doesn't mean a decision is near.

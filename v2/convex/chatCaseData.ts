@@ -20,25 +20,25 @@ import { casesAccountOrNull, membershipOf, readAccountCases } from "./lib/caseAc
 import { readUserCases } from "./lib/userCases";
 import { sideOf } from "./lib/audience";
 import { pendingFiling } from "./lib/filingInHand";
-import { filedWithoutDay } from "./lib/perm/filed";
+import { eta9089Filed, filedWithoutDay } from "./lib/perm/filed";
 import { lastUpdate } from "./lib/lastUpdates";
 import { ownCaseDeadlineLabel } from "./lib/perm/deadlines/ownCaseWords";
 import { EMPLOYER_KEPT_FIELDS } from "./lib/perm/recruitment/employerKept";
 import { cantFileLine } from "./lib/perm/recruitment/filingShut";
-import { shownProgress } from "./lib/perm/statusCalculation";
+import { filingOpensOn, shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, DEADLINE_LABELS, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isK1DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
 import { withoutFirmDetails } from "./lib/firmDetails";
 import { caseForAssistant, filesInWords } from "./lib/caseForAssistant";
-import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
+import { caseRoadOf, isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
 import { CASE_TYPES, caseTypeOf } from "./lib/perm/workVisa";
 import { matchesStage } from "./lib/road/caseRoadView";
-import { weekdayName } from "./lib/months";
+import { longDate, weekdayName } from "./lib/months";
 
 /**
  * Type for case document from database
@@ -83,6 +83,18 @@ function deadlinesInWords(c: CaseDoc, todayISO: string, waiting: boolean, within
 
 /** The days to a case's nearest deadline, an overdue one below zero; a case with none sorts last. */
 const nearestDeadline = (c: CaseDoc, todayISO: string) => Math.min(Infinity, ...assistantDeadlines(c, todayISO).map((d) => d.daysUntil));
+
+/** A PERM case with its ETA 9089 still to file. */
+const stillToFile = (c: CaseDoc): boolean => caseTypeOf(c) === "green-card" && caseRoadOf(c) === "perm" && c.caseStatus !== "closed" && !eta9089Filed(c);
+
+/** When an unfiled ETA 9089 can go in, in words: a window told as two dates was listed under what holds a case back. */
+function canFile(c: CaseDoc, today: string): { canFileEta9089?: string } {
+  if (!stillToFile(c)) return {};
+  const opens = filingOpensOn(c);
+  if (!opens) return { canFileEta9089: "Not yet: its recruitment doesn't have all its dates." };
+  const until = c.filingWindowCloses ? `, through ${longDate(c.filingWindowCloses)}` : "";
+  return { canFileEta9089: opens <= today ? `Now${until}.` : `From ${longDate(opens)}${until}.` };
+}
 
 /**
  * Check if a case has any overdue deadlines.
@@ -298,6 +310,8 @@ export const queryCases = query({
 
     // The agency a case waits on, for the furthest filing with no decision yet
     waitingAt: v.optional(v.union(v.literal("DOL"), v.literal("USCIS"))),
+    // Every PERM case whose ETA 9089 isn't filed, whatever stage it's kept in: "what can be filed now?".
+    eta9089NotFiled: v.optional(v.boolean()),
 
     // Each case's last update from the USCIS account its owner saved. The site asks for it, so an answer carries it only
     // from a release whose Privacy Policy names it.
@@ -409,6 +423,7 @@ export const queryCases = query({
     if (args.waitingAt !== undefined) {
       filteredCases = filteredCases.filter((c) => waitsOn(c)?.agency === args.waitingAt);
     }
+    if (args.eta9089NotFiled) filteredCases = filteredCases.filter(stillToFile);
 
     // Apply hasOverdueDeadline filter
     if (args.hasOverdueDeadline !== undefined) {
@@ -560,7 +575,7 @@ export const queryCases = query({
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
         deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),
         ...(undated.length > 0 ? { filedWithoutDay: undated } : {}),
-        ...(cantFile ? { cantFileEta9089: cantFile } : {}),
+        ...(cantFile ? { cantFileEta9089: cantFile } : canFile(c, todayISO)),
       };
       // An H-1B or H-2 case has no PERM stage: the one its row keeps would read as waiting on a prevailing wage.
       if (caseTypeOf(c) !== "green-card" && c.caseStatus !== "closed") {

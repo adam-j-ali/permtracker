@@ -6,7 +6,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatInt, formatShare } from "@/lib/format";
-import { PREMIUM_LABELS } from "@/lib/reportedI140";
+import { PREMIUM_LABELS, evidenceShare } from "@/lib/reportedI140";
 import type { I140Summary, SideFigure, StepFigure } from "@/lib/reportedSummary";
 import { StepFigures, WaitingSteps, type AgencyMark } from "./StepFigures";
 import { waitingLine } from "@/lib/stepStages";
@@ -30,13 +30,15 @@ const GROUPS = ["with filing", "after filing", "none"] as const;
 const categoryWords = (category: string) => (category === "EB-3 EW" ? "EB-3 other workers" : category);
 const rowLabel = (category: string, premium: keyof typeof PREMIUM_LABELS) => `${categoryWords(category)}, ${PREMIUM_LABELS[premium].toLowerCase()}`;
 const pct = (v: number | null) => (v === null ? "Too few" : formatShare(v));
+/** The evidence share in a table's cell, with how many it's counted over. */
+const ofAsked = (f: I140Summary) => (f.rfeShare === null || !f.rfeOf ? pct(f.rfeShare) : `${pct(f.rfeShare)} of ${formatInt(f.rfeOf)}`);
 
 /** A kind with no median, in its fold: how many were reported, and any share it does have. */
 const thinWords = (f: I140Summary) =>
   [
     `${formatInt(f.reported)} reported`,
     f.approvedShare === null ? null : `${formatShare(f.approvedShare)} approved`,
-    f.rfeShare === null ? null : `${formatShare(f.rfeShare)} got an RFE or a NOID`,
+    evidenceShare(f),
   ]
     .filter(Boolean)
     .join(", ");
@@ -89,7 +91,7 @@ export function ReportedI140({
         sub: [
           `${formatInt(f.decided)} decided`,
           f.approvedShare === null ? null : `${formatShare(f.approvedShare)} approved`,
-          f.rfeShare === null ? null : `${formatShare(f.rfeShare)} got an RFE or a NOID`,
+          evidenceShare(f),
         ]
           .filter(Boolean)
           .join(", "),
@@ -143,7 +145,7 @@ export function ReportedI140({
                       { key: "approved", label: "Approved", value: pct(f.approvedShare) },
                       { key: "mean", label: "Average days", value: typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few" },
                       { key: "p90", label: "9 in 10 within", value: typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few" },
-                      { key: "rfe", label: "Got an RFE or a NOID", value: pct(f.rfeShare) },
+                      { key: "rfe", label: "Got an RFE or a NOID", value: ofAsked(f) },
                     ]}
                   />
                 </th>
@@ -153,7 +155,7 @@ export function ReportedI140({
                 <td className={TD}>{formatInt(f.medianDays!)}{" "}</td>
                 <td className={`${TD} max-sm:hidden`}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
                 <td className={`${TD} max-sm:hidden`}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
-                <td className={`${TD} max-sm:hidden`}>{pct(f.rfeShare)}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{ofAsked(f)}{" "}</td>
               </tr>
             ))}
           </tbody>

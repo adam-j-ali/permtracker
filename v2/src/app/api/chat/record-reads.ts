@@ -249,8 +249,9 @@ async function figuresFor({ form, visa, premium, thisMonth, time, family }: Figu
   if (family) return readUscisQuarterlyFigures(family);
   if (time) return form === "I-129" ? readUscisRfeRates(visa ?? null, time) : readUscisDecisions(form ?? null, time);
   if (premium) {
-    const clock = await readUscisPremium(null);
-    return clock.ok ? { ...clock, data: { ...clock.data, covers: PREMIUM_ALONE } } : clock;
+    const [clock, counts] = await Promise.all([readUscisPremium(null), form === "I-140" ? i140Figures() : null]);
+    if (!clock.ok) return clock;
+    return counts?.ok ? { ...counts, data: { ...counts.data, premiumProcessing: clock.data } } : { ...clock, data: { ...clock.data, covers: PREMIUM_ALONE } };
   }
   if (thisMonth) return readUscisMonthSoFar(form ?? null);
   if (form === "I-129") return readUscisRfeRates(visa ?? null);
@@ -274,16 +275,13 @@ async function i140Figures(): Promise<Read> {
     data: {
       ...counts.data,
       ...(quarter?.subtypes ? { quarter: { ...quarter, subtypes: quarter.subtypes.map(denied) } } : {}),
-      ...(asked.length
-        ? {
-            evidenceRequests: {
-              says: asked.map((g) => `${g.category}, ${PREMIUM_LABELS[g.premium].toLowerCase()}: ${formatShareOf(g.rfeShare!, 1)} of the ${formatInt(g.rfeOf!)} people's cases decided in ${g.windowDays} days got an RFE or a notice of intent to deny.`),
-              basis: "USCIS's files give no RFE count for the I-140. These are people's own reports, so say they're from a small group who chose to share.",
-              source: people!.meta.source,
-              asOf: people!.meta.asOf,
-            },
-          }
-        : {}),
+      evidenceRequests: {
+        says: asked.length
+          ? asked.map((g) => `${g.category}, ${PREMIUM_LABELS[g.premium].toLowerCase()}: ${formatShareOf(g.rfeShare!, 1)} of the ${formatInt(g.rfeOf!)} people's cases decided in ${g.windowDays} days got an RFE or a notice of intent to deny.`)
+          : "No figure. Say so, and give no usual share from memory.",
+        basis: "USCIS's files give no RFE count for the I-140. These are people's own reports, so say they're from a small group who chose to share.",
+        ...(people && asked.length ? { source: people.meta.source, asOf: people.meta.asOf } : {}),
+      },
     },
   };
 }
@@ -328,7 +326,7 @@ async function placeInLine({ category, country, priorityDate }: { category: stri
     ...standing,
     ...(people && ahead?.kind === "estimate"
       ? {
-          howLong: `${yearsText(people.peopleAhead.low / people.perYear, people.peopleAhead.high / people.perYear)} years at FY${people.fy}'s pace, when the line got ${formatInt(people.perYear)} green cards. The yearly number moves, so it's a rough guide and no date.`,
+          whenApproval: `About ${yearsText(people.peopleAhead.low / people.perYear, people.peopleAhead.high / people.perYear)} years at FY${people.fy}'s pace, when the line got ${formatInt(people.perYear)} green cards. The yearly number moves, so it's a rough guide and no date.`,
           basis: `An estimate from USCIS's counts as of ${longDate(ahead.awaitingAsOf) ?? monthYear(ahead.awaitingAsOf) ?? ahead.awaitingAsOf} and the State Department's visas.`,
         }
       : {}),
