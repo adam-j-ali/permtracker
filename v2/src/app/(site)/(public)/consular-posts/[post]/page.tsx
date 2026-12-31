@@ -280,7 +280,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       : null;
   const shareFact =
     issuedFact ??
-    (now?.employment.printed && asOf
+    (now?.employment.month && asOf
         ? `NVC was scheduling employment-based cases complete in ${now.employment.printed} for ${post.name}, by State's update of ${longDate(asOf)}.`
       : null);
   const shareText = shareFact ? `${shareFact} ${SITE_URL}${path}` : null;
@@ -376,7 +376,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 kind: "figure",
                 kicker: "Immigrant visas at this consulate",
                 title: post.name,
-                value: issuedFact ? formatInt(post.issued!) : (now?.employment.printed ?? undefined),
+                value: issuedFact ? formatInt(post.issued!) : (now?.employment.month ? now.employment.printed : undefined),
                 unit: issuedFact ? "visas issued" : undefined,
                 // The parts of the sentence the big figure doesn't already say.
                 under: issuedFact
