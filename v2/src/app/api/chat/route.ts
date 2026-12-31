@@ -339,7 +339,7 @@ export async function POST(req: Request) {
     });
 
     // Create tools for this request (pass pageContext for context-aware tools)
-    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, latestWords(messages));
+    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, latestWords(messages), getClientIp(req) ?? null);
 
     const readOwnCase = 'myRoad' in tools && asksOwnCase(lastMessage);
 

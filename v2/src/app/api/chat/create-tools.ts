@@ -504,6 +504,8 @@ export function createTools(
   side?: 'waiting' | 'managing',
   /** The person's latest words (asked-tools.ts latestWords): what they ask for brings its tools on any page. */
   said = '',
+  /** The visitor's address: the chat's searches count against the same allowance as the ones made on the site. */
+  clientIp: string | null = null,
 ): Record<string, Tool> {
   const pageContext = pageForAssistant(sentPage);
   chatDebug(`[Chat API] Creating tools with actionMode: ${actionMode}`);
@@ -1030,7 +1032,7 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: MasterSearchInputSchema,
       execute: async (ask: MasterSearchInput): Promise<Record<string, unknown>> => {
         try {
-          return await masterSearch(ask);
+          return await masterSearch(ask, clientIp);
         } catch (error) {
           captureError(error);
           return { error: "The search couldn't be read just now.", suggestion: 'Tell the person and try again in a moment.' };

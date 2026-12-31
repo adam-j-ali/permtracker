@@ -215,6 +215,9 @@ function describe(key: string): Record<string, unknown> {
 
 // ── Asking the site's search ─────────────────────────────────────────────────
 
+/** The route's own words, which no filter may set. */
+const NOT_FILTERS = ["view", "format", "page", "per", "programs", "field", "grain", "preset", "lens", "focus"] as const;
+
 const isBlank = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 const slim = (row: unknown) => (row && typeof row === "object" && !Array.isArray(row) ? Object.fromEntries(Object.entries(row).filter(([, v]) => !isBlank(v))) : row);
 
@@ -235,6 +238,8 @@ function answerOf(body: Record<string, unknown>, counted: boolean): Record<strin
 export function addressFor(ask: MasterSearchInput & { list: string }): { params: URLSearchParams; refused: string[]; counted: boolean } {
   const refused: string[] = [];
   const typed = new URLSearchParams(ask.filters ?? "");
+  // The view, the page and its size are the ask's own, never a filter's.
+  for (const k of NOT_FILTERS) typed.delete(k);
   const view = (name: string, params: URLSearchParams, counted = false) => {
     params.set("view", name);
     if (ask.period) params.set("grain", ask.period);
@@ -264,7 +269,8 @@ export function addressFor(ask: MasterSearchInput & { list: string }): { params:
   return view(by ? "facets" : ask.compare ? "compare" : ask.period ? "series" : "list", typed, ask.list === "uscis");
 }
 
-export async function masterSearch(ask: MasterSearchInput): Promise<Record<string, unknown>> {
+/** `ip` is the visitor's address, which the route counts these reads against, with the searches they make on the site. */
+export async function masterSearch(ask: MasterSearchInput, ip: string | null): Promise<Record<string, unknown>> {
   const known = ask.list ? (CASES.some((c) => c.key === ask.list) || recordSet(ask.list) ? ask.list : null) : null;
   if (!known) {
     const found = listsFor(ask.about ?? ask.list?.replaceAll("-", " ") ?? "");
@@ -274,7 +280,7 @@ export async function masterSearch(ask: MasterSearchInput): Promise<Record<strin
   const { params, refused, counted } = addressFor({ ...ask, list: known });
   // Loaded when asked for: the search's engine is no part of a reply that doesn't search.
   const { GET } = await import("@/app/api/search/route");
-  const res = await GET(new Request(`${SITE_URL}/api/search?${params}`));
+  const res = await GET(new Request(`${SITE_URL}/api/search?${params}`, { headers: ip ? { "x-real-ip": ip } : {} }));
   const body = (await res.json()) as Record<string, unknown>;
   if (!res.ok) return { error: String(body.error ?? "The search couldn't be read just now."), fields: describe(known), suggestion: "Fix what it names and ask again, or tell the person." };
   const answer = answerOf(body, counted);
