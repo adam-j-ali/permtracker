@@ -176,6 +176,7 @@ def person_rows(case_id: str, case: dict, events: list[dict], today: dt.date, wh
         track = TRACKS[form]
         dates = [(name, d) for name, field in track if (d := _dated(case, field))]
         approved = next((d for name, d in dates if name == "approved"), None)
+        decided = rs._day(case.get(track[-1][1]))
         own = [e for e in updates if e["form"] == form]
         days = sorted({e["day"] for e in own})
         coded = [e for e in own if e["code"]]
@@ -201,10 +202,10 @@ def person_rows(case_id: str, case: dict, events: list[dict], today: dt.date, wh
                 "next_code": coded_next["code"] if coded_next else None,
                 "next_code_days": (coded_next["day"] - on).days if coded_next else None,
                 "to_approval": (approved - on).days if approved and approved >= on else None,
-                # For the figures only: how many days after it the record can be followed. An approval ends a case, so
-                # one approved is followed to today.
-                "followed": (today if approved else known) - on,
-                "approved": approved,
+                # For the figures only: how many days after it the record can be followed (a decision ends a case, so one
+                # decided is followed to today), and whether the case was already decided by its day.
+                "followed": (today if decided else known) - on,
+                "approved": approved, "ended": decided is not None and decided <= on,
             })
     return sorted(out, key=lambda r: (r["on_day"], r["row_id"]))
 

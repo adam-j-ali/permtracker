@@ -91,7 +91,7 @@ who, _ = built(recs, evs + [event(f"sheet-a:{i}", "2026-06-10") for i in range(6
 view = rs.update_summaries(who, TODAY)["updates:all"]
 check(view["before"]["people"] == 6 and sum(view["before"]["updates"]) == 6 and view["before"]["updates"][-1] == 0
       and len(view["before"]["updates"]) == rs.BEFORE_SPANS, f"the approval day is in no span: {view['before']}")
-# One we can't follow 30 days is left out of the share, never counted as a no.
+# One we can't follow 30 days counts until its record stops, never as a no.
 recs, evs = crowd(6, as_of="2026-04-12")
 who, _ = built(recs, evs)
 view = rs.update_summaries(who, TODAY)["updates:all"]
@@ -99,7 +99,35 @@ check(view["after"] is None and all(r["followed"].days < 30 for p in who for r i
 recs, evs = crowd(6, as_of="2026-12-01")
 who, _ = built(recs, evs)
 after = rs.update_summaries(who, TODAY)["updates:all"]["after"]
-check(after == {"days": 30, "of": 6, "approved": 0}, f"followed and not approved: {after}")
+check(after == {"days": 30, "of": 6, "share": 0.0}, f"followed and not approved: {after}")
+# Six approved 40 days after their update, six last heard from 10 days after theirs, six approved 20 days after: by day
+# 30, six of the twelve still counted on day 20, so half, where leaving the silent six out of a plain count says the same
+# and counting them as a no says a third.
+spans = [(40, True)] * 6 + [(10, False)] * 6 + [(20, True)] * 6
+check(rs.share_by(spans, 30) == 0.5 and rs.share_by(spans, 9) == 0.0, f"each counts until last heard from: {rs.share_by(spans, 30)}")
+mixed = [(5, "rfe")] * 5 + [(10, "approved")] * 5 + [(60, None)] * 10
+check((rs.share_by(mixed, 30, "rfe"), rs.share_by(mixed, 30, "approved")) == (0.25, 0.25), "two outcomes share one whole")
+check(rs.share_by(mixed[:4], 1) is None, "no share from four")
+
+# The floor counts people, never updates: one shared timeline's many updates say nothing alone, in a group of any size.
+recs, evs = crowd(6, as_of="2026-12-01")
+alone = record("timeline", "tz", i485_receipt="2025-06-20", biometrics="2025-08-20", i485_rfe_issued="2025-12-20", as_of="2026-12-01")
+many = [event("timeline:tz", f"2025-09-{d:02d}") for d in range(1, 29, 3)]
+quiet, _ = built(recs, evs)
+mixed_in, _ = built([*recs, alone], evs + many)
+a_view, b_view = (rs.update_summaries(w, TODAY)["updates:all"] for w in (quiet, mixed_in))
+check(len(mixed_in) == len(quiet) + 1 and {k: v for k, v in a_view.items()} == {k: v for k, v in b_view.items()},
+      f"one shared timeline's ten updates change no figure: {[k for k in a_view if a_view[k] != b_view[k]]}")
+one = [event("sheet-a:0", f"2026-05-{d:02d}") for d in range(1, 11)]
+who, _ = built([{**r, "i485_rfe_issued": "2026-06-01"} if i == 0 else r for i, r in enumerate(recs)], evs + one)
+check(all(n["step"] != "rfe" for n in rs.update_summaries(who, TODAY)["updates:all"]["next"]),
+      "ten updates of one public person make no step's figure either")
+
+recs, evs = crowd(6, as_of="2026-12-01")
+who, _ = built(recs, evs + [event(f"sheet-a:{i}", f"2026-05-{i + 1:02d}", "FTA0") for i in range(6)])
+figures = rs.update_summaries(who, TODAY)
+check([(figures[f"updates:code:{c}"]["updates"], figures[f"updates:code:{c}"]["silent"]) for c in ("silent", "FTA0")] == [(6, 6), (6, 0)],
+      "a silent update and each code have figures of their own")
 
 # Asylum stays out, and a repeat is the same person again.
 who, _ = built([record("sheet-a", "1", **{**dates, "category": "Asylum"})], [event("sheet-a:1", "2026-03-01")])
