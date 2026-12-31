@@ -312,7 +312,7 @@ const PERM_FIRMS: RecordSet = {
   pending: ENTITY_WAIT_COLUMNS,
   source:
     "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions. DOL's live record names no law firm, so a filing shows here only once a file prints its decision. " +
-    `The PERM wait counts decisions in the 365 days to DOL's newest PERM file (DOL's live record names no law firm), and the wage request's the 365 days to its newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
+    `The PERM wait counts decisions in the 365 days to DOL's newest PERM file, and the wage request's the 365 days to its newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
 };
 
 /**
