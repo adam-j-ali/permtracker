@@ -32,23 +32,26 @@ import { socMajorGroup } from "@/lib/socGroups";
 import { CENSUS_REGION, stateName } from "@/lib/usStateNames";
 import { RateViews, RankedRateViews, type RateRow } from "@/components/tools/RateBars";
 import { DenialReach } from "@/components/tools/DenialReach";
-import { FreshnessDots, AnswerPanel } from "@/components/tools/Insight";
+import { FreshnessDots } from "@/components/tools/Insight";
+import { BarRows } from "@/components/data/BarRows";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
+import { PanelTabs, type PanelTab } from "@/components/ui/panel-tabs";
+import { inHundred } from "@/lib/updateFigures";
+import { formatInt } from "@/lib/format";
 import { getCasesMeta, getDenialYears, getDisclosureStats, type DenialYear } from "@/lib/db/publicData";
 import { FlagsByYear, RankedByYear } from "@/components/tools/DenialByYear";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import {
   getWageDenialBands,
-  isMonotonic,
   peakBand,
   type WageBand,
 } from "@/lib/db/wageBands";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { FinePrint } from "@/components/data/FinePrint";
 import { SITE_URL } from "@/lib/constants/site";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
-import { CaveatBox } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
 import { getOutcomeDays } from "@/lib/db/outcomeDays";
 import { OutcomeDaysSection } from "@/components/data/OutcomeDaysSection";
@@ -123,6 +126,9 @@ const FLAG_LABELS: Record<
   },
 };
 
+const OUTCOME_LABELS = { certified: "Certified", denied: "Denied", withdrawn: "Withdrawn" } as const;
+const OUTCOME_COLORS = { certified: "var(--chart-green)", denied: "var(--chart-red)", withdrawn: "var(--chart-purple)" } as const;
+
 /** Denial rate over decided cases, as a percent to two decimals. Null when nothing decided. */
 function denialRate(certified: number, denied: number): number | null {
   const share = deniedShareOfDecisions(certified, denied);
@@ -152,51 +158,10 @@ export default async function PermDenialRiskPage() {
   const sourceWindow = stats?.sourceFiles?.length
     ? describeDisclosureFiles(stats.sourceFiles)
     : "the current window";
-  // The single strongest correlate, named. A page that makes the reader find
-  // the biggest number themselves has not finished its job.
-  const topFlag =
-    risk?.byFlag && risk.byFlag.length > 0
-      ? [...risk.byFlag].sort((a, b) => b.denialRate - a.denialRate)[0]!
-      : null;
-  const topMultiple =
-    topFlag && baseline && baseline.denialRate > 0
-      ? (() => {
-          const x = topFlag.denialRate / baseline.denialRate;
-          return x >= 10 ? `${Math.round(x)}` : x.toFixed(1);
-        })()
-      : "";
-
-  // REACH, the half a rate leaves out. Every public risk tool ranks these
-  // factors by rate, which puts the rarest one first: a part-time position is
-  // denied 54% of the time and appears in one decided case in 900. Summing the
-  // numerators is what makes that visible, and it is arithmetic on figures
-  // already on the page rather than a new claim.
   const flagDenied = (risk?.byFlag ?? []).reduce((n, r) => n + r.denied, 0);
   const flagShare =
     baseline && baseline.denied > 0 ? (flagDenied / baseline.denied) * 100 : null;
-  // The wage band carrying the most denials, named rather than left to the
-  // reader to find. Chosen by measurement, so it follows the data if the next
-  // ingest moves it.
   const wageForReach = wageBands?.fine ?? risk?.byWage ?? [];
-  const topWageByShare =
-    wageForReach.length > 0
-      ? [...wageForReach].sort((a, b) => b.denied - a.denied)[0]!
-      : null;
-  const topWageShare =
-    topWageByShare && baseline && baseline.denied > 0
-      ? (topWageByShare.denied / baseline.denied) * 100
-      : null;
-  const topWageReach =
-    topWageByShare && baseline && baseline.decided > 0
-      ? (topWageByShare.decided / baseline.decided) * 100
-      : null;
-  // A factor whose rate sits BELOW the field is worth naming: it is the one
-  // result a reader would never guess, and a page that only shows elevated
-  // rates quietly implies every listed factor is a hazard.
-  const protectiveFlag =
-    risk?.byFlag && baseline
-      ? (risk.byFlag.find((r) => r.denialRate < baseline.denialRate) ?? null)
-      : null;
   // THE WAGE BANDS, AND WHY THIS PAGE SHOWS ELEVEN AND NOT FIVE.
   //
   // At the ingest's five wide bands the data appears to say the middle of the
@@ -207,44 +172,18 @@ export default async function PermDenialRiskPage() {
   // peak it contains. A finding that changes when an analyst moves a boundary
   // is a fact about the boundary.
   //
-  // So the page shows the finer bands and states the bin sensitivity out
-  // loud. What survives both cuts is the broad decline, and that is what the
-  // copy claims. Nothing here explains the bumps: wage, occupation and
-  // employer are entangled, which is the same reason this page refuses to
+  // So the page shows the finer bands. Nothing here explains the bumps: wage,
+  // occupation and employer are entangled, which is why this page refuses to
   // blend factors into a score.
   const fineWage: WageBand[] = wageBands?.fine ?? [];
   const wagePeak = wageBands ? peakBand(wageBands) : null;
-  const wageMonotonic = fineWage.length > 0 ? isMonotonic(fineWage) : true;
   const wageEnds = (() => {
     const rated = fineWage.filter((b) => b.denialRate !== null && b.denialRate > 0);
     if (rated.length < 2) return null;
-    const first = rated[0]!;
-    const last = rated[rated.length - 1]!;
-    const lowest = rated.reduce((a, b) => ((b.denialRate ?? 0) < (a.denialRate ?? 0) ? b : a));
-    return {
-      first,
-      last,
-      lowest,
-      // Only say "turns back up at the top" when the top band actually is
-      // higher than the minimum. On the current data it is, by a quarter of a
-      // point on 52,851 cases. If a future ingest moves the minimum to the
-      // last band the sentence would name it as a rise while printing the
-      // lowest number on the chart.
-      turnsUp: (last.denialRate ?? 0) > (lowest.denialRate ?? 0),
-      // Bottom band against the LOWEST band, not against the top one: on this
-      // data the rate turns back up above $160k, so "bottom over top"
-      // understates the fall and implies a monotonicity that is not there.
-      multiple: ((first.denialRate ?? 0) / (lowest.denialRate ?? 1)).toFixed(1),
-    };
+    return { first: rated[0]!, lowest: rated.reduce((a, b) => ((b.denialRate ?? 0) < (a.denialRate ?? 0) ? b : a)) };
   })();
-  // The spread across fiscal years, which is larger than most of the factors
-  // the page ranks and is the strongest argument for dating every rate.
-  const yearSwing = (() => {
-    const years = (risk?.byYear ?? []).filter((r) => r.denialRate > 0);
-    if (years.length < 2) return null;
-    const sorted = [...years].sort((a, b) => a.denialRate - b.denialRate);
-    return { low: sorted[0]!, high: sorted[sorted.length - 1]! };
-  })();
+  // The spread across fiscal years.
+  const byYear = (risk?.byYear ?? []).filter((r) => r.denialRate > 0);
 
   // The two ranked cuts. Both are built here rather than in the ingest so the
   // numerator and denominator stay visible: decided = certified + denied, and
@@ -291,9 +230,9 @@ export default async function PermDenialRiskPage() {
   const stateKeys = (stats?.byState ?? []).filter((s) => denialRate(s.certified, s.denied) !== null).map((s) => s.state);
 
   const flagViews = {
-    label: "Denial rate by declared factor",
+    label: "Denied, by answer on the form",
     unitLabel: "Declared factor",
-    caption: "Denial rate for each factor the ETA-9089 records, with its decided-case count and 95% range",
+    caption: "Cases denied for each answer the ETA-9089 records, with decided cases and 95% range",
     rows: (risk?.byFlag ?? []).map((r) => ({
       label: FLAG_LABELS[r.bucket]?.label ?? r.bucket,
       note: FLAG_LABELS[r.bucket]?.what,
@@ -306,26 +245,50 @@ export default async function PermDenialRiskPage() {
   // A factor the loaded files don't count yet is never named as one with too few decisions.
   const heldFlagLabels = Object.fromEntries(Object.entries(FLAG_LABELS).filter(([k]) => risk?.byFlag.some((r) => r.bucket === k)));
   const [there, notThere] = ["Y", "N"].map((k) => risk?.byEmployed?.find((r) => r.bucket === k));
-  const thereNote =
-    there && notThere ? (
-      <p className="mt-4 text-base leading-relaxed">
-        {formatShareOf(there.decided, there.decided + notThere.decided)} of decided cases say the worker already works for the employer
-        (Section G, Item 4). DOL denied {there.denialRate}% of those, and {notThere.denialRate}% where the worker hadn&apos;t started.
-      </p>
-    ) : null;
-  const protectiveNote =
-    protectiveFlag && baseline ? (
-      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        One runs the other way:{" "}
-        {FLAG_LABELS[protectiveFlag.bucket]?.label ?? protectiveFlag.bucket} is
-        denied {protectiveFlag.denialRate}% of the time, below the average,
-        on {protectiveFlag.decided.toLocaleString("en-US")} decided
-        cases. That&apos;s an association. It doesn&apos;t show a cause.
-      </p>
-    ) : null;
+
+  // What gets denied most, worst first: each answer on the form that DOL's files count, against every decided case.
+  const features = [
+    ...(risk?.byFlag ?? []).map((r) => ({
+      key: r.bucket,
+      label: FLAG_LABELS[r.bucket]?.label ?? r.bucket,
+      what: FLAG_LABELS[r.bucket]?.what,
+      rate: r.denialRate,
+      decided: r.decided,
+      denied: r.denied,
+      href: r.bucket === "layoff" ? "/perm-layoff-disclosures" : undefined,
+    })),
+    ...(notThere && there
+      ? [
+          {
+            key: "not-yet",
+            label: "Worker hadn’t started the job yet",
+            what: `The employer answered that the worker doesn’t already work there (Section G, Item 4). ${formatShareOf(there.decided, there.decided + notThere.decided)} of decided cases say they do, and DOL denied ${inHundred(there.denialRate / 100)} of those.`,
+            rate: notThere.denialRate,
+            decided: notThere.decided,
+            denied: notThere.denied,
+            href: undefined,
+          },
+        ]
+      : []),
+  ].sort((a, b) => b.rate - a.rate);
+  const featureRows = features.map((f) => ({
+    key: f.key,
+    label: f.href ? (
+      <Link href={f.href} className="link">
+        {f.label}
+      </Link>
+    ) : (
+      f.label
+    ),
+    sub: `${formatInt(f.denied)} of ${formatInt(f.decided)} cases`,
+    value: f.rate,
+    text: inHundred(f.rate / 100),
+    tone: "red" as const,
+    tip: `${f.label}\n${inHundred(f.rate / 100)} denied\n${formatInt(f.denied)} of ${formatInt(f.decided)} decided cases`,
+  }));
 
   const occupationViews = {
-    label: "Denial rate by occupation",
+    label: "Denied, by job",
     rows: occupationRows,
     baseline: baseline?.denialRate ?? 0,
     noun: "occupations",
@@ -337,7 +300,7 @@ export default async function PermDenialRiskPage() {
   };
 
   const stateViews = {
-    label: "Denial rate by worksite state",
+    label: "Denied, by worksite state",
     rows: stateRows,
     baseline: baseline?.denialRate ?? 0,
     noun: "states",
@@ -349,6 +312,113 @@ export default async function PermDenialRiskPage() {
     chartLimit: 10,
     pageSize: 100,
   };
+
+  // The one explorer: each way of cutting the figures is a tab, and a link to its id opens it.
+  const explorerTabs: PanelTab[] = !risk || !baseline ? [] : [
+    {
+      id: "wage",
+      label: "Offered wage",
+      panel: (
+        <>
+          <RateViews
+            label="Denied, by offered wage"
+            unitLabel="Wage band"
+            caption="Cases denied in each offered-wage band, with decided cases and 95% range"
+            rows={(fineWage.length > 0 ? fineWage.filter((b) => b.denialRate !== null) : risk.byWage).map((r) => ({
+              label: r.bucket,
+              rate: r.denialRate ?? 0,
+              decided: r.decided,
+              denied: r.denied,
+            }))}
+            baseline={baseline.denialRate}
+          />
+          {wagePeak && wagePeak.hiddenByCoarse ? (
+            <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+              {`The highest is ${wagePeak.fine.bucket.toLowerCase()}, on ${formatInt(wagePeak.fine.decided)} decided cases. DOL denies on what the record shows. It doesn’t deny on the salary.`}
+            </p>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      id: "years",
+      label: "Year",
+      panel: (
+        <RateViews
+          label="Denied, by fiscal year"
+          unitLabel="Fiscal year"
+          caption="Cases denied in each fiscal year of the window, with decided cases and 95% range"
+          rows={risk.byYear.map((r) => ({ label: `FY ${r.bucket}`, rate: r.denialRate, decided: r.decided, denied: r.denied }))}
+          baseline={baseline.denialRate}
+        />
+      ),
+    },
+    ...(occupationRows.length > 0
+      ? [
+          {
+            id: "jobs",
+            label: "Job",
+            panel: (
+              <>
+                {years ? (
+                  <SearchParamsBoundary>
+                    <RankedByYear {...occupationViews} years={yearFacts} counts={slice("jobs")} keys={occupationKeys} />
+                  </SearchParamsBoundary>
+                ) : (
+                  <RankedRateViews {...occupationViews} />
+                )}
+                <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                  Only the jobs with the most cases are here. Pay and processing days sit on the{" "}
+                  <Link href="/perm-wages" className="link">
+                    occupation index
+                  </Link>
+                  .
+                </p>
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(stateRows.length > 0
+      ? [
+          {
+            id: "states",
+            label: "State",
+            panel: (
+              <>
+                {years ? (
+                  <SearchParamsBoundary>
+                    <RankedByYear {...stateViews} years={yearFacts} counts={slice("states")} keys={stateKeys} />
+                  </SearchParamsBoundary>
+                ) : (
+                  <RankedRateViews {...stateViews} />
+                )}
+                <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                  DOL works one national queue, so this shows where denials land. Volume and typical wage sit on the{" "}
+                  <Link href="/perm-by-state" className="link">
+                    state map
+                  </Link>
+                  .
+                </p>
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(years
+      ? [
+          {
+            id: "form-years",
+            label: "Form answers by year",
+            panel: (
+              <SearchParamsBoundary>
+                <FlagsByYear years={yearFacts} byFlag={slice("byFlag")} labels={heldFlagLabels} pooled={flagViews} />
+              </SearchParamsBoundary>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   const faqSchema = getFAQPageSchema([
     {
@@ -411,357 +481,182 @@ export default async function PermDenialRiskPage() {
           ) : null}{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             {approval?.recent ? `${approval.recent} ` : ""}
-            Below, the rates DOL&apos;s own files record: by what the form asks, by job,
+            Below, what DOL&apos;s own files record: by what the form asks, by job,
             and by worksite.
           </p>
         </PhoneFold>
       </header>
+      {/* The whole in one picture: what DOL did with every case it decided. */}
+      {approval ? (
+        <RingChart
+          className="mt-6 max-w-xl"
+          label="What DOL did with the PERM cases it decided"
+          shares
+          parts={approval.parts.outcomes.map((o) => ({ key: o.key, label: OUTCOME_LABELS[o.key], value: o.n, color: OUTCOME_COLORS[o.key] }))}
+        >
+          <RingFigure figure={approval.rate} words="certified" />
+        </RingChart>
+      ) : null}{" "}
       <StageClosingBox stage="perm" source="perm-denial-risk" className="mt-6 max-w-5xl" />{" "}
 
       {risk && baseline ? (
         <>
-          {/* The finding, stated. Every figure in it is on this page. */}
           <div className="mt-8">
-            <FreshnessDots
-              items={[
-                { label: "DOL disclosure files", asOf: sourceWindow, kind: "window" },
-              ]}
-            />
+            <FreshnessDots items={[{ label: "DOL disclosure files", asOf: sourceWindow, kind: "window" }]} />
           </div>
 
-          <section className="mt-6">
-            <AnswerPanel
-              verdict={topFlag ? `${topMultiple} times the average` : undefined}
-              direction="bad"
-              source={`${baseline.denied.toLocaleString("en-US")} denials in ${baseline.decided.toLocaleString("en-US")} decided cases`}
-            >
-              {topFlag ? (
-                <>
-                  A PERM case is denied {baseline.denialRate}% of the time. A case
-                  where {FLAG_LABELS[topFlag.bucket]?.clause ?? topFlag.bucket} is
-                  denied {topFlag.denialRate}% of the time, on{" "}
-                  {topFlag.decided.toLocaleString("en-US")} decided cases.
-                </>
-              ) : (
-                <>
-                  A PERM case is denied {baseline.denialRate}% of the time,{" "}
-                  {baseline.denied.toLocaleString("en-US")} in{" "}
-                  {baseline.decided.toLocaleString("en-US")} decided cases.
-                </>
-              )}
-            </AnswerPanel>
-          </section>
-
-          {/* The baseline every other number on the page is read against. */}
-          <section className="mt-6 bg-tint p-6 sm:p-8 border-2 shadow-hard-sm border-border">
-            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-              <p className="font-heading text-5xl font-bold tabular-nums">
-                {baseline.denialRate}%
-              </p>{" "}
-              <p className="max-w-lg text-base leading-relaxed text-muted-foreground">
-                is the average. Withdrawn cases aren&apos;t counted.
-              </p>
-            </div>
-          </section>
-
-          {/* Read this before the bars, not after. The caveat box (round 3,
-              Oct 15 2026: what a page can't tell you is yellow). */}
-          <section aria-labelledby="rates-caveat" className="mt-6">
-            <CaveatBox
-              title={<span id="rates-caveat">What these rates can and can’t tell you</span>}
-            >
-              <p>Each bar is a group’s rate. It isn’t the odds on one case.</p>{" "}
-              <FinePrint summary="Why there’s no single score" className="mt-3">
-                <p>
-                  The factors aren’t independent, so we don’t blend them into a
-                  score. A rate over a small group is mostly noise, so the
-                  occupation and state rankings carry a minimum population and a
-                  95% range.
+          <section id="factors" className="mt-6 max-w-3xl scroll-mt-24">
+            <h2 className={SECTION_TITLE}>What gets denied most</h2>{" "}
+            <BarRows
+              className="mt-5"
+              label="Cases denied out of every 100, by answer on the form"
+              rows={featureRows}
+              line={{ value: baseline.denialRate, label: `All cases: ${inHundred(baseline.denialRate / 100)} denied` }}
+            />{" "}
+            <p className="mt-4 text-base leading-relaxed">Each bar is a group of cases. It isn&apos;t the odds on one case.</p>{" "}
+            <FinePrint summary="What each answer on the form means" className="mt-3">
+              {features.map((f) => (
+                <p key={f.key} className="mt-2">
+                  <strong>{f.label}</strong>
+                  {": "}
+                  {f.what}
                 </p>
-              </FinePrint>{" "}
-              <FinePrint summary="Which window each cut covers">
-                <p>
-                  {years
-                    ? "The wage rates span all of "
-                    : "Only the year cut splits the window. The wage, occupation and state rates each span all of "}
-                  {sourceWindow}.
-                  {years
-                    ? " The factor, occupation and state rates do too, unless you pick a fiscal year."
-                    : null}
-                </p>
-              </FinePrint>
-            </CaveatBox>
+              ))}
+            </FinePrint>{" "}
           </section>
 
-          <ChapterNav
-            className="mt-10"
-            items={
-              [
-                ...(flagShare !== null && topWageByShare && topWageShare !== null && topWageReach !== null
-                  ? [{ id: "where", label: "Where they are" }]
-                  : []),
-                { id: "factors", label: "Form and wage" },
-                { id: "years", label: "By year" },
-                ...(occupationRows.length > 0 ? [{ id: "jobs", label: "By job" }] : []),
-                ...(stateRows.length > 0 ? [{ id: "states", label: "By state" }] : []),
-                ...(outcomeDays.length > 0 ? [{ id: "how-long", label: "How long" }] : []),
-              ] satisfies ChapterItem[]
-            }
-          />{" "}
-
-          {/* The reframe. Every rate on this page is a rate; none of them says
-              how much of the denial pile it accounts for, and the two answers
-              point in opposite directions. */}
-          {flagShare !== null && topWageByShare && topWageShare !== null && topWageReach !== null ? (
-            <section id="where" className="@container mt-12">
-              <h2 className={SECTION_TITLE}>
-                Where the denials are
-              </h2>{" "}
-              <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-                A rate isn’t a share. The declared factors carry the highest
-                rates and <strong>{flagShare.toFixed(1)}% of all denials</strong>.
-                The {topWageByShare.bucket.toLowerCase()} band carries a middling rate
-                and <strong>{topWageShare.toFixed(0)}% of them</strong>.
-              </p>
-              {/* Side by side only where each table's five columns fit: the last, its share of denials, is the point. */}
-              <div className="mt-8 grid [&>*]:min-w-0 grid-cols-1 gap-8 @6xl:grid-cols-2">
-                <div>
-                  <h3 className="font-heading text-lg font-bold">
-                    Which wage bands hold the denials
-                  </h3>{" "}
-                  <DenialReach
-                    className="mt-4"
-                    unitLabel="Wage band"
-                    caption="Each offered-wage band's share of decided cases and share of all denials"
-                    rows={wageForReach.map((r) => ({
-                      label: r.bucket,
-                      decided: r.decided,
-                      denied: r.denied,
+          <section aria-label="More questions about denials" className="mt-10">
+            <ul className="grid max-w-5xl grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2">
+              {byYear.length > 1 ? (
+                <li className="border-2 border-border bg-tint p-5 shadow-hard-sm">
+                  <p className="font-heading text-lg font-bold">Is it getting worse?</p>{" "}
+                  <ColumnChart
+                    className="mt-3"
+                    tone="red"
+                    height="h-24"
+                    label="Cases denied out of every 100, by fiscal year"
+                    unit="denied in 100"
+                    nameEach
+                    showMax={false}
+                    format={(v) => inHundred(v / 100)}
+                    columns={byYear.map((r) => ({
+                      key: r.bucket,
+                      label: `FY ${r.bucket}`,
+                      value: r.denialRate,
+                      top: String(Math.round(r.denialRate)),
+                      tip: `FY ${r.bucket}\n${inHundred(r.denialRate / 100)} denied`,
                     }))}
-                    totalDecided={baseline.decided}
-                    totalDenied={baseline.denied}
-                  />
-                </div>
-                <div>
-                  <h3 className="font-heading text-lg font-bold">
-                    Which declared factors hold them
-                  </h3>{" "}
-                  <DenialReach
-                    className="mt-4"
-                    unitLabel="Declared factor"
-                    caption="Each declared factor's share of decided cases and share of all denials"
-                    rows={risk.byFlag.map((r) => ({
-                      label: FLAG_LABELS[r.bucket]?.label ?? r.bucket,
-                      decided: r.decided,
-                      denied: r.denied,
-                    }))}
-                    totalDecided={baseline.decided}
-                    totalDenied={baseline.denied}
-                  />
-                </div>
-              </div>
-              <FinePrint summary="How these shares sum" className="mt-6">
-                <p>
-                  The declared factors overlap, and most cases declare none
-                  of them, so those shares don&apos;t sum to the total. The wage
-                  bands do, apart from{" "}
-                  {(baseline.decided -
-                    wageForReach.reduce((n, r) => n + r.decided, 0)).toLocaleString("en-US")}{" "}
-                  decided cases whose offered wage couldn&apos;t be annualised
-                  from what DOL recorded.
-                </p>
-              </FinePrint>
-            </section>
-          ) : null}
-
-          <section id="factors" className="mt-12 grid [&>*]:min-w-0 grid-cols-1 gap-8 lg:grid-cols-2">
-            <div>
-              <h2 className={SECTION_TITLE}>
-                By what the form declares
-              </h2>{" "}
-              <div className="mt-6">
-                {years ? (
-                  <SearchParamsBoundary>
-                    <FlagsByYear years={yearFacts} byFlag={slice("byFlag")} labels={heldFlagLabels} pooled={flagViews}>
-                      {protectiveNote}
-                      {thereNote}
-                    </FlagsByYear>
-                  </SearchParamsBoundary>
-                ) : (
-                  <>
-                    <RateViews {...flagViews} />
-                    {protectiveNote}
-                    {thereNote}
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <h2 className={SECTION_TITLE}>By offered wage</h2>{" "}
-              <div className="mt-6">
-                <RateViews
-                  label="Denial rate by offered wage"
-                  unitLabel="Wage band"
-                  caption="Denial rate for each offered-wage band, with its decided-case count and 95% range"
-                  rows={(fineWage.length > 0
-                    ? fineWage.filter((b) => b.denialRate !== null)
-                    : risk.byWage
-                  ).map((r) => ({
-                    label: r.bucket,
-                    rate: r.denialRate ?? 0,
-                    decided: r.decided,
-                    denied: r.denied,
-                  }))}
-                  baseline={baseline.denialRate}
-                />
-              </div>
+                  />{" "}
+                  <a href="#years" className="link mt-2 inline-flex min-h-11 items-center">
+                    Every year
+                  </a>
+                </li>
+              ) : null}{" "}
               {wageEnds ? (
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                  {wageEnds.first.denialRate}% down to {wageEnds.lowest.denialRate}%
-                  at {wageEnds.lowest.bucket.toLowerCase()}, {wageEnds.multiple}-fold.{" "}
-                  {wageMonotonic
-                    ? "It falls at every step."
-                    : wageEnds.turnsUp
-                      ? `Not smoothly: it turns back up at the top, ${wageEnds.last.bucket.toLowerCase()} at ${wageEnds.last.denialRate}% on ${wageEnds.last.decided.toLocaleString("en-US")} decided cases.`
-                      : "Not smoothly: bands in the middle run against the trend."}
-                </p>
-              ) : null}
-              {wagePeak && wagePeak.hiddenByCoarse ? (
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  The highest rate in the data is <strong>{wagePeak.fine.denialRate}%</strong> at{" "}
-                  {wagePeak.fine.bucket.toLowerCase()}, on{" "}
-                  {wagePeak.fine.decided.toLocaleString("en-US")} decided cases.
-                  Averaged into five wide bands it disappears inside a bucket
-                  reporting {wagePeak.coarse.denialRate}%.
-                </p>
-              ) : null}
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                This data can&apos;t say what the bumps mean, because DOL denies on
-                what the record shows. It doesn&apos;t deny on the salary.
-              </p>
-            </div>
+                <li className="border-2 border-border bg-tint p-5 shadow-hard-sm">
+                  <p className="font-heading text-lg font-bold">Does the offered wage matter?</p>{" "}
+                  <p className="mt-2 text-base leading-relaxed">
+                    {`${wageEnds.first.bucket}: ${inHundred((wageEnds.first.denialRate ?? 0) / 100)} denied. ${wageEnds.lowest.bucket}: ${inHundred((wageEnds.lowest.denialRate ?? 0) / 100)}.`}
+                  </p>{" "}
+                  <a href="#wage" className="link mt-2 inline-flex min-h-11 items-center">
+                    Every wage band
+                  </a>
+                </li>
+              ) : null}{" "}
+              {worstOccupation ? (
+                <li className="border-2 border-border bg-tint p-5 shadow-hard-sm">
+                  <p className="font-heading text-lg font-bold">Which job is denied most?</p>{" "}
+                  <p className="mt-2 text-base leading-relaxed">{`${worstOccupation.label}: ${inHundred(worstOccupation.rate / 100)} denied.`}</p>{" "}
+                  <a href="#jobs" className="link mt-2 inline-flex min-h-11 items-center">
+                    Every job
+                  </a>
+                </li>
+              ) : null}{" "}
+              {worstState ? (
+                <li className="border-2 border-border bg-tint p-5 shadow-hard-sm">
+                  <p className="font-heading text-lg font-bold">Which state is denied most?</p>{" "}
+                  <p className="mt-2 text-base leading-relaxed">{`${worstState.label}: ${inHundred(worstState.rate / 100)} denied.`}</p>{" "}
+                  <a href="#states" className="link mt-2 inline-flex min-h-11 items-center">
+                    Every state
+                  </a>
+                </li>
+              ) : null}{" "}
+            </ul>
           </section>
 
-          <section id="years" className="mt-12">
-            <h2 className={SECTION_TITLE}>By fiscal year</h2>{" "}
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              The rate moves year to year.
-              {yearSwing ? (
-                <>
-                  {" "}
-                  {yearSwing.low.bucket} was {yearSwing.low.denialRate}% and{" "}
-                  {yearSwing.high.bucket} was {yearSwing.high.denialRate}%, a{" "}
-                  {(yearSwing.high.denialRate / yearSwing.low.denialRate).toFixed(1)}-fold
-                  difference on nothing an applicant controls, so a rate quoted
-                  without its year is worth little.
-                </>
-              ) : null}
-            </p>
-            <div className="mt-6 max-w-2xl">
-              <RateViews
-                label="Denial rate by fiscal year"
-                unitLabel="Fiscal year"
-                caption="Denial rate for each fiscal year in the window, with its decided-case count and 95% range"
-                rows={risk.byYear.map((r) => ({
-                  label: `FY ${r.bucket}`,
-                  rate: r.denialRate,
-                  decided: r.decided,
-                  denied: r.denied,
-                }))}
-                baseline={baseline.denialRate}
-              />
-            </div>
+          <section className="mt-12">
+            <h2 className={SECTION_TITLE}>Compare by wage, year, job or state</h2>{" "}
+            <PanelTabs className="mt-5" label="Compare denials by" tabs={explorerTabs} />
           </section>
 
-          {occupationRows.length > 0 ? (
-            <PhonePart shutOn="both" title="By occupation" line={worstOccupation ? `Highest: ${worstOccupation.label}, ${worstOccupation.rate}% denied.` : `Denial rates for the ${occupationRows.length} occupations with the most cases.`} className="mt-10">
-              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
-              <section id="jobs" className="mt-12">
-                <h2 className={SECTION_TITLE}>By occupation</h2>{" "}
-                <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                  Denials cluster in a handful of job families and are close to
-                  absent in others.
-                </p>
-                <div className="mt-6">
-                  {years ? (
-                    <SearchParamsBoundary>
-                      <RankedByYear
-                        {...occupationViews}
-                        years={yearFacts}
-                        counts={slice("jobs")}
-                        keys={occupationKeys}
-                      />
-                    </SearchParamsBoundary>
-                  ) : (
-                    <RankedRateViews {...occupationViews} />
-                  )}
+          <div className="mt-10">
+            {flagShare !== null ? (
+              <PhonePart shutOn="both" title="Where the denials are" line={`Answers on the form account for ${flagShare.toFixed(1)}% of all denials.`}>
+                <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
+                  <section id="where" className="@container">
+                    <h2 className={SECTION_TITLE}>Where the denials are</h2>{" "}
+                    <div className="mt-6 grid grid-cols-1 gap-8 [&>*]:min-w-0 @6xl:grid-cols-2">
+                      <div>
+                        <h3 className="font-heading text-lg font-bold">Which wage bands hold the denials</h3>{" "}
+                        <DenialReach
+                          className="mt-4"
+                          unitLabel="Wage band"
+                          caption="Each offered-wage band's share of decided cases and share of all denials"
+                          rows={wageForReach.map((r) => ({ label: r.bucket, decided: r.decided, denied: r.denied }))}
+                          totalDecided={baseline.decided}
+                          totalDenied={baseline.denied}
+                        />
+                      </div>
+                      <div>
+                        <h3 className="font-heading text-lg font-bold">Which answers on the form hold them</h3>{" "}
+                        <DenialReach
+                          className="mt-4"
+                          unitLabel="Answer on the form"
+                          caption="Each answer's share of decided cases and share of all denials"
+                          rows={risk.byFlag.map((r) => ({ label: FLAG_LABELS[r.bucket]?.label ?? r.bucket, decided: r.decided, denied: r.denied }))}
+                          totalDecided={baseline.decided}
+                          totalDenied={baseline.denied}
+                        />
+                      </div>
+                    </div>
+                    <FinePrint summary="How these shares add up" className="mt-6">
+                      <p>
+                        The answers overlap, and most cases give none of them, so those shares don&apos;t add up to the
+                        total. The wage bands do, apart from{" "}
+                        {formatInt(baseline.decided - wageForReach.reduce((n, r) => n + r.decided, 0))} decided cases whose
+                        offered wage couldn&apos;t be turned into a yearly figure from what DOL recorded.
+                      </p>
+                    </FinePrint>
+                  </section>
                 </div>
-                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                  This shows only the occupations with the most cases, so a rare job isn’t here.
-                  Volume, typical wage and processing days sit on the{" "}
-                  <Link
-                    href="/perm-wages"
-                    className="link"
-                  >
-                    occupation index
-                  </Link>
-                  .
-                </p>
-              </section>
-              </div>
-            </PhonePart>
-          ) : null}
-
-          {stateRows.length > 0 ? (
-            <PhonePart row shutOn="both" title="By worksite state" line={worstState ? `Highest: ${worstState.label}, ${worstState.rate}% denied.` : `Denial rates for ${stateRows.length} states and territories.`}>
-              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
-              <section id="states" className="mt-12">
-                <h2 className={SECTION_TITLE}>By worksite state</h2>{" "}
-                <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                  DOL works one national queue, so this ranks where denials land.
-                </p>
-                <div className="mt-6">
-                  {years ? (
-                    <SearchParamsBoundary>
-                      <RankedByYear
-                        {...stateViews}
-                        years={yearFacts}
-                        counts={slice("states")}
-                        keys={stateKeys}
-                      />
-                    </SearchParamsBoundary>
-                  ) : (
-                    <RankedRateViews {...stateViews} />
-                  )}
+              </PhonePart>
+            ) : null}{" "}
+            {outcomeDays.length > 0 ? (
+              <PhonePart row shutOn="both" title="How long those answers took" line={`Half of the ${outcomeDays.map((r) => `${r.status} cases had their answer within ${r.p50.toLocaleString("en-US")} days`).join(", and half of the ")}.`}>
+                <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
+                  <OutcomeDaysSection rows={outcomeDays} />
                 </div>
-                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                  Volume, approval rate, typical days and typical wage sit on the{" "}
-                  <Link
-                    href="/perm-by-state"
-                    className="link"
-                  >
-                    state map
-                  </Link>
-                  .
+              </PhonePart>
+            ) : null}{" "}
+            <PhonePart row shutOn="both" title="How these are counted" line="Withdrawn cases aren’t counted, and there’s no single score.">
+              <div className="mt-4 max-w-2xl space-y-3 text-base leading-relaxed">
+                <p>A group&apos;s figure counts certified and denied cases only.</p>{" "}
+                <p>
+                  The answers aren&apos;t independent, so we don&apos;t blend them into a score. A figure over a small group
+                  is mostly chance, so the job and state rankings need a minimum number of cases and print a 95% range.
+                </p>{" "}
+                <p>
+                  {years ? "The wage figures span all of " : "Only the year figures split the window. The rest span all of "}
+                  {sourceWindow}.{years ? " The form, job and state figures do too, unless you pick a fiscal year." : null}
                 </p>
-              </section>
               </div>
             </PhonePart>
-          ) : null}{" "}
-          {outcomeDays.length > 0 ? (
-            <PhonePart row shutOn="both" title="How long those answers took" line={`Half of the ${outcomeDays.map((r) => `${r.status} cases had their answer within ${r.p50.toLocaleString("en-US")} days`).join(", and half of the ")}.`}>
-              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
-                <OutcomeDaysSection rows={outcomeDays} />
-              </div>
-            </PhonePart>
-          ) : null}
+          </div>
         </>
       ) : (
         <section className="mt-10 bg-tint p-8 text-center border-2 shadow-hard border-border">
           <p className="text-lg text-muted-foreground">
-            The denial-rate tables land with the quarterly disclosure ingest.
-            Until then, the{" "}
+            The denial figures land with the quarterly disclosure ingest. Until then, the{" "}
             <Link href="/methodology" className="link">
               methodology page
             </Link>{" "}
@@ -770,29 +665,24 @@ export default async function PermDenialRiskPage() {
         </section>
       )}
 
-      <section className="mt-12 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-        <div >
-          <h2 className="font-heading text-lg font-bold">Filing a case?</h2>{" "}
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            These factors change only what to document, and none of them
-            changes what the regulations require. The{" "}
+      <PhonePart shutOn="both" className="mt-10" title="Filing a case, or waiting on one?" line="Denials are rare. Most of the wait is the queue.">
+        <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2">
+          <p className="text-base leading-relaxed">
+            Filing: these answers change only what to document, and none of them changes what the regulations require. The{" "}
             <Link href="/tools/perm-deadline-calculator" className="link">
               deadline calculator
             </Link>{" "}
             covers the dates side.
-          </p>
-        </div>
-        <div className="bg-tint p-6 border-2 shadow-hard-sm border-border">
-          <h2 className="font-heading text-lg font-bold">Waiting on one?</h2>{" "}
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Denials are rare. Most of the wait is queue time. The{" "}
+          </p>{" "}
+          <p className="text-base leading-relaxed">
+            Waiting: the{" "}
             <Link href="/tools/perm-timeline-calculator" className="link">
               decision estimator
             </Link>{" "}
             reads your filing month against where DOL is now.
           </p>
         </div>
-      </section>
+      </PhonePart>{" "}
       <GuideNext slug="read-the-denial-and-audit-rates">{"How to read the denial and audit rates"}</GuideNext>{" "}
       <GuidesFor page="/perm-denial-risk" skip={["read-the-denial-and-audit-rates"]} />{" "}
       <DataProvenance datasets={DATASETS} />

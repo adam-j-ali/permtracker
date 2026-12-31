@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 
 /**
  * One tile of a board: its claim as the heading (the figure first), then its
@@ -27,6 +28,7 @@ export function Tile({
   className,
   foldOnPhone,
   foldOnWide = false,
+  closed,
 }: {
   id: string;
   /** What the tile is about, named above its figure, where a board holds many subjects ("I-140", "Asylum"). */
@@ -47,6 +49,8 @@ export function Tile({
   foldOnPhone?: string;
   /** With `foldOnPhone`: shut on a computer too. */
   foldOnWide?: boolean;
+  /** The whole tile as one closed line at every width: its title, and the line that says its figure. */
+  closed?: { title: string; line: string };
 }) {
   const Heading = level === 4 ? "h4" : level === 3 ? "h3" : "h2";
   const picture = (
@@ -55,6 +59,27 @@ export function Tile({
       {foot ? <div className="mt-4 text-sm leading-relaxed text-muted-foreground">{foot}</div> : null}
     </>
   );
+  const links = (
+    <>
+      {more ? (
+        <p className="mt-4">
+          <IntentLink href={more.href} className="link inline-flex min-h-[44px] items-center text-base font-semibold">
+            {keepWhole(more.label)}
+          </IntentLink>
+        </p>
+      ) : null}{" "}
+      {action ? <div className="mt-5">{action}</div> : null}
+    </>
+  );
+  if (closed) {
+    return (
+      <div id={id} className={cn("scroll-mt-24", className)}>
+        <SectionFold foldOnWide headingId={`${id}-h`} title={closed.title} line={closed.line} headingClass="text-lg sm:text-xl">
+          {sub && sub !== closed.line ? <p className="mt-2 text-base text-soft">{sub}</p> : null} {picture} {links}
+        </SectionFold>
+      </div>
+    );
+  }
   return (
     <section
       aria-labelledby={`${id}-h`}
@@ -86,14 +111,7 @@ export function Tile({
       ) : (
         picture
       )}{" "}
-      {more ? (
-        <p className="mt-4">
-          <IntentLink href={more.href} className="link inline-flex min-h-[44px] items-center text-base font-semibold">
-            {keepWhole(more.label)}
-          </IntentLink>
-        </p>
-      ) : null}{" "}
-      {action ? <div className="mt-5">{action}</div> : null}
+      {links}
     </section>
   );
 }

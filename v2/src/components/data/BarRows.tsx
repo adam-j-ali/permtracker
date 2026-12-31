@@ -82,8 +82,11 @@ export function BarRows({
   className,
   inline = false,
   id,
+  line,
 }: {
   rows: readonly BarRow[];
+  /** A figure every bar is read against (an average): a mark across each track at its value, named under the list. */
+  line?: { value: number; label: string };
   /**
    * Each row on one line from 640px: the name and its note, the bar, the
    * figure. For a list that fills a wide column, where a name above each bar
@@ -103,6 +106,9 @@ export function BarRows({
   // lengthens its track. One width for every figure (the longest, in the monospace face's own ch) keeps every
   // track the same length, so the bars compare.
   const figureCh = Math.max(0, ...rows.map((r) => figureText(r).length));
+  const mark = line && top > 0 ? (
+    <span aria-hidden="true" className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${Math.min(100, (line.value / top) * 100)}%` }} />
+  ) : null;
   return (
     <ChartTips label={label} className={className}>
     <ol id={id} className="space-y-3">
@@ -121,10 +127,11 @@ export function BarRows({
                 <p className="text-base font-semibold leading-snug [&_a]:py-3 sm:[&_a]:py-0 max-sm:has-[a]:pb-3">{keepWhole(r.label)}</p>{" "}
                 {r.sub ? <p className="text-sm text-muted-foreground">{keepWhole(r.sub)}</p> : null}
               </div>{" "}
-              <div className="h-2.5 w-full bg-sage" aria-hidden="true">
+              <div className="relative h-2.5 w-full bg-sage" aria-hidden="true">
                 {r.value !== null ? (
                   <div className={cn("h-full", BAR_TONE[r.tone ?? "primary"])} style={{ width: `${width}%` }} />
                 ) : null}
+                {mark}
               </div>{" "}
               <span
                 className="min-w-[6rem] whitespace-nowrap text-right font-mono text-base font-bold tabular-nums"
@@ -144,20 +151,27 @@ export function BarRows({
               </span>
             </div>{" "}
             {r.sub ? <p className="text-sm text-muted-foreground">{keepWhole(r.sub)}</p> : null}
-            <div className="mt-1.5 h-2.5 w-full bg-sage" aria-hidden="true">
+            <div className="relative mt-1.5 h-2.5 w-full bg-sage" aria-hidden="true">
               {r.value !== null ? (
                 <div
                   className={cn("h-full", BAR_TONE[r.tone ?? "primary"])}
                   style={{ width: `${width}%` }}
                 />
               ) : null}
+              {mark}
             </div>
           </li>
           )}
           </Fragment>
         );
       })}
-    </ol>
+    </ol>{" "}
+    {line ? (
+      <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <span aria-hidden="true" className="inline-block h-3 w-0.5 bg-foreground" />
+        {line.label}
+      </p>
+    ) : null}
     </ChartTips>
   );
 }

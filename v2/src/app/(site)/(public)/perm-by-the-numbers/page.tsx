@@ -9,12 +9,12 @@ import dynamic from "next/dynamic";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
-import { cn } from "@/lib/utils";
 import { FilingMonthBars } from "@/components/data/FilingMonthBars";
 import { buildSorterRun } from "@/components/figures/card-sorter/model";
 import type { Column } from "@/components/numbers/ColumnChart";
 import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { StageRing } from "@/components/queue/StageBar";
+import { RingFigure } from "@/components/data/RingChart";
 import { groupByStage } from "@/components/queue/stages";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { buttonVariants } from "@/components/ui/button";
@@ -103,17 +103,13 @@ const GLANCE_DATASETS = [
  * is missing is left out rather than drawn as zero, and a failed read throws,
  * so the page keeps its last good render.
  *
- * The board is the "well-kept board" direction: tiles fitted edge to edge on
- * the tint, one object (the waiting line), each tile a figure, its claim, its
- * chart and one way on.
+ * One picture opens it (where the waiting cases stand), then the reader's next
+ * step, a row of the four figures people ask, and every other count behind a
+ * closed line that says its figure.
  */
 
 // The drawing and its kit load only here.
 const CardSorterFigure = dynamic(() => import("@/components/figures/card-sorter/CardSorterFigure"));
-
-/** The box beside the first figure is as tall as it is: its foot fills what's left, never a blank strip. */
-const FILLS =
-  "flex flex-col [&>div:last-child]:flex [&>div:last-child]:grow [&>div:last-child]:flex-col [&>div:last-child>*:last-child]:grow";
 
 const TITLE = "PERM Statistics From DOL's Own Records";
 const H1 = "PERM by the numbers";
@@ -300,6 +296,19 @@ export default async function PermByTheNumbersPage() {
     tip: `${e.label}\n${formatInt(e.cases)} filed in ${RECENT_DAYS} days`,
   }));
 
+  // The waiting cases' share that's simply in line, the ring's middle.
+  const inLine = lineStages.find((g) => g.stage === "analyst");
+  const lineTotal = lineStages.reduce((n, g) => n + g.count, 0);
+  // The four figures people ask, each opening its own part.
+  const asked = [
+    ...(pulse ? [{ id: "decided", figure: formatInt(pulse.day.total), claim: `decided on ${weekdayOf(pulse.day.date)}, ${monthDay(pulse.day.date)}` }] : []),
+    ...(waitTrend && waitNewest
+      ? [{ id: "wait", figure: `${formatInt(waitNewest.p50)} days`, claim: `half of ${monthYear(waitNewest.m)} decisions were done within this` }]
+      : []),
+    ...(stages && held.length > 0 ? [{ id: "holds", figure: formatInt(onHold), claim: "cases on hold" }] : []),
+    { id: "filed", figure: formatInt(filings.cases30), claim: `new cases in ${RECENT_DAYS} days` },
+  ];
+
   const datasetSchema = datasetSchemaFor(SITE_URL, DATASETS, {
     name: "PERM by the numbers",
     description:
@@ -326,46 +335,50 @@ export default async function PermByTheNumbersPage() {
         ) : null}
       </header>{" "}
 
-      <div className="mt-10 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0" data-answer="">
-        <Tile
-          id="line"
-          object
-          className="md:col-span-2 lg:col-span-7"
-          figure={formatInt(census.pending)}
-          claim="PERM cases waiting with DOL"
-          sub={
-            dolMonth
-              ? `DOL's analyst review is working cases filed in ${monthYear(dolMonth)}. The rest wait behind it, or outside the line.`
-              : "Most wait in filing order. The rest are outside the line."
-          }
-          more={{ href: "/perm-queue", label: "Every filing month" }}
-        >
-          <StageRing stages={lineStages} label="Pending PERM cases by queue" tipHeading="Waiting now" />{" "}
-          <FilingMonthBars
-            months={census.months.map((m) => ({ month: m.month, total: m.total, pending: m.pending }))}
-            frontier={dolMonth}
-            nouns="PERM cases"
-            label="PERM cases by filing month, decided and still waiting"
-            listAt="/perm-cases?filed={month}#live"
-            className="mt-6"
-          />
-        </Tile>{" "}
+      {/* The one picture: where the waiting cases stand. Their total is the sentence above. */}
+      <section aria-labelledby="line-h" className="mt-8 max-w-3xl" data-answer="">
+        <h2 id="line-h" className="scroll-mt-24 font-heading text-2xl font-bold">
+          Where they&apos;re waiting
+        </h2>{" "}
+        <p className="mt-2 text-base text-soft">
+          {dolMonth
+            ? `DOL's analyst review is working cases filed in ${monthYear(dolMonth)}. The rest wait behind it, or outside the line.`
+            : "Most wait in filing order. The rest are outside the line."}
+        </p>{" "}
+        <StageRing
+          className="mt-4"
+          stages={lineStages}
+          label="Pending PERM cases by queue"
+          tipHeading="Waiting now"
+          center={inLine ? <RingFigure figure={formatShareOf(inLine.count, lineTotal)} words="in line" /> : undefined}
+        />
+      </section>{" "}
 
-        {/* The reader's own next step, under the first figure on a phone and beside it on a computer. */}
-        <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className={cn("md:col-span-2 lg:col-span-5", FILLS)} />{" "}
+      <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="mt-8 max-w-3xl" />{" "}
 
+      <ul className="mt-10 grid grid-cols-2 gap-3 [&>*]:min-w-0 lg:grid-cols-4">
+        {asked.map((a) => (
+          <Fragment key={a.id}>
+            <li className="border-2 border-border bg-tint p-4 shadow-hard-sm sm:p-5">
+              <a href={`#${a.id}`} className="block min-h-11">
+                <span className="block font-heading text-3xl font-bold leading-none tabular-nums sm:text-4xl">{a.figure}</span>{" "}
+                <span className="mt-2 block text-base leading-snug underline underline-offset-4">{a.claim}</span>
+              </a>
+            </li>{" "}
+          </Fragment>
+        ))}
+      </ul>{" "}
+
+      <div className="mt-10 max-w-4xl">
         {pulse ? (
           <Tile
             id="decided"
-            foldOnPhone="Show the decisions day by day"
-            className="lg:col-span-12"
-            figure={formatInt(pulse.day.total)}
-            claim={`decided on ${weekdayOf(pulse.day.date)}, ${monthDay(pulse.day.date)}`}
-            sub={
-              pulse.typical !== null
-                ? `A typical ${weekdayOf(pulse.day.date)} is about ${formatInt(pulse.typical)}.`
-                : undefined
-            }
+            claim="Decisions day by day"
+            sub={pulse.typical !== null ? `A typical ${weekdayOf(pulse.day.date)} is about ${formatInt(pulse.typical)}.` : undefined}
+            closed={{
+              title: "Decisions day by day",
+              line: pulse.typical !== null ? `A typical ${weekdayOf(pulse.day.date)} is about ${formatInt(pulse.typical)}.` : "Every working day DOL decided.",
+            }}
             more={{ href: "/perm-queue#decisions", label: "Day by day" }}
           >
             {summary ? (
@@ -380,25 +393,88 @@ export default async function PermByTheNumbersPage() {
         {waitTrend && waitNewest ? (
           <Tile
             id="wait"
-            foldOnPhone="Show the typical wait, month by month"
-            className="lg:col-span-12"
-            figure={`${formatInt(waitNewest.p50)} days`}
-            claim={`from filing to decision, for the cases DOL decided in ${monthYear(waitNewest.m)}`}
-            sub={waitYoy ? `A year before, in ${monthYear(waitYoy.then.m)}: ${formatInt(waitYoy.then.p50)} days.` : undefined}
+            claim="How long a decision takes"
+            closed={{
+              title: "How long a decision takes",
+              line: waitYoy ? `A year before, in ${monthYear(waitYoy.then.m)}, half were done within ${formatInt(waitYoy.then.p50)} days.` : "By the month DOL decided.",
+            }}
             more={{ href: "/perm-queue#wait", label: "Is PERM getting faster?" }}
           >
-            <WaitTrendChart trend={waitTrend} noun="cases" label="Typical days from filing to decision, by the month DOL decided" />
+            <WaitTrendChart trend={waitTrend} noun="cases" label="Days from filing that half the cases were decided within, by the month DOL decided" />
           </Tile>
         ) : null}{" "}
+
+        {stages && held.length > 0 ? (
+          <Tile
+            id="holds"
+            claim="Employers with the most holds"
+            closed={{
+              title: "Employers with the most holds",
+              line: onHold > 0 ? `Three employers hold ${formatShareOf(topThree, onHold)} of the cases on hold.` : "DOL puts cases on hold in batches.",
+            }}
+            sub="DOL puts them on hold in batches, an employer at a time."
+            more={{ href: "/perm-employers/under-review", label: "Every employer under review" }}
+          >
+            <BarRows rows={holdRows} label="PERM cases on hold, by employer" />
+          </Tile>
+        ) : null}{" "}
+
+        <Tile
+          id="filed"
+          claim="New filings"
+          closed={{ title: "New filings, week by week", line: `Filed by ${formatInt(filings.employers30)} employers in ${RECENT_DAYS} days.` }}
+          sub="DOL publishes a case only once it's decided."
+          more={{ href: "/perm-cases", label: "Browse new cases" }}
+        >
+          <ColumnChartClient
+            label="New PERM cases filed per week"
+            unit="Filed"
+            first={`Week of ${monthDay(filings.weeks[0]?.week) ?? ""}`}
+            last={`Week of ${monthDay(filings.weeks[filings.weeks.length - 1]?.week) ?? ""}`}
+            height="min-h-44"
+            columns={weekColumns(filings.weeks, "cases", "case")}
+          />{" "}
+          {filingMonths.length ? (
+            <div className="mt-6">
+              <SearchParamsBoundary>
+                <FilingMonthsPick data={packFilingMonths(filingMonths)} />
+              </SearchParamsBoundary>
+            </div>
+          ) : null}
+        </Tile>{" "}
+
+        <Tile
+          id="monthly"
+          claim="Filed and decided, month by month"
+          closed={{ title: "Filed and decided, month by month", line: `${formatInt(flowSum.decided)} decided and ${formatInt(flowSum.filedOnRecord)} filed since ${monthYear(FLOW_FROM)}.` }}
+          sub="Filed counts each case in the month it was filed. Decided counts each decision in the month DOL made it. Each month opens its filing month."
+        >
+          <MonthlyFlow months={flow} gapReason={gapReason} search={searchOn()} />
+        </Tile>{" "}
+
+        <Tile
+          id="months"
+          claim="Every filing month"
+          closed={{ title: "Waiting cases by filing month", line: "Decided and still waiting, month by month." }}
+          more={{ href: "/perm-queue", label: "Every filing month" }}
+        >
+          <FilingMonthBars
+            months={census.months.map((m) => ({ month: m.month, total: m.total, pending: m.pending }))}
+            frontier={dolMonth}
+            nouns="PERM cases"
+            label="PERM cases by filing month, decided and still waiting"
+            listAt="/perm-cases?filed={month}#live"
+          />
+        </Tile>{" "}
 
         {sizeWaits ? (
           <Tile
             id="by-size"
-            foldOnWide
-            foldOnPhone="Show the wait for each employer size"
-            className="lg:col-span-12"
-            figure={`${formatInt(Math.min(...sizeWaits.bands.map((b) => b.p50)))} to ${formatInt(Math.max(...sizeWaits.bands.map((b) => b.p50)))} days`}
-            claim={`by employer size, for the cases DOL decided in ${monthYear(sizeWaits.month)}`}
+            claim="Wait by employer size"
+            closed={{
+              title: "Does employer size matter?",
+              line: `${formatInt(Math.min(...sizeWaits.bands.map((b) => b.p50)))} to ${formatInt(Math.max(...sizeWaits.bands.map((b) => b.p50)))} days across sizes, for ${monthYear(sizeWaits.month)} decisions.`,
+            }}
             sub={`${sizeWaitVerdict(sizeWaits.bands) ?? ""} Size is the number of employees each application gave.`}
           >
             <SizeWaitRows bands={sizeWaits.bands} />{" "}
@@ -408,62 +484,12 @@ export default async function PermByTheNumbersPage() {
           </Tile>
         ) : null}{" "}
 
-        {stages && held.length > 0 ? (
-          <Tile
-            id="holds"
-            foldOnPhone="Show the employers with the most holds"
-            className="lg:col-span-5"
-            figure={formatInt(onHold)}
-            claim="cases DOL has put on hold"
-            sub={
-              onHold > 0
-                ? `Three employers hold ${formatShareOf(topThree, onHold)} of them. DOL puts them on hold in batches, an employer at a time.`
-                : undefined
-            }
-            more={{ href: "/perm-employers/under-review", label: "Every employer under review" }}
-          >
-            <BarRows rows={holdRows} label="PERM cases on hold, by employer" />
-          </Tile>
-        ) : null}{" "}
-
-        <Tile
-          id="filed"
-          foldOnPhone="Show the filings week by week"
-          className="lg:col-span-7"
-          figure={formatInt(filings.cases30)}
-          claim={`new PERM cases in ${RECENT_DAYS} days`}
-          sub={`Filed by ${formatInt(filings.employers30)} employers. DOL publishes a case only once it's decided.`}
-          more={{ href: "/perm-cases", label: "Browse new cases" }}
-        >
-          <ColumnChartClient
-            label="New PERM cases filed per week"
-            unit="Filed"
-            first={`Week of ${monthDay(filings.weeks[0]?.week) ?? ""}`}
-            last={`Week of ${monthDay(filings.weeks[filings.weeks.length - 1]?.week) ?? ""}`}
-            height="min-h-44"
-            grow
-            columns={weekColumns(filings.weeks, "cases", "case")}
-          />
-        </Tile>{" "}
-
-        <Tile
-          id="monthly"
-          foldOnPhone={`Show the months: ${formatInt(flowSum.decided)} decided, ${formatInt(flowSum.filedOnRecord)} filed`}
-          className="md:col-span-2 lg:col-span-12"
-          claim="Filed and decided, month by month"
-          sub="Filed counts each case in the month it was filed. Decided counts each decision in the month DOL made it. Each month opens its filing month."
-        >
-          <MonthlyFlow months={flow} gapReason={gapReason} search={searchOn()} />
-        </Tile>{" "}
-
         {jobRows.length > 0 ? (
           <Tile
             id="jobs"
-            foldOnWide
-            foldOnPhone={`Show the jobs, led by ${jobRows[0]!.key} at ${formatInt(filings.jobs[0]!.cases)}`}
-            className="lg:col-span-6"
             claim="The jobs filed most"
-            sub={`In the last ${RECENT_DAYS} days, as DOL prints the job title.`}
+            closed={{ title: "The jobs filed most", line: `${jobRows[0]!.key}: ${formatInt(filings.jobs[0]!.cases)} in ${RECENT_DAYS} days.` }}
+            sub="As DOL prints the job title."
           >
             <BarRows rows={jobRows} label={`PERM cases by job title, the last ${RECENT_DAYS} days`} />
           </Tile>
@@ -472,27 +498,21 @@ export default async function PermByTheNumbersPage() {
         {employerRows.length > 0 ? (
           <Tile
             id="employers"
-            foldOnWide
-            foldOnPhone={`Show the employers, led by ${filings.employers[0]!.label} at ${formatInt(filings.employers[0]!.cases)}`}
-            className="lg:col-span-6"
             claim="The employers filing most"
-            sub={`In the last ${RECENT_DAYS} days. Each name opens the employer's record.`}
+            closed={{ title: "The employers filing most", line: `${filings.employers[0]!.label}: ${formatInt(filings.employers[0]!.cases)} in ${RECENT_DAYS} days.` }}
+            sub="Each name opens the employer's record."
           >
             <BarRows rows={employerRows} label={`PERM cases by employer, the last ${RECENT_DAYS} days`} />
           </Tile>
         ) : null}{" "}
 
-        {visas ? <WorkerVisaTile visas={visas} className="md:col-span-2 lg:col-span-12" /> : null}{" "}
+        {visas ? <WorkerVisaTile visas={visas} /> : null}{" "}
 
         {newEmployers.employers > 0 ? (
           <Tile
             id="new-employers"
-            foldOnWide
-            foldOnPhone="Show the newest employers"
-            className="lg:col-span-7"
-            figure={formatInt(newEmployers.employers)}
-            claim="employers new to PERM"
-            sub={`Their first case came in the last ${NEW_EMPLOYER_DAYS} days: ${formatInt(newEmployers.cases)} cases between them.`}
+            claim="Employers new to PERM"
+            closed={{ title: "Employers new to PERM", line: `${formatInt(newEmployers.employers)} filed their first case in the last ${NEW_EMPLOYER_DAYS} days, ${formatInt(newEmployers.cases)} cases between them.` }}
             foot="New means no decided PERM case in DOL's files since October 2015 under the same name. A company that filed before under another spelling can still appear."
           >
             <ColumnChartClient
@@ -523,24 +543,14 @@ export default async function PermByTheNumbersPage() {
           </Tile>
         ) : null}{" "}
 
-        {filingMonths.length ? (
-          <div className="lg:col-span-5 lg:px-5">
-            <SearchParamsBoundary>
-              <FilingMonthsPick data={packFilingMonths(filingMonths)} />
-            </SearchParamsBoundary>
-          </div>
-        ) : null}{" "}
-
         <Tile
           id="rfi"
-          foldOnPhone="Show the RFIs DOL issued each week"
-          className="lg:col-span-7"
-          figure={formatInt(atRfi)}
-          claim="cases at an RFI right now"
+          claim="Requests for information"
+          closed={{ title: "Requests for information (RFIs)", line: `${formatInt(atRfi)} cases are at an RFI right now.` }}
           sub={rfiWeeks.weeks[0] ? `DOL has issued ${formatInt(rfiWeeks.total)} since ${longDate(rfiWeeks.weeks[0].week)}.` : undefined}
           foot={
             rfiClock
-              ? `Of ${formatInt(rfiClock.watched)} RFIs we followed from their first day, most left on day ${Math.round(rfiClock.leaveDays.p50)}, when the 30-day reply window closed. DOL then decided a median ${Math.round(rfiClock.afterLeaveDays.p50)} days later.`
+              ? `Of ${formatInt(rfiClock.watched)} RFIs we followed from their first day, most left on day ${Math.round(rfiClock.leaveDays.p50)}, when the 30-day reply window closed. DOL then decided half within ${Math.round(rfiClock.afterLeaveDays.p50)} days more.`
               : undefined
           }
           more={{ href: "/perm-rfi-audit", label: "RFIs and audits" }}
@@ -552,7 +562,6 @@ export default async function PermByTheNumbersPage() {
             first={`Week of ${monthDay(rfiWeeks.weeks[0]?.week) ?? ""}`}
             last={`Week of ${monthDay(rfiWeeks.weeks[rfiWeeks.weeks.length - 1]?.week) ?? ""}`}
             height="min-h-40"
-            grow
             columns={weekColumns(rfiWeeks.weeks, "RFIs", "RFI")}
           />
         </Tile>{" "}
@@ -560,10 +569,8 @@ export default async function PermByTheNumbersPage() {
         {pwd ? (
           <Tile
             id="wage-requests"
-            foldOnPhone="Show the requests by filing month"
-            className="lg:col-span-5"
-            figure={formatInt(pwd.pending)}
             claim="PERM wage requests waiting"
+            closed={{ title: "PERM wage requests", line: `${formatInt(pwd.pending)} are waiting.` }}
             sub={pwdSub}
             more={{ href: "/pwd-cases", label: "Wage requests" }}
           >
@@ -580,10 +587,9 @@ export default async function PermByTheNumbersPage() {
         {lastStep && steps.length >= 2 ? (
           <Tile
             id="dol-page"
-            className="lg:col-span-6"
-            figure={monthYear(lastStep.month)}
-            claim={`the last month DOL's page showed, on ${longDate(lastStep.asOf)}`}
-            sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${longDate(firstStep!.asOf)}. DOL took the month off its page on October 31, 2026. The month it works now is in the first card, from its case statuses.`}
+            claim="The month DOL's page showed"
+            closed={{ title: "The last month DOL's page showed", line: `${monthYear(lastStep.month)}, on ${longDate(lastStep.asOf)}.` }}
+            sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${longDate(firstStep!.asOf)}. DOL took the month off its page on October 31, 2026.`}
             more={{ href: "/perm-queue#wait", label: "Processing times" }}
           />
         ) : null}{" "}
@@ -591,14 +597,9 @@ export default async function PermByTheNumbersPage() {
         {calendar.length > 0 ? (
           <Tile
             id="bulletins"
-            className="md:col-span-2 lg:col-span-6"
-            figure={formatInt(tally.held)}
-            claim="visa bulletins in one table"
-            sub={
-              firstBulletin && lastBulletin
-                ? `${monthYear(firstBulletin.slice(0, 7))} to ${monthYear(lastBulletin.slice(0, 7))}, every cutoff as State printed it.`
-                : undefined
-            }
+            claim="Visa bulletins in one table"
+            closed={{ title: "Visa bulletins in one table", line: `${formatInt(tally.held)} bulletins held.` }}
+            sub={firstBulletin && lastBulletin ? `${monthYear(firstBulletin.slice(0, 7))} to ${monthYear(lastBulletin.slice(0, 7))}, every cutoff as State printed it.` : undefined}
             foot={
               tally.missing > 0
                 ? `${formatInt(tally.missing)} ${tally.missing === 1 ? "month is" : "months are"} missing: we haven't been able to read ${tally.missing === 1 ? "it" : "them"} yet.`
