@@ -210,7 +210,7 @@ export default function ProfileSection({
   const initials = getInitials(fullName || profile.fullName);
 
   return (
-    <SettingsCard title="Profile information">
+    <SettingsCard title="Profile information" picture="passport">
       {/* Photo, initials or a plain mark */}
       <div className="flex items-center gap-4">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden border border-input bg-tint text-foreground">

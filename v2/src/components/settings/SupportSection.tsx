@@ -200,7 +200,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
 
   return (
     <div className="space-y-8">
-      <SettingsCard title="Help and support" description="Get help, report issues, or suggest new features">
+      <SettingsCard picture="compass" title="Help and support" description="Get help, report issues, or suggest new features">
         <ul className="border-y border-border">
           <li>
             <a href={`mailto:${SUPPORT_EMAIL}`} target="_blank" rel="noopener noreferrer" className={helpRow}>

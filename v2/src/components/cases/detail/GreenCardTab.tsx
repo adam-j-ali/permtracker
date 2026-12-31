@@ -76,6 +76,7 @@ import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { ClientTravelBanNote } from "./TravelBanNote";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { CourtHearingsCard } from "./CourtHearingsCard";
+import { buttonVariants } from "@/components/ui/button";
 import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
@@ -461,10 +462,13 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
               <Cells rows={CARD_ROWS} caseData={caseData} />
             </>
           ) : (
-            <div className="detail-status-bar">
+            <div className="detail-status-bar flex-wrap">
               <span>
                 {keepWhole("Choose the I-485 in the US or a visa at a consulate in the case form, and the steps appear here.")}
-              </span>
+              </span>{" "}
+              <Link href={buildEditSectionUrl(caseData._id, "greenCard")} className={cn(buttonVariants(), "min-h-11")}>
+                Choose the path
+              </Link>
             </div>
           )}
       </div>
