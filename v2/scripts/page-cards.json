@@ -45,14 +45,8 @@
   "slug": "developers-mcp",
   "path": "/developers/mcp",
   "title": "Immigration MCP server",
-  "label": "PERM, H-1B, USCIS and visa bulletin records as tools for Claude, Cursor and other assistants.",
-  "shot": "developers-mcp.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1564
-  ]
+  "label": "US immigration records as tools for Claude, Cursor and other assistants.",
+  "picture": "plug"
  },
  {
   "slug": "status",
@@ -93,14 +87,8 @@
   "slug": "email-preferences",
   "path": "/email-preferences",
   "title": "Email preferences",
-  "label": "Turn any alert off from one page, no account needed.",
-  "shot": "email-preferences.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1182
-  ]
+  "label": "Turn any alert off from one page, with no account.",
+  "picture": "email"
  },
  {
   "slug": "estimate-scorecard",
@@ -112,16 +100,9 @@
  {
   "slug": "glossary",
   "path": "/glossary",
-  "from": "Where each term comes up",
   "title": "PERM glossary",
-  "label": "Every term the site uses, where it comes from, and where it meets real data.",
-  "shot": "glossary.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1144
-  ]
+  "label": "Every PERM and green card term in plain words.",
+  "picture": "books"
  },
  {
   "slug": "green-card-fees",
@@ -313,16 +294,9 @@
  {
   "slug": "ceac-visa-status",
   "path": "/ceac-visa-status?status=refused",
-  "fromEl": "main [data-answer] [role=group]",
   "title": "CEAC visa status",
-  "label": "What Refused, Ready, Administrative Processing and the other statuses on State's visa page mean, and what to do next.",
-  "shot": "ceac-visa-status.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   780
-  ]
+  "label": "What Refused, Ready and Administrative Processing mean, and what to do next.",
+  "picture": "interview"
  },
  {
   "slug": "221g-administrative-processing",
@@ -440,18 +414,8 @@
   "slug": "perm-timeline-calculator",
   "path": "/tools/perm-timeline-calculator",
   "title": "PERM timeline calculator",
-  "css": "main header > p{display:none!important} p:has(> time[datetime]){visibility:hidden!important}",
-  "label": "The day DOL will likely decide a case, from its filing date and the cases still ahead of it.",
-  "shot": "perm-timeline-calculator.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "from": "When will DOL decide my PERM?",
-  "viewport": 1440,
-  "maxWidth": 1100
+  "label": "The day DOL will likely decide your case, from the day it was filed.",
+  "picture": "date"
  },
  {
   "slug": "perm-wages-browse",
@@ -618,14 +582,8 @@
   "slug": "after-perm",
   "path": "/after-perm",
   "title": "USCIS and visas",
-  "label": "Your receipt and its block first, then each step after PERM: the I-140, the visa bulletin, the I-485 and the consulate.",
-  "shot": "after-perm.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1268
-  ]
+  "label": "What your receipt means, and each step after PERM: the I-140, visa bulletin, I-485 or consulate.",
+  "picture": "after"
  },
  {
   "slug": "perm-by-the-numbers",
@@ -652,31 +610,8 @@
   "slug": "wage-levels",
   "path": "/tools/wage-levels",
   "title": "Prevailing wage levels",
-  "label": "DOL's four wage levels for any occupation in any area, live from DOL.",
-  "shot": "wage-levels.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1444
-  ],
-  "fill": [
-   [
-    "Job title or SOC code",
-    "15-1252"
-   ],
-   [
-    "State",
-    "California"
-   ],
-   [
-    "Area",
-    "#1"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100,
-  "wait": 9000
+  "label": "DOL's four wage levels for any job in any area.",
+  "picture": "coins"
  },
  {
   "slug": "about",
@@ -727,15 +662,8 @@
   "slug": "calculators",
   "path": "/calculators",
   "title": "PERM, green card and visa calculators",
-  "label": "A calculator for each question in the process, from the rules the agencies publish.",
-  "shot": "calculators.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1308
-  ],
-  "from": "Which one answers your question?"
+  "label": "One for each question on the way to a green card.",
+  "picture": "calculator"
  },
  {
   "slug": "case-search",
@@ -755,14 +683,8 @@
   "slug": "contact",
   "path": "/contact",
   "title": "Contact",
-  "label": "Questions, bugs and ideas go to support@permtracker.app.",
-  "shot": "contact.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1820
-  ]
+  "label": "A question, a problem or an idea: send it here.",
+  "picture": "email"
  },
  {
   "slug": "faq",
@@ -856,13 +778,7 @@
   "path": "/editorial-standards",
   "title": "How we write and check",
   "label": "Every figure from a government record, dated, and corrected in the open.",
-  "shot": "editorial-standards.png",
-  "crop": [
-   0,
-   0,
-   1824,
-   1276
-  ]
+  "picture": "certificate"
  },
  {
   "slug": "perm-attorneys",
@@ -997,28 +913,14 @@
   "path": "/security",
   "title": "Security",
   "label": "How your data is protected, and how to report a problem.",
-  "shot": "security.png",
-  "crop": [
-   0,
-   0,
-   1824,
-   1412
-  ],
-  "from": "What every page is sent with"
+  "picture": "safe"
  },
  {
   "slug": "accessibility",
   "path": "/accessibility",
   "title": "Accessibility",
-  "label": "The standard the site builds to, what it means here, and where to report a barrier.",
-  "shot": "accessibility.png",
-  "crop": [
-   0,
-   0,
-   1568,
-   876
-  ],
-  "from": "What that means here"
+  "label": "The standard this site is built to, and where to report a barrier.",
+  "picture": "compass"
  },
  {
   "slug": "uscis-silent-updates",
@@ -1031,15 +933,8 @@
   "slug": "uscis-account-reader",
   "path": "/uscis-account-reader",
   "title": "USCIS API case tracker",
-  "label": "Every update in your USCIS account, silent ones too, with what each code means.",
-  "shot": "uscis-account-reader.png",
-  "crop": [
-   0,
-   0,
-   2240,
-   1218
-  ],
-  "viewport": 1440
+  "label": "Every update in your USCIS account, the silent ones too, and what each code means.",
+  "picture": "phone"
  },
  {
   "slug": "uscis-case-status",
@@ -1073,16 +968,8 @@
   "slug": "visa-wait-times",
   "path": "/visa-wait-times",
   "title": "Visa interview wait times",
-  "label": "The next work-visa interview at each U.S. consulate, country by country, from the State Department's own monthly table.",
-  "shot": "visa-wait-times.png",
-  "from": "How long is the wait where you are?",
-  "crop": [
-   0,
-   0,
-   1504,
-   1004
-  ],
-  "css": "#waits li[data-tip] span.font-mono{visibility:hidden!important} #waits li[data-tip]:nth-of-type(n+6){display:none!important}"
+  "label": "How soon each US consulate has a visa interview, country by country.",
+  "picture": "plane"
  },
  {
   "slug": "airport-wait-times",
@@ -1130,17 +1017,8 @@
   "slug": "perm-case-alerts",
   "path": "/perm-case-alerts",
   "title": "Free PERM case alerts",
-  "label": "An email the moment DOL changes your PERM case, reaches your filing month, or the visa bulletin moves.",
-  "shot": "perm-case-alerts.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   968
-  ],
-  "from": "Your case",
-  "css": "ol[aria-label='How a case alert works']{display:none!important}",
-  "above": 16
+  "label": "An email when your PERM case changes, DOL reaches your month or the visa bulletin moves.",
+  "picture": "bell"
  },
  {
   "slug": "perm-layoff-disclosures",
@@ -1153,16 +1031,8 @@
   "slug": "h1b-cap-exempt-employers",
   "path": "/h1b-cap-exempt-employers",
   "title": "H-1B cap‑exempt employers",
-  "label": "The colleges, affiliated nonprofits and research organizations that hire H-1B workers outside the lottery.",
-  "shot": "h1b-cap-exempt-employers.png",
-  "from": "When they file",
-  "crop": [
-   0,
-   0,
-   1504,
-   640
-  ],
-  "css": "#months > div > p{display:none!important} #months h2 [data-fy]{display:none!important} #months li[data-tip] > span.font-mono{display:none!important} #months > p{display:none!important}"
+  "label": "The colleges, nonprofits and labs that hire H-1B workers outside the lottery.",
+  "picture": "cap"
  },
  {
   "slug": "law-firm-rankings",
@@ -1218,15 +1088,8 @@
   "slug": "app",
   "path": "/app",
   "title": "PERM Tracker app",
-  "label": "Add PERM Tracker to an iPhone or Android home screen, or install it on a computer. Each step is drawn.",
-  "fromEl": "#iphone",
-  "shot": "app.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1280
-  ]
+  "label": "Put PERM Tracker on your phone's home screen, or install it on a computer.",
+  "picture": "phone"
  },
  {
   "slug": "humanitarian-parole",
