@@ -26,6 +26,8 @@ export interface HomeFigures {
     check: BulletinCheck | null;
     /** Each family line's pace, for a family road's place in line; null when it couldn't be read. */
     family?: FamilyLinePace | null;
+    /** Where each step stands today, one line each: what the empty home's road says as a step is tapped (StartAtStep). */
+    standing?: PlanReading["standing"];
   } | null;
   /** This week's employer-wide moves (employer_stages), for the employer line; null when unread. */
   employerMoves?: EmployerMove[] | null;

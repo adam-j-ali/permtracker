@@ -50,11 +50,24 @@ function otherRoadsLine(goals: readonly Goal[]): string {
  * which names them. Asked in setup, and on a case that has no road yet (`caseId`). An H-1B is only ever the person's own,
  * so a family member's case (`family`) doesn't offer it.
  */
-export function GoalPicker({ caseId, family = false, onPicked, className }: { caseId?: Id<"cases">; family?: boolean; onPicked?: (g: Goal) => void; className?: string }) {
+export function GoalPicker({
+  caseId,
+  family = false,
+  without,
+  onPicked,
+  className,
+}: {
+  caseId?: Id<"cases">;
+  family?: boolean;
+  /** Roads the page offers beside this already: the rest show at once, with no fold. */
+  without?: ReadonlySet<Goal>;
+  onPicked?: (g: Goal) => void;
+  className?: string;
+}) {
   const setGoal = useMutation(api.myRoad.setGoal);
-  const goals = withOpenRoads(GOAL_CHOICES, useOpenRoads(), (c) => c.goal);
-  const first = goals.filter((c) => GREEN_CARD_GOALS.has(c.goal));
-  const others = goals.filter((c) => !GREEN_CARD_GOALS.has(c.goal) && !(family && c.goal === "h1b"));
+  const goals = withOpenRoads(GOAL_CHOICES, useOpenRoads(), (c) => c.goal).filter((c) => !without?.has(c.goal));
+  const first = without ? goals : goals.filter((c) => GREEN_CARD_GOALS.has(c.goal));
+  const others = goals.filter((c) => !first.includes(c) && !(family && c.goal === "h1b"));
   const othersId = useId();
   const [showOthers, setShowOthers] = useState(false);
   // The fold's button goes once it opens: focus moves to the first road it held, so a keyboard keeps its place.

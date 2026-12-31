@@ -169,8 +169,7 @@ export function WaitingHome(): ReactNode {
       <div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div>
-            <h1 className={APP_PAGE_TITLE}>{WAITING_HOME_NAME}</h1>{" "}
-            {empty ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number. Your road fills in, and we&apos;ll email you when your case moves.</p> : null}
+            <h1 className={APP_PAGE_TITLE}>{WAITING_HOME_NAME}</h1>
           </div>{" "}
           {empty ? null : <AddCaseButton tour="add-receipt" />}
         </header>{" "}
@@ -179,7 +178,7 @@ export function WaitingHome(): ReactNode {
         {empty ? (
           <ErrorBoundary fallback={<></>}>
             {/* The road takes the box's place once a number is on it, so what was filled in is said in a toast. */}
-            <AddToMyRoad onAdded={(message) => toast.success(message)} />
+            <AddToMyRoad welcome onAdded={(message) => toast.success(message)} />
           </ErrorBoundary>
         ) : null}{" "}
         <div className="empty:hidden" onClickCapture={home.track}>{home.today}</div>{" "}
