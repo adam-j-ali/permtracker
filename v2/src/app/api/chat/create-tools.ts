@@ -961,8 +961,8 @@ AUTONOMOUS: No confirmation needed.`,
     lcaWages: {
       description: chatRecordWords.lcaWages,
       inputSchema: LcaWagesInputSchema,
-      execute: async ({ soc, state, fiscalYear, levels }: { soc: string; state?: string; fiscalYear?: string; levels?: boolean }) =>
-        publicRecord(() => (levels ? readWageLevels({ soc, state }) : readLcaWages({ soc, state, fiscalYear }))),
+      execute: async ({ soc, state, fiscalYear, employer, levels }: { soc: string; state?: string; fiscalYear?: string; employer?: string; levels?: boolean }) =>
+        publicRecord(() => (levels ? readWageLevels({ soc, state }) : readLcaWages({ soc, state, fiscalYear, employer }))),
     },
 
     uscisFilingCharts: {

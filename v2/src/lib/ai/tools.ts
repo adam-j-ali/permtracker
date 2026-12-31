@@ -1699,7 +1699,8 @@ export const UscisProcessingTimesInputSchema = z.object({
 export const LcaWagesInputSchema = z.object({
   soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),
   state: z.string().max(2).optional().describe('The worksite state, as two letters.'),
-  fiscalYear: z.string().max(4).optional().describe('One fiscal year. Every year when left out.'),
+  fiscalYear: z.string().max(4).optional().describe('One fiscal year. Every year when left out (the newest three with employer).'),
+  employer: z.string().max(120).optional().describe("One employer's page slug from searchSponsors: what it offered for this job. Not with state."),
   levels: z.boolean().optional().describe("True for DOL's Level I to IV prevailing wages in each area of the state instead; needs state."),
 });
 export const UscisFilingChartsInputSchema = z.object({});

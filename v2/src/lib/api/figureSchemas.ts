@@ -437,8 +437,12 @@ const dollars = (what: string) => z.number().int().nullable().describe(`${what},
 export const LcaWagesSchema = z
   .looseObject({
     soc: z.string().describe("The occupation's SOC code."),
+    employer: z.string().nullable().describe("The employer asked for, as the slug in its page address, or null for all employers."),
+    employerName: z.string().nullable().describe("That employer's name, or null for all employers."),
     state: z.string().nullable().describe("The worksite's state asked for, or null for the whole country."),
-    fiscalYear: z.number().int().nullable().describe("The fiscal year asked for, or null for every year held."),
+    fiscalYear: z.number().int().nullable().describe("The fiscal year asked for, or null when none was."),
+    fromFiscalYear: z.number().int().nullable().describe("With an employer, the first fiscal year counted: the newest three, or the one asked for. Null without one, where every year held counts."),
+    toFiscalYear: z.number().int().nullable().describe("With an employer, the last fiscal year counted. Null without one."),
     filings: count("How many certified LCAs with a usable wage match."),
     average: dollars("The average wage offered"),
     p5: dollars("The 5th percentile"),
@@ -448,7 +452,7 @@ export const LcaWagesSchema = z
     p95: dollars("The 95th percentile"),
     note: z.string().nullable().describe("Why a figure is withheld, or null when every one is given."),
   })
-  .describe("What employers offered in certified H-1B LCAs for one occupation.");
+  .describe("What employers offered in certified H-1B LCAs for one occupation, or what one employer offered for it.");
 
 const wageLevel = (n: string) => z.number().int().nullable().describe(`Level ${n}, in dollars a year. Null where DOL publishes none.`);
 

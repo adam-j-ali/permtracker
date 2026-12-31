@@ -23,6 +23,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { getLcaWageStats } from "@/lib/db/lcaWages";
+import { JobEmployerWages } from "@/components/entities/H1bJobWages";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FieldPosition } from "@/components/tools/FieldPosition";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -721,6 +722,7 @@ export default async function OccupationPage({
             .
           </p>
         </section>
+        <JobEmployerWages soc={socGroup(row.code) ?? ""} job={displayTitle(row)} className="mt-6" />
         </Chapter>
       ) : null}
 

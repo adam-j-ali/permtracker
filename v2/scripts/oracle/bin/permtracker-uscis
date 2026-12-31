@@ -499,6 +499,9 @@ case "$job" in
     else
       rc=1; fail build_quarter_report.py "the quarter's report wasn't rebuilt"
     fi ;;
+  # What each employer offers H-1B workers for each job, by hand; the night's full sweep builds it (permtracker-sweep).
+  lca-employer-jobs) timeout 30m nice -n 10 python3 scripts/build_lca_employer_jobs.py \
+      || { rc=1; fail build_lca_employer_jobs.py "the employer and job wages weren't built"; } ;;
   # Every state in each employer's, firm's and job's state facet, and the older years' facets, with the marker the
   # state maps wait for (Nov 23 2026). The monthly federal ingest rebuilds these on the 20th; this runs them by hand,
   # in the night window (both write many rows), the first time when the maps' code ships.

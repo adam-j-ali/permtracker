@@ -17,6 +17,7 @@ export const API_CHANGES: readonly ApiChange[] = [
       "/employers/{slug} and the employer search now carry medianAnnualWage, the median wage offered on the employer's PERM filings; get also says it in a sentence, medianOfferedWage.",
       "/consulates and /place now carry status: null while a post holds immigrant visa interviews; State's position and where it sends the cases once a post doesn't.",
       "/uscis/processing-times by ZIP or state: Houston's asylum office names San Antonio too, its added interview location since May 28, 2026.",
+      "/wages/lca takes employer, an employer page's slug: the quarter, middle and three-quarter yearly wage it offered H-1B workers for the job, and the answer now carries employer, employerName, fromFiscalYear and toFiscalYear.",
     ],
   },
   {

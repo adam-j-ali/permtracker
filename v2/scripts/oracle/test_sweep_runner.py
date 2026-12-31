@@ -184,7 +184,7 @@ BUILDERS = ["build_entity_detail.py --live-recent-only", "build_employer_map.py"
             "build_lca_cities.py", "build_wage_sources.py"]
 # A pass by day keeps an employer map made in the last eight hours; the night's full pass and a release always make it.
 DAY_BUILDERS = [f"{b} --unless-newer-than 8" if b == "build_employer_map.py" else b for b in BUILDERS]
-DERIVED = ["build_straggler_rates.py", "build_census_days.py", "build_wait_trends.py"]
+DERIVED = ["build_straggler_rates.py", "build_census_days.py", "build_wait_trends.py", "build_lca_employer_jobs.py"]
 
 
 def expired(calls: list[str]) -> list[str]:
@@ -316,10 +316,10 @@ def main() -> int:
           code == 0 and scripts_run(calls) == [] and expired(calls) == [] and "they stand" in out, f"{code} {out[-200:]}")
     code, calls, out = run("case-status-docs", next_sweep_min=400, record="123 456")
     check("with other code recorded it rebuilds everything and records the new code",
-          code == 0 and len(scripts_run(calls)) == 10 and LAST_RECORD["code"] == same, f"{scripts_run(calls)} {LAST_RECORD}")
+          code == 0 and len(scripts_run(calls)) == 11 and LAST_RECORD["code"] == same, f"{scripts_run(calls)} {LAST_RECORD}")
     code, calls, out = run("case-status-docs", next_sweep_min=400, record=same, fail="builder_files.py")
     check("when the builders' files can't be worked out it rebuilds everything",
-          code == 0 and len(scripts_run(calls)) == 10, f"{code} {scripts_run(calls)}")
+          code == 0 and len(scripts_run(calls)) == 11, f"{code} {scripts_run(calls)}")
     for step in ("build_employer_map.py", "build_census_days.py"):
         code, calls, out = run("case-status-docs", next_sweep_min=400, fail=step)
         check(f"a rebuild with a failed step ({step}) records nothing, so the next release rebuilds again",
@@ -333,10 +333,10 @@ def main() -> int:
     code, calls, out = run("case-status-docs", next_sweep_min=79)
     check("with a sweep 79 minutes off it still gives way: the rebuild may need 75", code == 0 and scripts_run(calls) == [], str(scripts_run(calls)))
     code, calls, out = run("case-status-docs", next_sweep_min=81)
-    check("with a sweep 81 minutes off it runs", code == 0 and len(scripts_run(calls)) == 10, str(scripts_run(calls)))
+    check("with a sweep 81 minutes off it runs", code == 0 and len(scripts_run(calls)) == 11, str(scripts_run(calls)))
     code, calls, out = run("case-status-docs", next_sweep_min=None)
     check("when no timer can be read it runs: an unreadable clock is no reason to leave old documents up",
-          code == 0 and len(scripts_run(calls)) == 10, f"{code} {out[-200:]}")
+          code == 0 and len(scripts_run(calls)) == 11, f"{code} {out[-200:]}")
 
     # 4. The unit's limit sits under the give-way figure, and every timer a sweep has is asked about.
     src = SCRIPT.read_text()
@@ -384,7 +384,7 @@ def main() -> int:
           code == 1 and expired(calls) == ["revalidate-sweep"]
           and any("record_ingest_failure.py" in c and "--docs" in c for c in calls)
           and "these steps failed" in out, f"{code} {out[-300:]}")
-    check("the steps after a failed one still run", len(scripts_run(calls)) == 10, str(scripts_run(calls)))
+    check("the steps after a failed one still run", len(scripts_run(calls)) == 11, str(scripts_run(calls)))
     code, calls, out = run("case-status-docs", next_sweep_min=400, fail="build_employer_map.py")
     check("a failed builder ends red too, and its pass's pages are expired",
           code == 1 and expired(calls) == ["revalidate-sweep"], f"{code} {expired(calls)}")
@@ -439,19 +439,19 @@ def main() -> int:
         return calls.count("sleep 60")
 
     code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(15,))
-    check("a release 15 minutes old is rebuilt at once", waited(calls) == 0 and len(scripts_run(calls)) == 10, str(calls[:4]))
+    check("a release 15 minutes old is rebuilt at once", waited(calls) == 0 and len(scripts_run(calls)) == 11, str(calls[:4]))
     code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(13, 14, 15))
     check("a newer one is waited for, a minute at a time, and says so",
-          code == 0 and waited(calls) == 2 and len(scripts_run(calls)) == 10 and "the rebuild waits" in out, f"{waited(calls)} {out[:200]}")
+          code == 0 and waited(calls) == 2 and len(scripts_run(calls)) == 11 and "the rebuild waits" in out, f"{waited(calls)} {out[:200]}")
     lock = next(i for i, c in enumerate(calls) if c.startswith("flock -n 9"))
     check("before the lock and the checkout, so the daytime passes run meanwhile and the newest release is what's rebuilt",
           max((i for i, c in enumerate(calls) if c == "sleep 60"), default=len(calls)) < lock < next(i for i, c in enumerate(calls) if c.startswith("git")))
     code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(14, 0, 14, 15))
     check("a release made during the wait is waited for too", waited(calls) == 3, str(waited(calls)))
     code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(0,))
-    check("never past 20 minutes, then it rebuilds anyway", code == 0 and waited(calls) == 20 and len(scripts_run(calls)) == 10, str(waited(calls)))
+    check("never past 20 minutes, then it rebuilds anyway", code == 0 and waited(calls) == 20 and len(scripts_run(calls)) == 11, str(waited(calls)))
     code, calls, out = run("case-status-docs", next_sweep_min=400, ages=())
-    check("a release whose time can't be read is never waited for", code == 0 and waited(calls) == 0 and len(scripts_run(calls)) == 10)
+    check("a release whose time can't be read is never waited for", code == 0 and waited(calls) == 0 and len(scripts_run(calls)) == 11)
     check("no other job waits for a release", all(waited(run(j, ages=(0,))[1]) == 0 for j in ("case-status-active", "case-status-pending", "pwd-active")))
     settle, most = (int(re.search(rf"\b{n}=(\d+)", src).group(1)) for n in ("SETTLE_MIN", "SETTLE_MAX_MIN"))
     check("the wait leaves the rebuild 50 minutes or more of its unit's time", limit - most >= 50, f"{limit} - {most}")
