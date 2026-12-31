@@ -31,7 +31,6 @@ import { inquiryHref } from "@/lib/inquiryHref";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
 import { casePriorityDate } from "@/lib/perm";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
-import { rangeText } from "@/lib/greenCardLine";
 import { recruitmentAnswer } from "@/lib/recruitment/answer";
 import { softFail } from "@/lib/softRead";
 import { SITE_URL } from "@/lib/constants/site";
