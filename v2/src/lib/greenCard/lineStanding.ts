@@ -1,7 +1,7 @@
 import "server-only";
 
-import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { bulletinsOf } from "@/lib/bulletinLineHistory";
+import { lineReading } from "@/lib/db/bulletinReading";
 import { rangeText } from "@/lib/greenCardLine";
 import { estimatePriorityDate, type CaseBulletinLine, type ChartKind } from "@/lib/perm";
 import type { PlanAnswer } from "@/lib/planQuery";
@@ -11,10 +11,8 @@ import { lineName } from "@convex/lib/bulletinLineNames";
 import { longDate, monthYear } from "@convex/lib/months";
 
 /** One bulletin line, every month held and the chart USCIS takes I-485s by, as the case page asks for it; null when it couldn't be read. */
-export async function readBulletinLine({ set, category, country }: CaseBulletinLine): Promise<LineReading | null> {
-  const res = await bulletinLine(new Request(`http://localhost/api/bulletin-line?set=${set}&category=${category}&country=${country}`)).catch(softFail<Response | null>("lineStanding.bulletin", null));
-  return res?.ok ? ((await res.json()) as LineReading) : null;
-}
+export const readBulletinLine = ({ set, category, country }: CaseBulletinLine): Promise<LineReading | null> =>
+  lineReading(set, category, country).catch(softFail<LineReading | null>("lineStanding.bulletin", null));
 
 /** A priority date and the bulletin line it's read in. */
 export interface StandingAsk {

@@ -18,7 +18,7 @@ import { easternDay } from "@/lib/time";
 import { readStepFigures } from "@/lib/db/stepFigures";
 import { stepFiguresRequest } from "@/lib/stepFiguresRequest";
 import { homeStepAsk, stepAskQuery, stepFiguresKey } from "@/lib/greenCard/stepAsk";
-import { readBulletinLine } from "@/lib/db/bulletinReading";
+import { lineReading } from "@/lib/db/bulletinReading";
 import { needsStepFigures } from "@/lib/caseRoadView";
 import { lineKeyOf, lineReadKey } from "@/lib/visaAvailability";
 import type { LineChartSet } from "@/lib/bulletinLineHistory";
@@ -123,10 +123,7 @@ async function caseFigures(answers: ReadonlyMap<string, unknown>): Promise<Recor
   const read = await Promise.all([
     needsStepFigures(c) ? stepFigures(stepAskQuery(office, c.caseBasis ?? null, c as Parameters<typeof stepAskQuery>[2])) : {},
     line
-      ? beside(lineReadKey(line), async () => {
-          const { held: _held, ...reading } = await readBulletinLine(set as LineChartSet, category!, country as CountryKey);
-          return reading.line ? reading : null;
-        })
+      ? beside(lineReadKey(line), () => lineReading(set as LineChartSet, category!, country as CountryKey))
       : {},
   ]);
   return Object.assign({}, ...read);

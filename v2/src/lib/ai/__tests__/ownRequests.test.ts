@@ -20,7 +20,7 @@ vi.mock("convex/nextjs", async () => {
   return { fetchQuery: vi.fn(async (f: never) => answers[getFunctionName(f)]) };
 });
 // The home's figures come from routes a private road never reaches.
-vi.mock("@/app/api/bulletin-line/route", () => ({ GET: vi.fn() }));
+vi.mock("@/lib/db/bulletinReading", () => ({ lineReading: vi.fn() }));
 vi.mock("@/app/api/consular-scheduling/route", () => ({ GET: vi.fn() }));
 vi.mock("@/app/api/my-receipts/route", () => ({ GET: vi.fn() }));
 vi.mock("@/app/api/plan/route", () => ({ GET: vi.fn() }));

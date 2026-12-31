@@ -15,7 +15,7 @@ const reply = (body: unknown) => async (req: Request) => {
   asked.push(u.pathname + u.search);
   return body === null ? new Response(null, { status: 503 }) : Response.json(body);
 };
-vi.mock("@/app/api/bulletin-line/route", () => ({ GET: (r: Request) => reply(null)(r) }));
+vi.mock("@/lib/db/bulletinReading", () => ({ lineReading: async () => null }));
 vi.mock("@/app/api/consular-scheduling/route", () => ({ GET: (r: Request) => reply(null)(r) }));
 vi.mock("@/app/api/my-receipts/route", () => ({ GET: (r: Request) => reply({ ok: true, figures: {}, roads: {}, unreadable: [], steps: null, around: {} })(r) }));
 vi.mock("@/app/api/plan/route", () => ({ GET: (r: Request) => reply(null)(r) }));

@@ -10,6 +10,7 @@ import { getFamilyBulletinSeries, getVisaBulletinSeries } from "@/lib/db/publicD
 import { lineOf, type LineChartSet } from "@/lib/bulletinLineHistory";
 import type { CountryKey } from "@/lib/perm";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
+import type { LineReading } from "@/lib/visaAvailability";
 
 export async function readBulletinLine(set: LineChartSet, category: string, country: CountryKey) {
   const series = set === "family" ? await getFamilyBulletinSeries() : await getVisaBulletinSeries();
@@ -20,4 +21,10 @@ export async function readBulletinLine(set: LineChartSet, category: string, coun
   const uscisCharts = months?.map((m) => ({ month: m.month, chart: set === "family" ? m.family : m.employment })) ?? null;
   // `uscisChart` is the newest month alone, for a tab opened before every month was sent.
   return { held, line: lineOf(set, category, country, series), uscisChart: uscisCharts?.[0] ?? null, uscisCharts };
+}
+
+/** That line for a reader who knows it's one the bulletin has: the reading, or null when the archive holds no such line. */
+export async function lineReading(set: LineChartSet, category: string, country: CountryKey): Promise<LineReading | null> {
+  const { held: _held, ...reading } = await readBulletinLine(set, category, country);
+  return reading.line ? reading : null;
 }
