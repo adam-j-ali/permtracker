@@ -14,6 +14,9 @@ const fields = (names: string, nested: Record<string, Shape> = {}): Record<strin
 /** Who's signed in, and the profile's part in which side they're on: what the dashboard's own heading reads. */
 const PERSON = "_id _creationTime name";
 const PROFILE = "_id _creationTime createdAt jobTitle";
+/** And what "How did you hear about us?" reads to know whether to ask: of how they found the site, only the answer. */
+const QUESTION = "analyticsOff";
+const QUESTION_CUT = { foundUs: fields("heard") };
 
 /**
  * A waiting person's own case: their dates, the numbers the screen prints and what the road is worked from. Held back:
@@ -148,7 +151,8 @@ const alert = (names: string): Shape => fields(`confirmed active ${names}`);
 export const DRAWN: Readonly<Record<"managing" | "waiting", Readonly<Record<string, Shape>>>> = {
   managing: {
     "users:currentUser": fields(PERSON),
-    "users:currentUserProfile": fields(PROFILE),
+    "users:currentUserProfile": fields(`${PROFILE} ${QUESTION}`, QUESTION_CUT),
+    "policyConsent:myStatus": "all",
     "dashboard:getSummary": "all",
     "dashboard:getDeadlines": "all",
     "cases:list": fields("isSample"),
@@ -158,7 +162,9 @@ export const DRAWN: Readonly<Record<"managing" | "waiting", Readonly<Record<stri
   },
   waiting: {
     "users:currentUser": fields(PERSON),
-    "users:currentUserProfile": fields(`${PROFILE} emailNotificationsEnabled emailStatusUpdates watchSavedCases roadAsk`),
+    "users:currentUserProfile": fields(`${PROFILE} ${QUESTION} emailNotificationsEnabled emailStatusUpdates watchSavedCases roadAsk`, QUESTION_CUT),
+    "policyConsent:myStatus": "all",
+    "dashboard:getSummary": "all",
     "cases:get": OPENING,
     "cases:list": fields(OWN_CASE, OWN_CASE_LISTS),
     "dashboard:getDeadlines": fields("", { overdue: DATE_ROW, thisWeek: DATE_ROW, thisMonth: DATE_ROW, later: DATE_ROW }),

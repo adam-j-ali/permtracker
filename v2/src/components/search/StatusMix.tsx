@@ -49,6 +49,8 @@ export function StatusMix({
   const whole = shown.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
   const on = (g: StatusGroup) => picked.length === 0 || picked.includes(g);
   const loading = busy && counts === null;
+  // While they're counted, every usual status holds its room beside the picked ones, which are already buttons.
+  const listed = loading ? GROUP_ORDER.filter((g) => picked.includes(g) || USUAL.includes(g)) : shown;
   const pickedTotal = picked.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
   return (
     <section aria-label="How many cases match, by status" aria-busy={busy || undefined}>
@@ -86,19 +88,18 @@ export function StatusMix({
       ) : picked.length > 0 && loading ? (
         <Skeleton variant="line" className="mt-2 h-5 w-72 max-w-full" />
       ) : null}{" "}
-      {loading && shown.length === 0 ? (
-        <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">
-          {USUAL.map((g) => (
-            <Skeleton key={g} className="choice h-auto w-auto border-border/25 px-3 text-transparent">
-              <span className="size-3.5 shrink-0" /> <span>{groupLabel(g, programs)}</span> <span className="font-mono">00,000</span>
-            </Skeleton>
-          ))}
-        </div>
-      ) : null}{" "}
-      {shown.length > 0 ? (
+      {listed.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pick or drop a status">
-          {shown.map((g) => {
+          {listed.map((g) => {
             const pickedHere = picked.includes(g);
+            if (loading && !pickedHere)
+              return (
+                <li key={g} aria-hidden="true">
+                  <Skeleton className="choice h-auto w-auto border-border/25 px-3 text-transparent">
+                    <span className="size-3.5 shrink-0" /> <span>{groupLabel(g, programs)}</span> <span className="font-mono">00,000</span>
+                  </Skeleton>{" "}
+                </li>
+              );
             return (
               <li key={g}>
                 <button
@@ -109,7 +110,7 @@ export function StatusMix({
                 >
                   <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-foreground", GROUP_FILL[g])} />{" "}
                   <span>{groupLabel(g, programs)}</span>{" "}
-                  <span className="font-mono tabular-nums">{formatInt(counts?.[g] ?? 0)}</span>
+                  <span className={cn("font-mono tabular-nums", loading && "invisible")}>{loading ? "00,000" : formatInt(counts?.[g] ?? 0)}</span>
                   {pickedHere ? <CheckIcon aria-hidden="true" className="size-4" weight="bold" /> : null}
                 </button>{" "}
               </li>

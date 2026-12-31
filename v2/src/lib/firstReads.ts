@@ -56,7 +56,11 @@ async function ownSide(person: Queries, queries: Readonly<Record<Side, Queries>>
 }
 
 /** `args` names the arguments of a query that takes any (a case's page asks for its one case). */
-export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>, args: Readonly<Record<string, Record<string, string>>> = {}): Promise<FirstReads | null> {
+export async function readFirstScreen(
+  queries: Readonly<Record<Side, Queries>>,
+  args: Readonly<Record<string, Record<string, string>>> = {},
+  deadlineMs: number = DEADLINE_MS,
+): Promise<FirstReads | null> {
   try {
     // A move inside the app has these already, live: only a loaded document reads them.
     if ((await headers()).get("sec-fetch-dest") !== "document") return null;
@@ -68,7 +72,7 @@ export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>, 
     const asked = new Map([...person, ...queries.managing, ...queries.waiting].map((q) => [getFunctionName(q), q]));
     const going = new Map([...asked].map(([name, q]) => [name, fetchQuery(q, args[name] ?? {}, { token })]));
     void Promise.allSettled(going.values());
-    const own = await Promise.race([ownSide(person, queries, going), new Promise<null>((resolve) => setTimeout(resolve, DEADLINE_MS, null))]);
+    const own = await Promise.race([ownSide(person, queries, going), new Promise<null>((resolve) => setTimeout(resolve, deadlineMs, null))]);
     // A session that ended answers every query empty, which would read as an account with nothing in it. With the
     // account's screen mask on, a browser that hasn't learned of it yet would paint the details bare: it asks itself.
     const owner = own?.me?._id;

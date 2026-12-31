@@ -99,7 +99,12 @@ export function DashboardPageClient() {
   // profile is read: a guess drew the case manager's deadlines first, then moved them for someone waiting on their own case.
   const profile = useFirstQuery(api.users.currentUserProfile);
   // The tiles' own counts, asked for with the same arguments, so this shares their subscription.
-  const noCase = holdsNoCase(useFirstQuery(api.dashboard.getSummary));
+  const summary = useFirstQuery(api.dashboard.getSummary);
+  const noCase = holdsNoCase(summary);
+  // Where "How did you hear about us?" goes, settled when the parts are first placed: first, when what it reads is
+  // there to draw it with them; last when it isn't, so arriving later it pushes nothing.
+  const [askFirst, setAskFirst] = useState<boolean>();
+  if (askFirst === undefined && profile !== undefined) setAskFirst(summary !== undefined);
   // Setup's reading of the side counts the answer given at sign-up until it's saved as the role (sideWithPick).
   const setupSide = useOnboardingOptional()?.side ?? null;
   const hasRunEnforcement = useRef(false);
@@ -164,7 +169,7 @@ export function DashboardPageClient() {
       <PastedReadsSaver />
       <CaseCapNotice />
       <AutoClosureAlertBanner />
-      <HeardAboutUs />
+      {askFirst ? <HeardAboutUs /> : null}
       {/* Someone waiting on their own case sees their green card first; someone managing cases, the deadlines. */}
       {profile === undefined
         ? null
@@ -182,6 +187,7 @@ export function DashboardPageClient() {
               </Fragment>
             ));
           })()}
+      {askFirst === false ? <HeardAboutUs /> : null}
     </div>
   );
 }

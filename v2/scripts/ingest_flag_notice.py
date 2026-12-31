@@ -29,6 +29,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_db import Database, read_doc, record_run, write_doc  # noqa: E402
 from lib_gov_data import fetch, log  # noqa: E402
+from lib_policy_feed import expire_policy_page  # noqa: E402
 
 URL = "https://flag.dol.gov/"
 KEY = "flag_notice"
@@ -85,6 +86,11 @@ def next_doc(previous: dict | None, notice: dict | None, now_ms: int) -> dict:
     return {"active": True, **notice, "firstSeenAt": first, "checkedAt": now_ms, "source": URL}
 
 
+def _shown(doc: dict | None) -> tuple[bool, str, str]:
+    """What a reader sees of a stored notice."""
+    return (bool(doc and doc.get("active")), (doc or {}).get("heading") or "", (doc or {}).get("body") or "")
+
+
 def run(db: Database | None, *, from_file: str | None = None) -> int:
     started = time.time()
     try:
@@ -108,7 +114,11 @@ def run(db: Database | None, *, from_file: str | None = None) -> int:
         log(f"dry run: {doc}")
         return 0
     write_doc(db, KEY, doc)
-    record_run(db, SCRIPT, status="ok", rows_written=1, note=doc["heading"] if doc["active"] else "no notice", started_at=started)
+    note = doc["heading"] if doc["active"] else "no notice"
+    # The home page's cached HTML carries the notice: it's redrawn when one goes up, changes or comes down.
+    if _shown(doc) != _shown(previous) and expire_policy_page(log, route="/api/revalidate-notice") is False:
+        note = f"{note}; the home page wasn't redrawn"
+    record_run(db, SCRIPT, status="ok", rows_written=1, note=note, started_at=started)
     return 0
 
 
