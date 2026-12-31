@@ -13,6 +13,7 @@ import { RoadStations } from "@/components/greenCard/JourneyMap";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useEditJump } from "@/hooks/useEditJump";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
+import { stepAnchor } from "@/lib/cases/stepLink";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { CASE_TYPE_LABELS, workVisaDeadlines, type CaseType, type WorkVisaDeadline } from "@/lib/perm";
 import { stepAfter } from "@/lib/stepAfter";
@@ -103,6 +104,7 @@ export function WorkVisaAhead({ caseId, kind, caseData, today, mine, children }:
         label={mine ? "Your case, step by step" : "The case, step by step"}
         mine={mine}
         className="mt-4"
+        hrefFor={(key) => `#${stepAnchor(key)}`}
       />{" "}
       {children}{" "}
       {ahead.length > 0 ? (

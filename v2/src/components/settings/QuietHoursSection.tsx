@@ -28,6 +28,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { Label } from "@/components/ui/label";
 import { QuietDayBar } from "./QuietDayBar";
 import { SettingsCard } from "./SettingsCard";
@@ -235,15 +236,14 @@ export default function QuietHoursSection({
     <SettingsCard picture="phone" title="Quiet hours" description="Hold push notifications during set hours. Urgent ones still come through, and email isn’t held.">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 space-y-0.5">
-          <Label htmlFor="quiet-hours-enabled" className="text-sm font-medium">
+          <Label id={switchLabelId("quiet-hours-enabled")} htmlFor="quiet-hours-enabled" className="text-sm font-medium">
             Enable quiet hours
           </Label>
-          <p className="text-sm text-muted-foreground">
-            No push in these hours unless a deadline is urgent
-          </p>
+          <SwitchNote id="quiet-hours-enabled">No push in these hours unless a deadline is urgent</SwitchNote>
         </div>
         <Switch
           id="quiet-hours-enabled"
+          {...switchNaming("quiet-hours-enabled")}
           checked={quietHoursEnabled}
           onCheckedChange={handleToggle}
           disabled={isToggling}

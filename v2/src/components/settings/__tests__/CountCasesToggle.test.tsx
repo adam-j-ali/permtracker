@@ -42,7 +42,7 @@ describe("CountCasesToggle", () => {
     counting = { on: true, facts: true, all: false };
     setCountCaseDates.mockResolvedValue(null);
     const { rerender } = render(<CountCasesToggle />);
-    const words = () => document.getElementById("count-cases-description")!.textContent;
+    const words = () => document.getElementById("count-cases-toggle-about")!.textContent;
     expect(words()).toMatch(/The days your steps were filed and decided/);
     expect(words()).not.toMatch(/country|office/);
     fireEvent.click(screen.getByRole("button", { name: "Count the country and office too" }));

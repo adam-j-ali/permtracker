@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,22 +76,22 @@ export default function AnalyticsToggle() {
     <SettingsCard title="Usage analytics">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
-          <Label htmlFor="analytics-toggle" className="text-sm font-medium text-foreground">
+          <Label id={switchLabelId("analytics-toggle")} htmlFor="analytics-toggle" className="text-sm font-medium text-foreground">
             Share how I use the app
           </Label>
-          <p id="analytics-description" className="mt-1 text-sm text-muted-foreground">
+          <SwitchNote id="analytics-toggle" className="mt-1">
             The pages you open and what you click, linked to your account, so we
             can see what works and what doesn’t. Switch it off and your browser
             sends our analytics service (PostHog) nothing at all, on every
             device you sign in on.
-          </p>
+          </SwitchNote>
         </div>
         <Switch
           id="analytics-toggle"
           checked={isOn && !gpc}
           onCheckedChange={handleToggle}
           disabled={isUpdating || gpc}
-          aria-describedby="analytics-description"
+          {...switchNaming("analytics-toggle")}
         />
       </div>
       {gpc ? (

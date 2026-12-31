@@ -14,6 +14,7 @@ import { shortDate } from "@convex/lib/months";
 import { DatedSteps } from "@/components/timeline/RoadSteps";
 import type { PlainLeg } from "@/components/timeline/useRoadLegs";
 import { roadStepId, type MyRoadStep } from "@/lib/myCase/road";
+import { myStepAnchor, stepAnchor } from "@/lib/cases/stepLink";
 
 /**
  * Where a case is, said once: its road as one line of pictures, when the step it's at should end, what else that step
@@ -32,6 +33,7 @@ export function RoadNow({
   today,
   mine = false,
   workedOut,
+  hrefFor = legs ? (key) => `#${stepAnchor(key)}` : undefined,
 }: {
   title: string;
   steps: readonly RoadViewStep[];
@@ -50,6 +52,8 @@ export function RoadNow({
   mine?: boolean;
   /** The card lower on the page that draws this estimate and says how it's worked out. */
   workedOut?: string;
+  /** Where each station goes: the step in the fold of dates below, or where the page draws its steps itself. */
+  hrefFor?: (key: string) => string;
 }) {
   const at = stepAt(steps);
   // The sentences are written to the person waiting; on a case kept for someone else they say "the".
@@ -92,6 +96,7 @@ export function RoadNow({
         label={mine ? "Your case, step by step" : "The case, step by step"}
         mine={mine}
         className="mt-4"
+        hrefFor={hrefFor}
       />{" "}
       {answer || notes.length > 0 ? (
         <div className="mt-5 flex flex-wrap gap-x-12 gap-y-5 border-t-2 border-border pt-4 [&>*]:min-w-0">
@@ -144,6 +149,7 @@ export function RoadNow({
               legs={legs}
               today={today}
               label="The case, step by step, with its dates"
+              idOf={(key) => myStepAnchor(key as MyRoadStep["key"], family)}
               noteOf={(key) => {
                 const id = idOf(key);
                 return shown.has(id) ? null : noteOf(id);

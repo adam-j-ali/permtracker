@@ -15,6 +15,7 @@ import { api } from "@convex/_generated/api";
 import { PUBLIC_FIGURES_VERSION } from "@convex/lib/policyConsent";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -53,10 +54,10 @@ export default function CountCasesToggle() {
     <SettingsCard title="Public wait times">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <Label htmlFor="count-cases-toggle" className="text-sm font-medium text-foreground">
+          <Label id={switchLabelId("count-cases-toggle")} htmlFor="count-cases-toggle" className="text-sm font-medium text-foreground">
             Count my cases in the public figures
           </Label>
-          <p id="count-cases-description" className="mt-1 text-sm text-muted-foreground">
+          <SwitchNote id="count-cases-toggle" className="mt-1">
             <KeepWhole>
               {(datesOnly
                 ? "The days your steps were filed and decided, the I-140's category and premium processing count toward the wait " +
@@ -68,14 +69,14 @@ export default function CountCasesToggle() {
             <Link href="/privacy#counted-cases" className="link">
               How it&apos;s handled
             </Link>
-          </p>
+          </SwitchNote>
         </div>
         <Switch
           id="count-cases-toggle"
           checked={counting?.on === true}
           onCheckedChange={handleToggle}
           disabled={isUpdating || !counting}
-          aria-describedby="count-cases-description"
+          {...switchNaming("count-cases-toggle")}
         />
       </div>
       {/* Under the row: beside the switch, its width pushed the switch off a 320-pixel screen. */}

@@ -9,6 +9,7 @@
  */
 
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { Label } from "@/components/ui/label";
 import { usePrivacyMask } from "@/components/security/PrivacyMask";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -23,16 +24,16 @@ export default function PrivacyMaskToggle() {
     <SettingsCard title="Screen sharing">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
-          <Label htmlFor="privacy-mask-toggle" className="text-sm font-medium text-foreground">
+          <Label id={switchLabelId("privacy-mask-toggle")} htmlFor="privacy-mask-toggle" className="text-sm font-medium text-foreground">
             {privacyMaskLabel(side)}
           </Label>
-          <p id="privacy-mask-description" className="mt-1 text-sm text-muted-foreground">
+          <SwitchNote id="privacy-mask-toggle" className="mt-1">
             {side === "waiting"
               ? "Your name, employer, case and receipt numbers, email address, notes and documents are blurred on every page. "
               : "Names, employers, case and receipt numbers, email addresses, notes and documents are blurred on every page. "}
             The tab&apos;s title shows only PERM Tracker, and printing leaves them out. A field you&apos;re typing in
             stays readable.
-          </p>{" "}
+          </SwitchNote>{" "}
           <p className="mt-2 text-sm text-muted-foreground">
             <kbd className="font-mono">{PRIVACY_MASK_SHORTCUT}</kbd>{" "}
             <span>(</span>
@@ -44,7 +45,7 @@ export default function PrivacyMaskToggle() {
           id="privacy-mask-toggle"
           checked={on}
           onCheckedChange={(checked) => void turn(checked)}
-          aria-describedby="privacy-mask-description"
+          {...switchNaming("privacy-mask-toggle")}
           aria-keyshortcuts={PRIVACY_MASK_SHORTCUT}
           // The track is 24px tall; its pressable area reaches 44px.
           className="relative after:absolute after:-inset-2.5"

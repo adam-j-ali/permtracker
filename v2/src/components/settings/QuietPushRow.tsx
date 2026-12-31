@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { chooseQuietPush, quietPushChosen } from "@/lib/quietPush";
 import { captureError } from "@/lib/sentry";
 import { toast } from "@/lib/toast";
@@ -44,17 +45,17 @@ export function QuietPushRow() {
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0 flex-1 space-y-0.5">
-        <Label htmlFor="quiet-push" className="text-sm font-medium">
+        <Label id={switchLabelId("quiet-push")} htmlFor="quiet-push" className="text-sm font-medium">
           Keep case details off the lock screen
         </Label>{" "}
-        <p id="quiet-push-about" className="text-sm text-muted-foreground">
+        <SwitchNote id="quiet-push">
           Notifications on this device say only that there&apos;s an update or a deadline reminder. Case numbers, names
           and statuses stay out until you open one.
-        </p>
+        </SwitchNote>
       </div>{" "}
       <Switch
         id="quiet-push"
-        aria-describedby="quiet-push-about"
+        {...switchNaming("quiet-push")}
         checked={quiet === true}
         disabled={quiet === null || saving}
         onCheckedChange={change}

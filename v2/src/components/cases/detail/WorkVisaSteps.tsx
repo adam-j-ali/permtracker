@@ -9,6 +9,7 @@ import type { RefObject } from "react";
 import { SavedLcaPay } from "@/components/lca/SavedLcaPay";
 import { plainLegs, type PlainLeg } from "@/components/timeline/useRoadLegs";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import { stepAnchor } from "@/lib/cases/stepLink";
 import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
 import type { FactField } from "@/lib/cases/factEdit";
 import { visaTimelineOf } from "@/lib/myCase/accountCalendar";
@@ -138,6 +139,7 @@ export function WorkVisaSteps({ caseId, kind, caseData, lines, today, open, edit
           return (
             <CaseStep
               key={key}
+              id={stepAnchor(key)}
               caseId={id}
               line={line}
               mine={mine}

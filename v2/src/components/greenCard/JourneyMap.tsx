@@ -7,7 +7,9 @@ import { daysBetween } from "@convex/lib/time";
 import { stepAt } from "@convex/lib/road/caseRoadView";
 import { CaseActions } from "@/components/cases/CaseActions";
 import { BoldPicture, pictureGround } from "@/components/ui/bold-picture";
+import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { caseStepHref } from "@/lib/cases/stepLink";
 import { stepPicture } from "@/lib/dayPictures";
 import { lowerFirst } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -83,6 +85,7 @@ export function RoadStations({
   mine = true,
   flag = mine,
   onPick,
+  hrefFor,
 }: {
   /** `day`: when the step ended, or began for the one it's at; printed under its name where there's room. */
   steps: readonly { key: string; name: string; state: LaneState; day?: string | null }[];
@@ -94,7 +97,10 @@ export function RoadStations({
   flag?: boolean;
   /** Makes each station a button that goes to its step: the case form's road. */
   onPick?: (key: string) => void;
+  /** Makes each station a link to its step: the case's page, or the step further down this one. */
+  hrefFor?: (key: string) => string;
 }): ReactNode {
+  const tappable = !!(onPick || hrefFor);
   return (
     <div className="@container">
       <ol aria-label={label} className={cn("flex items-start", flag ? "pt-9" : "pt-2", className)}>
@@ -110,18 +116,10 @@ export function RoadStations({
             <li
               key={s.key}
               aria-current={here ? "step" : undefined}
-              className={cn("relative flex min-w-0 flex-1 flex-col items-center text-center", onPick && "group/stop min-h-11")}
+              className={cn("relative flex min-w-0 flex-1 flex-col items-center text-center", tappable && "group/stop min-h-11")}
             >
               {" "}
-              {onPick ? (
-                <button
-                  type="button"
-                  onClick={() => onPick(s.key)}
-                  className="absolute inset-0 z-[2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <span className="sr-only">{`Go to ${s.name}`}</span>
-                </button>
-              ) : null}{" "}
+              {tappable ? <StationTap name={s.name} flagged={flagged} href={hrefFor?.(s.key)} onPick={onPick && (() => onPick(s.key))} /> : null}{" "}
               {flagged ? (
                 <span
                   aria-hidden="true"
@@ -144,7 +142,7 @@ export function RoadStations({
                   s.state === "now" && "outline-4 outline-solid",
                   s.state === "now" && (mine ? "outline-primary" : "outline-[var(--chart-yellow)]"),
                   s.state === "stopped" && "outline-4 outline-solid outline-data-bad",
-                  onPick && "transition-transform group-hover/stop:-translate-y-0.5 motion-reduce:transform-none",
+                  tappable && "transition-transform group-hover/stop:-translate-y-0.5 motion-reduce:transform-none",
                 )}
               />{" "}
               {/* The line and its mark, under the pictures: solid up to where the road is, dashed after it. */}
@@ -165,7 +163,7 @@ export function RoadStations({
                       : s.state === "now"
                         ? "font-bold text-foreground max-sm:sr-only"
                         : "hidden text-muted-foreground sm:block",
-                  onPick && "group-hover/stop:underline",
+                  tappable && "group-hover/stop:underline",
                 )}
               >
                 <KeepWhole>{s.name}</KeepWhole>
@@ -182,6 +180,32 @@ export function RoadStations({
         })}
       </ol>
     </div>
+  );
+}
+
+/** What's pressed on a station: the whole of it, its flag too. A step further down the same page is the browser's own jump. */
+function StationTap({ name, flagged, href, onPick }: { name: string; flagged: boolean; href?: string; onPick?: () => void }): ReactNode {
+  const className = cn("absolute inset-0 z-[2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", flagged && "-top-9");
+  const said = <span className="sr-only">{`Go to ${name}`}</span>;
+  if (!href) {
+    return (
+      <button type="button" onClick={onPick} className={className}>
+        {said}
+      </button>
+    );
+  }
+  if (!href.startsWith("#")) {
+    return (
+      <IntentLink href={href} className={className}>
+        {said}
+      </IntentLink>
+    );
+  }
+  return (
+    // Pressed again, the address doesn't change and nothing would say so: say it, so the step opens again.
+    <a href={href} className={className} onClick={() => (window.location.hash === href ? window.dispatchEvent(new HashChangeEvent("hashchange")) : undefined)}>
+      {said}
+    </a>
   );
 }
 
@@ -259,7 +283,7 @@ function Lane({ lane, today, first, lead }: { lane: JourneyLane; today: string; 
             ) : null}
           </p>
         </div>{" "}
-        <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} flag={false} names={false} className="mt-2 px-4 pb-4 sm:px-6 lg:max-w-3xl" />{" "}
+        <RoadStations hrefFor={(key) => caseStepHref(lane.key, key)} steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} flag={false} names={false} className="mt-2 px-4 pb-4 sm:px-6 lg:max-w-3xl" />{" "}
         <div className="[&_p]:text-base [&_p]:font-normal">{lane.when}</div>{" "}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-border px-4 py-3 sm:px-6">{foot}</div>
       </article>
@@ -295,7 +319,7 @@ function Lane({ lane, today, first, lead }: { lane: JourneyLane; today: string; 
         ) : null}
       </div>{" "}
       <div className="[grid-area:road]">
-        <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} className="mt-4 px-4 pb-5 sm:px-6" /> {lane.when}
+        <RoadStations hrefFor={(key) => caseStepHref(lane.key, key)} steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} className="mt-4 px-4 pb-5 sm:px-6" /> {lane.when}
       </div>{" "}
       {lane.answer ? <div className="min-w-0 [grid-area:answer]">{lane.answer}</div> : null}{" "}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-foreground bg-tint px-4 py-3 [grid-area:side] sm:px-6 lg:w-64 lg:flex-col lg:flex-nowrap lg:items-start lg:justify-center lg:border-l-2 lg:border-t-0 lg:py-6">

@@ -26,11 +26,11 @@ export function isFlaggedStatus(status: string): boolean {
  * words with no box, and a flagged one (`isFlaggedStatus`) takes its tint's fill and an ink edge, so an audit or a
  * denial stands out from the rest.
  */
-export function LiveStatusChip({ status, className = "", quiet = false }: { status: string; className?: string; quiet?: boolean }) {
+export function LiveStatusChip({ status, className = "", quiet = false, href }: { status: string; className?: string; quiet?: boolean; /** DOL's record for the case, opened in a new tab. Left out in a list whose card is already one link. */ href?: string | null }) {
   const label = canonicalStatus(status);
   const tint = caseStatusTint(label);
   const flagged = FLAGGED.has(tint);
-  return (
+  const chip = (
     <span
       data-flagged={quiet && flagged ? true : undefined}
       className={cn(
@@ -50,7 +50,14 @@ export function LiveStatusChip({ status, className = "", quiet = false }: { stat
       />
       <span className={quiet && flagged ? "text-foreground" : "text-muted-foreground"}>DOL:</span>{" "}
       {/* A long status ("PENDING AUDIT RESPONSE") wraps inside the chip on a narrow row instead of pushing past it. */}
-      <span className="min-w-0 font-semibold">{label}</span>
+      <span className={cn("min-w-0 font-semibold", href && "group-hover/status:underline")}>{label}</span>
     </span>
+  );
+  if (!href) return chip;
+  return (
+    <a href={href} target="_blank" rel="noopener" className="group/status inline-flex min-h-11 max-w-full items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+      {chip}
+      <span className="sr-only">, open DOL&apos;s record of this case</span>
+    </a>
   );
 }

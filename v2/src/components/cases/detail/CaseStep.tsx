@@ -18,6 +18,8 @@ export function legFields(leg: PlainLeg["leg"] | null, fields: readonly MyCaseFi
 }
 
 export interface CaseStepProps {
+  /** The panel\'s anchor (stepAnchor). */
+  id: string;
   caseId: Id<"cases">;
   /** The reader's own case ("You're here"), or one they keep for someone else. */
   mine: boolean;
@@ -37,7 +39,7 @@ export interface CaseStepProps {
  * One step of a case read from its own dates: the days as a leg, pressed to change them, then what's saved and, on the
  * step the case is at or once asked for, a button for each fact still missing.
  */
-export function CaseStep({ caseId, mine, line, fields, today, last, editing = 0, edit, children }: CaseStepProps) {
+export function CaseStep({ id, caseId, mine, line, fields, today, last, editing = 0, edit, children }: CaseStepProps) {
   const [open, setOpen] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(editing > 0);
   const [pressed, setPressed] = useState(editing);
@@ -58,6 +60,8 @@ export function CaseStep({ caseId, mine, line, fields, today, last, editing = 0,
   const listed = always || expanded ? rest : rest.filter((f) => f.value);
   return (
     <StepFrame
+      id={id}
+      onArrive={() => setExpanded(true)}
       picture={pictureOf(step)}
       color={color}
       title={title}

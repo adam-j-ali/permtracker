@@ -55,7 +55,10 @@ import { useClearanceNow } from "@/hooks/useClearanceFor";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { longWait } from "@/lib/greenCard/answer";
-import { petitionFormOf, shownProgress } from "@/lib/perm";
+import { caseRoadOf, petitionFormOf, shownProgress } from "@/lib/perm";
+import { dolCasePageHref } from "@/lib/cases/publicLinks";
+import { myStepAnchor, stepAnchor } from "@/lib/cases/stepLink";
+import type { MyRoadStep } from "@/lib/myCase/road";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { readerToday } from "@/lib/readerToday";
 import { easternDay } from "@/lib/time";
@@ -336,7 +339,7 @@ function SharedCase({ shared }: { shared: Shared }) {
           ) : null}{" "}
           <CaseStageBadge stage={c.caseStatus} petitionForm={petitionFormOf(c)} now />{" "}
           {c.caseStatus === "closed" ? null : <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} underAudit={shown.underAudit} />}{" "}
-          {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}{" "}
+          {c.liveStatus ? <LiveStatusChip status={c.liveStatus} href={dolCasePageHref(dolNumber)} /> : null}{" "}
           <Badge className="font-normal">Read-only</Badge>
         </div>
       </header>
@@ -352,6 +355,7 @@ function SharedCase({ shared }: { shared: Shared }) {
         under={under}
         today={today}
         mine
+        hrefFor={(key) => `#${stepAnchor(key)}`}
       />
 
       <section aria-labelledby="shared-steps-h">
@@ -359,7 +363,7 @@ function SharedCase({ shared }: { shared: Shared }) {
           Step by step
         </h2>{" "}
         <div className="mt-4">
-          <RoadSteps label="Your case, step by step" legs={legs} paceOnTheWay={paceOnTheWay} today={today} Heading="h3" />
+          <RoadSteps label="Your case, step by step" legs={legs} paceOnTheWay={paceOnTheWay} today={today} Heading="h3" idOf={(key) => myStepAnchor(key as MyRoadStep["key"], caseRoadOf(c) === "family")} />
         </div>{" "}
         <div className="mt-6">
           <YourTimeline caseData={c} today={today} />

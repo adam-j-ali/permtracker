@@ -6,6 +6,9 @@ import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { SeasonalCard } from "@/components/greenCard/SeasonalCard";
 import { isOwnSeasonal } from "@/lib/myCase/seasonalSteps";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
+import { IntentLink } from "@/components/ui/intent-link";
+import { caseStepHref } from "@/lib/cases/stepLink";
+import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
 import type { ReactNode } from "react";
 import { ListBulletsIcon } from "@phosphor-icons/react";
 
@@ -264,12 +267,17 @@ function RoadCard({
     });
   }
   for (const n of numbers) {
+    const record = dolCasePageHref(n.value) ?? receiptPageHref(n.value);
     facts.push({
       key: n.label,
       term: n.label,
       // A PERM or wage request number is wider than half a phone's card.
       wide: n.value.length > 13,
-      body: (
+      body: record ? (
+        <IntentLink href={record} className="link inline-flex min-h-11 max-w-full items-center break-all font-mono font-bold" data-private>
+          {n.value}
+        </IntentLink>
+      ) : (
         <span className="block font-mono font-bold" data-private>
           {n.value}
         </span>
@@ -327,7 +335,7 @@ function RoadCard({
             </div>
           ) : null}
         </div>{" "}
-        <RoadStations steps={steps.map((s) => ({ key: s.id, name: s.name, state: s.state }))} label={`${whose}, step by step`} names={!compact} mine={!c.householdRole} className="mt-5" />
+        <RoadStations steps={steps.map((s) => ({ key: s.id, name: s.name, state: s.state }))} label={`${whose}, step by step`} names={!compact} mine={!c.householdRole} hrefFor={(key) => caseStepHref(c._id, key)} className="mt-5" />
       </div>{" "}
       {facts.length > 0 ? (
         <dl className={cn("grid grid-cols-1 gap-x-4 gap-y-4 border-t-2 border-border bg-tint px-4 py-4 min-[360px]:grid-cols-2 sm:gap-x-8", !compact && "sm:grid-cols-3 sm:px-6")}>

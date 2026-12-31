@@ -30,7 +30,7 @@ function getDefaultProps(): TimelineMilestoneMarkerProps {
 describe("TimelineMilestoneMarker - Rendering", () => {
   it("renders milestone marker with accessible label", () => {
     renderWithProviders(<TimelineMilestoneMarker {...getDefaultProps()} />);
-    expect(screen.getByRole("img", { name: /pwd filed.*jun 15, 2024/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /pwd filed.*jun 15, 2024/i })).toBeInTheDocument();
   });
 
   it("renders as button when onNavigate is provided", () => {
@@ -40,10 +40,10 @@ describe("TimelineMilestoneMarker - Rendering", () => {
     expect(screen.getByRole("button", { name: /pwd filed.*click to view case/i })).toBeInTheDocument();
   });
 
-  it("renders as img when onNavigate is not provided", () => {
+  it("is a button that shows its dates when there's no case to open", () => {
     renderWithProviders(<TimelineMilestoneMarker {...getDefaultProps()} />);
-    expect(screen.getByRole("img")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /pwd filed/i }));
+    expect(document.querySelector(".chart-tip")).toBeInTheDocument();
   });
 });
 
@@ -105,7 +105,7 @@ describe("TimelineMilestoneMarker - Tooltip", () => {
         milestone={createMockMilestone({ label: "ETA 9089 certified" })}
       />
     );
-    fireEvent.mouseEnter(screen.getByRole("img"));
+    fireEvent.mouseEnter(screen.getByRole("button"));
     await waitFor(() => {
       expect(screen.getByText("ETA 9089 certified")).toBeInTheDocument();
     });
@@ -118,7 +118,7 @@ describe("TimelineMilestoneMarker - Tooltip", () => {
         milestone={createMockMilestone({ date: "2024-01-15" })}
       />
     );
-    fireEvent.mouseEnter(screen.getByRole("img"));
+    fireEvent.mouseEnter(screen.getByRole("button"));
     await waitFor(() => {
       expect(screen.getByText("Jan 15, 2024")).toBeInTheDocument();
     });
@@ -126,7 +126,7 @@ describe("TimelineMilestoneMarker - Tooltip", () => {
 
   it("hides tooltip on mouse leave", async () => {
     renderWithProviders(<TimelineMilestoneMarker {...getDefaultProps()} />);
-    const marker = screen.getByRole("img");
+    const marker = screen.getByRole("button");
 
     fireEvent.mouseEnter(marker);
     await waitFor(() => {
@@ -136,16 +136,6 @@ describe("TimelineMilestoneMarker - Tooltip", () => {
     fireEvent.mouseLeave(marker);
     await waitFor(() => {
       expect(screen.queryByText("PWD filed")).not.toBeInTheDocument();
-    });
-  });
-
-  it("tooltip has pointer-events-none to not interfere with clicks", async () => {
-    const { container } = renderWithProviders(
-      <TimelineMilestoneMarker {...getDefaultProps()} />
-    );
-    fireEvent.mouseEnter(screen.getByRole("img"));
-    await waitFor(() => {
-      expect(container.querySelector(".pointer-events-none")).toBeInTheDocument();
     });
   });
 });
@@ -189,12 +179,12 @@ describe("TimelineMilestoneMarker - Click Navigation", () => {
   });
 
   it("shows tooltip on hover with interactive marker", async () => {
-    const { container } = renderWithProviders(
+    renderWithProviders(
       <TimelineMilestoneMarker {...getDefaultProps()} />
     );
-    fireEvent.mouseEnter(screen.getByRole("img"));
+    fireEvent.mouseEnter(screen.getByRole("button"));
     await waitFor(() => {
-      expect(container.querySelector(".z-50")).toBeInTheDocument();
+      expect(document.querySelector(".chart-tip")).toBeInTheDocument();
     });
   });
 });
@@ -229,7 +219,7 @@ describe("TimelineMilestoneMarker - Accessibility", () => {
         milestone={createMockMilestone({ label: "I-140 approved", date: "2024-03-20" })}
       />
     );
-    expect(screen.getByRole("img")).toHaveAttribute("aria-label", "I-140 approved: Mar 20, 2024");
+    expect(screen.getByRole("button")).toHaveAttribute("aria-label", "I-140 approved: Mar 20, 2024");
   });
 
   it("includes navigation hint in aria-label when interactive", () => {
@@ -255,7 +245,7 @@ describe("TimelineMilestoneMarker - Edge Cases", () => {
         milestone={createMockMilestone({ label: "Very Long Milestone Label That Could Overflow" })}
       />
     );
-    fireEvent.mouseEnter(screen.getByRole("img"));
+    fireEvent.mouseEnter(screen.getByRole("button"));
     await waitFor(() => {
       expect(screen.getByText("Very Long Milestone Label That Could Overflow")).toBeInTheDocument();
     });
@@ -268,7 +258,7 @@ describe("TimelineMilestoneMarker - Edge Cases", () => {
         milestone={createMockMilestone({ label: "RFI Received #1", stage: "rfi", order: 1 })}
       />
     );
-    fireEvent.mouseEnter(screen.getByRole("img"));
+    fireEvent.mouseEnter(screen.getByRole("button"));
     await waitFor(() => {
       expect(screen.getByText("RFI Received #1")).toBeInTheDocument();
     });
@@ -322,7 +312,7 @@ describe("TimelineMilestoneMarker - several dates in one square", () => {
     renderWithProviders(
       <TimelineMilestoneMarker {...getDefaultProps()} milestone={job} grouped={[ad1, pwd]} />
     );
-    const label = screen.getByRole("img").getAttribute("aria-label") ?? "";
+    const label = screen.getByRole("button").getAttribute("aria-label") ?? "";
     for (const text of ["Job order starts", "First Sunday ad", "PWD expires"]) expect(label).toContain(text);
   });
 });

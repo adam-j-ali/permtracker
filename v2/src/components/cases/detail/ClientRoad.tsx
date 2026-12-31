@@ -24,6 +24,8 @@ import { CourtHearingsCard } from "./CourtHearingsCard";
 import { O1PeriodNote } from "./O1Note";
 import { AsylumStepWaits } from "./AsylumStepWaits";
 import { RoadStepEstimate } from "./RoadStepEstimate";
+import { myStepAnchor } from "@/lib/cases/stepLink";
+import { caseRoadOf } from "@/lib/perm";
 import { WorkPermitCounts } from "./WorkPermitCounts";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { StepInquiryLines } from "./StepInquiryLines";
@@ -78,7 +80,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
           const form = [...posted.values()].find((p) => p.at === s.key);
           const estimated = estimates ? estimatedStep(s) : null;
           return (
-            <CaseStep key={s.key} caseId={caseId} line={lines.get(s.key)!} mine={false} fields={[...s.numbers, ...s.dates]} today={today} last={i === road.steps.length - 1}>
+            <CaseStep key={s.key} id={myStepAnchor(s.key, caseRoadOf(caseData) === "family")} caseId={caseId} line={lines.get(s.key)!} mine={false} fields={[...s.numbers, ...s.dates]} today={today} last={i === road.steps.length - 1}>
               {s.key === "i751Filed" && s.state === "now" ? <I751WindowNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {s.key === "o1Period" ? <O1PeriodNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {s.key === "asylum" ? <AsylumStepWaits caseData={caseData} className="mt-4" /> : null}{" "}

@@ -127,9 +127,9 @@ describe("InlineCaseTimeline - Milestone Rendering", () => {
     renderWithProviders(<InlineCaseTimeline caseData={mockCase} />);
 
     // Check that milestones are rendered (via aria-label)
-    expect(screen.getByRole("img", { name: /PWD filed/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /PWD filed/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: /PWD determined/i })
+      screen.getByRole("button", { name: /PWD determined/i })
     ).toBeInTheDocument();
   });
 
@@ -144,7 +144,7 @@ describe("InlineCaseTimeline - Milestone Rendering", () => {
 
     // Find milestone dot
     const milestoneDot = container.querySelector(
-      '[role="img"][aria-label*="PWD filed"]'
+      '[role="button"][aria-label*="PWD filed"]'
     );
     expect(milestoneDot).toBeInTheDocument();
     // A square, like the timeline page's markers (Sep 30 2026: the two match)
@@ -164,15 +164,15 @@ describe("InlineCaseTimeline - Milestone Rendering", () => {
     renderWithProviders(<InlineCaseTimeline caseData={mockCase} />);
 
     // Check all milestones are rendered
-    expect(screen.getByRole("img", { name: /PWD filed/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /PWD filed/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: /PWD determined/i })
+      screen.getByRole("button", { name: /PWD determined/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: /1st Sunday ad/i })
+      screen.getByRole("button", { name: /1st Sunday ad/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: /2nd Sunday ad/i })
+      screen.getByRole("button", { name: /2nd Sunday ad/i })
     ).toBeInTheDocument();
   });
 });
@@ -195,7 +195,7 @@ describe("InlineCaseTimeline - Milestone Positioning", () => {
     );
 
     // Find milestone containers
-    const milestones = container.querySelectorAll('[role="img"]');
+    const milestones = container.querySelectorAll('[role="button"]');
     // Component may filter milestones based on visibility and stage grouping
     expect(milestones.length).toBeGreaterThanOrEqual(1);
 
@@ -296,26 +296,10 @@ describe("InlineCaseTimeline - Tooltips", () => {
     );
 
     // Hovering the marker opens its tooltip (the timeline page's marker)
-    const marker = container.querySelector('[role="img"][aria-label*="PWD filed"]');
+    const marker = container.querySelector('[role="button"][aria-label*="PWD filed"]');
     expect(marker).toBeInTheDocument();
     fireEvent.mouseEnter(marker!);
     const tooltip = await screen.findByText("PWD filed");
-    expect(tooltip).toBeInTheDocument();
-  });
-
-  it("tooltip appears above milestone (bottom-full class)", () => {
-    const mockCase = createMockCaseData({
-      pwdFilingDate: getRelativeDate(-10),
-    });
-
-    const { container } = renderWithProviders(
-      <InlineCaseTimeline caseData={mockCase} />
-    );
-
-    const marker = container.querySelector('[role="img"][aria-label*="PWD filed"]');
-    fireEvent.mouseEnter(marker!);
-    // Tooltip should have bottom-full for positioning above
-    const tooltip = container.querySelector(".bottom-full");
     expect(tooltip).toBeInTheDocument();
   });
 });
@@ -333,7 +317,7 @@ describe("InlineCaseTimeline - Stage Colors", () => {
     );
 
     const milestone = container.querySelector(
-      '[role="img"][aria-label*="PWD filed"]'
+      '[role="button"][aria-label*="PWD filed"]'
     );
     expect(milestone?.firstElementChild).toHaveStyle({ backgroundColor: "#0066FF" });
   });
@@ -348,7 +332,7 @@ describe("InlineCaseTimeline - Stage Colors", () => {
     );
 
     const milestone = container.querySelector(
-      '[role="img"][aria-label*="1st Sunday ad"]'
+      '[role="button"][aria-label*="1st Sunday ad"]'
     );
     expect(milestone?.firstElementChild).toHaveStyle({ backgroundColor: "#9333ea" });
   });
@@ -363,7 +347,7 @@ describe("InlineCaseTimeline - Stage Colors", () => {
     );
 
     const milestone = container.querySelector(
-      '[role="img"][aria-label*="ETA 9089 filed"]'
+      '[role="button"][aria-label*="ETA 9089 filed"]'
     );
     expect(milestone?.firstElementChild).toHaveStyle({ backgroundColor: "#D97706" });
   });
@@ -378,7 +362,7 @@ describe("InlineCaseTimeline - Stage Colors", () => {
     );
 
     const milestone = container.querySelector(
-      '[role="img"][aria-label*="I-140 filed"]'
+      '[role="button"][aria-label*="I-140 filed"]'
     );
     expect(milestone?.firstElementChild).toHaveStyle({ backgroundColor: "#059669" });
   });
@@ -545,7 +529,7 @@ describe("InlineCaseTimeline - Calculated Milestones", () => {
 
     // The filing window opening should appear (30 days after last recruitment)
     expect(
-      screen.getByRole("img", { name: /Ready to file/i })
+      screen.getByRole("button", { name: /Ready to file/i })
     ).toBeInTheDocument();
   });
 
@@ -559,7 +543,7 @@ describe("InlineCaseTimeline - Calculated Milestones", () => {
 
     // The filing window opening should NOT appear
     expect(
-      screen.queryByRole("img", { name: /Ready to file/i })
+      screen.queryByRole("button", { name: /Ready to file/i })
     ).not.toBeInTheDocument();
   });
 
@@ -596,7 +580,7 @@ describe("InlineCaseTimeline - RFI/RFE Deadlines", () => {
 
     renderWithProviders(<InlineCaseTimeline caseData={mockCase} />);
 
-    expect(screen.getByRole("img", { name: /RFI due/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /RFI due/i })).toBeInTheDocument();
   });
 
   it("hides resolved RFI deadline", () => {
@@ -619,7 +603,7 @@ describe("InlineCaseTimeline - RFI/RFE Deadlines", () => {
 
     // Should not show RFI deadline since it's resolved
     expect(
-      screen.queryByRole("img", { name: /RFI due/i })
+      screen.queryByRole("button", { name: /RFI due/i })
     ).not.toBeInTheDocument();
   });
 
@@ -641,7 +625,7 @@ describe("InlineCaseTimeline - RFI/RFE Deadlines", () => {
     );
 
     const rfeMilestone = container.querySelector(
-      '[role="img"][aria-label*="RFE due"]'
+      '[role="button"][aria-label*="RFE due"]'
     );
     expect(rfeMilestone).toBeInTheDocument();
     expect(rfeMilestone?.firstElementChild).toHaveStyle({ backgroundColor: "#dc2626" });
@@ -659,8 +643,8 @@ describe("InlineCaseTimeline - Accessibility", () => {
 
     renderWithProviders(<InlineCaseTimeline caseData={mockCase} />);
 
-    // All milestone dots should have role="img" with aria-label
-    const milestones = screen.getAllByRole("img");
+    // All milestone dots should have role="button" with aria-label
+    const milestones = screen.getAllByRole("button");
     milestones.forEach((milestone) => {
       expect(milestone).toHaveAttribute("aria-label");
     });

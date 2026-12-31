@@ -6,6 +6,7 @@ import { analytics } from "@/lib/analytics";
 import { useMutation, useAction } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -227,12 +228,12 @@ function ToggleRow({
   return (
     <div className={cn("flex items-center justify-between gap-4", indented && "ml-2 border-l border-border pl-4")}>
       <div className="flex-1 space-y-0.5">
-        <Label htmlFor={id} className={cn("text-sm font-medium", disabled && "text-muted-foreground")}>
+        <Label id={switchLabelId(id)} htmlFor={id} className={cn("text-sm font-medium", disabled && "text-muted-foreground")}>
           {keepWhole(label)}
         </Label>
-        <p className="text-sm text-muted-foreground">{keepWhole(description)}</p>
+        <SwitchNote id={id}>{keepWhole(description)}</SwitchNote>
       </div>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+      <Switch id={id} {...switchNaming(id)} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>
   );
 }
@@ -757,18 +758,18 @@ export default function NotificationPreferencesSection({
         <div>
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 space-y-0.5">
-              <Label htmlFor="watch-saved-cases" className="text-sm font-medium">
+              <Label id={switchLabelId("watch-saved-cases")} htmlFor="watch-saved-cases" className="text-sm font-medium">
                 Watch saved cases on DOL
               </Label>
-              <p className="text-sm text-muted-foreground">
+              <SwitchNote id="watch-saved-cases">
                 {waitingSide
                   ? "Check DOL's record for each of your cases with a DOL case number, and show its status on your road. An email comes only when case updates above are on."
                   : "Check DOL for each saved case that has a case number, and flag it when its status changes. DOL’s status shows on the case, and it never changes the stage you set. An email is sent only when status updates above are on."}
-              </p>
+              </SwitchNote>
             </div>
             <Switch
               id="watch-saved-cases"
-              aria-label="Watch saved cases on DOL"
+              {...switchNaming("watch-saved-cases")}
               checked={watchSaved}
               onCheckedChange={(value) => handleToggle("watchSavedCases", value, setWatchSaved)}
             />
@@ -907,12 +908,10 @@ export default function NotificationPreferencesSection({
         <div>
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 space-y-0.5">
-              <Label htmlFor="marketing-updates" className="text-sm font-medium">
+              <Label id={switchLabelId("marketing-updates")} htmlFor="marketing-updates" className="text-sm font-medium">
                 Product updates and announcements
               </Label>
-              <p className="text-sm text-muted-foreground">
-                Occasional emails about new features and improvements
-              </p>
+              <SwitchNote id="marketing-updates">Occasional emails about new features and improvements</SwitchNote>
             </div>
             {marketingLoading ? (
               <CircleNotchIcon className="size-4 animate-spin text-muted-foreground" aria-label="Loading" />
@@ -921,6 +920,7 @@ export default function NotificationPreferencesSection({
             ) : (
               <Switch
                 id="marketing-updates"
+                {...switchNaming("marketing-updates")}
                 checked={marketingSubscribed}
                 onCheckedChange={handleMarketingToggle}
               />

@@ -3,6 +3,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { CaseActions } from "@/components/cases/CaseActions";
 import { VisaPetitionAnswer } from "@/components/cases/StepWindowAnswer";
 
+import { caseStepHref } from "@/lib/cases/stepLink";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CardPicture } from "@/components/ui/page-picture";
 import { RoadStations } from "./JourneyMap";
@@ -63,7 +64,7 @@ export function SeasonalCard({
       <p className="mt-4 font-heading text-3xl font-bold leading-tight sm:text-4xl">{step.name}</p>{" "}
       <p className="mt-2 text-base text-muted-foreground">{step.note}</p>{" "}
       <VisaPetitionAnswer c={c} w={w} today={today} />{" "}
-      <RoadStations steps={steps} label="Step by step" className="mt-5" />{" "}
+      <RoadStations steps={steps} label="Step by step" hrefFor={(key) => caseStepHref(c._id, key)} className="mt-5" />{" "}
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">
         {number ? (
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type CSSProperties, type ReactNode } from "react";
 import { CheckIcon, PencilSimpleIcon, XIcon } from "@phosphor-icons/react";
 
 import { StageTag, stageFill } from "@/components/data/ExpectedSign";
@@ -59,8 +59,11 @@ export const NOW_CHIP: StepChip = { ...HERE_CHIP, word: "Now" };
  * A step's box: its picture on its colour, its name and where it stands, then what's known about it. A step still ahead is
  * dashed and grey, and the one they're at is lifted. The dotted line down to the next step runs under it.
  */
-export function StepFrame({ id, picture, color, title, Heading, chip, ahead, here, current, last, gap = null, children }: {
+export function StepFrame({ id, onArrive, picture, color, title, Heading, chip, ahead, here, current, last, gap = null, children }: {
+  /** The panel's anchor: a link to it opens whatever holds it, scrolls to it and puts the focus there. */
   id?: string;
+  /** A link brought the reader here: a panel that folds part of itself opens it. */
+  onArrive?: () => void;
   picture: BoldPictureName;
   color: string;
   title: string;
@@ -75,8 +78,25 @@ export function StepFrame({ id, picture, color, title, Heading, chip, ahead, her
   gap?: number | null;
   children?: ReactNode;
 }) {
+  const panel = useRef<HTMLLIElement>(null);
+  const arrive = useEffectEvent(() => {
+    const el = panel.current;
+    if (!el || window.location.hash !== `#${id}`) return;
+    onArrive?.();
+    for (let fold = el.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) fold.open = true;
+    // At once, never a glide.
+    el.scrollIntoView?.({ block: "start", behavior: "instant" });
+    el.focus({ preventScroll: true });
+  });
+  useEffect(() => {
+    if (!id) return;
+    const onHash = () => arrive();
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [id]);
   return (
-    <li id={id} tabIndex={id ? -1 : undefined} className="scroll-mt-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background" aria-current={current ? "step" : undefined}>
+    <li ref={panel} id={id} tabIndex={id ? -1 : undefined} className="scroll-mt-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background" aria-current={current ? "step" : undefined}>
       {" "}
       {gap ? (
         <p className="ml-9 border-l-4 border-dotted border-foreground/45 py-3 pl-5 text-base text-soft sm:ml-12">
