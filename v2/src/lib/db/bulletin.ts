@@ -34,7 +34,7 @@ import { paceByLine, parseCutoff, type BulletinMonth, type CountryKey, type Char
 import type { FamilyLinePace } from "@/lib/familyReach";
 import { getFamilyBulletinCheck } from "./bulletinCheck";
 import { DAYS_PER_MONTH, daysBetween } from "@/lib/time";
-import { shiftMonth } from "@convex/lib/months";
+import { shiftMonth, monthsBetween } from "@convex/lib/months";
 
 export const BOARD_COUNTRIES: readonly CountryKey[] = [
   "worldwide",
@@ -96,13 +96,6 @@ export interface BulletinBoard {
  * so adding old bulletins never quietly moved a published estimate.
  */
 export const BOARD_MEASURED_FROM = "2014-10";
-
-function monthsBetween(from: string, to: string): number {
-  return (
-    (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
-    (Number(to.slice(5, 7)) - Number(from.slice(5, 7)))
-  );
-}
 
 function cellFor(
   bulletins: readonly BulletinMonth[],

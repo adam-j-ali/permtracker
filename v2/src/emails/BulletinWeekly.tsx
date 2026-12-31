@@ -11,7 +11,7 @@
  * and one way to keep track of it.
  */
 import type { DigestData } from "../../convex/lib/newsletterCompose";
-import { CHECK_CASE_URL, dateLabel, monthLabel, SIGNUP_URL } from "../../convex/lib/newsletterCompose";
+import { CHECK_CASE_URL, dateLabel, SIGNUP_URL } from "../../convex/lib/newsletterCompose";
 import { EmailLayout, MainButton, NextStep, Small } from "./components";
 import {
   ANALYSTS_AT,
@@ -25,6 +25,7 @@ import {
   WatchedCaseSection,
 } from "./components/WeekSections";
 import { SITE_URL } from "../../convex/lib/links";
+import { monthLabel } from "@convex/lib/months";
 
 export function BulletinWeekly(d: DigestData) {
   return (

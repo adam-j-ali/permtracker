@@ -4,6 +4,7 @@ import { CURRENT_FIRST_FY } from "@/lib/permEras";
 import { one } from "./client";
 import { employerMatch } from "./employerSlugs";
 import { beforeFirstLoad } from "./firstLoad";
+import { leadingDayOrNull } from "@convex/lib/dateValidation";
 
 /**
  * What DOL's own record shows for a company the Justice or Labor Department acted against: its decided PERM
@@ -40,7 +41,6 @@ const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 };
-const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 
 export async function getSponsorRecord(slug: string, since: string): Promise<SponsorRecord> {
   const match = (await employerMatch(slug)) ?? { where: "employer_slug = ?", args: [slug] };
@@ -62,7 +62,7 @@ export async function getSponsorRecord(slug: string, since: string): Promise<Spo
       [...match.args, since],
     ),
   ]);
-  const days = [day(published?.d), day(live?.d)].filter((d): d is string => d !== null).sort();
+  const days = [leadingDayOrNull(published?.d), leadingDayOrNull(live?.d)].filter((d): d is string => d !== null).sort();
   // The older table (FY2008 to FY2023) can hold the newest filing only for an employer with none filed since it
   // ends, so it's read only then: one index-only read of that employer's rows (idx_pch_emp_dec_recv).
   if (!days.some((d) => d >= `${CURRENT_FIRST_FY - 1}-09-30`)) {
@@ -70,7 +70,7 @@ export async function getSponsorRecord(slug: string, since: string): Promise<Spo
       "SELECT MAX(received_date) AS d FROM perm_cases_history WHERE employer_slug = ?",
       [slug],
     ).catch(beforeFirstLoad(null));
-    const d = day(older?.d);
+    const d = leadingDayOrNull(older?.d);
     if (d) days.push(d);
     days.sort();
   }

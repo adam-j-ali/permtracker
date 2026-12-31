@@ -8,7 +8,7 @@
  * A receipt number is shown as its block and four stars ("IOE091234****"): its block page has the rest. The full
  * numbers are listed only on the block pages, which are kept out of search engines.
  */
-import { MONTH_NAMES, shiftMonth, weekdayName } from "@convex/lib/months";
+import { shiftMonth, weekdayName, monthDayWords } from "@convex/lib/months";
 import { federalHolidayName, isBusinessDay } from "@convex/lib/perm/dates/holidays";
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { dayFromNumber, dayNumber, daysBetween } from "@convex/lib/time";
@@ -299,9 +299,6 @@ export interface QuietRun {
  */
 const SETTLED_DAYS = 3;
 
-/** "December 5", from an ISO day. */
-const monthAndDay = (iso: string) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-
 /**
  * The days between the newest and oldest listed days that had no decision, newest first. The day picker lists only
  * days with a decision, so without this a weekend or a federal holiday between two days would vanish without a word.
@@ -331,7 +328,7 @@ export function quietDays(days: readonly string[], today: string): QuietRun[] {
     }
     const holiday = federalHolidayName(day);
     const why = holiday ?? (weekday === "Saturday" || weekday === "Sunday" ? `a ${weekday}` : null);
-    runs.push({ days: [day], words: why ? `${monthAndDay(day)} (${why})` : monthAndDay(day) });
+    runs.push({ days: [day], words: why ? `${monthDayWords(day)} (${why})` : monthDayWords(day) });
   }
   return runs;
 }
@@ -339,7 +336,7 @@ export function quietDays(days: readonly string[], today: string): QuietRun[] {
 /** "the weekend of December 5 and 6", or across two months "the weekend of October 31 and November 1". */
 function weekendWords(saturday: string, sunday: string): string {
   const sameMonth = saturday.slice(0, 7) === sunday.slice(0, 7);
-  return `the weekend of ${monthAndDay(saturday)} and ${sameMonth ? Number(sunday.slice(8, 10)) : monthAndDay(sunday)}`;
+  return `the weekend of ${monthDayWords(saturday)} and ${sameMonth ? Number(sunday.slice(8, 10)) : monthDayWords(sunday)}`;
 }
 
 /** The quiet days as one sentence under the day picker, or null when there are none. */

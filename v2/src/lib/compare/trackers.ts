@@ -15,7 +15,7 @@
 
 import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
-import { longDate, MONTH_NAMES } from "@convex/lib/months";
+import { longDate, MONTH_NAMES, longDayOf } from "@convex/lib/months";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { phoneKind, type PhoneKind } from "./phones";
 import { TELEGRAM_ON } from "@/lib/alertChannels";
@@ -314,7 +314,6 @@ const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/.*$/, "
  * says nothing more about it.
  */
 const REGISTERED: Record<string, string> = { permtracker: "2025-11-25", permtrack: "2026-03-22" };
-const longDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /**
  * A site on this page whose name is ours with a letter or two changed: said to be another site, in a question of its
@@ -331,7 +330,7 @@ function similarNames(trackers: readonly Tracker[]): { q: string; a: string }[] 
       const ourDay = REGISTERED[ours.slug];
       const theirDay = REGISTERED[t.slug];
       const dates = ourDay && theirDay
-        ? ` The .app registry's record shows ${host(ours.url)} registered on ${longDay(ourDay)}, and ${host(t.url)} on ${longDay(theirDay)}.`
+        ? ` The .app registry's record shows ${host(ours.url)} registered on ${longDayOf(ourDay)}, and ${host(t.url)} on ${longDayOf(theirDay)}.`
         : "";
       return {
         q: `Is ${ours.name} the same site as ${t.name}?`,

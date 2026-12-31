@@ -8,6 +8,7 @@ import { holdsPermNumber, holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { denialStands } from "@convex/lib/road/caseRoadView";
+import { isoDayOrNull } from "@convex/lib/dateValidation";
 
 /** `ended`: withdrawn, closed or rejected, which is neither an approval nor a denial. */
 export type CaseEnd = "good" | "bad" | "ended";
@@ -71,12 +72,10 @@ export const FORMS: readonly FormRow[] = [
   { form: "I-129", name: "Temporary worker petition", filed: "h2PetitionFilingDate", yes: "h2PetitionApprovalDate", no: "h2PetitionDenialDate", receipt: "h2ReceiptNumber", formOf: (c) => (c.caseType === "cw1" ? "I-129CW" : "I-129") },
 ];
 
-const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
-
 /** The days a case holds for one form: its filing, and the decision that stands by `today`. */
 export function formDays(f: FormRow, c: Record<string, unknown>, today: string): { filed: string | null; approved: string | null; denied: string | null } {
-  const yes = day(typeof f.yes === "string" ? c[f.yes] : f.yes(c));
-  const no = f.no ? day(c[f.no]) : null;
+  const yes = isoDayOrNull(typeof f.yes === "string" ? c[f.yes] : f.yes(c));
+  const no = f.no ? isoDayOrNull(c[f.no]) : null;
   const approved = yes && yes <= today ? yes : null;
-  return { filed: day(c[f.filed]), approved, denied: !approved && no && no <= today && (!f.step || denialStands(c as never, f.step)) ? no : null };
+  return { filed: isoDayOrNull(c[f.filed]), approved, denied: !approved && no && no <= today && (!f.step || denialStands(c as never, f.step)) ? no : null };
 }

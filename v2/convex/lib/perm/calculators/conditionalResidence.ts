@@ -1,4 +1,5 @@
-import { addDays, differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { parseRealDay } from "../dates/dateUtils";
 
 /**
  * The 90 days to file the I-751 that removes the conditions on a two-year green card, read on Nov 25 2026 from:
@@ -37,24 +38,17 @@ export interface I751WindowResult {
   daysLeft: number | null;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
-
-function day(name: string, v: string): Date {
-  const d = parseISO(v);
-  if (!DATE_RE.test(v) || !isValid(d) || iso(d) !== v) throw new Error(`${name}: expected a real date as YYYY-MM-DD, got ${JSON.stringify(v)}`);
-  return d;
-}
 
 /** The 90 days for a card's date, whatever day it is: their first and last day (a person's own road dates them too). */
 export function i751WindowDays(cardExpires: string): Pick<I751WindowResult, "opens" | "lastDay" | "expires"> {
-  const expires = day("cardExpires", cardExpires);
+  const expires = parseRealDay("cardExpires", cardExpires);
   return { opens: iso(addDays(expires, -I751_FILING_WINDOW_DAYS)), lastDay: iso(addDays(expires, -1)), expires: cardExpires };
 }
 
 export function i751FilingWindow(input: I751WindowInput): I751WindowResult {
   const days = i751WindowDays(input.cardExpires);
-  const today = day("today", input.today);
+  const today = parseRealDay("today", input.today);
   const opens = parseISO(days.opens);
   const lastDay = parseISO(days.lastDay);
   const stage = today < opens ? "early" : today > lastDay ? "late" : "open";

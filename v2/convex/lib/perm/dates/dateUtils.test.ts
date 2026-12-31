@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   isValidISODate,
-  addDaysUTC,
   validateISODate,
   formatUTC,
-  lastSundayOnOrBefore,
+  lastSundayOnOrBefore, addDaysUTC,
 } from './dateUtils';
 
 describe('isValidISODate', () => {

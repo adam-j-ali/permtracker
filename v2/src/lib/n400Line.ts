@@ -16,7 +16,7 @@
  * Plain module.
  */
 
-import { ISO_MONTH_RE, monthFromIndex, monthIndex } from "@convex/lib/months";
+import { ISO_MONTH_RE, monthFromIndex, monthIndex, daysInMonth } from "@convex/lib/months";
 
 /** One office's civilian counts for one quarter; a cell USCIS withholds is null. */
 export interface N400Quarter {
@@ -72,7 +72,6 @@ const YEAR = 12;
 const REACH_MONTHS = 120;
 export const QUARTER_MONTHS = 3;
 
-const daysIn = (month: string): number => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 const total = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 const mean = (xs: readonly number[]): number => total(xs) / xs.length;
 
@@ -191,7 +190,7 @@ function monthsUntil(curve: Curve, waiting: number, then: number, monthsFor: (de
 
 /** The filing day as a point on the line: a month's middle is its whole number. */
 const pointOf = (o: OfficeMonths, filed: string): number =>
-  monthIndex(filed) - o.first + (Number(filed.slice(8, 10)) - 0.5) / daysIn(filed) - 0.5;
+  monthIndex(filed) - o.first + (Number(filed.slice(8, 10)) - 0.5) / daysInMonth(filed) - 0.5;
 
 /** Null when the office's last year isn't all printed or there's no year of the country's months. */
 export function estimateN400Line(quarters: readonly N400Quarter[], country: readonly CountryMonth[], filed: string): N400Line | null {
@@ -382,7 +381,7 @@ export function movedAnswer(quarters: readonly N400Quarter[], country: readonly 
   const line = estimateN400Line(quarters, country, filed);
   const now = line && yearSpeed(line)?.half;
   if (!line || !now) return [];
-  const newest = { on: `${line.countedTo}-${daysIn(line.countedTo)}`, half: now };
+  const newest = { on: `${line.countedTo}-${daysInMonth(line.countedTo)}`, half: now };
   const past = quarters
     .map((q) => q.end)
     .filter((end) => end >= filed && end < newest.on)

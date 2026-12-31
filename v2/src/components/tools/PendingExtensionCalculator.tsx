@@ -10,6 +10,7 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { calculatePendingExtension, EXTENSION_PENDING_DAYS } from "@/lib/perm";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
+import { longDayOf } from "@convex/lib/months";
 
 /**
  * The 240-day rule, 8 CFR 274a.12(b)(20): working for the same employer while a timely filed extension waits. The
@@ -17,8 +18,6 @@ import { readerToday } from "@/lib/readerToday";
  */
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const long = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 export function PendingExtensionCalculator() {
   const ids = { end: useId(), filed: useId() };
@@ -71,7 +70,7 @@ export function PendingExtensionCalculator() {
             <KeepWhole>
               {"Counting the I-94's end date as day one, as “beginning on the date of the expiration” reads, day " +
                 "240 is "}
-            </KeepWhole><strong>{long(r.lastDay)}</strong>. Counted from the next day it&apos;s {long(r.lastDayCountingFromNext)}.
+            </KeepWhole><strong>{longDayOf(r.lastDay)}</strong>. Counted from the next day it&apos;s {longDayOf(r.lastDayCountingFromNext)}.
             A denial before then ends it at once.
           </p>{" "}
           <RuleNotes

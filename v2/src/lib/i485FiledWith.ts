@@ -8,6 +8,7 @@ import type { OpenOddsDoc } from "@/lib/openOdds";
 import { daysBetween } from "@convex/lib/time";
 import { wilsonInterval } from "@convex/lib/wilson";
 import { SAMPLE_GROUPS, type FormFigure, type GroupFigure, type SampleGroup, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
+import { leadingDayOrNull } from "@convex/lib/dateValidation";
 
 export const FILED_WITH = ["i130", "i140", "alone"] as const;
 export type FiledWith = (typeof FILED_WITH)[number];
@@ -31,15 +32,13 @@ export interface FiledWithDates {
   i140ReceiptDate?: string | null;
 }
 
-const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
-
 /** Up to this many days apart, a filing day and a receipt day (or two notices of one package) can still be the same filing. */
 const SAME_PACKAGE_DAYS = 30;
 
 /** Whether a petition and the I-485 went in together: yes on the same day, no when well apart, null in between or unknown. */
 function together(c: FiledWithDates, petition: "i130" | "i140"): boolean | null {
-  const [filed, received] = [day(c[`${petition}FilingDate`]), day(c[`${petition}ReceiptDate`])];
-  const [ownFiled, ownReceived] = [day(c.i485FilingDate), day(c.i485ReceiptDate)];
+  const [filed, received] = [leadingDayOrNull(c[`${petition}FilingDate`]), leadingDayOrNull(c[`${petition}ReceiptDate`])];
+  const [ownFiled, ownReceived] = [leadingDayOrNull(c.i485FilingDate), leadingDayOrNull(c.i485ReceiptDate)];
   const [a, b] = filed && ownFiled ? [filed, ownFiled] : received && ownReceived ? [received, ownReceived] : [filed ?? received, ownFiled ?? ownReceived];
   if (!a || !b) return null;
   if (a === b) return true;

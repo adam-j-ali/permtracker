@@ -6,6 +6,7 @@ import { formatInt } from "@/lib/format";
 import type { OshaInspection, OshaSummary } from "@/lib/db/osha";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
+import { shortDayOf } from "@convex/lib/months";
 
 /**
  * A PERM sponsor's OSHA inspections, on its own page: the totals first, the newest inspections folded under them.
@@ -27,8 +28,6 @@ export function inspectionUrl(activityNr: string): string {
 
 const money = (v: number) =>
   v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 });
-const day = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const monthYear = (iso: string | null) =>
   iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : null;
 const plural = (k: number, one: string, many = `${one}s`) => `${formatInt(k)} ${k === 1 ? one : many}`;
@@ -112,7 +111,7 @@ export function SafetyInspections({
             <Fragment key={i.activityNr}>
               {" "}
               <li className="py-3 text-sm leading-relaxed">
-                <span className="font-bold">{day(i.openDate)}</span>
+                <span className="font-bold">{shortDayOf(i.openDate)}</span>
                 {i.city || i.state ? `, ${[i.city, i.state].filter(Boolean).join(", ")}` : ""}: {inspectionType(i.type)}
                 {i.closeDate ? "" : ", still open"}. {citedLine({ ...i, open: !i.closeDate })}{" "}
                 <span className="block text-muted-foreground">

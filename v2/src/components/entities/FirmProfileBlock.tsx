@@ -14,6 +14,7 @@ import { focusLabel } from "@/lib/firmProfile";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { easternShortDay } from "@convex/lib/time";
 
 export interface PublishedFirmProfile {
   website?: string;
@@ -32,15 +33,6 @@ function host(url: string): string {
   } catch {
     return url;
   }
-}
-
-function longDay(ms: number): string {
-  return new Date(ms).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "America/New_York",
-  });
 }
 
 export function FirmProfileBlock({
@@ -117,7 +109,7 @@ export function FirmProfileBlock({
         {profile.verifiedBy === "domain"
           ? "Sent by the firm from an address at a domain DOL's own filings list for it."
           : "Sent by the firm and checked by hand."}{" "}
-        We don&apos;t check what it says. Every figure on this page comes from DOL. Updated {longDay(profile.updatedAt)}.
+        We don&apos;t check what it says. Every figure on this page comes from DOL. Updated {easternShortDay(profile.updatedAt)}.
       </p>
     </section>
   );

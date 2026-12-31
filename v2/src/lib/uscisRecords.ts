@@ -4,9 +4,7 @@
  * reads; every record ends on its own day, and each chart names its years.
  */
 import { US_STATE_NAMES } from "@/lib/usStateNames";
-
-/** The fiscal year a month falls in: USCIS's begins in October. */
-export const fiscalYearOf = (month: string): number => Number(month.slice(0, 4)) + (Number(month.slice(5, 7)) >= 10 ? 1 : 0);
+import { fiscalYearOf } from "@convex/lib/months";
 
 const SPAN = 12;
 

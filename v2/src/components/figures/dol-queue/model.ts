@@ -9,7 +9,7 @@ import { estimateByPace, type MeasuredPace } from "@/lib/perm";
 import { monthEndDate, type BacklogRow } from "@/lib/caseEstimateInputs";
 import { dayFromNumber, dayNumber, daysBetween } from "@/lib/time";
 import { inLine } from "@/lib/queueAhead";
-import { longDate, monthYear } from "@convex/lib/months";
+import { longDate, monthYear, monthFromIndex } from "@convex/lib/months";
 
 
 export interface QueueMonth {
@@ -41,7 +41,6 @@ export interface QueueRun {
 }
 
 const index = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
-const monthOf = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
 const addDays = (iso: string, n: number) => dayFromNumber(dayNumber(iso) + n);
 
 /**
@@ -61,10 +60,10 @@ export function buildQueueRun(input: {
   const { backlog, pace, dolMonth, dolAsOf = null, sweepFinishedOn, today, pickAfter = 3 } = input;
   if (!pace || !dolMonth) return null;
   const sorted = [...backlog].sort((a, b) => a.month.localeCompare(b.month));
-  const first = monthOf(index(dolMonth) - 1);
+  const first = monthFromIndex(index(dolMonth) - 1);
   const months = sorted.filter((m) => m.month >= first).map((m) => ({ month: m.month, inLine: inLine(m) }));
   const earlier = sorted.filter((m) => m.month < first).reduce((sum, m) => sum + inLine(m), 0);
-  const pick = monthOf(index(dolMonth) + pickAfter);
+  const pick = monthFromIndex(index(dolMonth) + pickAfter);
   const picked = months.find((m) => m.month === pick);
   if (!picked || picked.inLine === 0) return null;
 

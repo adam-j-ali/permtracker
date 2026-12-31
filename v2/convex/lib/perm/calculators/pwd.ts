@@ -1,4 +1,5 @@
-import { addDaysUTC, formatUTC, validateISODate } from '../dates';
+import { formatUTC, validateISODate } from '../dates';
+import { addDaysUTC } from '../dates/dateUtils';
 
 /**
  * Calculate PWD expiration date based on determination date.

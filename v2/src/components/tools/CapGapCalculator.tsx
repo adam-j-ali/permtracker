@@ -28,6 +28,7 @@ import { checkStemCip, STEM_LIST } from "@convex/lib/stemCipList";
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
+import { longDayOf } from "@convex/lib/months";
 
 const STEM_CHOICES = [
   { value: "no", label: "No: post-completion OPT" },
@@ -42,8 +43,6 @@ const STEM_CHOICES = [
  */
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const long = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 const INPUT =
   "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
@@ -115,7 +114,7 @@ export function CapGapPart() {
             </Note>
           ) : null}
           <p className="mt-4 text-base leading-relaxed">
-            For the fiscal year {r.fiscalYear} cap, the extension runs until <strong>{long(r.until)}</strong>
+            For the fiscal year {r.fiscalYear} cap, the extension runs until <strong>{longDayOf(r.until)}</strong>
             {r.byApproval
               ? ", the approved petition's start date, which comes before April 1."
               : " while the petition is pending. Once it's approved, it runs until the approved start date if that's earlier."}{" "}
@@ -173,7 +172,7 @@ function DaysFigure({
               <strong>Over the limit</strong> by {formatInt(r.used - r.limit)} {r.used - r.limit === 1 ? "day" : "days"}
               {r.firstDayOver ? (
                 <>
-                  , since <strong>{long(r.firstDayOver)}</strong>.
+                  , since <strong>{longDayOf(r.firstDayOver)}</strong>.
                 </>
               ) : (
                 "."
@@ -184,7 +183,7 @@ function DaysFigure({
               <span className="font-heading text-3xl font-bold tabular-nums">{formatInt(r.left)}</span> {r.left === 1 ? "day" : "days"} left
               {r.lastDay ? (
                 <>
-                  . Without work from here on, day {formatInt(r.limit)} is <strong>{long(r.lastDay)}</strong>.
+                  . Without work from here on, day {formatInt(r.limit)} is <strong>{longDayOf(r.lastDay)}</strong>.
                 </>
               ) : (
                 "."
@@ -432,7 +431,7 @@ export function StemListPart() {
           <NewTabLink href={STEM_LIST.file} inline>
             DHS&apos;s list
           </NewTabLink>{" "}
-          dated {long(STEM_LIST.lastUpdated)}, read on {long(STEM_LIST.read)}.
+          dated {longDayOf(STEM_LIST.lastUpdated)}, read on {longDayOf(STEM_LIST.read)}.
         </p>
       ) : null}{" "}
       <div className="mt-4">
@@ -454,10 +453,10 @@ function reportName(r: StemOptReport): string {
 }
 
 function reportFrom(r: StemOptReport): string {
-  if (r.kind === "validation") return `Reporting date ${long(r.from)}. Due within 10 business days.`;
+  if (r.kind === "validation") return `Reporting date ${longDayOf(r.from)}. Due within 10 business days.`;
   return r.month === 12
-    ? `Covers the first 12 months, through ${long(r.from)}. Due 10 days after.`
-    : `Covers the training through its last day, ${long(r.from)}. Due 10 days after.`;
+    ? `Covers the first 12 months, through ${longDayOf(r.from)}. Due 10 days after.`
+    : `Covers the training through its last day, ${longDayOf(r.from)}. Due 10 days after.`;
 }
 
 /** The STEM OPT reports' due days from the extension's start and end: stemOptReports in `@/lib/perm`. */
@@ -499,7 +498,7 @@ export function StemReportsPart() {
             {next ? (
               <p className="text-lg leading-relaxed">
                 Next: the <KeepWhole>{reportName(next).replace(/^\w/, (c) => c.toLowerCase())}</KeepWhole>, due by{" "}
-                <strong>{long(next.dueBy)}</strong>.
+                <strong>{longDayOf(next.dueBy)}</strong>.
               </p>
             ) : (
               <p className="text-lg leading-relaxed">Every report&apos;s due date has passed.</p>
@@ -519,7 +518,7 @@ export function StemReportsPart() {
                       <p className="text-sm text-muted-foreground">{reportFrom(x)}</p>
                     </div>{" "}
                     <p className="tabular-nums sm:text-right">
-                      <span className={cn("font-bold", passed && "text-muted-foreground")}>{long(x.dueBy)}</span>
+                      <span className={cn("font-bold", passed && "text-muted-foreground")}>{longDayOf(x.dueBy)}</span>
                       {passed ? <span className="block text-sm text-muted-foreground">Passed</span> : null}
                     </p>
                   </li>
@@ -631,7 +630,7 @@ export function CptPart() {
                 <>
                   <Verdict direction="bad">A year reached</Verdict>{" "}
                   <p className="mt-2">
-                    Full-time CPT reached a year on <strong>{long(r.yearReachedOn)}</strong>. One year or more of it ends
+                    Full-time CPT reached a year on <strong>{longDayOf(r.yearReachedOn)}</strong>. One year or more of it ends
                     eligibility for post-completion OPT at this degree level.
                   </p>
                 </>

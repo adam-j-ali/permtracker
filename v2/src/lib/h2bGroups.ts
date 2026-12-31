@@ -1,4 +1,4 @@
-import { MONTH_NAMES } from "@convex/lib/months";
+import { monthWords } from "@convex/lib/months";
 /**
  * DOL's H-2B assignment groups (scripts/ingest_h2b_groups.py): reading
  * perm_docs['h2b_group_timing'] and picking a case's estimate. Plain module so
@@ -37,8 +37,6 @@ export interface GroupPick {
   days: GroupDays;
 }
 
-const seasonWords = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
-
 export function parseGroupTiming(json: string | null): H2bGroupTiming | null {
   if (!json) return null;
   try {
@@ -62,8 +60,8 @@ export function pickGroup(doc: H2bGroupTiming | null, peak: string, letter: stri
   return {
     letter,
     of: groups.length,
-    season: seasonWords(peak),
-    previous: seasonWords(est.previous),
+    season: monthWords(peak),
+    previous: monthWords(est.previous),
     morePercent: Math.round((est.scale - 1) * 100),
     days,
   };

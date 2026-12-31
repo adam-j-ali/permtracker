@@ -21,7 +21,6 @@ import {
   airportNamed,
   comparedMonths,
   NO_GLOBAL_ENTRY_LINE,
-  dayWords,
   enoughAverage,
   yearOverYear,
   type YearChange,
@@ -36,7 +35,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { monthYear } from "@convex/lib/months";
+import { monthYear, monthDayShort } from "@convex/lib/months";
 
 // CBP publishes about two days behind; the job reads it each morning.
 export const revalidate = 86400;
@@ -86,7 +85,7 @@ export default async function AirportWaitsPage() {
     return { a, r, non: r ? enoughAverage(r.sums.nonSum, r.sums.nonPax) : null };
   }).sort((x, y) => (y.non ?? -1) - (x.non ?? -1) || x.a.name.localeCompare(y.a.name));
   const top = ranked[0];
-  const span = window ? `from ${dayWords(window.from)} to ${dayWords(window.to)}` : "";
+  const span = window ? `from ${monthDayShort(window.from)} to ${monthDayShort(window.to)}` : "";
   const answer =
     window && top && top.non !== null
       ? `Non-US passengers waited longest at ${airportNamed(top.a)}: ${waitWords(top.non)} on average ${span}, of ${AIRPORTS.length} US airports.`

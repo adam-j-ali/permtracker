@@ -23,6 +23,7 @@
 import { optUnemploymentFromJobs, stemOptReports, type StemOptReport } from "../calculators/f1Dates";
 import { dayFromNumber, dayNumber } from "../../time";
 import { STEM_REPORT_FIELDS, type StemReportField } from "../../stemReports";
+import { isoDayOrNull } from "../../dateValidation";
 
 export const OPT_DEADLINE_TYPES = ["opt_ends", "opt_unemployment_limit", "stem_validation_due", "stem_evaluation_due"] as const;
 export type OptDeadlineType = (typeof OPT_DEADLINE_TYPES)[number];
@@ -64,9 +65,7 @@ export type OptInputField = (typeof OPT_INPUT_FIELDS)[number];
 /** A case, read for its OPT facts: any object, its other fields ignored. */
 export type OptFacts = object;
 const addDaysISO = (day: string, n: number) => dayFromNumber(dayNumber(day) + n);
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const get = (c: OptFacts, field: string): unknown => (c as Record<string, unknown>)[field];
-const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
 
 /** Each of those fields an OPT case holds a value in; nothing for any other case, which reads as it did. */
 export function optFieldsOf(c: OptFacts): Partial<Record<OptInputField, string>> {
@@ -92,8 +91,8 @@ export function optDaysBefore(c: OptFacts): number | null {
 
 /** The newest job as the case keeps it: its first day, and its last when it has ended. */
 export function optJobsOf(c: OptFacts): { start: string; end?: string }[] {
-  const start = dayOf(get(c, "optEmploymentStartDate"));
-  const end = dayOf(get(c, "optEmploymentEndDate"));
+  const start = isoDayOrNull(get(c, "optEmploymentStartDate"));
+  const end = isoDayOrNull(get(c, "optEmploymentEndDate"));
   return start ? [{ start, ...(end && end >= start ? { end } : {}) }] : [];
 }
 
@@ -105,12 +104,12 @@ const HORIZON_DAYS = 1200;
  * it. Null while a job goes on, when the OPT ends first, and on a STEM extension until the first OPT's days are typed.
  */
 export function optLimitDay(c: OptFacts): string | null {
-  const start = dayOf(get(c, "optStartDate"));
+  const start = isoDayOrNull(get(c, "optStartDate"));
   const before = optDaysBefore(c);
   const stem = isStemOpt(c);
   if (!start || (stem && before === null)) return null;
   try {
-    const end = dayOf(get(c, "optEndDate"));
+    const end = isoDayOrNull(get(c, "optEndDate"));
     const { firstDayOver } = optUnemploymentFromJobs({
       optStart: start,
       ...(end ? { optEnd: end } : {}),
@@ -142,8 +141,8 @@ const FINAL_EVALUATION_LEAD_DAYS = 90;
  * self-evaluations follow the job, whose own last day comes first when it ends early.
  */
 export function stemReportsOf(c: OptFacts): CaseStemReport[] {
-  const start = dayOf(get(c, "optStartDate"));
-  const end = dayOf(get(c, "optEndDate"));
+  const start = isoDayOrNull(get(c, "optStartDate"));
+  const end = isoDayOrNull(get(c, "optEndDate"));
   if (!isStemOpt(c) || !start || !end) return [];
   const jobEnd = optJobsOf(c)[0]?.end;
   const trainingEnds = jobEnd && jobEnd >= start && jobEnd < end ? jobEnd : end;
@@ -153,7 +152,7 @@ export function stemReportsOf(c: OptFacts): CaseStemReport[] {
     return [...validations, ...evaluations]
       .map((r): CaseStemReport => {
         const field = (r.kind === "validation" ? `optValidation${r.month}Date` : r.month === 12 ? "optEvaluation12Date" : "optEvaluationFinalDate") as CaseStemReport["field"];
-        const kept = dayOf(get(c, field));
+        const kept = isoDayOrNull(get(c, field));
         const earlierJobs = field === "optEvaluationFinalDate" && kept !== null && kept < addDaysISO(r.from, -FINAL_EVALUATION_LEAD_DAYS);
         return { ...r, field, doneOn: earlierJobs ? null : kept };
       })
@@ -173,19 +172,19 @@ const NEW_JOB_PLAN_DAYS = 10;
  * first one goes to the school before it).
  */
 export function newJobPlanDue(c: OptFacts): string | null {
-  const start = dayOf(get(c, "optStartDate"));
+  const start = isoDayOrNull(get(c, "optStartDate"));
   const job = optJobsOf(c)[0]?.start;
   if (!isStemOpt(c) || !start || !job || job <= start) return null;
-  const given = dayOf(get(c, "optTrainingPlanDate"));
+  const given = isoDayOrNull(get(c, "optTrainingPlanDate"));
   return given && given > start ? null : addDaysISO(job, NEW_JOB_PLAN_DAYS);
 }
 
 /** The day a kind falls on for the case, or undefined when there's none. `today` skips the reports already past. */
 export function optDeadlineDate(type: OptDeadlineType, c: OptFacts, today?: string): string | undefined {
-  if (get(c, "caseBasis") !== "opt" || dayOf(get(c, "optDenialDate"))) return undefined;
+  if (get(c, "caseBasis") !== "opt" || isoDayOrNull(get(c, "optDenialDate"))) return undefined;
   switch (type) {
     case "opt_ends":
-      return dayOf(get(c, "optEndDate")) ?? undefined;
+      return isoDayOrNull(get(c, "optEndDate")) ?? undefined;
     case "opt_unemployment_limit":
       return optLimitDay(c) ?? undefined;
     case "stem_validation_due":

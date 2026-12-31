@@ -31,6 +31,7 @@ import {
   type PremiumForm,
   type PremiumI140Dates,
 } from './premiumClock';
+import { isoDayOrNull } from '../../dateValidation';
 
 /** The kinds of case that can have premium processing. */
 export type CasePremiumKind = 'i140' | 'o1' | 'h1b' | 'h2b' | 'opt';
@@ -132,9 +133,6 @@ export interface CasePremium {
   clock: PremiumClockState;
 }
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const day = (v: unknown): string | null => (typeof v === 'string' && ISO.test(v) ? v : null);
-
 /** Which premium clock a case's kind can have, or null for a kind that can't have premium processing. */
 export function premiumKindOf(c: Pick<CasePremiumFacts, 'caseType' | 'caseBasis' | 'ebCategory'>): CasePremiumKind | null {
   const type = caseTypeOf({ caseType: (c.caseType ?? undefined) as CaseType | undefined });
@@ -147,10 +145,10 @@ export function premiumKindOf(c: Pick<CasePremiumFacts, 'caseType' | 'caseBasis'
 
 /** The day a form other than the I-140 began its first premium period, and which of the case's days that is. */
 function startOf(kind: OtherPremiumKind, c: CasePremiumFacts): { on: string; from: PremiumCountedFrom } | null {
-  const began = day(c.premiumStartDate);
+  const began = isoDayOrNull(c.premiumStartDate);
   if (kind === 'o1') {
     if (c.o1Premium !== 'yes') return null;
-    const filed = day(c.o1FilingDate);
+    const filed = isoDayOrNull(c.o1FilingDate);
     return began ? { on: began, from: 'i907' } : filed ? { on: filed, from: 'filing' } : null;
   }
   return began ? { on: began, from: kind === 'opt' ? 'clock' : 'i907' } : null;
@@ -174,9 +172,9 @@ export function casePremium(c: CasePremiumFacts, today: string | null): CasePrem
       today,
     );
     if (!clock) return null;
-    const [on, from] = day(c.i140I907ReceivedDate)
+    const [on, from] = isoDayOrNull(c.i140I907ReceivedDate)
       ? ([c.i140I907ReceivedDate, 'i907'] as const)
-      : day(c.i140ReceiptDate)
+      : isoDayOrNull(c.i140ReceiptDate)
         ? ([c.i140ReceiptDate, 'receipt'] as const)
         : ([c.i140FilingDate, 'filing'] as const);
     return { kind, form: 'I-140', ...countedFrom(clock, on, from), clock };
@@ -185,7 +183,7 @@ export function casePremium(c: CasePremiumFacts, today: string | null): CasePrem
   const held = c as Record<string, unknown>;
   const start = startOf(kind, c);
   if (!start) return null;
-  const decided = spec.decided.map((f) => day(held[f])).find((d) => d !== null) ?? null;
+  const decided = spec.decided.map((f) => isoDayOrNull(held[f])).find((d) => d !== null) ?? null;
   if (!decided && spec.settled.some((f) => !!held[f])) return null;
   const requests =
     kind === 'o1'
@@ -265,10 +263,10 @@ export function premiumCheckOf(fields: object): CasePremiumFacts | null {
 
 /** The day the petition or application itself was filed, for a kind whose premium day the case keeps. */
 export function premiumFiledOn(kind: OtherPremiumKind, c: CasePremiumFacts): string | null {
-  return day((c as Record<string, unknown>)[specOf(kind).filed]);
+  return isoDayOrNull((c as Record<string, unknown>)[specOf(kind).filed]);
 }
 
 /** The day the petition or application was approved or denied, or null while it waits. */
 export function premiumDecidedOn(kind: OtherPremiumKind, c: CasePremiumFacts): string | null {
-  return specOf(kind).decided.map((f) => day((c as Record<string, unknown>)[f])).find((d) => d !== null) ?? null;
+  return specOf(kind).decided.map((f) => isoDayOrNull((c as Record<string, unknown>)[f])).find((d) => d !== null) ?? null;
 }

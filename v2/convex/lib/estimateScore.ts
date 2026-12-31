@@ -7,6 +7,7 @@
  * Only totals are ever published, never a case.
  */
 import { daysBetween, namedRfeForm, type RfeEntryForm } from "./perm";
+import { isoDayOrNull } from "./dateValidation";
 
 /**
  * The steps whose shown estimate is scored, and the case fields that decide each one (the first set wins). A DACA,
@@ -43,14 +44,11 @@ export interface EstimateScore {
   decidedOn: string;
 }
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const day = (v: unknown): string | null => (typeof v === "string" && ISO.test(v) ? v : null);
-
 /** The entries (RFE or RFI) received on or after the week the estimate was shown and by the decision. */
 function metAfter(entries: unknown, from: string, to: string): boolean {
   if (!Array.isArray(entries)) return false;
   return entries.some((e) => {
-    const got = day((e as { receivedDate?: unknown })?.receivedDate);
+    const got = isoDayOrNull((e as { receivedDate?: unknown })?.receivedDate);
     return got !== null && got >= from && got <= to;
   });
 }
@@ -87,13 +85,13 @@ function rfesFor(entries: unknown, step: string): unknown[] {
 export function metException(shown: EstimateShown, c: Record<string, unknown>, until: string): boolean {
   const perm = shown.step === "perm";
   const during = (v: unknown) => {
-    const d = day(v);
+    const d = isoDayOrNull(v);
     return d !== null && d >= shown.week && d <= until;
   };
   // DOL's status reads CERTIFIED or DENIED by the time a decision is on the case, so the audit letter's own day says it.
   const audit = perm && (during(c.eta9089AuditDate) || (typeof c.liveStatus === "string" && /audit/i.test(c.liveStatus)));
   // Certified after a denial: the day is the end of a reconsideration or an appeal, which the estimate never dated.
-  const reversed = perm && day(c.eta9089CertificationDate) !== null && during(c.eta9089DenialDate);
+  const reversed = perm && isoDayOrNull(c.eta9089CertificationDate) !== null && during(c.eta9089DenialDate);
   return (
     audit ||
     reversed ||
@@ -107,7 +105,7 @@ export function metException(shown: EstimateShown, c: Record<string, unknown>, u
 export function scoreEstimate(shown: EstimateShown, c: Record<string, unknown>): EstimateScore | null {
   const fields = DECIDED_BY[shown.step];
   if (!fields) return null;
-  const decidedOn = fields.map((f) => day(c[f])).find((d) => d !== null) ?? null;
+  const decidedOn = fields.map((f) => isoDayOrNull(c[f])).find((d) => d !== null) ?? null;
   // A decision dated before the week it was shown was already known: nothing to score.
   if (!decidedOn || decidedOn < shown.week) return null;
   const outcome = decidedOn < shown.from ? "early" : decidedOn > shown.to ? "late" : "inside";

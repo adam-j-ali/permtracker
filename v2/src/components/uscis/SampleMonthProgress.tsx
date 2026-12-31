@@ -19,7 +19,7 @@ import {
   type SampleMonthsDoc,
 } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
-import { MONTH_NAMES } from "@convex/lib/months";
+import { monthWords } from "@convex/lib/months";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 
 /** How many columns the chart draws at most: the newest months that have a share to show. */
@@ -27,7 +27,6 @@ const COLUMNS = 12;
 /** Under this decided share a month draws nothing: it's counted in one sentence instead. */
 const DRAWN_FROM = 0.01;
 
-const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
 
 /**

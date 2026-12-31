@@ -5,9 +5,10 @@
  * server's render and the browser's first render say the same thing. An illustration: the
  * determination date belongs to an example case.
  */
-import { addDaysUTC, calculateFilingWindow, calculatePWDExpiration, pwdBearing, pwdFilingLimit, type PwdBearing } from "@/lib/perm";
+import { calculateFilingWindow, calculatePWDExpiration, pwdBearing, pwdFilingLimit, type PwdBearing } from "@/lib/perm";
 import { monthDay, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@/lib/time";
+import { addDaysUTC } from "@convex/lib/perm/dates/dateUtils";
 
 /** The example determination, issued in the 90-day season (April 2 to June 30). */
 export const DETERMINED = "2026-04-15";

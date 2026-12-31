@@ -172,6 +172,7 @@ import {
   type FirmQuarter,
 } from "./lib/firmFollow";
 import { overSignUpLimit } from "./lib/signUpLimit";
+import { daysEarlier } from "./lib/dateValidation";
 
 const log = createLogger("EmployerAlerts");
 
@@ -246,13 +247,6 @@ export const courtOpen = publicQuery({ args: {}, returns: v.boolean(), handler: 
 
 function caseUrl(caseNumber: string): string {
   return `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
-}
-
-/** Shift an ISO date by whole days, no time zone involved. */
-function isoMinusDays(iso: string, days: number): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - days);
-  return d.toISOString().slice(0, 10);
 }
 
 /** "Sep 24" for the move rows; the census date takes the long form. */
@@ -826,7 +820,7 @@ export async function readDoc(): Promise<EmployerStagesDoc | null> {
 
 /** The moves still news on `today`: dated inside the freshness window. */
 export function freshMoves(doc: EmployerStagesDoc, today: string): Map<string, EmployerMove[]> {
-  const floor = isoMinusDays(today, FRESH_DAYS);
+  const floor = daysEarlier(today, FRESH_DAYS);
   const bySlug = new Map<string, EmployerMove[]>();
   for (const m of employerMoves(doc)) {
     if (!m.slug || m.date < floor) continue;

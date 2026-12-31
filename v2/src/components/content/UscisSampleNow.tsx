@@ -9,10 +9,8 @@ import { softFail } from "@/lib/softRead";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { mixNote } from "@/lib/uscisMonthShare";
 import { monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
-import { MONTH_NAMES } from "@convex/lib/months";
+import { monthWords } from "@convex/lib/months";
 import { IOE_NUMBERS, withIoeNumbers } from "@convex/lib/receiptWords";
-
-const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 
 /**
  * Where USCIS has got to with one form, from our own sample, for an article: the same figure the form's processing

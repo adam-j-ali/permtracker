@@ -14,6 +14,7 @@ import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import { formatApprovalRate, formatInt, formatShareOf } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
 import { finiteOrNull } from "@convex/lib/readValues";
+import { isoDayOrNull } from "@convex/lib/dateValidation";
 
 /** perm_docs['cases_meta'] as the disclosure load writes it (scripts/ingest_perm_disclosure.py). */
 export interface CasesMeta {
@@ -57,8 +58,6 @@ export interface ApprovalRate {
 /** Fewer decisions than this in 30 days and the recent share isn't quoted: a holiday fortnight reads as a trend. */
 export const RECENT_MIN_DECISIONS = 1000;
 
-const day = (x: unknown): string | null => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null);
-
 function statusCount(byStatus: unknown, status: string): number | null {
   if (!Array.isArray(byStatus)) return null;
   const row = byStatus.find((r) => r && typeof r === "object" && (r as { status?: unknown }).status === status);
@@ -69,8 +68,8 @@ function statusCount(byStatus: unknown, status: string): number | null {
 export function approvalRate(meta: CasesMeta | null, days: readonly DecidedDay[]): ApprovalRate | null {
   if (!meta) return null;
   const total = finiteOrNull(meta.totalCases);
-  const from = day(meta.firstDecisionDate);
-  const to = day(meta.lastDecisionDate);
+  const from = isoDayOrNull(meta.firstDecisionDate);
+  const to = isoDayOrNull(meta.lastDecisionDate);
   const certified = statusCount(meta.byStatus, "certified");
   const denied = statusCount(meta.byStatus, "denied");
   const withdrawn = statusCount(meta.byStatus, "withdrawn");

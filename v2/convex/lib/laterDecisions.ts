@@ -10,7 +10,7 @@
  * case, and none of them is a deadline: the timeline and the app's own calendar draw them as days that happened, and no
  * calendar outside the app gets them.
  */
-import { isValidISODate } from "./dateValidation";
+import { isValidISODate, validDayAt } from "./dateValidation";
 import { caseBasisOf, hasNoGreenCard, isAsylum, needsLaborCertification, type CaseBasis, type EbCategory } from "./perm/greenCard";
 import { requestNoticeOf } from "./perm/rfeForms";
 import { caseTypeOf, type CaseType } from "./perm/workVisa";
@@ -66,11 +66,6 @@ export function laterDecisionsRefused(sent: LaterDecisionFacts, open: boolean, k
   return !open ? LATER_DECISION_DAYS_CLOSED : changed.every((f) => fits(f, kind)) ? null : NOT_ON_THIS_KIND;
 }
 
-const dayOf = (c: object, field: string): string | null => {
-  const v = (c as Record<string, unknown>)[field];
-  return typeof v === "string" && isValidISODate(v) ? v : null;
-};
-
 /** The day each comes after, and how that day is said. */
 const AFTER: Record<Exclude<LaterDecisionField, "petitionRevokedDate">, [field: string, said: string]> = {
   eadDenialDate: ["eadFilingDate", "the work permit was filed"],
@@ -88,7 +83,7 @@ export const LATER_DECISION_CHECKED_WITH = [
 /** The first day a case could hold each: the approval's for a revocation, else the filing's or the request's. */
 export function laterDecisionFrom(field: LaterDecisionField, c: LaterDecisionFacts & LaterDecisionKind): string | null {
   const before = field === "petitionRevokedDate" ? petitionApprovalField(c) : AFTER[field][0];
-  return before ? dayOf(c, before) : null;
+  return before ? validDayAt(c, before) : null;
 }
 
 /** What's wrong with them as a save leaves them: the field to say it at, and the sentence. */
@@ -119,10 +114,10 @@ export function laterDecisionsShown(c: object): Partial<Record<LaterDecisionFiel
  * petition with no approval day on the case can still have been approved, so the revocation stands.
  */
 export function petitionRevokedOn(c: object): string | null {
-  const on = dayOf(c, "petitionRevokedDate");
+  const on = validDayAt(c, "petitionRevokedDate");
   const approval = on ? petitionApprovalField(c as LaterDecisionKind) : null;
   if (!on || !approval) return null;
-  const approved = dayOf(c, approval);
+  const approved = validDayAt(c, approval);
   return approved && approved > on ? null : on;
 }
 
@@ -162,7 +157,7 @@ export type LaterDenialField = keyof typeof DENIAL_OF;
 
 /** The day of a denial that's the last word on its filing; null when an approval came on or after it. */
 export function laterDenialOn(field: LaterDenialField, c: object): string | null {
-  const on = dayOf(c, field);
-  const approved = dayOf(c, DENIAL_OF[field].approved);
+  const on = validDayAt(c, field);
+  const approved = validDayAt(c, DENIAL_OF[field].approved);
   return on && !(approved && approved >= on) ? on : null;
 }

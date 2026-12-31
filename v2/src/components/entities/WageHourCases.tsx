@@ -5,6 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { formatInt } from "@/lib/format";
 import type { WhdCase, WhdSummary } from "@/lib/db/whd";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { shortMonthYearOf } from "@convex/lib/months";
 
 /**
  * An employer's Wage and Hour Division cases, on its own page: the totals first, the newest cases folded under them.
@@ -25,13 +26,11 @@ const money = (v: number) =>
     minimumFractionDigits: 0,
     maximumFractionDigits: v >= 1000 || Number.isInteger(v) ? 0 : 2,
   });
-const monthYear = (iso: string | null) =>
-  iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) : null;
 const plural = (k: number, one: string, many = `${one}s`) => `${formatInt(k)} ${k === 1 ? one : many}`;
 
 function period(c: WhdCase): string {
-  const a = monthYear(c.findingsStart);
-  const b = monthYear(c.findingsEnd);
+  const a = shortMonthYearOf(c.findingsStart);
+  const b = shortMonthYearOf(c.findingsEnd);
   if (a && b) return a === b ? a : `${a} to ${b}`;
   return a ?? b ?? "Dates not given";
 }
@@ -68,8 +67,8 @@ export function WageHourCases({
         Wage and Hour cases at {pageName}
       </Heading>{" "}
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        The Labor Department&apos;s concluded compliance actions{summary.firstStart ? ` with findings from ${monthYear(summary.firstStart)}` : ""}
-        {summary.lastEnd ? ` to ${monthYear(summary.lastEnd)}` : ""}, matched to this employer by name.
+        The Labor Department&apos;s concluded compliance actions{summary.firstStart ? ` with findings from ${shortMonthYearOf(summary.firstStart)}` : ""}
+        {summary.lastEnd ? ` to ${shortMonthYearOf(summary.lastEnd)}` : ""}, matched to this employer by name.
       </p>{" "}
 
       <dl className="mt-4 grid grid-cols-1 border-y-2 border-border sm:grid-cols-3 [&>*]:min-w-0">

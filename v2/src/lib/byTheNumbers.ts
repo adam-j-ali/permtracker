@@ -8,7 +8,7 @@
  * into weeks and pick the largest few.
  */
 
-import { shiftMonth } from "@convex/lib/months";
+import { shiftMonth, lastDayOf } from "@convex/lib/months";
 
 /** One raw group from the database: a value as DOL printed it, its employer and a count. */
 export interface SpellingRow {
@@ -236,8 +236,6 @@ export interface FlowMonth {
   decided: FlowDecided | null;
   source: string | null;
 }
-
-const lastDayOf = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
 
 /** Filed by filing month and decided by decision month, from `from` through the month holding `today`. */
 export function monthlyFlow(input: {

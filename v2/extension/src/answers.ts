@@ -9,7 +9,7 @@
 import { nextStepsFor, type NextStep } from "../../convex/lib/alertNextSteps";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "../../convex/lib/bulletinLineNames";
 import { formatInt, formatShare } from "../../convex/lib/format";
-import { MONTH_NAMES, shortDate } from "../../convex/lib/months";
+import { shortDate, monthLabel } from "../../convex/lib/months";
 import { parseCutoff, type Cutoff } from "../../convex/lib/perm/calculators/priorityDate";
 import { daysBetween } from "../../convex/lib/time";
 import { canonicalStatus } from "../../src/lib/caseStatusVocabulary";
@@ -366,12 +366,6 @@ export function cutoffLabel(c: Cutoff | null): string {
   return shortDate(c.iso) ?? c.iso;
 }
 
-/** "2026-12" as "December 2026". */
-export function monthWords(ym: string): string {
-  const n = Number(ym.slice(5, 7));
-  return `${MONTH_NAMES[n - 1] ?? ym} ${ym.slice(0, 4)}`;
-}
-
 /** How a cell moved from last month: "moved ahead 17 days", "no change", or null when it can't be said. */
 export function moved(now: string | null, before: string | null): string | null {
   const a = parseCutoff(now ?? undefined);
@@ -399,7 +393,7 @@ export function bulletinView(b: BulletinData, meta: Meta): View {
       tone: "plain",
     },
     links: [{ href: meta.url, text: `See the ${b.name} line's history` }],
-    asOf: `The ${monthWords(b.month)} bulletin`,
+    asOf: `The ${monthLabel(b.month)} bulletin`,
   };
 }
 

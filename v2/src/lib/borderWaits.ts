@@ -4,7 +4,7 @@
  * reading in words, and the usual wait by hour. A wait is CBP's figure; nothing here forecasts one.
  */
 import registry from "../../scripts/data/border_crossings.json";
-import { MONTH_ABBR } from "@convex/lib/months";
+import { monthDayShort } from "@convex/lib/months";
 import { hourWords, waitWords } from "@/lib/clockWords";
 import { upperFirst } from "@/lib/format";
 
@@ -77,12 +77,10 @@ const zoneName = (tz: string, day: string): string =>
     .formatToParts(new Date(`${day}T12:00:00Z`))
     .find((x) => x.type === "timeZoneName")?.value ?? "";
 
-const dayWords = (day: string): string => `${MONTH_ABBR[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
-
 /** "2 AM PST on Dec 29", for a stored "YYYY-MM-DDTHH". */
 export function readWords(readAt: string, tz: string): string {
   const [day, hour] = readAt.split("T") as [string, string];
-  return `${hourWords(Number(hour))} ${zoneName(tz, day)} on ${dayWords(day)}`;
+  return `${hourWords(Number(hour))} ${zoneName(tz, day)} on ${monthDayShort(day)}`;
 }
 
 /** The most hours old a reading is still said as now: CBP posts by the hour, and we read every 15 minutes. */
@@ -166,7 +164,7 @@ export function chartStart(firstDay: string): string {
   return new Date(Date.parse(`${firstDay}T00:00:00Z`) + CHART_DAYS * 86_400_000).toISOString().slice(0, 10);
 }
 
-export const chartStartWords = dayWords;
+export const chartStartWords = monthDayShort;
 
 /** The busiest or quietest hour in words, with how many hours tie it. */
 export function extremeWords(hours: readonly UsualHour[], which: "busiest" | "quietest"): string {

@@ -1,6 +1,7 @@
-import { addDays, addMonths, differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
+import { addDays, addMonths, differenceInCalendarDays, format } from "date-fns";
 
 import { addBusinessDays } from "../dates/businessDays";
+import { parseRealDay } from "../dates/dateUtils";
 
 /**
  * Dates people on F-1 and H-1B ask about, each from the regulation as eCFR printed it on Oct 28 2026 (the STEM OPT
@@ -21,18 +22,11 @@ import { addBusinessDays } from "../dates/businessDays";
  * Arithmetic only. Whether a petition was timely, nonfrivolous, or the employer the same is a finding.
  */
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
-
-function day(name: string, v: string): Date {
-  const d = parseISO(v);
-  if (!DATE_RE.test(v) || !isValid(d) || iso(d) !== v) throw new Error(`${name}: expected a real date as YYYY-MM-DD, got ${JSON.stringify(v)}`);
-  return d;
-}
 
 /** The federal fiscal year a day falls in: October to September, named by the year it ends. */
 export function fiscalYearOfDay(isoDay: string): number {
-  const d = day("isoDay", isoDay);
+  const d = parseRealDay("isoDay", isoDay);
   return d.getFullYear() + (d.getMonth() >= 9 ? 1 : 0);
 }
 
@@ -62,9 +56,9 @@ export interface CapGapResult {
 
 export function calculateCapGap(input: CapGapInput): CapGapResult {
   const fiscalYear = fiscalYearOfDay(input.requestedStart);
-  day("filed", input.filed);
-  day("optEnds", input.optEnds);
-  if (input.approvedStart) day("approvedStart", input.approvedStart);
+  parseRealDay("filed", input.filed);
+  parseRealDay("optEnds", input.optEnds);
+  if (input.approvedStart) parseRealDay("approvedStart", input.approvedStart);
   const aprilFirst = `${fiscalYear}-04-01`;
   const byApproval = Boolean(input.approvedStart && input.approvedStart < aprilFirst);
   const until = byApproval ? input.approvedStart! : aprilFirst;
@@ -104,11 +98,11 @@ export interface OptUnemploymentResult {
 export function calculateOptUnemployment(input: OptUnemploymentInput): OptUnemploymentResult {
   const limit = input.stem ? STEM_OPT_UNEMPLOYMENT_DAYS : OPT_UNEMPLOYMENT_DAYS;
   const before = Math.max(0, Math.floor(input.usedBefore));
-  const today = day("today", input.today);
+  const today = parseRealDay("today", input.today);
   let current = 0;
   let lastDay: string | null = null;
   if (input.unemployedSince) {
-    const since = day("unemployedSince", input.unemployedSince);
+    const since = parseRealDay("unemployedSince", input.unemployedSince);
     // Every day without work counts, the first one and today included.
     current = Math.max(0, differenceInCalendarDays(today, since) + 1);
     // With the limit already used before this stretch, no day of it is inside: there's no last day to name.
@@ -164,12 +158,12 @@ export interface OptJobDaysResult {
  */
 export function optUnemploymentFromJobs(input: OptJobDaysInput): OptJobDaysResult {
   const limit = input.stem ? STEM_OPT_UNEMPLOYMENT_DAYS : OPT_UNEMPLOYMENT_DAYS;
-  const start = day("optStart", input.optStart);
-  const today = day("today", input.today);
-  const end = input.optEnd ? day("optEnd", input.optEnd) : null;
+  const start = parseRealDay("optStart", input.optStart);
+  const today = parseRealDay("today", input.today);
+  const end = input.optEnd ? parseRealDay("optEnd", input.optEnd) : null;
   const jobs = input.jobs.map((j, i) => {
-    const s = day(`job ${i + 1} start`, j.start);
-    const e = j.end ? day(`job ${i + 1} end`, j.end) : null;
+    const s = parseRealDay(`job ${i + 1} start`, j.start);
+    const e = j.end ? parseRealDay(`job ${i + 1} end`, j.end) : null;
     if (e && e < s) throw new Error(`job ${i + 1}: its last day comes before its first`);
     return { s, e };
   });
@@ -215,8 +209,8 @@ export interface PendingExtensionResult {
 }
 
 export function calculatePendingExtension(input: { i94Ends: string; extensionFiled: string }): PendingExtensionResult {
-  const end = day("i94Ends", input.i94Ends);
-  day("extensionFiled", input.extensionFiled);
+  const end = parseRealDay("i94Ends", input.i94Ends);
+  parseRealDay("extensionFiled", input.extensionFiled);
   return {
     lastDay: iso(addDays(end, EXTENSION_PENDING_DAYS - 1)),
     lastDayCountingFromNext: iso(addDays(end, EXTENSION_PENDING_DAYS)),
@@ -267,8 +261,8 @@ export interface StemOptReportsResult {
 }
 
 export function stemOptReports(input: { start: string; end: string }): StemOptReportsResult {
-  const start = day("start", input.start);
-  const end = day("end", input.end);
+  const start = parseRealDay("start", input.start);
+  const end = parseRealDay("end", input.end);
   if (end < start) throw new Error("end: the extension's last day comes before its first");
   const reports: StemOptReport[] = [];
   // A full extension's 24-month mark is the day after its last day, so a reporting date up to that day is inside it.
@@ -325,8 +319,8 @@ export function fullTimeCptDays(periods: readonly CptPeriod[]): CptResult {
   const full = new Set<string>();
   const part = new Set<string>();
   periods.forEach((p, i) => {
-    const s = day(`CPT ${i + 1} start`, p.start);
-    const e = day(`CPT ${i + 1} end`, p.end);
+    const s = parseRealDay(`CPT ${i + 1} start`, p.start);
+    const e = parseRealDay(`CPT ${i + 1} end`, p.end);
     if (e < s) throw new Error(`CPT ${i + 1}: its last day comes before its first`);
     for (let d = s; d <= e; d = addDays(d, 1)) (p.fullTime ? full : part).add(iso(d));
   });

@@ -17,6 +17,7 @@ import type { DolReviewStanding } from "@convex/lib/perm/calculators/denialRevie
 
 import type { StepInquiry } from "@/lib/caseInquiry";
 import { immediateRelative } from "@/lib/caseRoadView";
+import { isoDayOrNull } from "@convex/lib/dateValidation";
 
 export interface DoNow {
   label: string;
@@ -59,9 +60,6 @@ export interface RoadDeadline {
   what: string;
 }
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const iso = (v: unknown): string | null => (typeof v === "string" && ISO.test(v) ? v : null);
-
 export function inDays(due: string, today: string): string {
   const n = daysBetween(today, due);
   return n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
@@ -72,7 +70,7 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
   const deadlines: RoadDeadline[] = [];
   const open = (entries: readonly Entry[] | null | undefined, what: (e: Entry) => string) => {
     for (const e of entries ?? []) {
-      const due = iso(e.responseDueDate);
+      const due = isoDayOrNull(e.responseDueDate);
       if (due && !e.responseSubmittedDate && due >= today) deadlines.push({ due, what: what(e) });
     }
   };
@@ -88,12 +86,12 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
     return form === "I-140" ? `Answer USCIS's ${sent}` : `Answer USCIS's ${sent} on your ${RFE_FORM_WORDS[form]}`;
   });
   // The person's own I-539 keeps its request apart from the case's (convex/lib/i539.ts).
-  const i539Due = iso(i539AnswerDue(c));
+  const i539Due = isoDayOrNull(i539AnswerDue(c));
   if (i539Due && i539Due >= today) deadlines.push({ due: i539Due, what: "Answer USCIS's request for evidence on your I-539" });
   // Before the first day it can be filed there's nothing to do yet: the road shows both days.
   const filing = permFilingDays(c);
   if (filing?.opens && filing.closes && filing.opens <= today && filing.closes >= today) deadlines.push({ due: filing.closes, what: "Your employer has to file your PERM" });
-  const certified = iso(c.eta9089CertificationDate);
+  const certified = isoDayOrNull(c.eta9089CertificationDate);
   if (certified && !i140Filed(c)) {
     const due = calculateI140FilingDeadline(certified);
     if (due >= today) deadlines.push({ due, what: "File your I-140" });
@@ -101,11 +99,11 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
   // A denied PERM: the employer asks DOL to reconsider, or BALCA to review, within 30 days of the letter (or of
   // reconsideration upholding it). The employer files it, so it's said as theirs to do.
   const review = denialReviewDeadline({
-    eta9089CertificationDate: iso(c.eta9089CertificationDate),
-    eta9089DenialDate: iso(c.eta9089DenialDate),
-    eta9089ReconsiderationDate: iso(c.eta9089ReconsiderationDate),
-    eta9089ReconsiderationDeniedDate: iso(c.eta9089ReconsiderationDeniedDate),
-    eta9089BalcaRequestDate: iso(c.eta9089BalcaRequestDate),
+    eta9089CertificationDate: isoDayOrNull(c.eta9089CertificationDate),
+    eta9089DenialDate: isoDayOrNull(c.eta9089DenialDate),
+    eta9089ReconsiderationDate: isoDayOrNull(c.eta9089ReconsiderationDate),
+    eta9089ReconsiderationDeniedDate: isoDayOrNull(c.eta9089ReconsiderationDeniedDate),
+    eta9089BalcaRequestDate: isoDayOrNull(c.eta9089BalcaRequestDate),
     // DOL's record can show the request already made, which ends the deadline.
     caseNumber: c.caseNumber,
     liveStatus: c.liveStatus,
@@ -147,7 +145,7 @@ export function i485FilingLine(c: DoNowCase, today: string): string | null {
   // A consular case never files an I-485: its documents go to NVC, and the consulate issues the visa.
   const path = greenCardPathOf(c as never);
   // An immediate relative has no line, so nothing opens or closes.
-  const opens = immediateRelative(c as never) ? today : iso(c.i485OpensOn);
+  const opens = immediateRelative(c as never) ? today : isoDayOrNull(c.i485OpensOn);
   if (!opens || path === "consular" || i485Filed(c)) return null;
   // Until the case says US or consulate, the I-485 is only for someone in the United States.
   return `${path ? "You" : "If you're in the United States, you"} can file your I-485 ${opens <= today ? "now" : `from ${longDate(opens)}`}.`;

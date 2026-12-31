@@ -7,6 +7,7 @@
  */
 
 import { easternDay } from "@/lib/time";
+import { nextDay } from "@convex/lib/dateValidation";
 
 export interface CaseCheck {
   /** "HH:MM", 24-hour, Eastern. */
@@ -43,7 +44,6 @@ function easternInstant(day: string, at: string): number | null {
   return null;
 }
 
-const nextDay = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const isWeekday = (day: string) => {
   const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
   return dow >= 1 && dow <= 5;

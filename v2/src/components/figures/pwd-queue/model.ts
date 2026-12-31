@@ -8,7 +8,7 @@
  * no DOM.
  */
 import { dolDaysAfter, estimatePwdDay, type PwdDayQueue } from "@/lib/perm";
-import { longDate, monthYear } from "@convex/lib/months";
+import { longDate, monthYear, lastDayOf, monthFromIndex } from "@convex/lib/months";
 import type { QueueMonth } from "../dol-queue/model";
 
 export interface PwdQueueRun {
@@ -38,8 +38,6 @@ export interface PwdQueueRun {
 }
 
 const index = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
-const monthOf = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
-const lastDay = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
 const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 /** Requests filed before `day`, with that day's own counted half: estimatePwdDay's rule. */
@@ -68,17 +66,17 @@ export function buildPwdQueueRun(input: {
   if (!queue || !dolMonth || !/^\d{4}-\d{2}$/.test(dolMonth)) return null;
   const byMonth = new Map<string, number>();
   for (const [fd, n] of queue.byDay) byMonth.set(fd.slice(0, 7), (byMonth.get(fd.slice(0, 7)) ?? 0) + n);
-  const first = monthOf(index(dolMonth) - 1);
+  const first = monthFromIndex(index(dolMonth) - 1);
   const held = [...byMonth.keys()].sort();
   const months = held.filter((m) => m >= first).map((m) => ({ month: m, inLine: byMonth.get(m)! }));
   const earlier = held.filter((m) => m < first).reduce((sum, m) => sum + byMonth.get(m)!, 0);
   // The month to watch: three after DOL's, or the newest before it that has requests waiting.
-  let pick = monthOf(index(dolMonth) + pickAfter);
-  while (!byMonth.get(pick) && index(pick) > index(dolMonth) + 1) pick = monthOf(index(pick) - 1);
+  let pick = monthFromIndex(index(dolMonth) + pickAfter);
+  while (!byMonth.get(pick) && index(pick) > index(dolMonth) + 1) pick = monthFromIndex(index(pick) - 1);
   if (!byMonth.get(pick)) return null;
 
   const firstDay = `${pick}-01`;
-  const endDay = lastDay(pick);
+  const endDay = lastDayOf(pick);
   const reach = estimatePwdDay({ filingDate: firstDay, today, queue });
   const end = estimatePwdDay({ filingDate: endDay, today, queue });
   if (reach.kind !== "estimate" || end.kind !== "estimate") return null;

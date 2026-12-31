@@ -17,6 +17,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { shortMonthYearOf } from "@convex/lib/months";
 
 /**
  * The Labor Department's Wage and Hour cases under the three visa programs, as DOL publishes them.
@@ -41,8 +42,6 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 86400;
 
 const money = (v: number) => v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const monthYear = (iso: string | null) =>
-  iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) : null;
 const plural = (k: number, one: string, many = `${one}s`) => `${formatInt(k)} ${k === 1 ? one : many}`;
 
 const ABOUT: Record<WhdBoardProgram["program"], string> = {
@@ -116,7 +115,7 @@ function ProgramBlock({ p, first, last }: { p: WhdBoardProgram; first: number; l
                 <span className="text-muted-foreground">
                   {r.workers > 0 ? `To ${plural(r.workers, "worker")}, ` : ""}
                   {plural(r.violations, "violation")}
-                  {r.findingsEnd ? `, findings to ${monthYear(r.findingsEnd)}` : ""}.
+                  {r.findingsEnd ? `, findings to ${shortMonthYearOf(r.findingsEnd)}` : ""}.
                 </span>{" "}
               </span>
             </li>

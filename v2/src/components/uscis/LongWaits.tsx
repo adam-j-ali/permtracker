@@ -7,9 +7,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { formatPercent } from "@/lib/format";
 import { longWaitsAnswer, longWaitsQuestion, longWaitsShare } from "@/lib/longWaits";
 import type { LongWaits as LongWaitsFigure } from "@/lib/uscisSample";
-import { MONTH_NAMES } from "@convex/lib/months";
-
-const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+import { monthWords } from "@convex/lib/months";
 
 export { longWaitsAnswer, longWaitsQuestion };
 
