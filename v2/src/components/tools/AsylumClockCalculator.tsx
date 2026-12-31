@@ -26,6 +26,7 @@ import {
   stoppedWords,
   type DayLine,
 } from "@/lib/asylumClockWords";
+import { shortDayOf } from "@convex/lib/months";
 import { asylumCourtClock } from "@/lib/asylumCourtClock";
 import { readerToday } from "@/lib/readerToday";
 import { asylumCourtProblems } from "@convex/lib/asylumCourt";
@@ -57,6 +58,14 @@ const RECOMMENDED = [
   { value: "no", label: "No" },
   { value: "yes", label: "Yes" },
 ] as const;
+
+/**
+ * The clock the ruler draws before anything is typed: filed on a fixed day, never stopped, read a month later. The
+ * days are fixed so the page reads the same tomorrow, and the same rules as the form work them out.
+ */
+const EXAMPLE = { filedOn: "2026-03-02", today: "2026-04-01" };
+
+const exampleClock = () => clockMarks(EXAMPLE.filedOn, asylumClock(EXAMPLE), EXAMPLE.today);
 
 type Where = (typeof WHERE)[number]["value"];
 type Reading = (typeof READING)[number]["value"];
@@ -97,6 +106,8 @@ export function AsylumClockCalculator() {
   const [recommended, setRecommended] = useState<"no" | "yes">("no");
   const [court, setCourt] = useState<CourtDays>(() => ({ hearings: [blankHearing()], decidedOn: "", remandedOn: "" }));
   const today = useMemo(() => readerToday(), []);
+  const example = useMemo(() => exampleClock(), []);
+  const showExample = !filed && daysText === "" && reading === "count";
   const byHearings = reading === "hearings";
   const inCourt = where === "court" || byHearings;
 
@@ -221,16 +232,22 @@ export function AsylumClockCalculator() {
           <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {error}
         </p>
       ) : null}{" "}
+      {showExample ? (
+        <p data-card-hide className="mt-6 text-base leading-relaxed text-soft">
+          <KeepWhole>{`For example: a complete application received ${shortDayOf(EXAMPLE.filedOn)} and a clock that never stopped. You could file Form I-765 from ${datedDay(example.applyOn!)}, and USCIS could issue the card from ${datedDay(example.cardOn!)}. This holds only if nothing stops the clock. Enter your filing date and this becomes yours.`}</KeepWhole>
+        </p>
+      ) : null}{" "}
       <DateRuler
-        className="mt-6"
+        className={showExample ? "mt-3" : "mt-6"}
         remind="Asylum work permit"
-        from={ok ? filed : null}
-        to={cardOn}
+        from={showExample ? EXAMPLE.filedOn : ok ? filed : null}
+        to={showExample ? example.cardOn : cardOn}
         fromLabel="Filed"
         toLabel="A card can be issued from"
-        today={today}
+        // The example has no today: nothing on it counts down.
+        today={showExample ? undefined : today}
         leftWord="to go"
-        marks={applyOn ? [{ at: applyOn, label: "File the I-765 from", tone: "good" as const }] : []}
+        marks={(showExample ? example.applyOn : applyOn) ? [{ at: (showExample ? example.applyOn : applyOn)!, label: "File the I-765 from", tone: "good" as const }] : []}
         emptyHint={noDayYet}
       />{" "}
       <div aria-live="polite">
