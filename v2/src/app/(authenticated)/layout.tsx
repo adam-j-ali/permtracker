@@ -35,13 +35,21 @@ import { SentryClientInit } from "@/components/layout/SentryClientInit";
 import { ServiceWorkerRegistration } from "@/components/pwa";
 import { AppBadge } from "@/components/pwa/AppBadge";
 import { ConvexProviders } from "@/app/providers";
+import { FirstReadsProvider } from "@/components/app/FirstReads";
+import { readFirstScreen } from "@/lib/firstReads";
+import { api } from "@convex/_generated/api";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
+
+const NOTICES_DEADLINE_MS = 400;
 
 export default function AuthenticatedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // What the banners over the page read, so one that applies is in the first HTML instead of pushing the page when it
+  // arrives. No Suspense over it: the page waits, briefly, and past that the browser asks as before.
+  const notices = readFirstScreen({ managing: [api.policyConsent.myStatus], waiting: [api.policyConsent.myStatus] }, {}, NOTICES_DEADLINE_MS);
   return (
     // Scoped here from the root layout: this is the tree that talks to
     // Convex, so this is where the cookie read belongs. See src/app/layout.tsx.
@@ -98,14 +106,16 @@ export default function AuthenticatedLayout({
         {/* Deletion warning banner (shown when account has scheduled deletion) */}
         <DeletionBanner />
 
-        {/* A policy change that needs this account's consent (convex/policyConsent.ts); hidden until one does */}
-        <PolicyConsentBanner />
+        <FirstReadsProvider reads={notices}>
+          {/* A policy change that needs this account's consent (convex/policyConsent.ts); hidden until one does */}
+          <PolicyConsentBanner />
 
         {/* Weekly-summary paused banner (shown after inactivity auto-pause) */}
         <ReengagementBanner />
 
-        {/* Who the app is for, shown to accounts waiting on their own case or that chose Other */}
-        <AudienceBanner />
+          {/* Who the app is for, shown to accounts waiting on their own case or that chose Other */}
+          <AudienceBanner />
+        </FirstReadsProvider>
 
         {/* Whose cases are open, for someone on a firm's team */}
         <TeamStrip />
