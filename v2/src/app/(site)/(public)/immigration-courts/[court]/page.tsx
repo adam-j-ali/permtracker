@@ -48,6 +48,7 @@ import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTi
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { courtYearHref } from "@/lib/search/periodLinks";
+import { countWords } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -119,7 +120,11 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const asOf = longDate(doc.as_of) ?? doc.as_of;
   const decided = c.completed_by_fy[fy] ?? 0;
   const decidedBefore = c.completed_by_fy[prev] ?? 0;
-  const standing = `${formatInt(c.pending)} cases were waiting here on ${asOf}, ${courtRankWords(c.rank, courts.length, `any of the ${courts.length} courts`)}. It decided ${formatInt(decided)} in FY${fy}.`;
+  const standing = c.closed
+    ? `EOIR's file still listed ${countWords(c.pending, "waiting case")} under its name on ${asOf}. It decided ${formatInt(decided)} in FY${fy}.`
+    : `${formatInt(c.pending)} cases were waiting here on ${asOf}, ${courtRankWords(c.rank, courts.length, `any of the ${courts.length} courts`)}. It decided ${formatInt(decided)} in FY${fy}.`;
+  /** The closed courts whose cases came here. */
+  const tookIn = courts.filter((x) => x.closed?.movedTo?.code === c.code);
   const outcomes = outcomeRows(c.outcomes);
   const decisions = outcomes.reduce((a, o) => a + o.n, 0);
   const share = eoirShare({ subject: `The ${heading(c)}`, title: `How decisions ended at the ${heading(c)}`, fy, outcomes: c.outcomes, asOf, address: `${SITE_URL}${courtHref(c)}` });
@@ -152,6 +157,15 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
           {c.closed ? c.closed.words : standing}
         </p>{" "}
         {c.closed ? <p className="mt-3 max-w-2xl text-base leading-relaxed">{[c.closed.also, standing].filter(Boolean).join(" ")}</p> : null}{" "}
+        {tookIn.map((x) => (
+          <p key={x.code} className="mt-3 max-w-2xl text-base leading-relaxed">
+            {"The cases of the "}
+            <Link href={courtHref(x)} className="link">
+              {heading(x)}
+            </Link>
+            {` came here when it closed on ${longDate(x.closed!.on)}.`}
+          </p>
+        ))}{" "}
         {c.closed ? (
           <CourtMoved closed={c.closed} />
         ) : (
