@@ -980,9 +980,8 @@ describe("queryCases", () => {
         fields: ["employerName", "caseStatus", "i485FilingDate", "i485FieldOffice", "caseBasis", ...LATER_DECISION_FIELDS],
       });
 
-      // An empty field is named, and so is one the assistant never sees, saved or not. One that's held back on some
-      // cases is never called empty on another: "not saved" here would tell an asylum case apart from this one.
-      expect(getCases(result)[0]!).toMatchObject({ onTheCasePageOnly: ["i485FieldOffice"] });
+      // An empty field is named. One held back on some cases never is, on any: "not saved" here would tell an asylum
+      // case apart from this one.
       expect((getCases(result)[0] as { notSavedYet?: string[] }).notSavedYet).toEqual(["i485FilingDate"]);
 
       expect(getCases(result)[0]!).toHaveProperty("_id");

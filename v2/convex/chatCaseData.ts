@@ -543,12 +543,9 @@ export const queryCases = query({
       const pending = waitsOn(c);
       const uscis = lastSaved(c);
       const asked = (args.fields ?? []).filter((f) => f in casesTable.validator.fields);
-      const heldBack = asked.filter((f) => HIDDEN_FIELDS.has(f));
       const empty = asked.filter((f) => !NEVER_CALLED_EMPTY.has(f) && (c as Record<string, unknown>)[f] == null);
       const filed = {
         ...(empty.length > 0 ? { notSavedYet: empty } : {}),
-        // Named whether or not the case holds it, so the answer never says "none is saved" of something it can't see.
-        ...(heldBack.length > 0 ? { onTheCasePageOnly: heldBack } : {}),
         ...(uscis ? { lastUscisUpdate: uscis } : {}),
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
         deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),
