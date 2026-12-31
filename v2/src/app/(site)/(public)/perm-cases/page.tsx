@@ -272,11 +272,7 @@ export default async function PermCasesPage() {
                 </PendingLink>
                 ,
               </span>{" "}
-              and each one links straight back into these cases. Every program is in{" "}
-              <PendingLink href="/case-search" className="link">
-                the search of every case
-              </PendingLink>
-              .
+              and each one links straight back into these cases.
             </p>
           </div>
         </div>

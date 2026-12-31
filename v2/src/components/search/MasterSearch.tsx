@@ -123,6 +123,9 @@ const MODE_OPTIONS: { value: SearchView["mode"]; label: string }[] = [
   { value: "period", label: "Bars by period" },
 ];
 
+/** The ready-made searches in the open; the rest wait behind one line. */
+const OPEN_EXAMPLES = 2;
+
 /** List or bars, for a part of the search that has no DOL cases' switch above it. */
 function ModeSwitch({ view, onView }: { view: SearchView; onView: (next: SearchView) => void }) {
   return (
@@ -442,6 +445,27 @@ export function MasterSearch({
     );
   }
 
+  /** Ready-made searches, each a link that runs in place. */
+  const exampleList = (list: typeof EXAMPLES) => (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {list.map((e) => (
+        <li key={e.href}>
+          <IntentLink
+            href={e.href}
+            onClick={(ev) => {
+              ev.preventDefault();
+              const next = readAddress(new URLSearchParams(e.href.split("?")[1] ?? ""));
+              show(next.query, next.view);
+            }}
+            className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-sm hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {keepWhole(e.label)}
+          </IntentLink>{" "}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <div ref={top} className="scroll-mt-24" data-read={ready || undefined} data-search-waiting={pending || undefined} suppressHydrationWarning>
       {!ready && !preset ? <script dangerouslySetInnerHTML={{ __html: ARRIVED_SEARCHING }} /> : null}
@@ -453,23 +477,14 @@ export function MasterSearch({
       {!searched && !preset ? (
         <div className={cn("mt-4", !ready && UNTIL_READ)}>
           <p className="text-sm font-semibold">Or start from one of these</p>{" "}
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {EXAMPLES.map((e) => (
-              <li key={e.href}>
-                <IntentLink
-                  href={e.href}
-                  onClick={(ev) => {
-                    ev.preventDefault();
-                    const next = readAddress(new URLSearchParams(e.href.split("?")[1] ?? ""));
-                    show(next.query, next.view);
-                  }}
-                  className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-sm hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {keepWhole(e.label)}
-                </IntentLink>{" "}
-              </li>
-            ))}
-          </ul>
+          {exampleList(EXAMPLES.slice(0, OPEN_EXAMPLES))}{" "}
+          <details className="mt-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              <FoldCaret />{" "}
+              <span>{`${EXAMPLES.length - OPEN_EXAMPLES} more ways to start`}</span>
+            </summary>{" "}
+            {exampleList(EXAMPLES.slice(OPEN_EXAMPLES))}
+          </details>
         </div>
       ) : null}{" "}
       {between}{" "}
