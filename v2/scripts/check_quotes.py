@@ -49,9 +49,11 @@ CFR_TITLE = {"656": 20, "655": 20, "204": 8, "205": 8, "214": 8, "245": 8}
 EXCUSED = {
     "Request for Additional Evidence Was Sent": "a status USCIS prints on a case, listed on no page",
     "Request for Initial Evidence Was Sent": "a status USCIS prints on a case, listed on no page",
+    "identified in Section F of the PWD identified in Question E.1": "Form ETA-9089's own question, in a drawing that cites rules",
+    "starting the day after their employment ends": "the proposal the guide's first line links, in a table that cites the rule",
 }
 
-_CITED = re.compile(r"§+ ?((\d{3})\.\d+[a-z]?)")
+_CITED = re.compile(r"(?:§+ ?|\bCFR )((\d{3})\.\d+[a-z]?)")
 _NAMED_URL = re.compile(r"\bconst (\w+)\b[^;]*?\"(https?://[^\"]+)\"")
 _LINK = re.compile(r"(?<!!)\[[^\]]*\]\((https?://[^)\s]+)\)")
 _URL = re.compile(r"https?://[^\s\"'`)]+")
@@ -91,13 +93,21 @@ def page_of(url: str) -> str:
 def quotes_in_article(path: pathlib.Path) -> list[Quote]:
     body = path.read_text().split("---", 2)[-1]
     found = []
+    above: tuple[str, ...] = ()
     for paragraph in re.split(r"\n\s*\n|\n(?=[-*\d] )", body):
         linked = [page_of(u) for u in _LINK.findall(paragraph) if GOVERNMENT.search(u)]
         cited = [cornell(CFR_TITLE[part], section) for section, part in _CITED.findall(paragraph) if part in CFR_TITLE]
         links = tuple(dict.fromkeys(linked + cited))
+        # A list's items quote the page the sentence above them names.
+        if re.match(r"[-*\d] ", paragraph.strip()):
+            links = tuple(dict.fromkeys(links + above))
+        else:
+            above = links
         if not links:
             continue
-        bare = _ATTRIBUTE.sub(" ", _LINK.sub(lambda m: m[0].split("](")[0], paragraph))
+        bare = _LINK.sub(lambda m: m[0].split("](")[0], paragraph)
+        # A component's cells are strings of code: only the marks escaped inside them are quotation marks.
+        bare = re.sub(r'(?<!\\)"', " ", bare).replace('\\"', '"') if "={[" in bare else _ATTRIBUTE.sub(" ", bare)
         found += [Quote(path.stem, " ".join(q.split()), links) for q in _QUOTED.findall(bare) if len(plain(q).split()) >= WORDS_MIN]
     return found
 
@@ -133,6 +143,8 @@ def words_of(data: bytes) -> str:
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         return plain(" ".join(str(cell) for sheet in book for row in sheet.iter_rows(values_only=True) for cell in row if cell is not None))
     page = re.sub(r"<(script|style)\b[\s\S]*?</\1>", " ", data.decode("utf-8", "replace"))
+    # A link or an emphasis inside a word ("<a>employer</a>'s") doesn't split it.
+    page = re.sub(r"</?(?:a|b|em|i|span|strong|u)\b[^>]*>", "", page)
     return plain(re.sub(r"<[^>]+>", " ", page))
 
 

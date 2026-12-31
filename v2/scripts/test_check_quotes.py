@@ -45,6 +45,11 @@ with tempfile.TemporaryDirectory() as folder:
     path = pathlib.Path(folder) / "b.mdx"
     path.write_text('---\ntitle: "x"\n---\nThe steps run "at least 30 days, but no more than 180 days" before filing (§ 656.17(e)(1)(i)).\n')
     check([q.pages for q in cq.quotes_in_article(path)] == [("https://www.law.cornell.edu/cfr/text/20/656.17",)], "a cited rule is asked like a link")
+    path.write_text('---\ntitle: "x"\n---\nTwo kinds of document (20 CFR 656.24):\n\n- One.\n- Those "maintained by the employer to support it".\n')
+    check([q.pages for q in cq.quotes_in_article(path)] == [("https://www.law.cornell.edu/cfr/text/20/656.24",)], "a list's quote is asked of the page the line above names")
+    path.write_text('---\ntitle: "x"\n---\n<ComparisonTable\n  rows={[\n    ["A job order, two print ads and three steps", "§ 656.17 says \\"the job must not be combined\\" there"],\n  ]}\n/>\n')
+    check([q.words for q in cq.quotes_in_article(path)] == ["the job must not be combined"], "a table's cells aren't quotations; what a cell quotes is")
+check(cq.holds(cq.words_of(b"<p>the <a href='x'>employer</a>'s actual minimum</p>"), "the employer's actual minimum"), "a link inside a word doesn't split it")
 check("volume-8-part-o-chapter-5" in " ".join(cq.quotes_in_module(cq.ROOT / "src/lib/uscisWaits.ts")[0].pages), "an address a module imports is read")
 check(found[1].pages == ("https://www.law.cornell.edu/cfr/text/20/656.17",), "a section of the eCFR is read at Cornell")
 
