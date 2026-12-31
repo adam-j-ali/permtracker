@@ -58,13 +58,15 @@ import {
 } from './undoActions';
 import { prepareAnswerSuggestedDate, prepareStartFamilyCase, runAnswerSuggestedDate, runStartFamilyCase } from './familyActions';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
-import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
+import { DATE_RANGE_METHODS, SUB_ENTRY_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
+import { methodFirstDay } from '@convex/lib/perm/dates/pwdValidity';
 import { formatCaseStatus, formatProgressStatus } from '@convex/lib/notificationHelpers';
 import { caseTypeOf, CASE_TYPE_LABELS, fieldsOutsideKind, WORK_VISA_DATE_FIELDS, WORK_VISA_FIELD_LABELS, workVisaFieldLabel, type CaseType } from '@convex/lib/perm/workVisa';
 import { DOCUMENT_CATEGORY_LABELS } from '@convex/lib/documents';
 import { ROAD_KIND_FIXED, roadUnderWay } from '@convex/lib/ownRoad';
 import { caseRecruitmentSteps, recruitmentStep, stepAsOnCase } from '@convex/lib/perm/recruitment/steps';
 import { numbersIn } from '@/lib/cases/caseNumbersIn';
+import { recruitmentMethodProblems } from '@/lib/forms/case-form-schema';
 import { readDolRecord } from '@/lib/db/dolRecord';
 import { dolCarriedFields, workVisaCaseFor } from '@/lib/dolCarried';
 import { SETTING_WORDS, settingValue } from './settingWords';
@@ -287,9 +289,13 @@ function valueWords(field: string, value: unknown): string {
   return String(value);
 }
 
-function methodWords(m: { method: string; date: string; startDate?: string; endDate?: string; description?: string }): string {
+function methodWords(m: { method: string; date: string; startDate?: string; endDate?: string; description?: string; subEntries?: { date: string }[] }): string {
   const name = RECRUITMENT_METHOD_WORDS[m.method] ?? m.method;
-  const when = m.endDate ? `${day(m.startDate || m.date)} to ${day(m.endDate)}` : day(m.date);
+  const when = m.endDate
+    ? `${day(m.startDate || m.date)} to ${day(m.endDate)}`
+    : m.subEntries?.length
+      ? m.subEntries.map((a) => day(a.date)).join(', ')
+      : day(m.date);
   return `${name}${m.description ? ` (${m.description})` : ''}, ${when}`;
 }
 
@@ -437,20 +443,29 @@ function newEntryId(prefix: string): string {
 }
 
 const isRangeMethod = (method: string) => (DATE_RANGE_METHODS as readonly string[]).includes(method);
+const isAiringMethod = (method: string) => (SUB_ENTRY_METHODS as readonly string[]).includes(method);
 
 /**
  * A recruitment method the way the case form stores it: a posting that runs
  * over a period (job website, employer website, private firm) keeps its dates
- * in startDate and endDate with `date` empty; every other method has one date.
+ * in startDate and endDate, a radio or TV ad keeps its airings in subEntries,
+ * both with `date` empty; every other method has one date.
  */
 export function toStoredMethod(m: { method: string; date: string; endDate?: string; description?: string }) {
   if (isRangeMethod(m.method)) {
     return { method: m.method, date: '', description: m.description ?? '', startDate: m.date, endDate: m.endDate ?? m.date };
   }
+  if (isAiringMethod(m.method)) {
+    return { method: m.method, date: '', description: m.description ?? '', subEntries: [{ date: m.date, ...(m.description ? { description: m.description } : {}) }] };
+  }
   return { method: m.method, date: m.date, ...(m.description ? { description: m.description } : {}) };
 }
 
-const methodStart = (x: { date: string; startDate?: string }) => x.startDate || x.date;
+const methodStart = (x: StoredMethod) => methodFirstDay(x) ?? '';
+
+type StoredMethod = Parameters<typeof methodFirstDay>[0] & { method: string };
+type Airings = { date: string; description?: string }[];
+const airingsOf = (x: StoredMethod) => (x as { subEntries?: Airings }).subEntries ?? [];
 
 /** Said beside an RFI's due day past the usual 30 days, so a mistyped one is caught before it's saved. */
 const lateNote = (received: string, due: string) =>
@@ -524,19 +539,32 @@ export function buildCaseUpdate(
     const list = [...(current.additionalRecruitmentMethods ?? [])];
     let changed = false;
     for (const r of params.removeRecruitmentMethods ?? []) {
-      const i = list.findIndex((m) => m.method === r.method && methodStart(m) === r.date);
+      const i = list.findIndex((m) => m.method === r.method && (methodStart(m) === r.date || airingsOf(m).some((a) => a.date === r.date)));
       if (i < 0) return ask(`There's no ${RECRUITMENT_METHOD_WORDS[r.method] ?? r.method} on ${day(r.date)} on this case to remove.`);
-      const [gone] = list.splice(i, 1);
-      changes.push(`Remove recruitment method: ${methodWords(gone!)}`);
+      const left = airingsOf(list[i]!).filter((a) => a.date !== r.date);
+      if (left.length > 0) {
+        list[i] = { ...list[i]!, subEntries: left };
+        changes.push(`Remove recruitment method: ${methodWords({ method: r.method, date: r.date })}`);
+      } else {
+        const [gone] = list.splice(i, 1);
+        changes.push(`Remove recruitment method: ${methodWords(gone!)}`);
+      }
       changed = true;
     }
     for (const m of params.addRecruitmentMethods ?? []) {
       const name = RECRUITMENT_METHOD_WORDS[m.method] ?? m.method;
       if (isRangeMethod(m.method) && !m.endDate) return ask(`When did the ${name} posting end? It runs over a period, so it needs a start and an end date.`);
       if (m.endDate && m.endDate < m.date) return ask(`The ${name} ends before it starts.`);
-      if (list.some((x) => x.method === m.method && methodStart(x) === m.date)) continue;
       const stored = toStoredMethod(m);
-      list.push(stored);
+      // A second airing of an ad already there joins it, as in the form.
+      const same = isAiringMethod(m.method) ? list.findIndex((x) => x.method === m.method) : -1;
+      if (same >= 0) {
+        if (airingsOf(list[same]!).some((a) => a.date === m.date)) continue;
+        list[same] = { ...list[same]!, subEntries: [...airingsOf(list[same]!), ...airingsOf(stored as StoredMethod)] };
+      } else {
+        if (list.some((x) => x.method === m.method && methodStart(x) === m.date)) continue;
+        list.push(stored);
+      }
       changes.push(`Add recruitment method: ${methodWords(stored)}`);
       changed = true;
     }
@@ -683,6 +711,18 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
   const { changes } = built;
 
   const asksForStage = params.caseStatus !== undefined || params.progressStatus !== undefined;
+  const wrongKind = outsideKindRefusal(args, caseTypeOf(current));
+  if (wrongKind) return wrongKind;
+  const lateStep = args.additionalRecruitmentMethods
+    ? methodRefusal({ ...(current as unknown as Args), ...args }, current.additionalRecruitmentMethods ?? [])
+    : null;
+  if (lateStep) return lateStep;
+  if (asksForStage && caseTypeOf(current) !== 'green-card') {
+    return {
+      kind: 'answer',
+      response: { needsInfo: true, changed: false, message: `Nothing was changed. A case of this kind (${CASE_TYPE_LABELS[caseTypeOf(current)]}) has no PERM stage. Close it with archiveCase, or save the date that moves it.` },
+    };
+  }
 
   // A case whose stage was already set by hand: a stage request keeps it by hand.
   if (asksForStage && !params.setStageByHand && current.progressStatusOverride && params.stageFollowsDates !== true) {
@@ -839,6 +879,52 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
 // createCase
 // =============================================================================
 
+/** createCase's arguments that aren't copied across as they are. */
+const CREATE_HANDLED: ReadonlySet<string> = new Set([
+  'employerName', 'positionTitle', 'foreignWorkerId', 'workVisaDetails', 'additionalRecruitmentMethods',
+  'caseStatus', 'progressStatus', 'setStageByHand',
+]);
+
+/** Why the steps a change adds or alters would be refused by the case form, or null. Steps left as they were aren't judged. */
+function methodRefusal(merged: Args, before: readonly unknown[]): Answer | null {
+  const list = (merged.additionalRecruitmentMethods ?? []) as { method: string }[];
+  const kept = new Set(before.map((m) => JSON.stringify(m)));
+  const problems = recruitmentMethodProblems(merged as Parameters<typeof recruitmentMethodProblems>[0]).filter(
+    (p) => !kept.has(JSON.stringify(list[p.index])),
+  );
+  if (problems.length === 0) return null;
+  return {
+    kind: 'answer',
+    response: {
+      changed: false,
+      error: "This recruitment step's dates break a PERM rule, so nothing was changed.",
+      problems: problems.map((p) => `${RECRUITMENT_METHOD_WORDS[list[p.index]!.method] ?? list[p.index]!.method}: ${p.message}`),
+      suggestion: 'Tell the person what the rule says and ask which date is right.',
+    },
+  };
+}
+
+/**
+ * Why a value can't go on a case of this kind, or null: the form clears these when an H-1B or H-2 kind is picked
+ * (fieldsOutsideKind), and such a case has no PERM, RFI or recruitment at all.
+ */
+function outsideKindRefusal(args: Args, kind: CaseType): Answer | null {
+  if (kind === 'green-card') return null;
+  const outside = new Set(fieldsOutsideKind(kind));
+  const field = Object.keys(args).find(
+    (k) => args[k] !== null && args[k] !== undefined && (outside.has(k) || k.startsWith('eta9089') || k === 'rfiEntries' || k === 'additionalRecruitmentMethods'),
+  );
+  if (!field) return null;
+  return {
+    kind: 'answer',
+    response: {
+      needsInfo: true,
+      changed: false,
+      message: `Nothing was changed. ${FIELD_LABELS[field] ?? field} isn't kept on a case of this kind (${CASE_TYPE_LABELS[kind]}). Which case did the person mean?`,
+    },
+  };
+}
+
 export async function prepareCreateCase(params: CreateCaseInput, token: string): Promise<Prepared> {
   // A family-based case waits for its Privacy Policy line (FAMILY_CASES_OPEN, convex/lib/perm/greenCard.ts).
   if (params.caseBasis === 'family' && !FAMILY_CASES_OPEN) {
@@ -856,29 +942,20 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     ...(params.positionTitle ? { positionTitle: params.positionTitle } : {}),
     beneficiaryIdentifier: params.foreignWorkerId ?? '',
   };
-  const p = params as unknown as Args;
-  const copy = [
-    'priorityLevel', 'isProfessionalOccupation', 'isFavorite', 'calendarSyncEnabled',
-    'pwdFilingDate', 'pwdDeterminationDate', 'pwdExpirationDate', 'pwdCaseNumber', 'pwdWageLevel', 'pwdWageAmount',
-    'jobOrderStartDate', 'jobOrderEndDate', 'sundayAdFirstDate', 'sundayAdSecondDate', 'sundayAdNewspaper',
-    'sundayAdSecondInJournal', 'sundayAdJournalName', 'noSundayPaper',
-    'noticeOfFilingStartDate', 'noticeOfFilingEndDate',
-    'eta9089FilingDate', 'eta9089CertificationDate', 'eta9089CaseNumber',
-    'i140FilingDate', 'i140ReceiptNumber', 'i140Category', 'i140PremiumProcessing', 'i140I907ReceivedDate', 'retainedPriorityDate',
-    'caseType', 'h1bRecapturedDays',
-    'internalCaseNumber', 'employerFein', 'socCode', 'socTitle', 'jobOrderState',
-    'jobDescriptionPositionTitle', 'jobDescription',
-    // A family case's basis, category and I-130, and past the I-140
-    'caseBasis', 'familyCategory',
-    ...ASSISTANT_GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory',
-  ];
-  for (const f of copy) if (p[f] !== undefined) args[f] = p[f];
+  // Every other field the schema took is the mutation's own, so one added there is never dropped here.
+  for (const [field, value] of Object.entries(params as unknown as Args)) {
+    if (value !== undefined && !CREATE_HANDLED.has(field)) args[field] = value;
+  }
   const visa = workVisaArgs(params.workVisaDetails, params.caseType ?? 'green-card');
   if ('kind' in visa) return visa as unknown as Answer;
   Object.assign(args, visa);
   if (params.additionalRecruitmentMethods?.length) {
     args.additionalRecruitmentMethods = params.additionalRecruitmentMethods.map(toStoredMethod);
   }
+  const wrongKind = outsideKindRefusal(args, params.caseType ?? 'green-card');
+  if (wrongKind) return wrongKind;
+  const lateStep = methodRefusal(args, []);
+  if (lateStep) return lateStep;
   if (params.setStageByHand) {
     if (params.caseStatus === 'closed') {
       return { kind: 'answer', response: { needsInfo: true, message: "A new case can't start closed." } };
@@ -1250,9 +1327,9 @@ async function prepareSettings(params: UpdateSettingsInput, token: string): Prom
   if (settings.reminderDaysBefore) {
     settings.reminderDaysBefore = [...new Set(settings.reminderDaysBefore as number[])].sort((a, b) => b - a);
   }
+  const profile = (await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(orNull('currentUserProfile'))) as (Args & { googleCalendarConnected?: boolean }) | null;
   // A kind of date goes on only with a calendar to send it to, as in Settings.
   if (Object.entries(settings).some(([k, v]) => k !== 'calendarSyncEnabled' && k.startsWith('calendarSync') && v === true)) {
-    const profile = await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(orNull('currentUserProfile'));
     if (profile && !profile.googleCalendarConnected) {
       return { kind: 'answer', response: { changed: false, message: NOT_CONNECTED } };
     }
@@ -1265,7 +1342,10 @@ async function prepareSettings(params: UpdateSettingsInput, token: string): Prom
     toolName: 'updateSettings',
     args: settings,
     description: 'Change settings',
-    changes: Object.entries(settings).map(([k, v]) => `${SETTING_WORDS[k] ?? k}: ${settingValue(v)}`),
+    changes: Object.entries(settings).map(([k, v]) => {
+      const was = profile?.[k];
+      return `${SETTING_WORDS[k] ?? k}: ${was === undefined ? '' : `${settingValue(was)} to `}${settingValue(v)}`;
+    }),
   };
 }
 
@@ -1522,7 +1602,7 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
     case 'deleteNotification': {
       const id = (params as DeleteNotificationInput).notificationId;
       if (!CONVEX_ID.test(id)) return badId('notification');
-      return { kind: 'plan', toolName, args: { notificationId: id }, description: 'Delete a notification', changes: [] };
+      return { kind: 'plan', toolName, args: { notificationId: id }, description: 'Delete a notification', changes: [], warning: "A deleted notification can't be brought back.", permissionType: 'destructive' };
     }
     case 'markAllNotificationsRead':
       return { kind: 'plan', toolName, args: {}, description: 'Mark every notification as read', changes: [], permissionType: 'destructive' };
@@ -1599,6 +1679,7 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
         toolName,
         args: { id: t.templateId, name: t.name ?? existing.name, description: t.description ?? existing.description },
         description: `Change the job description template ${existing.name}`,
+        permissionType: 'destructive',
         changes: [
           ...(t.name && t.name !== existing.name ? [`Name: ${existing.name} to ${t.name}`] : []),
           ...(t.description ? [`Description: ${t.description.length.toLocaleString('en-US')} characters`] : []),
@@ -1616,7 +1697,8 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
         args: { id: t.templateId },
         description: `Delete the job description template ${existing.name}`,
         changes: ["Cases that used it keep their job description."],
-        permissionType: 'confirm',
+        warning: "A deleted template can't be brought back.",
+        permissionType: 'destructive',
       };
     }
   }

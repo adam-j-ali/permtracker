@@ -826,6 +826,48 @@ const WorkVisaDetails = z
   .max(ASSISTANT_WORK_VISA_FIELDS.length)
   .describe('An H-1B or H-2 case\'s own dates (YYYY-MM-DD) and case or receipt numbers, one entry each');
 
+/** The days decided after a filing was in (convex/lib/laterDecisions.ts), offered to the model only while they can be kept. */
+const LATER_DECISION_INPUTS = {
+  petitionRevokedDate: ISODateString.optional().describe("When USCIS revoked the approval of the case's own petition (the date on the notice)"),
+  eadDenialDate: ISODateString.optional().describe('When the work permit (I-765) was denied (the date on the denial notice)'),
+  apDenialDate: ISODateString.optional().describe('When the travel document (I-131) was denied (the date on the denial notice)'),
+  eta9089BalcaDecisionDate: ISODateString.optional().describe("The date on BALCA's decision, whichever way it went"),
+  h2PetitionDenialDate: ISODateString.optional().describe("When USCIS denied an H-2 case's I-129 petition"),
+} satisfies Record<LaterDecisionField, unknown>;
+const laterDecisionInputs = LATER_DECISIONS_OPEN ? LATER_DECISION_INPUTS : ({} as typeof LATER_DECISION_INPUTS);
+
+/** What a case can hold that a new one and a change take alike, so a person adding one already under way loses nothing. */
+const LIST_FLAG_INPUTS = {
+  isPinned: z.boolean().optional(),
+  showOnTimeline: z.boolean().optional().describe('false takes the case off the timeline, true puts it back'),
+  caseNumber: z.string().max(100).optional().describe('DOL case number'),
+  recruitmentApplicantsCount: z.number().int().min(0).max(100_000).optional(),
+  recruitmentNotes: z.string().max(INPUT_LIMITS.MEDIUM).optional(),
+  recruitmentSummaryCustom: z.string().max(INPUT_LIMITS.MEDIUM).optional(),
+};
+
+/** The days after a filing is in: the ETA 9089's answers and the I-140's. */
+const AFTER_A_FILING_INPUTS = {
+  eta9089AuditDate: ISODateString.optional().describe("The date on DOL's audit letter"),
+  eta9089AuditDueDate: ISODateString.optional().describe('Only when the letter or an extension names a day other than the letter + 30 days'),
+  eta9089AuditResponseDate: ISODateString.optional().describe('When the employer answered the audit letter'),
+  eta9089ExpirationDate: ISODateString.optional(),
+  eta9089DenialDate: ISODateString.optional().describe("The date on DOL's Final Determination letter denying certification"),
+  eta9089ReconsiderationDate: ISODateString.optional().describe('When the employer asked the Certifying Officer to reconsider the denial'),
+  eta9089ReconsiderationDeniedDate: ISODateString.optional().describe("The date on DOL's notice upholding the denial on reconsideration"),
+  eta9089BalcaRequestDate: ISODateString.optional().describe('When the employer asked BALCA to review the denial'),
+  i140ReceiptDate: ISODateString.optional(),
+  i140ApprovalDate: ISODateString.optional(),
+  i140DenialDate: ISODateString.optional(),
+  i140ServiceCenter: z.string().max(100).optional(),
+  ...laterDecisionInputs,
+};
+
+const EMPLOYER_KEPT_OMIT = Object.fromEntries(EMPLOYER_KEPT_FIELDS.map((field) => [field, true])) as Record<
+  (typeof EMPLOYER_KEPT_FIELDS)[number],
+  true
+>;
+
 /**
  * Schema for createCase tool input
  */
@@ -911,6 +953,8 @@ export const CreateCaseInputSchema = z.object({
     'ETA 9089 certification date (YYYY-MM-DD)'
   ),
   eta9089CaseNumber: z.string().optional().describe('ETA 9089 case number'),
+  ...AFTER_A_FILING_INPUTS,
+  ...LIST_FLAG_INPUTS,
 
   // Optional I-140 fields
   i140FilingDate: ISODateString.optional().describe('I-140 filing date (YYYY-MM-DD)'),
@@ -982,15 +1026,8 @@ export const CreateCaseInputSchema = z.object({
 
 export type CreateCaseInput = z.infer<typeof CreateCaseInputSchema>;
 
-/** The days decided after a filing was in (convex/lib/laterDecisions.ts), offered to the model only while they can be kept. */
-const LATER_DECISION_INPUTS = {
-  petitionRevokedDate: ISODateString.optional().describe("When USCIS revoked the approval of the case's own petition (the date on the notice)"),
-  eadDenialDate: ISODateString.optional().describe('When the work permit (I-765) was denied (the date on the denial notice)'),
-  apDenialDate: ISODateString.optional().describe('When the travel document (I-131) was denied (the date on the denial notice)'),
-  eta9089BalcaDecisionDate: ISODateString.optional().describe("The date on BALCA's decision, whichever way it went"),
-  h2PetitionDenialDate: ISODateString.optional().describe("When USCIS denied an H-2 case's I-129 petition"),
-} satisfies Record<LaterDecisionField, unknown>;
-const laterDecisionInputs = LATER_DECISIONS_OPEN ? LATER_DECISION_INPUTS : ({} as typeof LATER_DECISION_INPUTS);
+/** The same for someone waiting on their own case, without what stays with the employer (EMPLOYER_KEPT_FIELDS). */
+export const CreateOwnCaseInputSchema = CreateCaseInputSchema.omit(EMPLOYER_KEPT_OMIT);
 
 /** Text fields updateCase can clear (set to nothing). */
 export const CLEARABLE_CASE_FIELDS = [
@@ -1077,12 +1114,10 @@ export const UpdateCaseInputSchema = z.object({
   // Flags
   isProfessionalOccupation: z.boolean().optional().describe("Requires a bachelor's degree or higher"),
   isFavorite: z.boolean().optional(),
-  isPinned: z.boolean().optional(),
   calendarSyncEnabled: z.boolean().optional(),
-  showOnTimeline: z.boolean().optional().describe('false takes the case off the timeline, true puts it back'),
+  ...LIST_FLAG_INPUTS,
 
   // Case numbers
-  caseNumber: z.string().max(100).optional().describe('DOL case number'),
   internalCaseNumber: z.string().max(100).optional().describe('The firm\'s own matter number'),
   pwdCaseNumber: z.string().max(100).optional(),
   eta9089CaseNumber: z.string().max(100).optional(),
@@ -1117,32 +1152,18 @@ export const UpdateCaseInputSchema = z.object({
     .max(20)
     .optional()
     .describe('Recruitment methods to remove, matched by method and date'),
-  recruitmentApplicantsCount: z.number().int().min(0).max(100_000).optional(),
-  recruitmentNotes: z.string().max(INPUT_LIMITS.MEDIUM).optional(),
-  recruitmentSummaryCustom: z.string().max(INPUT_LIMITS.MEDIUM).optional(),
 
   // ETA 9089
   eta9089FilingDate: ISODateString.optional(),
-  eta9089AuditDate: ISODateString.optional().describe("The date on DOL's audit letter"),
-  eta9089AuditDueDate: ISODateString.optional().describe('Only when the letter or an extension names a day other than the letter + 30 days'),
-  eta9089AuditResponseDate: ISODateString.optional().describe('When the employer answered the audit letter'),
   eta9089CertificationDate: ISODateString.optional().describe('Sets the ETA 9089 expiration too (certification + 179 days)'),
-  eta9089ExpirationDate: ISODateString.optional(),
-  eta9089DenialDate: ISODateString.optional().describe("The date on DOL's Final Determination letter denying certification"),
-  eta9089ReconsiderationDate: ISODateString.optional().describe('When the employer asked the Certifying Officer to reconsider the denial'),
-  eta9089ReconsiderationDeniedDate: ISODateString.optional().describe("The date on DOL's notice upholding the denial on reconsideration"),
-  eta9089BalcaRequestDate: ISODateString.optional().describe('When the employer asked BALCA to review the denial'),
+  ...AFTER_A_FILING_INPUTS,
 
   // I-140
   i140FilingDate: ISODateString.optional(),
-  i140ReceiptDate: ISODateString.optional(),
-  i140ApprovalDate: ISODateString.optional(),
-  i140DenialDate: ISODateString.optional(),
   i140Category: I140CategoryEnum.optional(),
   i140PremiumProcessing: z.boolean().optional(),
   i140I907ReceivedDate: ISODateString.optional().describe('When USCIS received the I-907, if premium was asked for after filing'),
   retainedPriorityDate: ISODateString.optional().describe('An earlier priority date kept from another approved I-140'),
-  i140ServiceCenter: z.string().max(100).optional(),
 
   // A family case's category and I-130 (its basis is chosen once, when the case is made)
   familyCategory: FamilyCategoryEnum.optional().describe('A family case\'s category: IR (spouse, parent or child under 21 of a US citizen), F1, F2A, F2B, F3 or F4'),
@@ -1188,9 +1209,6 @@ export const UpdateCaseInputSchema = z.object({
   i485ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-485'),
   eadReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the work permit'),
   apReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the travel document'),
-
-  // Decided after a filing was in
-  ...laterDecisionInputs,
 
   // Job description and position
   jobDescription: z.string().max(JOB_DESCRIPTION_MAX).optional(),
@@ -1251,9 +1269,7 @@ export const UpdateCaseInputSchema = z.object({
 export type UpdateCaseInput = z.infer<typeof UpdateCaseInputSchema>;
 
 /** The same for someone waiting on their own case, without what stays with the employer (EMPLOYER_KEPT_FIELDS). */
-export const UpdateOwnCaseInputSchema = UpdateCaseInputSchema.omit(
-  Object.fromEntries(EMPLOYER_KEPT_FIELDS.map((field) => [field, true])) as Record<(typeof EMPLOYER_KEPT_FIELDS)[number], true>,
-);
+export const UpdateOwnCaseInputSchema = UpdateCaseInputSchema.omit(EMPLOYER_KEPT_OMIT);
 
 /** Opens the form for a new case or a change to one (src/app/api/chat/asked-tools.ts toolsForStep). */
 export const OpenCaseFormInputSchema = z.object({ to: z.enum(['add', 'change']).describe('add a new case, or change one they have') });
@@ -1343,7 +1359,8 @@ A family-based case (a relative's I-130) has no employer, job, PWD, recruitment,
 - Always confirm details with user before creating
 - Default caseStatus is "pwd" (earliest stage)
 - Default progressStatus is "working"
-- PWD expiration auto-calculates from determination date`,
+- PWD expiration auto-calculates from determination date
+- A note, an RFI or an RFE goes on afterwards with updateCase`,
 
   inputSchema: CreateCaseInputSchema,
 });

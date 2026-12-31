@@ -123,7 +123,6 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
 
   // Notification tools (single item - reversible or low impact)
   markNotificationRead: 'confirm',
-  deleteNotification: 'confirm',
 
   // Settings tools
   updateSettings: 'confirm', // Modifies user preferences
@@ -132,8 +131,6 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   // Job description template tools
   listJobDescriptionTemplates: 'autonomous', // Read-only
   createJobDescriptionTemplate: 'confirm', // Creates template
-  updateJobDescriptionTemplate: 'confirm', // Modifies template
-  deleteJobDescriptionTemplate: 'confirm', // Soft deletes template
 
   // ==========================================================================
   // DESTRUCTIVE - Always ask, even in AUTO mode
@@ -146,8 +143,11 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   inviteClient: 'destructive',
   changeClientLink: 'destructive',
 
-  // Permanent deletion
+  // Permanent deletion, or text written over with no earlier copy kept
   deleteCase: 'destructive',
+  deleteNotification: 'destructive',
+  updateJobDescriptionTemplate: 'destructive',
+  deleteJobDescriptionTemplate: 'destructive',
 
   // Bulk notification operations (irreversible batch actions)
   markAllNotificationsRead: 'destructive',

@@ -303,6 +303,8 @@ const ACCOUNT_LIMITS = `## Account Actions You Can't Do
 - You never make or show a secret link or key. Open where it's made and say so: a recruitment record's share link is on the case's Recruitment tab (viewCase section "recruitment"); a private calendar address is in /settings?tab=calendar-sync; API keys and webhooks are in /settings?tab=api-keys; connecting Telegram is in /settings?tab=notifications.
 - You can't read or enter a visa status from the State Department. It's added on the case's page: open it.
 - You can sort the case list, but the order someone drags their cases into is theirs to set.
+- You can't remove an RFI or RFE, or take back the day one was answered: the case's page does.
+- These are entered or done only on the site, so say you can't and open the page: documents (uploading or removing a file; you only label one), USCIS account updates, recruitment applicants, team members, to-dos, what a client is asked for, sharing a timeline, a wage request's RFI or review, supervised recruitment, consulate and court details, the offered wage, the day premium processing started on a form other than the I-140, their name, time zone, sign-in or marketing email, and deleting the account.
 - You can't sign anyone out yourself. "Sign out" is in the account menu at the top of the page (in the menu button on a phone).`;
 
 // =============================================================================

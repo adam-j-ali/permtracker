@@ -24,6 +24,7 @@ import {
   ScrollToInputSchema,
   RefreshPageInputSchema,
   CreateCaseInputSchema,
+  CreateOwnCaseInputSchema,
   UpdateCaseInputSchema,
   UpdateOwnCaseInputSchema,
   ArchiveCaseInputSchema,
@@ -561,8 +562,10 @@ export function createTools(
     if (earlier) return { ...earlier, note: 'This exact change was already made earlier in this reply, so it was not made again.' };
     try {
       const done = await runAction(prepared.toolName, prepared.args, token);
-      ranInReply.set(hash, done.result);
-      return done.result;
+      // No card showed what was there before, so the result carries it for "undo that".
+      const result = prepared.changes.length ? { ...done.result, changes: prepared.changes } : done.result;
+      ranInReply.set(hash, result);
+      return result;
     } catch (error) {
       captureError(error);
       return buildToolError(toolName, error);
@@ -1158,7 +1161,7 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: OpenCaseFormInputSchema,
       execute: async ({ to }: OpenCaseFormInput) => ({ ready: to === 'add' ? 'createCase' : 'updateCase', next: 'It can be called now. Nothing has changed yet.' }),
     },
-    createCase: actionTool('createCase', text(createCaseTool.description), CreateCaseInputSchema),
+    createCase: actionTool('createCase', text(createCaseTool.description), side === 'waiting' ? CreateOwnCaseInputSchema : CreateCaseInputSchema),
     updateCase: actionTool('updateCase', text(updateCaseTool.description), side === 'waiting' ? UpdateOwnCaseInputSchema : UpdateCaseInputSchema),
     archiveCase: actionTool('archiveCase', text(archiveCaseTool.description), ArchiveCaseInputSchema),
     reopenCase: actionTool('reopenCase', text(reopenCaseTool.description), ReopenCaseInputSchema),

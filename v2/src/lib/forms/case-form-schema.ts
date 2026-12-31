@@ -563,6 +563,23 @@ function validateRecruitmentMethodRequiredDates(data: CrossValidationData, ctx: 
   });
 }
 
+/**
+ * What the form would refuse on a professional case's recruitment steps: a missing date, or one outside the days it has
+ * to fall in. The server checks only the newspaper ads, so anything else that writes these steps asks here.
+ */
+export function recruitmentMethodProblems(data: CrossValidationData): { index: number; message: string }[] {
+  const problems: { index: number; message: string }[] = [];
+  const ctx = {
+    addIssue: (issue: { path?: PropertyKey[]; message?: string }) =>
+      problems.push({ index: Number(issue.path?.[1]), message: issue.message ?? '' }),
+  } as unknown as ValidationContext;
+  if (data.isProfessionalOccupation) {
+    validateRecruitmentMethodRequiredDates(data, ctx);
+    validateProfessionalRecruitment(data, ctx);
+  }
+  return problems;
+}
+
 /** Validate professional occupation recruitment fields */
 function validateProfessionalRecruitment(data: CrossValidationData, ctx: ValidationContext): void {
   // Validate additional recruitment date range

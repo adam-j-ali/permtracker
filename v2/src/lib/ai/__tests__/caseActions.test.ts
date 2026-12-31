@@ -32,7 +32,8 @@ import {
   runAction,
   toStoredMethod,
 } from '../caseActions';
-import { CreateCaseInputSchema, type UpdateCaseInput } from '../tools';
+import { CreateCaseInputSchema, UpdateCaseInputSchema, type UpdateCaseInput } from '../tools';
+import { requiresConfirmation } from '../tool-permissions';
 
 const ID = 'k577zsgc2hqkypgjp070hhnh458g4dyg';
 
@@ -398,13 +399,14 @@ describe('a case the assistant makes', () => {
       setStageByHand: true,
       caseBasis: 'employment',
       additionalRecruitmentMethods: [{ method: 'job_fair', date: '2026-03-02', description: 'Campus fair' }],
-      caseType: 'h1b',
-      workVisaDetails: [{ field: 'h1bEndDate', value: '2027-09-30' }],
+      caseType: 'green-card',
+      workVisaDetails: undefined,
     });
+    const visa = await prepareAction('createCase', { caseType: 'h1b', workVisaDetails: [{ field: 'h1bEndDate', value: '2027-09-30' }] }, 't');
+    expect(visa).toMatchObject({ kind: 'plan', args: { h1bEndDate: '2027-09-30' } });
     const plan = await prepareAction('createCase', said, 't');
     if (plan.kind !== 'plan') throw new Error('expected a plan');
     const sentAs: Record<string, string> = { foreignWorkerId: 'beneficiaryIdentifier', setStageByHand: 'progressStatusOverride' };
-    expect(plan.args.h1bEndDate).toBe('2027-09-30');
     const dropped = Object.keys(said).filter((f) => f !== 'workVisaDetails' && JSON.stringify(plan.args[sentAs[f] ?? f]) !== JSON.stringify(said[f]));
     expect(dropped).toEqual([]);
   });
@@ -557,5 +559,49 @@ describe('a case without an employer or a job title', () => {
 describe('a case with no worker name, as the assistant names it', () => {
   it('reads Name needed', () => {
     expect(caseLabel({ employerName: 'Acme', beneficiaryIdentifier: '[NEEDS ENTRY]' })).toBe('Acme for Name needed');
+  });
+});
+
+describe('a change keeps the form’s rules', () => {
+  const previews = () =>
+    fetchQuery.mockImplementation((fn: unknown) =>
+      is(fn, api.cases.previewCreate) || is(fn, api.cases.previewUpdate)
+        ? { valid: true, errors: [], caseStatus: 'pwd', progressStatus: 'working', stageFollowsDates: true }
+        : { duplicates: [] },
+    );
+
+  it('keeps every day a new case is given, and every argument the schema takes', async () => {
+    previews();
+    const sent = CreateCaseInputSchema.parse({ employerName: 'Acme', i140ApprovalDate: '2026-06-01', eta9089DenialDate: '2026-03-01' });
+    const prepared = await prepareCreateCase(sent, 'token');
+    expect(prepared).toMatchObject({ kind: 'plan', args: { i140ApprovalDate: '2026-06-01', eta9089DenialDate: '2026-03-01' } });
+    const taken = new Set(Object.keys(CreateCaseInputSchema.shape));
+    const changeOnly = ['caseId', 'stageFollowsDates', 'addRecruitmentMethods', 'removeRecruitmentMethods', 'addRfi', 'rfiResponseDueDate', 'rfiResponseSubmittedDate', 'addRfe', 'rfeResponseSubmittedDate', 'rfeForm', 'addNote', 'noteChanges', 'clearFields'];
+    expect(Object.keys(UpdateCaseInputSchema.shape).filter((k) => !taken.has(k) && !changeOnly.includes(k))).toEqual([]);
+  });
+
+  it('puts no PERM day, stage or RFI on an H-1B case', async () => {
+    previews();
+    const h1b = caseDoc({ caseType: 'h1b', isProfessionalOccupation: false, additionalRecruitmentMethods: [] });
+    fetchQuery.mockImplementation((fn: unknown) => (is(fn, api.cases.get) ? h1b : { valid: true, errors: [], caseStatus: 'pwd', progressStatus: 'working', stageFollowsDates: true }));
+    for (const change of [{ eta9089FilingDate: '2026-06-01' }, { addRfi: { receivedDate: '2026-06-01' } }, { caseStatus: 'i140' as const }]) {
+      expect(await prepareUpdateCase(params(change), 'token')).toMatchObject({ kind: 'answer', response: { changed: false } });
+    }
+  });
+
+  it('refuses a recruitment step dated outside its days, and judges only the step being added', async () => {
+    const c = caseDoc({ pwdDeterminationDate: '2026-05-01', additionalRecruitmentMethods: [{ method: 'job_fair', date: '2026-01-05' }] });
+    fetchQuery.mockImplementation((fn: unknown) => (is(fn, api.cases.get) ? c : { valid: true, errors: [], caseStatus: 'recruitment', progressStatus: 'working', stageFollowsDates: true }));
+    const early = await prepareUpdateCase(params({ addRecruitmentMethods: [{ method: 'radio_ad', date: '2026-02-01' }] }), 'token');
+    expect(early).toMatchObject({ kind: 'answer', response: { problems: [expect.stringContaining('Radio ad')] } });
+    const fine = await prepareUpdateCase(params({ addRecruitmentMethods: [{ method: 'tv_ad', date: '2026-06-01' }] }), 'token');
+    // A TV ad is kept as the form keeps it, a list of airings.
+    expect(fine).toMatchObject({ kind: 'plan', args: { additionalRecruitmentMethods: [expect.anything(), { method: 'tv_ad', date: '', subEntries: [{ date: '2026-06-01' }] }] } });
+  });
+
+  it('asks before deleting or writing over what has no earlier copy', () => {
+    for (const tool of ['deleteNotification', 'deleteJobDescriptionTemplate', 'updateJobDescriptionTemplate']) {
+      expect(requiresConfirmation(tool, 'auto')).toBe(true);
+    }
   });
 });
