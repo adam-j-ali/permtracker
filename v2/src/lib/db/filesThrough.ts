@@ -1,6 +1,8 @@
 import "server-only";
 
 import type { FinderProgram } from "@/lib/caseFinder";
+import { cutShort, fileOnlyNote, type Asked } from "@/lib/search/fileOnly";
+import { onlyWaiting } from "@/lib/search/plan";
 
 import { softFail } from "../softRead";
 import { getLcaDisclosureSummary } from "./lcaCases";
@@ -20,4 +22,14 @@ const READS: Partial<Record<FinderProgram, () => Promise<string | null | undefin
  */
 export async function filesThrough(program: FinderProgram): Promise<string | null> {
   return (await READS[program]?.().catch(softFail("filesThrough", null))) ?? null;
+}
+
+/**
+ * What a search's filters leave out because only DOL's files hold them, in a sentence, or null. A search of waiting
+ * cases alone gets its own from the plan (waitingUnfiled); a file whose day can't be read isn't spoken of.
+ */
+export async function leftOutByFiles(q: Asked): Promise<string | null> {
+  if (onlyWaiting(q)) return null;
+  const days = await Promise.all((cutShort(q)?.programs ?? []).map(async (p) => [p, await filesThrough(p)] as const));
+  return days.length ? fileOnlyNote(q, Object.fromEntries(days)) : null;
 }

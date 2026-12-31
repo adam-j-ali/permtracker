@@ -93,6 +93,7 @@ interface Answer {
   checked?: string;
   decidedOnly: boolean;
   firmsThrough?: string | null;
+  notes?: string[];
 }
 /** The name's filings by day, a week either side of the day it missed (`/api/find-case?view=nearby`). */
 type NearbySearch = { days?: { day: string; n: number }[] };
@@ -648,7 +649,10 @@ function AnswerWords({ answer, names }: { answer: Answer; names: { plural: strin
   }
 
   const firmWords = answer.firm ? `Showing ${answer.firm.name}.` : "";
-  const decided = !answer.decidedOnly
+  // The notes name a law firm too when it was one of the filters.
+  const decided = answer.notes?.length
+    ? `${answer.notes.join(". ")}.`
+    : !answer.decidedOnly
     ? ""
     : answer.firmsThrough
       ? `DOL names a law firm only in its published files, which run through ${longDate(answer.firmsThrough)}. Newer decisions and cases still waiting aren’t listed.`

@@ -26,7 +26,7 @@ import { formatWage, withWageNote } from "@/lib/wageFormat";
 
 import { rows } from "./db/client";
 import { getFiledInWindow, getWindowEmployers } from "./db/filedWindow";
-import { filesThrough } from "./db/filesThrough";
+import { filesThrough, leftOutByFiles } from "./db/filesThrough";
 import { getFilingsByDay } from "./db/filingsByDay";
 import { unifiedSearch, type UnifiedCase } from "./db/unifiedSearch";
 import { searchCases, type Reader, type SearchRow } from "./search/engine";
@@ -89,7 +89,7 @@ export interface FindAnswer {
   decidedOnly: boolean;
   /** With a firm asked for: the newest decision in DOL's files, past which no case names its firm (filesThrough). */
   firmsThrough?: string | null;
-  /** What the case index said it couldn't match, in words (a wage asked of cases still waiting). Absent when nothing. */
+  /** What the ask leaves out, in words (a worksite or a wage, which DOL gives only in its files). Absent when nothing. */
   notes?: string[];
 }
 
@@ -183,7 +183,11 @@ async function byIndexFilters(
   // The search's own protections: withheld names out of every row and count, and a sort whose index isn't built kept
   // in the default order (src/app/api/search/route.ts reads the case index the same way).
   const query = { ...finderSearchQuery(program, ask, f, filed), withheld: await withheldForBuiltIndexes(HIDDEN) };
-  const got = await searchCases(query, readIndex, await builtFor(tablesFor(query)));
+  const [got, leftOut] = await Promise.all([
+    builtFor(tablesFor(query)).then((built) => searchCases(query, readIndex, built)),
+    leftOutByFiles({ ...query, city: f.city ?? undefined }),
+  ]);
+  const notes = [...got.refused, ...(leftOut ? [leftOut] : [])];
   const fits = got.rows.filter((r) => fitsAsk(r, ask, f.city)).map(fromIndex);
   // The day counts are kept for the day lists' kinds; one seasonal program's share of them isn't.
   const period = filed && isDayList(program) ? await periodOf(program, filed.from, filed.to) : null;
@@ -198,7 +202,7 @@ async function byIndexFilters(
     capped: got.total > got.rows.length,
     period,
     decidedOnly: boxFilled(ask.firm),
-    ...(got.refused.length ? { notes: got.refused } : {}),
+    ...(notes.length ? { notes } : {}),
   };
 }
 

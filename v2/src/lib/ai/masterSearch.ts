@@ -10,7 +10,6 @@ import "server-only";
 
 import { z } from "zod";
 
-import { longDate } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { searchAddress } from "@/lib/api/recordReads";
 import { PROGRAM_LABEL } from "@/lib/search/address";
@@ -288,13 +287,6 @@ async function withNames(filters: URLSearchParams): Promise<{ filters: URLSearch
   return { filters, named, missing: null };
 }
 
-/** With a law firm asked for: how far the files that name firms run, or null for a list with no such day. */
-async function firmsThrough(list: string): Promise<string | null> {
-  const { filesThrough } = await import("@/lib/db/filesThrough");
-  const day = await filesThrough(list as Parameters<typeof filesThrough>[0]);
-  return day && `DOL names a law firm only in its files, which run through ${longDate(day)}. Newer decisions and open cases aren't in this count: say so when they ask past that day.`;
-}
-
 /** The longest code EOIR gives a court, a judge or a country. */
 const CODE_LENGTH = 3;
 
@@ -408,12 +400,10 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
   const answer = rounded(answerOf(known === "courts" && Array.isArray(body.rows) ? { ...body, rows: await namedCourtRows(body.rows) } : body, counted));
   const set = recordSet(known);
   const newest = set ? await newestIn(set, GET) : null;
-  const firms = "firm" in named ? await firmsThrough(known) : null;
   return {
     source: set?.source ?? "PERM Tracker's search",
     ...(newest ? { newestThisRecordHolds: newest } : {}),
     ...(Object.keys(named).length ? { named } : {}),
-    ...(firms ? { firms } : {}),
     ...answer,
     ...(said.length ? { note: said.join(". ") } : {}),
     ...(foundNothing(body.total) ? { suggestion: "Nothing here matches. Say the search found none for those exact filters, never that none exist, and name what may be spelled another way or past the newest day this record holds." } : {}),

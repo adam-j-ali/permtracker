@@ -1109,6 +1109,8 @@ export async function findCases(args: {
       // decided after the day they run through.
       decidedOnly: a.decidedOnly,
       ...(a.decidedOnly ? { lawFirmsThrough: a.firmsThrough ?? null } : {}),
+      // What the ask leaves out, in words: a worksite, a wage and a firm are only in DOL's files.
+      notes: a.notes ?? [],
       // A read stopped at its limit, so a case can be missing from this answer.
       dayListCapped: a.capped,
     },

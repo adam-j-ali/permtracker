@@ -128,6 +128,7 @@ export const CaseSearchSchema = z
     lawFirmUnknown: z.boolean().optional().describe("True when a law firm was sent and no firm in the records matches it."),
     decidedOnly: z.boolean().optional().describe("True when a law firm was sent: DOL names a firm only in its published files of decided cases, so no pending case can be listed."),
     lawFirmsThrough: z.string().nullable().optional().describe("With a law firm sent: the newest decision in DOL's files. A case decided after it has no firm named yet, so it's missing here."),
+    notes: z.array(z.string()).optional().describe("What the search left out, in sentences: DOL gives a worksite, an occupation, a wage and a law firm only in its quarterly files, so newer and waiting cases aren't matched by them."),
     dayListCapped: z.boolean().describe("True when a read stopped at its limit, so a case can be missing from this answer."),
   })
   .describe("Cases found without a case number, with what DOL's record holds for the days read.");

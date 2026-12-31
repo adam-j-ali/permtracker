@@ -11,6 +11,11 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.46.0",
+    date: "2026-12-31",
+    changes: ["/cases now carries notes: what a filter only DOL's quarterly files can answer leaves out, with the day they run through."],
+  },
+  {
     version: "1.45.0",
     date: "2026-12-31",
     changes: [

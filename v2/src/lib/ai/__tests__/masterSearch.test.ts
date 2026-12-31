@@ -11,7 +11,9 @@ vi.mock("@/app/api/search/route", () => ({
 
 const firm = { name: "Example, Smith & Lee LLP", slug: "example-smith-lee-llp" };
 vi.mock("@/lib/db/nameSuggest", () => ({ nameCandidates: async (_kind: string, words: string) => (/^example/i.test(words) ? [firm] : []) }));
-vi.mock("@/lib/db/filesThrough", () => ({ filesThrough: async () => "2026-09-30" }));
+
+import { fileOnlyNote } from "@/lib/search/fileOnly";
+import { EMPTY_QUERY } from "@/lib/search/query";
 
 import { addressFor, listsFor, masterSearch, MasterSearchInputSchema } from "../masterSearch";
 
@@ -64,13 +66,16 @@ describe("the assistant's search of every record", () => {
     expect(String((await masterSearch({ list: "perm", filters: "state=TX" }, null)).suggestion)).toContain("never that none exist");
   });
 
-  it("asks for a law firm by its name, an ampersand in it included, and says how far the files that name firms run", async () => {
+  it("asks for a law firm by its name, an ampersand in it included, and answers with what the files leave out", async () => {
+    // The search's own sentence: one that read as a filter it didn't understand would lose the whole answer.
+    answer = { total: 1, rows: [], refused: [fileOnlyNote({ ...EMPTY_QUERY, programs: ["perm"], firms: [firm.slug] }, { perm: "2026-09-30" })] };
     const said = await masterSearch({ list: "perm", filters: "firm=Example, Smith & Lee LLP&decided_from=2026-11-01" }, null);
     const sent = new URL(asked[0]!.url).searchParams;
     expect(sent.get("firm_slug")).toBe(firm.slug);
     expect(sent.get("decided_from")).toBe("2026-11-01");
     expect(said).toMatchObject({ named: { firm: firm.name } });
-    expect(String(said.firms)).toContain("September 30, 2026");
+    expect(said).not.toHaveProperty("error");
+    expect(String(said.note)).toContain("September 30, 2026");
   });
 
   it("reads nothing when a name means no firm, rather than counting every firm's cases", async () => {

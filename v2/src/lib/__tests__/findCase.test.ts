@@ -15,7 +15,10 @@ const getFilingsByDay = vi.fn();
 const unifiedSearch = vi.fn();
 const planCaseSearch = vi.fn();
 vi.mock("../db/filedWindow", () => ({ getFiledInWindow: (...a: unknown[]) => getFiledInWindow(...a), getWindowEmployers: (...a: unknown[]) => getWindowEmployers(...a) }));
-vi.mock("../db/filesThrough", () => ({ filesThrough: async () => "2026-09-30" }));
+vi.mock("../db/filesThrough", async () => {
+  const { fileOnlyNote } = await import("@/lib/search/fileOnly");
+  return { filesThrough: async () => "2026-09-30", leftOutByFiles: async (q: never) => fileOnlyNote(q, { perm: "2026-09-30" }) };
+});
 vi.mock("../db/filingsByDay", () => ({ getFilingsByDay: () => getFilingsByDay() }));
 vi.mock("../db/unifiedSearch", () => ({ unifiedSearch: (...a: unknown[]) => unifiedSearch(...a) }));
 vi.mock("@/lib/caseSearchRequest", () => ({
@@ -422,6 +425,13 @@ describe("the filters, through the case index", () => {
     const got = await findCase("seasonal", full({ employer: "acme", state: "TX", city: "Austin" }), TODAY);
     expect(got).toMatchObject({ ok: true, answer: { matched: 1, capped: true, cases: [{ caseNumber: "H-300-25300-000001" }] } });
     if (got.ok) expect(got.answer.notes).toHaveLength(1);
+  });
+
+  it("says a worksite or a wage leaves out the cases DOL hasn't printed yet", async () => {
+    for (const box of [{ state: "TX" }, { employer: "acme", city: "Austin" }, { wageMin: 90_000 }]) {
+      const got = await findCase("perm", full(box), TODAY);
+      expect(got.ok && got.answer.notes?.join(), JSON.stringify(box)).toContain("leaves out PERM cases decided after September 30, 2026, and those still waiting");
+    }
   });
 
   it("refuses a bad filter in words before any read", async () => {

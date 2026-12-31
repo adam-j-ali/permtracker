@@ -8,13 +8,13 @@ import { keptCounts, keptList, keptRead } from "@/lib/search/answerCache";
 import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { readLcaPay } from "@/lib/db/lcaCases";
-import { getFreshness } from "@/lib/db/publicData";
+import { leftOutByFiles } from "@/lib/db/filesThrough";
 import { getCheckedDays } from "@/lib/db/uscisSample";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import type { LcaPay } from "@/lib/lcaPay";
 import { GRAINS, periodOf, shiftPeriod, type Grain } from "@/lib/search/periods";
 import { grainFor } from "@/lib/search/recordTime";
-import { FACET_FIELDS, finestOfSearch, idOf, letterLed, letterWindow, onlyWaiting, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
+import { FACET_FIELDS, finestOfSearch, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { receiptsBuilt } from "@/lib/search/sortIndexes";
 import { builtFor } from "@/lib/search/builtIndexes";
@@ -22,7 +22,6 @@ import { indexUpdatedAt } from "@/lib/search/freshness";
 import { ranPastDeadline, tooBroadWords } from "@/lib/search/tooBroad";
 import { withPermsUsing } from "@/lib/search/usedOn";
 import { readCovers, type Cover } from "@/lib/search/covers";
-import { FILE_OF, fileOnlyNote } from "@/lib/search/fileOnly";
 import { searchOn } from "@/lib/search/switch";
 import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
 import { CaseFileMissing, readCourtCases } from "@/lib/db/courtCases";
@@ -292,14 +291,6 @@ async function coversView(): Promise<NextResponse> {
   return NextResponse.json({ covers: covers.rows }, { headers: CACHE });
 }
 
-/** What the filters leave out because only DOL's quarterly files hold it. Unsaid when the files' days can't be read. */
-async function fileOnly(query: SearchQuery): Promise<string | null> {
-  if (onlyWaiting(query)) return null; // plan.ts says it
-  const fresh = await getFreshness().catch(softFail("api/search.fileOnly", null));
-  const day = (p: keyof typeof FILE_OF) => fresh?.[FILE_OF[p].dataset]?.asOf?.slice(0, 10) ?? null;
-  return fresh ? fileOnlyNote(query, { perm: day("perm"), pwd: day("pwd"), lca: day("lca") }) : null;
-}
-
 async function courtNamesView(query: SearchQuery): Promise<NextResponse> {
   const { names, asOf, fy } = await courtNames();
   const words = (query.text ?? "").trim();
@@ -352,7 +343,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       query = windowed.query;
       if (windowed.note) refused.push(windowed.note);
     }
-    const leftOut = await fileOnly(query);
+    const leftOut = await leftOutByFiles(query);
     if (leftOut) refused.push(leftOut);
     // Before any read: a search of the receipts while their indexes aren't built would scan millions of rows.
     const tables = tablesFor(query);
