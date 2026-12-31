@@ -40,6 +40,9 @@ const STOPS: Readonly<Record<string, readonly Stop[]>> = {
   "I-90": ["biometrics", "decision"],
 };
 
+/** Whether the form's road includes a fingerprint appointment. */
+export const takesFingerprints = (form: string): boolean => STOPS[form]?.includes("biometrics") ?? false;
+
 const STOP_OF: Partial<Record<StepKey, Stop>> = {
   biometrics: "biometrics",
   "interview-ready": "interview",

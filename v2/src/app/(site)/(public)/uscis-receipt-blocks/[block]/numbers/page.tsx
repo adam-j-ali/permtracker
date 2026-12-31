@@ -130,7 +130,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 </ul>
   );
 
-  // What the list is, said under the total and the status choices: the page's answer starts on a phone's first screen.
+  // What the list is, said under it: the filters and pages come first.
   const about = (
     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
       Each number we have checked, with the last status we saw
@@ -220,7 +220,6 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
             ) : null}
           </div>
           )}{" "}
-          {about}{" "}
           {facets.total === 0 ? (
             <p className="mt-6 text-base">
               {`No number in this ${noun} matches these choices.`}{" "}
@@ -239,21 +238,16 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                   </Link>
                 </p>
               ) : null}{" "}
-              {ask.group ? null : (
-                <p className="mt-4 text-base">
-                  On this page:{" "}
-                  {groupCounts(rows).map((c, i) => (
-                    <span key={c.grp}>
-                      {i ? ", " : ""}
-                      {c.n.toLocaleString("en-US")} {(SAMPLE_GROUP_WORD[c.grp] ?? c.grp).toLowerCase()}
-                    </span>
-                  ))}
-                  .
-                </p>
-              )}{" "}
-              <p className="mt-4 max-w-2xl text-base leading-relaxed">
-                Each day below is when we saw that status, never the day the case was filed.
-              </p>{" "}
+              <ServerPager
+                page={page}
+                pageCount={pageCount}
+                total={facets.total}
+                per={ask.per}
+                perOptions={BLOCK_NUMBERS_PER}
+                href={(p, n) => href({ page: p, per: n })}
+                noun="numbers"
+                label={`Pages of the numbers ${where}, above the list`}
+              />{" "}
               <SampleCaseTable
                 rows={rows}
                 label={`Receipt numbers checked ${where}, page ${page}`}
@@ -279,6 +273,21 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 noun="numbers"
                 label={`Pages of the numbers ${where}`}
               />{" "}
+              {ask.group ? null : (
+                <p className="mt-4 text-base">
+                  On this page:{" "}
+                  {groupCounts(rows).map((c, i) => (
+                    <span key={c.grp}>
+                      {i ? ", " : ""}
+                      {c.n.toLocaleString("en-US")} {(SAMPLE_GROUP_WORD[c.grp] ?? c.grp).toLowerCase()}
+                    </span>
+                  ))}
+                  .
+                </p>
+              )}{" "}
+              <p className="mt-4 max-w-2xl text-base leading-relaxed">
+                Each day below is when we saw that status, never the day the case was filed.
+              </p>{" "}
               {isOne && RECEIVED_DAYS_ON ? (
                 <p className="mt-4 max-w-2xl text-base leading-relaxed">
                   <Link href={byReceivedDay(block)} className="link">
@@ -289,7 +298,8 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
               ) : null}{" "}
               <ReceiptCadenceLine className="mt-4 max-w-2xl text-base leading-relaxed" />
             </>
-          )}
+          )}{" "}
+          {about}
         </section>
       )}{" "}
       {/* The same follow as the block's own page. A wider range has no follow. */}

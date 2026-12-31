@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { IndexSearch } from "@/components/data/IndexHeader";
 import {
   BROWSE_BUCKETS,
   BROWSE_KINDS,
@@ -300,6 +301,9 @@ export async function BrowseTeaser({
   );
 }
 
+/** The names a letter page shows at once on a wide screen (every name stays in the page). */
+const LETTER_PAGE = 50;
+
 /** One letter's full list for one kind. */
 export async function BrowseLetterBody({
   kind,
@@ -378,6 +382,12 @@ export async function BrowseLetterBody({
         )}
       </header>
 
+      {kind === "employer" ? (
+        <div className="mt-6 max-w-3xl">
+          <IndexSearch title="Find an employer" button="Search" action={`${cfg.base}#all`} placeholder="Microsoft, Infosys..." />
+        </div>
+      ) : null}{" "}
+
       <BrowseStrip
         base={cfg.base}
         counts={counts}
@@ -414,7 +424,7 @@ export async function BrowseLetterBody({
             unit={cfg.unit}
             className="mt-6 scroll-mt-28"
           />{" "}
-          <ListPages listId="browse-list" total={shown} noun={cfg.plural} />
+          <ListPages listId="browse-list" total={shown} perPage={LETTER_PAGE} noun={cfg.plural} />
         </section>
       ) : null}
 
