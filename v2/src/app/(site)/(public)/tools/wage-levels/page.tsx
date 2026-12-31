@@ -103,11 +103,11 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
           <p>Where every job starts. Experience, a higher degree and more can raise it, up to Level IV.</p>
         </Card>{" "}
         {codes ? (
-          <Card tint="bg-soft-good" icon={<SwapIcon weight="duotone" />} q="Will DOL keep my job code?" figure={formatShareOf(codes.kept, codes.requests)} href="#codes-dol-set" more="Check your code">
+          <Card tint="bg-soft-info" icon={<SwapIcon weight="duotone" />} q="Will DOL keep my job code?" figure={formatShareOf(codes.kept, codes.requests)} href="#codes-dol-set" more="Check your code">
             <p>Of PERM wage requests kept the code the employer suggested.</p>
           </Card>
         ) : null}{" "}
-        <Card tint="bg-soft-purple" icon={<CalendarCheckIcon weight="duotone" />} q="How long is a wage good for?" href="/tools/pwd-validity" more="When yours expires">
+        <Card tint="bg-soft-info" icon={<CalendarCheckIcon weight="duotone" />} q="How long is a wage good for?" href="/tools/pwd-validity" more="When yours expires">
           <p>A determination carries its own expiry date. Enter it to count your time.</p>
         </Card>
       </ul>{" "}

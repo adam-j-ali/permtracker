@@ -150,11 +150,11 @@ export default async function UscisCaseInquiryPage() {
         <p>Each one opens after the one before.</p>
       </Card>{" "}
       {suitYear ? (
-        <Card tint="bg-soft-good" icon={<ScalesIcon weight="duotone" />} q="How long does a lawsuit take?" figure={`${suitYear.halfDays} days`} href="#lawsuit-time" more="How they ended">
+        <Card tint="bg-soft-info" icon={<ScalesIcon weight="duotone" />} q="How long does a lawsuit take?" figure={`${suitYear.halfDays} days`} href="#lawsuit-time" more="How they ended">
           <p>Half of the delay lawsuits ended within that.</p>
         </Card>
       ) : null}{" "}
-      <Card tint="bg-soft-purple" icon={<ClockCountdownIcon weight="duotone" />} q="How are the times moving?" href="/uscis-processing-times" more="USCIS processing times">
+      <Card tint="bg-soft-info" icon={<ClockCountdownIcon weight="duotone" />} q="How are the times moving?" href="/uscis-processing-times" more="USCIS processing times">
         <p>Every form and office, and how each posted time has changed.</p>
       </Card>
     </ul>
