@@ -2804,5 +2804,15 @@
     "drawing": "fingerprint",
     "credit": "Drawing: PERM Tracker",
     "alt": "A fingerprint scanner"
+  },
+  "changelog/the-assistant-searches-every-record": {
+    "drawing": "phone",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A phone with a green message popping out of its screen"
+  },
+  "changelog/your-first-screen-shows-the-road": {
+    "drawing": "bell",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A desk bell"
   }
 }
