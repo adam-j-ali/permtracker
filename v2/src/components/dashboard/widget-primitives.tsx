@@ -37,7 +37,7 @@ export function WidgetHeader({
   boxed?: boolean;
 }): ReactNode {
   return (
-    <div className={cn("flex items-baseline justify-between gap-4", boxed ? "border-b border-border px-5 py-4" : "mb-3")}>
+    <div className={cn("flex items-baseline justify-between gap-4", boxed ? "border-b border-border px-3 py-3 sm:px-5 sm:py-4" : "mb-3")}>
       <h2 id={id} className={SECTION_TITLE}>
         {title}
         {count !== undefined ? (

@@ -32,7 +32,7 @@ export function AlertControl({
   /** Said beside Stop while it's on. */
   onWords: string;
   stop: { label: string; run: () => Promise<AlertReply> };
-  /** The button alone, in a list with little room. */
+  /** The button alone, in a list with little room: outlined, so a list of them doesn't shout. */
   compact?: boolean;
   /** Beside another alert's button, which takes the filled look. */
   second?: boolean;
@@ -52,7 +52,7 @@ export function AlertControl({
   };
   if (state === "off") {
     return start && (
-      <Button variant={second ? "outline" : "default"} size="sm" className="min-h-11" loading={busy} aria-label={start.label} data-ph-capture-attribute-cta={start.cta} onClick={() => run(start.run)}>
+      <Button variant={second || compact ? "outline" : "default"} size="sm" className="min-h-11" loading={busy} aria-label={start.label} data-ph-capture-attribute-cta={start.cta} onClick={() => run(start.run)}>
         <start.Icon aria-hidden="true" className="size-4" />
         {start.words}
       </Button>

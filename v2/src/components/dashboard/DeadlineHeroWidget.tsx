@@ -36,6 +36,9 @@ const GROUPS = [
   { key: "later", title: "Later" },
 ] as const;
 
+/** Deadlines a month or more off show the nearest few, so what's late or due soon keeps the board. */
+const LATER_SHOWN = 3;
+
 /** The summary's groups that are still open: a green card's stages, a work visa and the other roads. Complete and closed are done. */
 const OPEN_GROUPS = ["pwd", "recruitment", "eta9089", "i140", "i130", "i485", "consular", "workVisa", "otherKinds"] as const;
 
@@ -169,7 +172,7 @@ export default function DeadlineHeroWidget(): ReactNode {
         <div data-testid="deadlines-late-strip" aria-hidden="true" className="h-1.5 bg-destructive" />
       ) : null}
       <WidgetHeader boxed id="deadlines-title" title="Deadlines" count={noCases ? undefined : total} action={
-          <span className="flex flex-wrap items-center justify-end gap-x-4">
+          <span className="flex flex-wrap items-center justify-end gap-x-3 whitespace-nowrap sm:gap-x-4">
             <PrintWeek items={[...data.overdue, ...data.thisWeek]} />{" "}
             <WidgetLink href="/calendar">Calendar</WidgetLink>
           </span>
@@ -197,7 +200,7 @@ export default function DeadlineHeroWidget(): ReactNode {
             }
           >
             {GROUPS.map((g) => (
-              <UrgencyGroup key={g.key} title={g.title} urgency={g.key} items={data[g.key]} keepWhenEmpty={total === 0} />
+              <UrgencyGroup key={g.key} title={g.title} urgency={g.key} items={data[g.key]} maxItems={g.key === "later" ? LATER_SHOWN : undefined} keepWhenEmpty={total === 0} />
             ))}
           </div>
           </>
