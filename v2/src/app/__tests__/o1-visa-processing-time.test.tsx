@@ -47,16 +47,17 @@ describe("/o1-visa-processing-time", () => {
     expect(lead.split(/\s+/).length).toBeLessThanOrEqual(25);
   });
 
-  it("shows the office posting now as a figure, dated against its first posting", async () => {
+  it("answers with one posted time, says whether it moved and when USCIS takes a question", async () => {
     const { out, text } = await html();
-    expect(text).toMatch(/Posted time, Service Center Operations \(SCOPS\) 16 months .*7 months on September 5, 2025/);
-    expect(text).toContain("USCIS's figure in its November 20, 2026 posting: 8 in 10 of the O petitions it decided over the past six months took this long or less.");
-    expect(text).toContain("You can ask USCIS about a petition received before May 4, 2025");
-    expect(text).toContain("With premium processing 15 business days");
+    expect(text).toContain("16 months or 15 business days with premium");
+    expect(text).toContain("Yes, it's slower: 16 months now, against 7 months on September 5, 2025.");
+    expect(text).toContain("USCIS finishes 8 in 10 O petitions within this, going by the ones it decided over the past six months.");
+    expect(text).toContain("USCIS posted it on November 20, 2026, for Service Center Operations (SCOPS).");
+    expect(text).toContain("You can ask USCIS about a petition received before May 4, 2025.");
     // The history is drawn once, in its own section.
     expect(out).toContain('id="history"');
     // The two centers that stopped posting are history, never a figure for now.
-    expect(text).not.toMatch(/Posted time, (California|Vermont)/);
+    expect(text).not.toMatch(/posted it on [^.]*for (California|Vermont)/);
   });
 
   it("draws every posting, office by office, and dates when the centers handed O petitions on", async () => {
@@ -102,7 +103,7 @@ describe("/o1-visa-processing-time", () => {
     vi.mocked(getPostedReadings).mockResolvedValue({ newest: null, readings: [] });
     const { text } = await html();
     expect(text).toContain("How long USCIS takes with an O-1 petition, from its own posted times.");
-    expect(text).toContain("With premium processing 15 business days");
+    expect(text).toContain("15 business days With premium processing, USCIS acts within this.");
     expect(text).not.toContain("Every posting since");
   });
 
