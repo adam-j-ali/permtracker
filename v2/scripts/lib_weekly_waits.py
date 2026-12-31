@@ -46,6 +46,9 @@ SINCE = "2023-10-01"
 
 # The forms whose filings are followed whole, for /daca: each week's filings with what became of them (`_record`).
 RECORDS = frozenset({"I-821D"})
+# A record counts what became of the filings we checked and stands for no others, so it asks less of the medians than the
+# weekly waits do. Its page prints how far they were from USCIS's, quarter by quarter (`quarters`).
+RECORD_NEAR_MONTHS = 0.5
 STEP_DAYS = 15  # a filing week's approvals are counted within 15, 30, 45 days of being received
 STEPS = 28  # as far as 420 days
 MONTH_FLOOR = 10  # a filing month with fewer of a week's approvals is counted with the others
@@ -113,8 +116,8 @@ def weights(checked: dict[str, int]) -> dict[str, float]:
     return {m: 10 * BLOCK_NUMBERS / n for m, n in seen.items() if m < newest and n > 0}
 
 
-def passes(ours: tuple[int, float | None], official: tuple[int, float | None]) -> bool:
-    """Whether one quarter bears the sample out: (approvals, median months) of ours against USCIS's."""
+def passes(ours: tuple[int, float | None], official: tuple[int, float | None], near: float = NEAR_MONTHS) -> bool:
+    """Whether one quarter bears the sample out: (approvals, median months) of ours against USCIS's, `near` months apart at most."""
     (n, months), (approved, published) = ours, official
     if not approved or not SHARE[0] <= n / approved <= SHARE[1]:
         return False
@@ -122,7 +125,7 @@ def passes(ours: tuple[int, float | None], official: tuple[int, float | None]) -
         return True
     if months is None or published is None:
         return False
-    return abs(months - published) <= max(NEAR_MONTHS, NEAR_SHARE * published)
+    return abs(months - published) <= max(near, NEAR_SHARE * published)
 
 
 def official_quarters(rows: Iterable) -> dict[str, dict[tuple[int, int], tuple[int, float | None]]]:
@@ -233,8 +236,11 @@ class WeeklyWaits:
                 withheld[form] = got
             else:
                 forms[form] = got
-        # Only while the form is shown, so a form that drops out takes its record with it.
-        records = {form: self._record(form, spans, last, forms[form]) for form in sorted(RECORDS & forms.keys())}
+        records = {}
+        for form in sorted(RECORDS & official.keys()):
+            shown = forms.get(form) or self._form(self._approved.get(form) or Counter(), official[form], spans, names, last, RECORD_NEAR_MONTHS)
+            if isinstance(shown, dict):
+                records[form] = {**self._record(form, spans, last, shown), "quarters": shown["quarters"]}
         return {"as_of": as_of, "min_week": MIN_WEEK, "soon_days": SOON_DAYS, "forms": forms, "withheld": withheld, "records": records}
 
     def _record(self, form: str, spans: dict, last: int, shown: dict) -> dict:
@@ -281,7 +287,7 @@ class WeeklyWaits:
             by_month[dt.date.fromordinal(week).isoformat()] = [sum(r[1] for r in rows), [r for r in rows if r[1] >= MONTH_FLOOR]]
         return {"to": dt.date.fromordinal(last).isoformat(), "step": STEP_DAYS, "filed": rows_of[True], "filed_months": rows_of[False], "months": by_month}
 
-    def _form(self, cases: Counter, published: dict, spans: dict, names: array, last: int) -> dict | str:
+    def _form(self, cases: Counter, published: dict, spans: dict, names: array, last: int, near: float = NEAR_MONTHS) -> dict | str:
         weeks: dict[int, list[Pair]] = defaultdict(list)
         quarters: dict[tuple[int, int], list[Pair]] = defaultdict(list)
         widths: Counter = Counter()
@@ -306,7 +312,7 @@ class WeeklyWaits:
             raw = median([(w, 1.0) for w, _ in pairs]) if pairs else None
             weighted = median(pairs) if pairs else None
             ours = (len(pairs), None if weighted is None else weighted / MONTH_DAYS)
-            if not passes(ours, published[q]):
+            if not passes(ours, published[q], near):
                 broke = (f": in FY{q[0]} Q{q[1]} ours are {ours[0]:,} approvals against {published[q][0] or 0:,}, "
                          f"{'no' if ours[1] is None else round(ours[1], 1)} months against {published[q][1] or 'none'}")
                 break

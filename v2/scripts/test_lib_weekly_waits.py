@@ -127,7 +127,7 @@ check(read(mixed, official, checked)["forms"] == {}, "a median the weights move 
 
 check(not any(p in json.dumps(read(cases, official)) for p in ("IOE", "EAC")), "no receipt number is kept")
 
-# What became of each week's filings: only for a form in RECORDS, and only while it's shown.
+# What became of each week's filings: only for a form in RECORDS, while its quarters are within RECORD_NEAR_MONTHS.
 daca = [approved(d + dt.timedelta(days=i), 60, form="I-821D") for d in mondays for i in range(3)]
 sept = dt.date(2026, 9, 7)
 got = lambda day: ("Case Was Received", WAIT, day.isoformat())
@@ -148,7 +148,13 @@ check("2026-09-21" not in {w[0] for w in thin["filed"]} and next(r for r in thin
       f"a filing week with too few is left out, and its month still counts it: {thin['filed_months']}")
 check(rec["months"][mondays[0].isoformat()] == [3, [["2025-09", 3, 60]]], f"an approval week's filing months: {rec['months']}")
 check(read(cases, official)["records"] == {}, "no record for a form that isn't followed whole")
-check("records" in (gone := read(daca, {"I-821D": {(2026, q): (300, 4.0) for q in (1, 2, 3, 4)}})) and gone["records"] == {}, "a form that isn't shown has no record")
+check("records" in (gone := read(daca, {"I-821D": {(2026, q): (300, 4.0) for q in (1, 2, 3, 4)}})) and gone["records"] == {}, "a form too far from USCIS's quarters has no record")
+ours = rec["quarters"][0][4]
+half = lambda months: read(daca, {"I-821D": {q: (2 * n, months) for q, (n, _) in official["I-140"].items()}})
+close = half(round(ours + 0.4, 1))
+check(close["forms"] == {} and close["records"]["I-821D"]["quarters"][0][4:] == [ours, round(ours + 0.4, 1)],
+      f"0.4 months off: no weekly waits, the record stays and says both medians: {close['withheld']}")
+check(half(round(ours + 0.6, 1))["records"] == {}, "0.6 months off: no record either")
 
 # What the load stores: a form that left is in the run's words, and a read that failed changes nothing.
 import ingest_uscis_sample  # noqa: E402

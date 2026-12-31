@@ -22,7 +22,7 @@ import { getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { FIRST_REQUESTS, NO_FORECAST, NO_FORECAST_TEST, approvedWithin } from "@/lib/dacaRecord";
+import { FIRST_REQUESTS, NO_FORECAST, NO_FORECAST_TEST, approvedWithin, besideUscis } from "@/lib/dacaRecord";
 import { FinePrint } from "@/components/data/FinePrint";
 import { SideBySide } from "@/components/content/SideBySide";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -107,7 +107,7 @@ export default async function DacaPage() {
     getWeeklyWaits().catch(softFail("daca.waits", null)),
   ]);
   const waits = waitsOf(allWaits, "I-821D");
-  const record = (waits && allWaits?.records?.["I-821D"]) || null;
+  const record = allWaits?.records?.["I-821D"] ?? null;
   const within = record ? [RENEWAL_LATEST_DAYS, RENEWAL_EARLIEST_DAYS].map((n) => approvedWithin(record, n)).filter((w) => w !== null) : [];
   const renewal = dacaPostedTimes(posted, today)?.i821d.renewal ?? null;
   const i821d = quarter ? pickFormRow(quarter.forms, { form: "I-821D" }) : null;
@@ -168,7 +168,7 @@ export default async function DacaPage() {
         <DacaRenewalCalculator record={record} />
       </section>{" "}
       <StageClosingBox stage="protected" source="daca" className="mt-8 max-w-5xl" />{" "}
-      {record && waits ? (
+      {record ? (
         <>
           <section id="approvals" className="mt-12 scroll-mt-24" aria-labelledby="approvals-title">
             <h2 id="approvals-title" className={SECTION_TITLE}>
@@ -192,7 +192,7 @@ export default async function DacaPage() {
             </FinePrint>{" "}
             <DacaFiledWeek record={record} />{" "}
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              <KeepWhole>{`These are the ${withIoeNumbers("I-821Ds")} on the USCIS receipts we check.`}</KeepWhole>
+              <KeepWhole>{[`These are the ${withIoeNumbers("I-821Ds")} on the USCIS receipts we check.`, besideUscis(record)].filter(Boolean).join(" ")}</KeepWhole>
             </p>
           </section>{" "}
           <section id="not-filed" className="mt-12 scroll-mt-24" aria-labelledby="not-filed-title">
@@ -226,11 +226,13 @@ export default async function DacaPage() {
               </p>
             </div>
           </section>{" "}
-          <section id={WEEKLY_WAITS_ID} className="mt-12 scroll-mt-24" aria-labelledby={`${WEEKLY_WAITS_ID}-title`}>
-            <SearchParamsBoundary>
-              <WeeklyWaits waits={waits} />
-            </SearchParamsBoundary>
-          </section>{" "}
+          {waits ? (
+            <section id={WEEKLY_WAITS_ID} className="mt-12 scroll-mt-24" aria-labelledby={`${WEEKLY_WAITS_ID}-title`}>
+              <SearchParamsBoundary>
+                <WeeklyWaits waits={waits} />
+              </SearchParamsBoundary>
+            </section>
+          ) : null}{" "}
         </>
       ) : null}
       <section id="time" className="mt-12 scroll-mt-24" aria-labelledby="time-title">
@@ -308,7 +310,7 @@ export default async function DacaPage() {
             calendar days back from the end date you enter, both ends of the window included. For advice on your own
             case, ask an immigration attorney.
             {record
-              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from the USCIS receipts we check. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
+              ? ` The approvals by filing month and what became of each week's filings${waits ? ", and the weekly waits," : ""} are counted by us, from the USCIS receipts we check. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off.`
               : ""}
           </p>
         </Fold>
