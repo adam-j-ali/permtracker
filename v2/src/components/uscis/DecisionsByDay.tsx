@@ -53,16 +53,13 @@ export function DecisionsByDay({ days, picked, hrefFor }: { days: FormDays; pick
       <ColumnChart
         className="mt-3 max-w-3xl"
         columns={columns}
-        label="USCIS cases our sample saw approved or denied each day, every form"
+        label="USCIS cases approved or denied each day, every form, from the receipts we check"
         first={columns[0]!.label}
         last={columns.at(-1)!.label}
         unit="cases"
         partialKey="Still filling"
       />{" "}
-      <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
-        The dates are the ones on USCIS&apos;s notices, so a quiet weekend is USCIS&apos;s, not a gap in our checks. An oath
-        ceremony notice prints no date, so it counts on the last day USCIS was open before we saw it.
-      </p>
+      <p className="mt-3 text-base text-soft">Tap a day to see its decisions.</p>
     </section>
   );
 }

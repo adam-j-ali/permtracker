@@ -273,12 +273,12 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
 }
 
 /**
- * The choices other than `field` as hidden fields, for the form that picks any receipt month or any form (the chips
- * show the busiest): read from the address decisionsHref writes, so the form and the links never disagree. Page 1, as
+ * The choices other than `field` as hidden fields, for the form that picks a day, any receipt month or any form (the
+ * chips show the busiest): read from the address decisionsHref writes, so the form and the links never disagree. Page 1, as
  * any new filter.
  */
-export function decisionsFormFields(ask: DecisionsAsk, days: readonly string[], field: "month" | "form" = "month"): [string, string][] {
-  const query = decisionsHref(ask, { [field]: null, day: ask.day }, days).split("?")[1] ?? "";
+export function decisionsFormFields(ask: DecisionsAsk, days: readonly string[], field: "month" | "form" | "day" = "month"): [string, string][] {
+  const query = decisionsHref(ask, field === "day" ? { day: "" } : { [field]: null, day: ask.day }, days).split("?")[1] ?? "";
   return [...new URLSearchParams(query)];
 }
 
