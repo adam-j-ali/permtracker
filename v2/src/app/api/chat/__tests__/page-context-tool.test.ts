@@ -107,3 +107,24 @@ describe("myRoad", () => {
     expect(createTools("token").myRoad).toBeUndefined();
   });
 });
+
+describe("a card to approve", () => {
+  it("hands the model what it asked for, never the lists that will be stored", async () => {
+    fetchQuery.mockResolvedValue({ valid: true, errors: [], warnings: [], cascaded: [], caseStatus: "i485", progressStatus: "waiting_intake" }).mockResolvedValueOnce({
+      _id: CASE_ID,
+      employerName: "Self",
+      caseBasis: "n400",
+      caseStatus: "i485",
+      progressStatus: "waiting_intake",
+      updatedAt: 1,
+      rfeEntries: [
+        { id: "rfe-1", form: "N-400", title: "Tax transcripts", description: "Owed 2024", receivedDate: "2026-05-01", responseDueDate: "2026-07-24", responseSubmittedDate: "2026-06-01", createdAt: 1 },
+      ],
+    });
+    const tools = createTools("token", null, undefined, "confirm", pageContext as never);
+    const asked = { caseId: CASE_ID, rfeForm: "I-485", addRfe: { receivedDate: "2026-12-01", responseDueDate: "2027-02-23" } };
+    const out = await (tools.updateCase as unknown as { execute: (i: object, o: object) => Promise<Record<string, unknown>> }).execute(asked, { toolCallId: "t1" });
+    expect(out).toMatchObject({ requiresPermission: true, arguments: asked });
+    expect(JSON.stringify(out)).not.toMatch(/Tax transcripts|Owed 2024|N-400/);
+  });
+});

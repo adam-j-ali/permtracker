@@ -551,7 +551,9 @@ export function createTools(
         return buildToolError(toolName, error);
       }
       proposedInReply.add(hash);
-      return buildConfirmationResponse(prepared.toolName, toolCallId, prepared.args, prepared.description, {
+      // What was asked, never what will be stored: a change to a case's lists carries each whole list, with entries and
+      // words this assistant isn't given (withoutPersonalOnlyDetails). The approval runs the recorded copy above.
+      return buildConfirmationResponse(prepared.toolName, toolCallId, params, prepared.description, {
         permissionType: prepared.permissionType,
         warning: prepared.warning,
         preview: { changes: prepared.changes },
