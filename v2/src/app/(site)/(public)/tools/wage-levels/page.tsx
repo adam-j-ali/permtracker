@@ -97,6 +97,7 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
         The four figures are DOL&apos;s. The level for your job is our estimate by DOL&apos;s written steps, and only DOL
         sets it, after reading the job&apos;s duties.
       </p>{" "}
+      <h2 className="sr-only">Questions people ask</h2>{" "}
       <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
         <Card tint="bg-soft-info" icon={<StairsIcon weight="duotone" />} q="Which level will my job get?" figure="Level I" href="/guides/how-dol-sets-a-prevailing-wage" more="How DOL adds levels">
           <p>Where every job starts. Experience, a higher degree and more can raise it, up to Level IV.</p>

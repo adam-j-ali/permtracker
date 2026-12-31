@@ -167,7 +167,7 @@ export default async function UscisCaseStatusesPage() {
             <PhoneFold
               anchored
               shutOn="both"
-              className={`h-full border-2 border-foreground ${headingBand(g.key)} open:bg-background open:text-foreground [&>summary]:h-full [&>summary]:px-3 [&>summary]:py-2`}
+              className={`h-full border-2 border-foreground ${headingBand(g.key)} open:bg-background open:text-foreground [&:not([open])>summary]:h-full [&>summary]:px-3 [&>summary]:py-2`}
               title={
                 <h2 id={`${g.key}-title`} className="min-w-0 flex-1 font-heading text-base font-bold leading-snug">
                   {keepWhole(g.name)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
 import { Label } from "@/components/ui/label";
@@ -80,8 +80,8 @@ function WageLadder({ levels, mark }: { levels: WageLevel[] | null; mark?: WageL
   return (
     <ol className="space-y-2" aria-label={levels ? "DOL's four wage levels" : "The four levels, once looked up"}>
       {rows.map((l, i) => (
+        <Fragment key={l.level}>
         <li
-          key={l.level}
           aria-current={mark === l.level ? "true" : undefined}
           className={cn(
             mark === l.level ? "outline outline-2 outline-offset-4 outline-foreground" : "",
@@ -116,7 +116,8 @@ function WageLadder({ levels, mark }: { levels: WageLevel[] | null; mark?: WageL
               style={{ width: `${GHOST_WIDTHS[i]}%` }}
             />
           )}
-        </li>
+        </li>{" "}
+        </Fragment>
       ))}
     </ol>
   );
@@ -265,7 +266,7 @@ export function WageLevelsTool({
   return (
     <div className="object p-5 sm:p-8">
       {example && result.kind === "idle" ? (
-        <div className="mb-6 border-b-2 border-border pb-6">
+        <div className="mb-6 border-b-2 border-border pb-6" data-answer="">
           <p className="max-w-3xl font-heading text-2xl font-bold leading-snug sm:text-3xl">
             <KeepWhole>{`For example, ${example.job} in ${example.place} start at ${usd(example.levels[0]!.yearly)} a year.`}</KeepWhole>
           </p>{" "}

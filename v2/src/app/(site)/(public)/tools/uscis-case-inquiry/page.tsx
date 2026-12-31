@@ -143,6 +143,8 @@ export default async function UscisCaseInquiryPage() {
 
   const suitYear = newestSuitYear();
   const questions = (
+    <>
+    <h2 className="sr-only">Questions people ask</h2>{" "}
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
       <Card tint="bg-soft-info" icon={<ListNumbersIcon weight="duotone" />} q="What if it runs late?" figure="4 steps" href="#if-it-runs-late" more="The steps in order">
         <p>Each one opens after the one before.</p>
@@ -156,6 +158,7 @@ export default async function UscisCaseInquiryPage() {
         <p>Every form and office, and how each posted time has changed.</p>
       </Card>
     </ul>
+    </>
   );
 
   const faqSchema = getFAQPageSchema(FAQS);
