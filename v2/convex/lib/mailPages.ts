@@ -62,6 +62,7 @@ p{margin:12px 0 0}
 a{color:#1D8229;font-weight:700;text-underline-offset:3px}
 form{margin:0}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:14px 0;border-top:2px solid #e4e4e7}
+.about{flex:1;min-width:0}
 .row.focus{margin:0 -12px;padding:14px 12px;border-left:6px solid #2ECC40;background:#f0fbf1}
 .what{font-weight:700}
 .detail{color:#52525b;font-size:15px}
