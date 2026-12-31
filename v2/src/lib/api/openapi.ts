@@ -740,7 +740,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/employers/{slug}",
     summary: "Get one employer's PERM record",
     description:
-      "One employer's PERM record: cases, certified and denied, median days to decision, filings in the last 12 months, and how many of its cases are pending at DOL now, by stage. Send time for the cases filed, certified, denied and the median days in those months. Find the slug with the search first.",
+      "One employer's PERM record: cases, certified and denied, median days to decision, the median wage offered, filings in the last 12 months, and how many of its cases are pending at DOL now, by stage. Send time for the cases filed, certified, denied and the median days in those months. Find the slug with the search first.",
     example: "/employers/google-llc",
     params: [SLUG("google-llc"), TIME],
     counted: true,

@@ -186,7 +186,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **receiptSample**: Approval shares near a receipt block or month (an estimate; ask for the block, never the whole receipt)
 - **uscisStepTimes**: How long each USCIS step takes, from the receipts our sample watched move
 - **uscisProcessingTimes**: How long any USCIS form takes: \`howLong\`, USCIS's newest medians (half were decided sooner), and its posted times (8 in 10), by office with their history. A work permit is the I-765, advance parole the I-131
-- **lcaWages**: What employers offered for a job in certified H-1B LCAs, never a PERM wage. A job's PERM wage is in its sponsorProfile, for the whole country, and no record holds its middle by state: asked for one, give the country's, then the state's H-1B figure under that name, by SOC code, state and year; with levels, DOL's four prevailing wage levels in a state
+- **lcaWages**: What employers offered for a job in certified H-1B LCAs, never a PERM wage. A job's PERM wage is in its sponsorProfile, and an employer's in its own, for the whole country, and no record holds its middle by state: asked for one, give the country's, then the state's H-1B figure under that name, by SOC code, state and year; with levels, DOL's four prevailing wage levels in a state
 - **uscisFilingCharts**: Which visa bulletin chart USCIS accepts I-485 filings by this month (and next, once posted)
 - **n400Offices**: When an N-400 (citizenship) is likely decided, by USCIS field office and filing month. Ask for both when they haven't said. Give the range with its speeds, as an estimate for everyone who filed that month
 - **borderWaits**: CBP's wait at a US land crossing with Canada or Mexico, with CBP's hour. Say the hour, and never forecast a wait

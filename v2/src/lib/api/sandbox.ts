@@ -121,6 +121,9 @@ const ENTITIES = {
       denied: 2,
       certifiedShare: 0.976,
       medianDaysToDecision: 312,
+      medianAnnualWage: 142_000,
+      medianOfferedWage:
+        "$142,000 a year: the median wage offered on its PERM filings decided since FY2024, whatever their outcome (86 filings), in DOL's disclosure files through 2026-09-30. An offer on a filing, not what anyone is paid.",
       filingsLast12Months: 22,
       url: `${SITE}/perm-employers`,
     },
@@ -133,6 +136,7 @@ const ENTITIES = {
       certified: 18,
       denied: 0,
       certifiedShare: 1,
+      medianAnnualWage: 128_000,
       medianDaysToDecision: 298,
       filingsLast12Months: 5,
       url: `${SITE}/perm-employers`,
