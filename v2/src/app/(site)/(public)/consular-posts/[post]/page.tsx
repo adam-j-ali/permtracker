@@ -72,11 +72,10 @@ import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary
 import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
 import type { PostReportedCase } from "@/lib/reportedCases";
 import type { PlaceSummary } from "@/lib/reportedSummary";
-import { openGraphBase } from "@/lib/openGraphBase";
+import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { consularDescription, workPostDescription } from "@/lib/consular/describe";
 import { buttonVariants } from "@/components/ui/button";
 import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
-import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
 import { longDate, shiftMonth, shortDate } from "@convex/lib/months";
 import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
@@ -121,15 +120,13 @@ export async function generateMetadata({ params }: { params: Promise<{ post: str
   const path = `/consular-posts/${post.slug}`;
   const fitted = fitTitle(post.name, TITLE_FRAMES);
   const description = consularDescription(post.name, interviewsClosed(post.slug));
-  return withSocialCard(
-    {
-      title: metadataTitle(fitted),
-      description,
-      alternates: { canonical: path },
-      openGraph: { ...openGraphBase, title: `${fitted.title} | PERM Tracker`, description, url: path },
-    },
-    "consular-posts",
-  );
+  return {
+    title: metadataTitle(fitted),
+    description,
+    alternates: { canonical: path },
+    openGraph: { ...openGraphBaseNoImage, title: `${fitted.title} | PERM Tracker`, description, url: path },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 const WORK_TITLE_FRAMES = [
@@ -154,15 +151,13 @@ async function workPostMetadata(slug: string): Promise<Metadata> {
   const path = `/consular-posts/${post.slug}`;
   const fitted = fitTitle(post.name, WORK_TITLE_FRAMES);
   const description = workPostDescription(post.name);
-  return withSocialCard(
-    {
-      title: metadataTitle(fitted),
-      description,
-      alternates: { canonical: path },
-      openGraph: { ...openGraphBase, title: `${fitted.title} | PERM Tracker`, description, url: path },
-    },
-    "consular-posts",
-  );
+  return {
+    title: metadataTitle(fitted),
+    description,
+    alternates: { canonical: path },
+    openGraph: { ...openGraphBaseNoImage, title: `${fitted.title} | PERM Tracker`, description, url: path },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 /** One column per State update: how many months back the post was scheduling. */

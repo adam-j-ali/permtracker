@@ -43,9 +43,8 @@ import { COURTS_PATH, COURT_NAMED, courtAddress, courtHeading as heading, courtH
 import { firstThatFits } from "@/lib/describe";
 import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
 import { formatInt, formatShare } from "@/lib/format";
-import { openGraphBase } from "@/lib/openGraphBase";
+import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
-import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { courtYearHref } from "@/lib/search/periodLinks";
 import { countWords } from "@convex/lib/format";
@@ -88,15 +87,13 @@ export async function generateMetadata({ params }: { params: Promise<{ court: st
     `${waiting} cases waiting at the ${heading(c)}: its decisions each year, its wait and how they ended, from EOIR.`,
   ]);
   const path = courtHref(c);
-  return withSocialCard(
-    {
-      title: metadataTitle(t),
-      description,
-      alternates: { canonical: path },
-      openGraph: { ...openGraphBase, title: `${t.title}${t.absolute ? "" : " | PERM Tracker"}`, description, url: path },
-    },
-    "immigration-courts",
-  );
+  return {
+    title: metadataTitle(t),
+    description,
+    alternates: { canonical: path },
+    openGraph: { ...openGraphBaseNoImage, title: `${t.title}${t.absolute ? "" : " | PERM Tracker"}`, description, url: path },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 const months = (days: number) => Math.round(days / 30.44);

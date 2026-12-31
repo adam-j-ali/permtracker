@@ -42,12 +42,11 @@ import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getN400OfficeQuarters, getOfficeCaseYears } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { approvalPaceWords, officeFormHere, perWorkday, type OfficeFormRows } from "@/lib/officeFormCounts";
-import { openGraphBase } from "@/lib/openGraphBase";
+import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { officeMonthly, replay, type LineReplay } from "@/lib/n400Line";
 import { countryMonths, countsFor, N400_CIVILIAN, newFilerLines, officeQuarters, officeWaits } from "@/lib/n400Offices";
 import { filedMonthWords, growthWords, postedN400Words, rankWords } from "@/lib/n400Words";
-import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
@@ -74,10 +73,14 @@ export async function generateMetadata({ params }: { params: Promise<{ office: s
   const office = await officeOf(params);
   const path = `${N400_OFFICES_PATH}/${office.slug}`;
   const [title, description] = [titleOf(office), descriptionOf(office)];
-  return withSocialCard(
-    { title, description, alternates: { canonical: path }, openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: path } },
-    "n400-by-field-office",
-  );
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { ...openGraphBaseNoImage, title: `${title} | PERM Tracker`, description, url: path },
+    // The office's own card, opengraph-image.tsx beside this file.
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 async function officeOf(params: Promise<{ office: string }>): Promise<UscisOffice> {

@@ -31,8 +31,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 
-import { withSocialCard } from "@/lib/socialCard";
-import { openGraphBase } from "@/lib/openGraphBase";
+import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
@@ -157,23 +156,24 @@ export async function generateMetadata({ params }: { params: Promise<{ office: s
   if (place) {
     const { title, description } = POSTED_PLACE_WORDS[place.code]!;
     const url = `${INDEX}/${place.slug}`;
-    return withSocialCard(
-      { title, description, alternates: { canonical: url }, openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url } },
-      "i485-by-field-office",
-    );
+    return {
+      title,
+      description,
+      alternates: { canonical: url },
+      openGraph: { ...openGraphBaseNoImage, title: `${title} | PERM Tracker`, description, url },
+      twitter: { card: "summary_large_image" },
+    };
   }
   const office = officeBySlug(slug);
   if (!office) notFound();
   const path = `${INDEX}/${office.slug}`;
-  return withSocialCard(
-    {
-      title: titleOf(office),
-      description: descriptionOf(office),
-      alternates: { canonical: path },
-      openGraph: { ...openGraphBase, title: `${titleOf(office)} | PERM Tracker`, description: descriptionOf(office), url: path },
-    },
-    "i485-by-field-office",
-  );
+  return {
+    title: titleOf(office),
+    description: descriptionOf(office),
+    alternates: { canonical: path },
+    openGraph: { ...openGraphBaseNoImage, title: `${titleOf(office)} | PERM Tracker`, description: descriptionOf(office), url: path },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 /** USCIS withholds a small cell; it prints as "withheld", never as 0. */
