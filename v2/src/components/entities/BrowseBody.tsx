@@ -20,6 +20,7 @@ import { formatInt } from "@/lib/format";
 
 import { BrowseIndexGrid, BrowseList, BrowseStrip } from "./EntityBrowse";
 import { ListPages } from "@/components/ui/list-pages";
+import { codedWhereRepeated } from "@/components/groups/Ranked";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -307,6 +308,12 @@ export async function BrowseLetterBody({
   const total = BROWSE_BUCKETS.reduce((sum, b) => sum + (counts[b] ?? 0), 0);
   const label = bucketLabel(bucket);
   const phrase = bucketPhrase(bucket);
+  // DOL's two code vintages reuse a job's name, so a name listed twice carries its code.
+  let listed = entries;
+  if (kind === "occupation") {
+    const coded = codedWhereRepeated(entries, (e) => e.name, (e) => e.code?.replace(/\.00$/, "") ?? e.slug, "SOC");
+    listed = entries.map((e) => ({ ...e, name: coded(e) }));
+  }
 
   // Measured from this bucket and nowhere else, which is what stops 81 pages
   // being one page with a letter swapped: the share, the busiest member and
@@ -387,7 +394,7 @@ export async function BrowseLetterBody({
           <BrowseList
             id="browse-list"
             base={cfg.base}
-            entries={entries}
+            entries={listed}
             unit={cfg.unit}
             className="mt-6 scroll-mt-28"
           />{" "}

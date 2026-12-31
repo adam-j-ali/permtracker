@@ -50,6 +50,8 @@ export interface BrowseEntry {
   name: string;
   total: number;
   rank: number;
+  /** An occupation's job code, which tells two of one name apart. */
+  code?: string | null;
 }
 
 interface BrowseDbRow {
@@ -57,9 +59,10 @@ interface BrowseDbRow {
   name: string;
   total: number;
   rank: number;
+  code: string | null;
 }
 
-const BROWSE_COLS = "slug, name, total, rank";
+const BROWSE_COLS = "slug, name, total, rank, code";
 
 /**
  * Every entity in one bucket that HAS a page, in display order.
@@ -115,7 +118,7 @@ export const browseBucket = cache(async function browseBucket(
   // under its real name's letter.
   const found = await rows<BrowseDbRow>(sql, args, { withheld: "drop" });
   const all = found
-    .map((r) => ({ slug: r.slug, name: r.name, total: r.total, rank: r.rank }))
+    .map((r) => ({ slug: r.slug, name: r.name, total: r.total, rank: r.rank, code: r.code }))
     .sort(
       (a, b) =>
         a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
