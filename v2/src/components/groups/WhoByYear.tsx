@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { keepWhole } from "@/components/ui/keep-whole";
 import { Box, codedWhereRepeated, Ranked, RANKED_LINK } from "@/components/groups/Ranked";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
@@ -62,7 +63,7 @@ export function WhoByYear({ years, showStates, children }: { years: PackedGroupY
                   n: o.n,
                   label: o.slug ? (
                     <Link href={entityHref("occupation", o.slug)} className={RANKED_LINK}>
-                      {jobName(o)}
+                      {keepWhole(jobName(o))}
                     </Link>
                   ) : (
                     jobName(o)

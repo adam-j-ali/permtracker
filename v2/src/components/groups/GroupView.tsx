@@ -134,7 +134,7 @@ export function GroupView({
             n: o.n,
             label: o.slug ? (
               <Link href={entityHref("occupation", o.slug)} className={RANKED_LINK}>
-                {occName(o)}
+                {keepWhole(occName(o))}
               </Link>
             ) : (
               occName(o)
@@ -185,7 +185,7 @@ export function GroupView({
             label:
               i.n >= FLOOR && i.code.length === 6 ? (
                 <Link href={`${GROUP_PATH.industry}/${i.code}`} className={RANKED_LINK}>
-                  {named(i)}
+                  {keepWhole(named(i))}
                 </Link>
               ) : (
                 named(i)

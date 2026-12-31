@@ -11,10 +11,16 @@ import names from "./programNames.json";
 /** The pattern's source, for a caller that builds its own RegExp (the phone sweep passes it into the page). */
 export const PROGRAM_NAME_SOURCE: string = names.source;
 
+/**
+ * A job or industry code said after a title ("SOC 15-1121"), which a phone would split at its hyphen too. Kept here
+ * and out of the phone sweep's pattern: the sweep fails a deploy on a split name, and these are only kept whole.
+ */
+const CODE_SOURCE = "\\b(?:SOC|NAICS) \\d{2}-\\d{4}";
+
 /** A fresh global pattern on each call: a shared /g RegExp keeps its lastIndex from one string to the next. */
 export function programNamePattern(): RegExp {
   // eslint-disable-next-line security/detect-non-literal-regexp -- the source is programNames.json in the repository, never a visitor's text
-  return new RegExp(PROGRAM_NAME_SOURCE, "g");
+  return new RegExp(`${PROGRAM_NAME_SOURCE}|${CODE_SOURCE}`, "g");
 }
 
 export interface ProgramNameRun {
