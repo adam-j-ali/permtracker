@@ -30,7 +30,6 @@ import { averageWords } from "@/lib/reportedSummary";
 import { BOARD_STOPS, rowMarks, rowMonth, rowStart, stopName } from "@convex/lib/listedRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
-import { SECTION_TITLE } from "@/lib/pageTitle";
 import { shortMonthName, shortDayName } from "@/lib/dolFormat";
 import { countWords } from "@convex/lib/format";
 
@@ -215,31 +214,31 @@ export function RecentApprovals({
   const counted = recent.steps.filter((s) => s.count !== null);
   const few = recent.steps.filter((s) => s.count === null);
   return (
-    <section className="mt-8" aria-labelledby="recent-h">
-      <h2 id="recent-h" className={SECTION_TITLE}>
+    <section className="mt-8 border-y-2 border-border py-3" aria-labelledby="recent-h">
+      <h2 id="recent-h" className="font-heading text-lg font-bold">
         Approvals reported this week
       </h2>{" "}
-      <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-        {`${shortDayName(recent.from)} to ${shortDayName(recent.through)}, by the dates people added.`}
-      </p>{" "}
       {counted.length > 0 ? (
-        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+        <ul className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
           {counted.map((s) => (
-            <li key={s.id} className="flex items-baseline justify-between gap-3 border-2 border-border px-4 py-3">
-              <span>{keepWhole(s.label)}</span>{" "}
-              <span className="font-heading text-xl font-bold tabular-nums">{`${s.count!.toLocaleString("en-US")}${atLeast ? " or more" : ""}`}</span>{" "}
+            <li key={s.id}>
+              {keepWhole(s.label)}{" "}
+              <b className="font-heading text-xl tabular-nums">{`${s.count!.toLocaleString("en-US")}${atLeast ? " or more" : ""}`}</b>{" "}
             </li>
           ))}
         </ul>
       ) : null}{" "}
+      {month ? <ThirtyDayLine month={month} links={links} className="mt-1" /> : null}{" "}
+      <p className="mt-1 text-sm text-muted-foreground">
+        {`${shortDayName(recent.from)} to ${shortDayName(recent.through)}, by the dates people added.`}
+      </p>{" "}
       {few.length > 0 ? (
-        <p className="mt-3 text-base text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {keepWhole(`${counted.length > 0 ? "Fewer" : "So far, fewer"} than ${RECENT_MIN} people each: ${few.map((s) => s.label).join(", ")}.`)}
         </p>
       ) : null}{" "}
-      {month ? <ThirtyDayLine month={month} links={links} className="mt-3" /> : null}{" "}
       {counted.length === 0 ? (
-        <p className="mt-3 text-base text-soft">Got a work permit, a travel document or a green card this week? Adding the date is how a wave shows here.</p>
+        <p className="mt-1 text-base text-soft">Got a work permit, a travel document or a green card this week? Adding the date is how a wave shows here.</p>
       ) : null}
     </section>
   );
