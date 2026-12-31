@@ -14,6 +14,7 @@ import "server-only";
 
 import { rows } from "./client";
 import type { BulletinRecord, DolReading } from "@/lib/openData";
+import { bulletinSource } from "@/lib/sourceWords";
 import { beforeFirstLoad } from "./firstLoad";
 
 const parse = (v: string | null | undefined) => (v ? JSON.parse(v) : null);
@@ -25,7 +26,7 @@ export async function getVisaBulletinsArchive(): Promise<BulletinRecord[]> {
   );
   return r.map((x) => ({
     bulletinMonth: x.bulletin_month as string,
-    sourceUrl: x.source_url ?? null,
+    sourceUrl: bulletinSource(x.source_url),
     finalAction: parse(x.final_action),
     datesForFiling: parse(x.dates_for_filing),
     familyFinalAction: parse(x.family_final_action),

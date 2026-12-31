@@ -166,10 +166,11 @@ import type { PlaceSummary, ReportedSummary, SideFigure, StepFigure, WaitingSumm
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
+import { ALL_CENTERS_CODE, centerHref } from "@/lib/serviceCenters";
 import { FIELD_OFFICES, N400_OFFICES_PATH, fieldOfficeFor, isCenter, n400OfficeHref, officeByCode, officeCode, officeHref, officeKey, sourceCodes, type UscisOffice } from "@/lib/uscisOffices";
 import { parseUpdatesAsk, updatesHref, updatesKey, type UpdatesGroup } from "@/lib/updateFigures";
 import { CATEGORY_WORDS, CENTER_WORDS, groupWords } from "@/lib/updateGroups";
-import { numberQuestions } from "@/lib/updateQuestions";
+import { numberQuestions, updateSentences } from "@/lib/updateQuestions";
 import { FAMILY_I485, type UscisPosted } from "@/lib/uscisPosted";
 import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
 import type { NvcWaitingListDoc } from "@/lib/nvcWaitingList";
@@ -1064,11 +1065,6 @@ export async function readUscisAsylum(): Promise<ReadResult<Record<string, unkno
 /** USCIS's office codes as its processing times page posts them: NBC, SCD, a field office's three letters. */
 const OFFICE_RE = /^[A-Z0-9]{2,6}$/;
 
-/**
- * USCIS's processing times as its page posts them, every form or one, every office or one (perm_docs
- * 'uscis_posted_times', written twice a day by scripts/ingest_uscis_posted_times.py). With an office, each time comes
- * with every posting of it since March 2022 (uscis_posted_times, one key seek a row). USCIS's figures, never ours.
- */
 /** Each kind of a form's newest median as its page opens with it, "USCIS decided half its ... within 8.7 months". */
 async function mediansSaid(page: FormPage | undefined): Promise<string[]> {
   if (!page?.lines.length) return [];
@@ -1151,6 +1147,11 @@ function localOfficesOf(where: { zip: string; state: string }, posted: UscisPost
 
 const absolute = (href: string | null): string | null => href && `${SITE_URL}${href}`;
 
+/**
+ * USCIS's processing times as its page posts them, every form or one, every office or one (perm_docs
+ * 'uscis_posted_times', written twice a day by scripts/ingest_uscis_posted_times.py). With an office, each time comes
+ * with every posting of it since March 2022 (uscis_posted_times, one key seek a row). USCIS's figures, never ours.
+ */
 export async function readUscisProcessingTimes(args: { form?: string | null; office?: string | null; visa?: string | null; zip?: string | null; state?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
   const visaAsked = (args.visa ?? "").slice(0, 20).trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const visaKey = visaAsked ? VISA_CLASS_ALIASES[visaAsked] : undefined;
@@ -1181,7 +1182,7 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
         ok: false,
         status: 404,
         code: "not_found",
-        message: `USCIS's newest posting has no time${visa ? ` for ${visa.name.replace(" processing time", "")}` : ""}${asked ? ` for ${asked}` : ""}${office ? ` at ${office}` : ""}. The forms it posts: ${forms.join(", ")}.`,
+        message: `${office && centerHref(office) && office !== ALL_CENTERS_CODE ? `USCIS posts one time for its service centers together, under ${ALL_CENTERS_CODE}, and none for one center alone. ` : ""}USCIS's newest posting has no time${visa ? ` for ${visa.name.replace(" processing time", "")}` : ""}${asked ? ` for ${asked}` : ""}${office ? ` at ${office}` : ""}. The forms it posts: ${forms.join(", ")}.`,
         url: `${SITE_URL}/uscis-processing-times`,
       };
     }
@@ -1808,6 +1809,9 @@ async function updatesGroupOf(ask: AccountUpdatesAsk): Promise<{ group: UpdatesG
   return group ? { group } : { wrong: "Those words aren't ones the figures are kept by." };
 }
 
+/** What one group's sentences count: a silent update, a code's, or any update. */
+const updateNoun = (group: UpdatesGroup): string => (group !== "all" && "code" in group ? (group.code === "silent" ? "silent update" : `${group.code} update`) : "update");
+
 /** How often account updates come and what came next, for one group of people, as /uscis-silent-updates shows it. */
 export async function readAccountUpdates(ask: AccountUpdatesAsk = {}): Promise<ReadResult<Record<string, unknown>>> {
   const read = await updatesGroupOf(ask);
@@ -1824,6 +1828,7 @@ export async function readAccountUpdates(ask: AccountUpdatesAsk = {}): Promise<R
       updates,
       silent,
       figures: found ? figures : null,
+      inWords: found ? Object.values(updateSentences(found, updateNoun(group))) : [],
       why: found ? null : `Fewer than ${everyone.floor} people have shared updates in that group, so there's no figure for it.`,
     };
     if (group === "all") {

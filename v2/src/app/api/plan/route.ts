@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { getLineSnapshot } from "@/lib/db/greenCardLine";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { getPwdDayData } from "@/lib/db/pwdDayQueue";
-import { estimateLine } from "@/lib/greenCardLine";
+import { peopleAheadOf, readLine } from "@/lib/greenCard/lineAhead";
 import { estimatePwdDay } from "@/lib/perm";
-import { parsePlanQuery, type PlanAnswer, type PlanQuery } from "@/lib/planQuery";
+import { parsePlanQuery, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@convex/lib/time";
 
 /**
@@ -32,7 +31,7 @@ export async function GET(req: Request) {
     const [pwd, perm, line] = await Promise.all([
       q.pwd ? datePwd(q.pwd, today) : null,
       q.perm ? datePerm(q.perm, today) : { perm: null, permNote: null },
-      q.line ? lineOf(q.line) : null,
+      q.line ? readLine({ category: q.line.category, country: q.line.country, priorityDate: q.line.pd }).then(peopleAheadOf) : null,
     ]);
     const answer: PlanAnswer = { pwd, ...perm, line };
     return NextResponse.json(answer, { headers: { "Cache-Control": "public, max-age=300" } });
@@ -68,15 +67,4 @@ async function datePerm(filed: string, today: string): Promise<Pick<PlanAnswer, 
     };
   }
   return { perm: null, permNote: estimate?.kind === "no-date" ? estimate.note : null };
-}
-
-async function lineOf(line: NonNullable<PlanQuery["line"]>): Promise<PlanAnswer["line"]> {
-  const r = estimateLine({ category: line.category, country: line.country, priorityDate: line.pd }, await getLineSnapshot());
-  if (r.kind !== "estimate" || !r.supply) return null;
-  return {
-    // Counts of people, whole: the model's shares make fractions nobody can stand in line as.
-    peopleAhead: { low: Math.round(r.peopleAhead.low), mid: Math.round(r.peopleAhead.mid), high: Math.round(r.peopleAhead.high) },
-    perYear: r.supply.perYear,
-    fy: r.supply.fy,
-  };
 }

@@ -219,7 +219,7 @@ export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null,
     whatItMeans:
       bulletinSentence({ path: path ?? undefined, i485Filed: i485Filed(c as never), month, current }) ??
       i485FilingSentence({ bulletins, charts, category: line.category, country: line.country, priorityDate: own.date, today, pathPicked: !!path }),
-    ...(current.finalAction ? {} : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.${people ? ` That's ${rangeText(people.peopleAhead.low, people.peopleAhead.high)} people, families counted, worked out from what USCIS and the State Department publish.` : ""}` }),
+    ...(current.finalAction ? { whoIsAhead: `Nobody: ${yours} is current in the ${month} bulletin's Final Action chart, so this case no longer waits for a visa number.` } : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.${people ? ` That's ${rangeText(people.peopleAhead.low, people.peopleAhead.high)} people, families counted, worked out from what USCIS and the State Department publish.` : ""}` }),
   };
 }
 

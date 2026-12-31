@@ -22,6 +22,7 @@ import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { PickCutoff } from "@/components/bulletin/PickCutoff";
 import { CutoffsOverTime } from "@/components/bulletin/CutoffsOverTime";
 import { PickedLineProvider } from "@/components/bulletin/PickedLine";
+import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { cellsOf, LINE_COUNTRIES, lineOf, packLine } from "@/lib/bulletinLineHistory";
 import { TwoCountries } from "@/components/bulletin/TwoCountries";
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -215,7 +216,7 @@ export default async function VisaBulletinPage() {
         <h1 className={PAGE_TITLE}>The next visa bulletin</h1>{" "}
         <p className="mt-4 text-base text-soft">
           The bulletin archive isn&apos;t available right now. The State Department publishes the current bulletin at{" "}
-          <a href="https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html" className="link" rel="noopener" target="_blank">travel.state.gov</a>.
+          <a href={STATE_BULLETIN_PAGE} className="link" rel="noopener" target="_blank">travel.state.gov</a>.
         </p>
       </div>
     );

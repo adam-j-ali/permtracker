@@ -19,6 +19,7 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { sideOf } from "./lib/audience";
 import { withoutCourtDetails } from "./lib/courtHearings";
+import { pendingFiling } from "./lib/filingInHand";
 import { filedWithoutDay } from "./lib/perm/filed";
 import { ownCaseDeadlineLabel } from "./lib/perm/deadlines/ownCaseWords";
 import { EMPLOYER_KEPT_FIELDS } from "./lib/perm/recruitment/employerKept";
@@ -296,6 +297,9 @@ export const queryCases = query({
     hasRfi: v.optional(v.boolean()),
     hasRfe: v.optional(v.boolean()),
 
+    // The agency a case waits on, for the furthest filing with no decision yet
+    waitingAt: v.optional(v.union(v.literal("DOL"), v.literal("USCIS"))),
+
     // Deadline filters
     hasOverdueDeadline: v.optional(v.boolean()),
     deadlineWithinDays: v.optional(v.number()),
@@ -387,6 +391,12 @@ export const queryCases = query({
       } else {
         filteredCases = filteredCases.filter((c) => !hasActiveRfe(c));
       }
+    }
+
+    // What each case waits on, read the way its answer below says it: without what only the person's own pages show.
+    const waitsOn = (c: (typeof filteredCases)[number]) => pendingFiling(withoutPersonalOnlyDetails(c), todayISO);
+    if (args.waitingAt !== undefined) {
+      filteredCases = filteredCases.filter((c) => waitsOn(c)?.agency === args.waitingAt);
     }
 
     // Apply hasOverdueDeadline filter
@@ -519,7 +529,9 @@ export const queryCases = query({
       const undated = filedWithoutDay(withoutPersonalOnlyDetails(c));
       // The case page's own sentence, so the answer never calls a window open that isn't. A closed case has no next filing.
       const cantFile = c.caseStatus === "closed" ? null : cantFileLine(c);
+      const pending = waitsOn(c);
       const filed = {
+        ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
         deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),
         ...(undated.length > 0 ? { filedWithoutDay: undated } : {}),
         ...(cantFile ? { cantFileEta9089: cantFile } : {}),

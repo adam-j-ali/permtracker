@@ -16,6 +16,7 @@ import { DownloadSimpleIcon, FileCsvIcon, BracketsCurlyIcon } from "@phosphor-ic
 import { CopyButton } from "@/components/ui/copy-button";
 import { sourceDate } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetKind, datasetLabel } from "@/lib/datasetCoverage";
 import { getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
@@ -146,7 +147,7 @@ export default async function OpenDataPage() {
       description:
         "Every employment and family cutoff date the State Department printed in its monthly visa bulletin, final action and dates for filing, by category and country.",
       url: `${SITE_URL}/open-data`,
-      isBasedOn: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
+      isBasedOn: STATE_BULLETIN_PAGE,
       license: OPEN_DATA_LICENSE.url,
       catalog,
       ...(firstBulletin && lastBulletin ? { temporalCoverage: `${firstBulletin}/${lastBulletin}` } : {}),
@@ -206,7 +207,7 @@ export default async function OpenDataPage() {
             ["Bulletins", formatInt(bulletins.length)],
             ["Rows", formatInt(bRows.length)],
           ]}
-          source={{ label: "State Department visa bulletin", href: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html" }}
+          source={{ label: "State Department visa bulletin", href: STATE_BULLETIN_PAGE }}
           columns={["bulletin_month", "category", "country", "as_printed", "status"]}
           preview={bPreview}
           files={{ csv: OPEN_DATA_PATHS.bulletinCsv, json: OPEN_DATA_PATHS.bulletinJson }}

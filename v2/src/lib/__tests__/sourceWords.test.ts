@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { DATASET_COVERAGE, DATASET_LABELS } from "../datasetCoverage";
-import { publicCadence, publicSource } from "../sourceWords";
+import { bulletinSource, publicCadence, publicSource } from "../sourceWords";
 
 /**
  * A page says whose data a figure is. It never says how the site collects it: the address asked, how often, with what
@@ -57,5 +57,15 @@ describe("what a page says about a source", () => {
       .flatMap((f) => [...readFileSync(join(dir, f), "utf8").matchAll(/^\w*SOURCE\w*\s*=\s*"([^"]+)"/gm)].map((m) => m[1]!));
     expect(stored.length).toBeGreaterThan(20);
     for (const s of stored) expect(publicSource("an-unlisted-dataset", s), s).not.toMatch(/recaptcha|robots|browser|\bscripts?\b|\bAPI\b/i);
+  });
+});
+
+describe("a visa bulletin's source address", () => {
+  it("is an address, never the stored note on how it was read", () => {
+    const own = "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin/2025/visa-bulletin-for-may-2025.html";
+    expect(bulletinSource(own)).toBe(own);
+    for (const stored of ["travel.state.gov (the bulletin's tables, read in a browser; the site refuses automated clients)", null]) {
+      expect(bulletinSource(stored)).toBe("https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html");
+    }
   });
 });

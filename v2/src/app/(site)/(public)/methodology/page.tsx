@@ -11,6 +11,7 @@ import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { BarRows } from "@/components/data/BarRows";
+import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
 import { DisclosureList } from "@/components/tools/FaqList";
@@ -289,7 +290,7 @@ const SOURCES = [
     sealAlt: "Seal of the US Department of State",
     what: "Cutoff dates from every bulletin since October 2014 and most back to June 2005. A few older months are missing. Paces and backward steps are measured from October 2014. Nothing here is a forecast.",
     cadence: "Monthly.",
-    href: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
+    href: STATE_BULLETIN_PAGE,
   },
 ] as const;
 

@@ -2039,6 +2039,7 @@ export const AccountUpdatesSchema = z
       })
       .nullable()
       .describe("The group's figures, or null under the floor."),
+    inWords: z.array(z.string()).describe("The group's main figures as sentences, each with its people and day."),
     why: z.string().nullable().describe("Why there's no figure, or null."),
     questions: z.array(z.looseObject({ q: z.string().describe("A question people ask."), a: z.string().describe("Its answer, with the count and day.") })).optional().describe("With no filter: the number questions, each answered in words."),
   })

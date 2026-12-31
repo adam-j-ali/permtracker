@@ -11,6 +11,7 @@ import { PickedLineProvider } from "@/components/bulletin/PickedLine";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
+import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import Link from "next/link";
 
@@ -225,7 +226,7 @@ export default async function FamilyBulletinPage() {
     // inherits none of the shared defaults, so it states it here. The same
     // shape of omission is why the `creator` note above exists.
     license: `${SITE_URL}/terms#intellectual-property`,
-    isBasedOn: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
+    isBasedOn: STATE_BULLETIN_PAGE,
     spatialCoverage: { "@type": "Place" as const, name: "United States" },
     temporalCoverage: board ? `${board.firstMonth}/${board.lastMonth}` : undefined,
   };

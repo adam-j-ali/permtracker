@@ -686,6 +686,7 @@ const SAMPLE_ACCOUNT_UPDATES = {
     before: { people: 50, days: 14, updates: [10, 20, 30, 40, 50, 60] },
     after: { days: 30, of: 200, share: 0.2 },
   },
+  inWords: ["Sample: the middle gap between two updates was 14 days, over 100 gaps people shared."],
   why: null,
 };
 

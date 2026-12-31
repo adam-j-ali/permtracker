@@ -265,6 +265,11 @@ export const QueryCasesInputSchema = z.object({
       'Filter for cases with active (unresponded) RFE. true = has pending RFE, false = no pending RFE'
     ),
 
+  waitingAt: z
+    .enum(['DOL', 'USCIS'])
+    .optional()
+    .describe('Cases whose furthest filing waits on this agency for a decision, whatever the form: DOL (a wage request, an ETA 9089) or USCIS (an I-140, an I-130, an I-485, an H-1B or H-2 petition)'),
+
   hasOverdueDeadline: z
     .boolean()
     .optional()
@@ -1552,6 +1557,9 @@ export const EstimateDecisionInputSchema = z.object({
 export const DolQueueInputSchema = z.object({});
 export const VisaBulletinInputSchema = z.object({
   month: z.string().max(7).optional().describe('YYYY-MM; leave out for the newest bulletin.'),
+  category: z.string().max(12).optional().describe('With country and priorityDate: how many people are ahead of that date. EB-2, EB-3 or EW3.'),
+  country: z.string().max(60).optional().describe('Country of birth.'),
+  priorityDate: z.string().max(10).optional().describe('YYYY-MM-DD.'),
 });
 export const SearchSponsorsInputSchema = z.object({
   kind: z.enum(SPONSOR_KINDS).describe('What the name belongs to. country is the workers’ citizenship.'),
@@ -1608,9 +1616,9 @@ export const ConsulatesInputSchema = z.object({
   slug: z.string().max(120).optional().describe("One consulate: its slug from the list, its city or its country. Leave out for every consulate."),
 });
 export const ImmigrationCourtsInputSchema = z.object({
-  court: z.string().max(120).optional().describe("One immigration court's slug, from this tool's list. Every court when all are left out."),
-  judge: z.string().max(120).optional().describe("One judge's slug, from judgesAt."),
-  judgesAt: z.string().max(120).optional().describe("A court's slug, for the list of its judges."),
+  court: z.string().max(120).optional().describe("One immigration court, by its city or name. Every court when all are left out."),
+  judge: z.string().max(120).optional().describe("One judge, by name."),
+  judgesAt: z.string().max(120).optional().describe("A court, by its city or name: its judges, highest share of relief or protection first."),
 });
 export const TIMES_AT_PLACE_DESCRIPTION = `How long at one USCIS office, service center or consulate, for one form or every step: "how long at San Francisco for the I-485?". Takes the place's name as the person said it. Each source comes apart (people's reports, USCIS's posted time, our receipt sample): name each and never average them. A step under tooFewToTime has only a count.`;
 export const TimesAtPlaceInputSchema = z.object({
@@ -1670,8 +1678,8 @@ export const AccountNextCodesInputSchema = z.object({
   code: z.string().max(8).optional().describe('The account code the person saw, like FTA0.'),
 });
 export const AccountUpdatesInputSchema = z.object({
-  form: z.string().max(12).optional().describe('I-485, I-765 or I-140.'),
-  office: z.string().max(60).optional().describe("A USCIS office's three-letter code. May go with category."),
+  form: z.string().max(12).optional().describe('I-485, I-765 or I-140. Send what fits their case: the narrowest group with figures is given, and it says which.'),
+  office: z.string().max(60).optional().describe("A USCIS office's three-letter code."),
   center: z.string().max(3).optional().describe('NSC or TSC.'),
   category: z.string().max(40).optional().describe('A green card category, like eb2 or eb2-niw.'),
   country: z.string().max(60).optional().describe('A country of birth.'),

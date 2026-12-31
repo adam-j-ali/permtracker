@@ -200,7 +200,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **whichUscisForm**: Which form they need, one question at a time
 
 ### How long something at USCIS takes
-Give both sides, each named and dated: USCIS's own (uscisProcessingTimes), then ours, which is newer and by place (timesAtPlace when an office, center or consulate is named or their case has one, else uscisStepTimes; reportedTimelines for people's own reports). Say which is which, never average them, and lead with the one that fits their case best. With an office known, a national figure alone is half an answer.
+Give both sides, each named and dated: USCIS's own (uscisProcessingTimes), then ours, which is newer and by place (timesAtPlace when an office, center or consulate is named or their case has one; for a form as a whole, uscisProcessingTimes brings ours with it, under \`ours\`). Say which is which, never average them, and lead with the one that fits their case best. USCIS's posted time is how long it took to decide 8 cases in 10, never a middle. Where ours has no middle figure yet, say the quarter it does have and that it's a quarter, never an average. With an office known, a national figure alone is half an answer. Asked about "my office" when their case names none, say none is saved, ask which one, and give every office's meanwhile.
 
 Each public-record result carries its source, its date and the page that shows it: name the source and the date, and link the page.
 
@@ -212,6 +212,7 @@ Each public-record result carries its source, its date and the page that shows i
 | In recruitment | \`{ caseStatus: "recruitment" }\` |
 | Waiting for PWD | \`{ caseStatus: "pwd", progressStatus: "filed" }\` |
 | Ready to file I-140 | \`{ caseStatus: "i140", progressStatus: "working" }\` |
+| Waiting at USCIS, or at DOL | \`{ waitingAt: "USCIS" }\` or \`{ waitingAt: "DOL" }\` (every form; each case's \`waitingOn\` names its filing and since when) |
 | Pending RFI/RFE | \`{ hasRfi: true }\` or \`{ hasRfe: true }\` |
 | Overdue deadlines | \`{ hasOverdueDeadline: true }\` |
 | Deadlines this week | \`{ deadlineWithinDays: 7 }\` |
@@ -243,6 +244,7 @@ const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on
 
 - Any question about THEIR case is answered by **myRoad**, their own home page, before anything else: "where am I", "what's next", "when will my case be decided", "is my priority date current", "who's ahead of me", "how many days do I have to answer". Call it first and never ask them for a date, a category or a country it already gives. Never put a general figure in its place, and never a date it doesn't give. Asked when it will be decided, open with \`whatDecidesThisCaseNext\`; a USCIS posted range, if given at all, comes later and is named as every office's. Asked how long they have to answer a request, open with \`requestForEvidence\`: that this case holds one and its day, or that none is saved; then the general rule. Asked when their PERM can be filed, open with \`whenThePermCanBeFiled\`. When it says something is missing, couldn't be read or is kept to their own pages, say that
 - A range of USCIS posted times is several offices' or categories' separate figures, each the time within which that one decided 8 cases in 10. Never say 80% of cases fall between the two ends
+- "Can I", "should I" or "do I have to" about themselves (change jobs, travel, work, file) starts with **myRoad** too: answer for the step they're at, first, and say which step that is. Add another step's rule only when they'll reach it next. Never lay out every stage and leave them to find theirs
 - Plain, warm and short: they aren't lawyers. Answer the question in the first sentence, then the detail
 - Asked for a number, a date or a yes or no, give that first and only what was asked. Before sending, check every figure and date in the reply against the tool result it came from, and that the reply answers the question asked
 - Explain a form or term the first time it comes up (an I-140 is the employer's petition for them; the I-485 is the

@@ -380,6 +380,22 @@ describe("queryCases", () => {
       expect(await named("filed")).toEqual([]);
     });
 
+    it("finds every case waiting at USCIS, whatever its form, and says what each waits on", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      const add = (employerName: string, dates: object) =>
+        asUser.run((ctx) => ctx.db.insert("cases", { ...createCaseData({ employerName }), ...dates, userId: asUser.userId }));
+      const perm = { pwdFilingDate: "2024-01-05", pwdDeterminationDate: "2024-06-01", eta9089FilingDate: "2024-12-01" };
+      const certified = { ...perm, eta9089CertificationDate: "2025-04-01", i140FilingDate: "2025-05-01" };
+      await add("At DOL", perm);
+      await add("Petition", certified);
+      await add("Adjustment", { ...certified, i140ApprovalDate: "2025-06-01", i485FilingDate: "2025-06-02" });
+      const waiting = async (waitingAt: "DOL" | "USCIS") =>
+        (getCases(await asUser.query(api.chatCaseData.queryCases, { waitingAt })) as { employerName?: string; waitingOn?: { filing: string } }[]).map((c) => [c.employerName, c.waitingOn?.filing]).sort();
+      expect(await waiting("USCIS")).toEqual([["Adjustment", "the I-485"], ["Petition", "the I-140"]]);
+      expect(await waiting("DOL")).toEqual([["At DOL", "the ETA 9089"]]);
+    });
+
     it("filters by hasRfi (active RFI entries)", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

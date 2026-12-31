@@ -88,6 +88,8 @@ const OWN_CASE: readonly RegExp[] = [
   /\bhow (long|much longer)\b[^?.]*\b(my|our)\b/i,
   /\b(when|how soon|what day)\b[^?.]*\b(my|our)\b[^?.]*\b(perm|eta.?9089|recruitment)\b/i,
   /\bwhen (will|do|can) i (get|have|receive) (my|the|a) green card\b/i,
+  // What they may do depends on the step they're at.
+  /\b(can|may|could|should|must) (i|we)\b[^?.]*\b(change|switch|leave|quit)\w*\b[^?.]*\b(jobs?|employers?|compan\w+|sponsors?)\b/i,
   /\b(my|our) (next step|priority date|place in line)\b|\bwhat('s| is) next\b|\bwhere am i\b|\bahead of me\b/i,
 ];
 const REQUEST = /\b(requests? for (more |additional )?evidence|rfes?|notice of intent to deny|noid)\b/i;

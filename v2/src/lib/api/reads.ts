@@ -16,6 +16,7 @@ import { getEmployerMonths } from "@/lib/db/employerWait";
 import { spanFigures } from "@/lib/employerMonths";
 import { i140LastDay } from "@/lib/i140LastDay";
 import { withheldBySlug } from "@/lib/privacy/withheld";
+import { bulletinSource } from "@/lib/sourceWords";
 import { parseTimeFrame, type TimeFrame } from "@/lib/timeFrame";
 import { TIME_WORDS, monthsAsked } from "./timeAsked";
 import { summariseDays } from "@/lib/waitSummary";
@@ -537,7 +538,7 @@ export async function readBulletin(month?: string | null): Promise<ReadResult<Re
       cells: "As printed: a date like 15JAN13, C (current: every priority date may proceed) or U (unavailable).",
       employment: { finalAction: parse(r.final_action), datesForFiling: parse(r.dates_for_filing) },
       family: { finalAction: parse(r.family_final_action), datesForFiling: parse(r.family_dates_for_filing) },
-      sourceUrl: r.source_url,
+      sourceUrl: bulletinSource(r.source_url),
     },
     meta: { source: "U.S. Department of State, Visa Bulletin", asOf: starts < today ? starts : today, url: `${SITE_URL}/visa-bulletin/${m}` },
   };

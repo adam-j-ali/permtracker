@@ -115,16 +115,12 @@ import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
 import { readUscisForm } from '@/lib/api/formReads';
-import { findCases, findGroups, readBulletin, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
+import { findCases, findGroups, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
 import {
   readAccuracy,
   readConsulate,
   readConsulates,
-  readCourt,
-  readCourts,
-  readJudge,
-  readJudges,
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
@@ -135,7 +131,6 @@ import {
   readAirportWaits,
   readImmigrationPrograms,
   readNextCodes,
-  readAccountUpdates,
   readN400Offices,
   readUscisAsylum,
   readUscisI130,
@@ -145,7 +140,6 @@ import {
   readUscisMonthSoFar,
   readH1bLimit,
   readUscisPremium,
-  readUscisProcessingTimes,
   readLcaWages,
   readWageLevels,
   readUscisRfeRates,
@@ -158,6 +152,7 @@ import { executeWithCache, createCacheStats, type CacheableToolName } from '@/li
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
+import { accountUpdates, bulletin, courts, forModel, processingTimes } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
@@ -314,8 +309,8 @@ export function withGuides(result: unknown, question: string): unknown {
   return { ...found, guides };
 }
 
-/** A read's answer as a tool result: its source, date and page first, so the reply can cite them. */
-export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Promise<Record<string, unknown>> {
+/** A read's answer as a tool result: its source, date and page first, so the reply can cite them. `operation` names a directory that's slimmed its own way (src/lib/api/compact.ts). */
+export async function publicRecord(read: () => Promise<ReadResult<unknown>>, operation?: string): Promise<Record<string, unknown>> {
   try {
     const r = await read();
     if (!r.ok) {
@@ -326,7 +321,7 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Pr
       if (r.status === 404) return { found: false, message: r.message, ...page, suggestion: 'Tell the person what was not found, and link the page.' };
       return { error: r.message, ...page, suggestion: 'Tell the person and try again in a moment.' };
     }
-    return { source: r.meta.source, asOf: r.meta.asOf, page: r.meta.url, data: sanitizeBigInts(r.data) };
+    return { source: r.meta.source, asOf: r.meta.asOf, page: r.meta.url, ...forModel(sanitizeBigInts(r.data), r.meta.url, operation) };
   } catch (error) {
     captureError(error);
     return { error: "PERM Tracker's records couldn't be read just now.", suggestion: 'Tell the person and try again in a moment.' };
@@ -339,8 +334,9 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Pr
 
 const QUERY_CASES_DESCRIPTION = `Query the user's PERM cases with flexible filters and field projection.
 Use for: listing/counting cases, finding by employer/beneficiary/status, deadline inquiries, RFI/RFE tracking, professional occupation cases.
-Parameters: caseStatus, progressStatus, hasRfi/hasRfe, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
+Parameters: caseStatus, progressStatus, hasRfi/hasRfe, waitingAt, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
 Every case carries its deadlines, soonest first, with the days left; sortBy "deadline" puts the most urgent case first.
+Every case waiting on an agency carries waitingOn: which filing, whose it is (DOL or USCIS) and since when. For "which cases are waiting at USCIS?" use waitingAt "USCIS": it covers every form, never one.
 Every case carries updatedAt (when it last changed): for "which case changed most recently?" use sortBy "updated" with limit 1.`;
 
 const SEARCH_KNOWLEDGE_DESCRIPTION = `How a step, form or rule works: PERM's regulations, and PERM Tracker's own guides for every step after it.
@@ -870,7 +866,7 @@ AUTONOMOUS: No confirmation needed.`,
     visaBulletin: {
       description: chatRecordWords.visaBulletin,
       inputSchema: VisaBulletinInputSchema,
-      execute: async ({ month }: { month?: string }) => publicRecord(() => readBulletin(month ?? null)),
+      execute: async (ask: z.infer<typeof VisaBulletinInputSchema>) => publicRecord(() => bulletin(ask)),
     },
 
     searchSponsors: {
@@ -944,8 +940,7 @@ AUTONOMOUS: No confirmation needed.`,
     uscisProcessingTimes: {
       description: chatRecordWords.uscisProcessingTimes,
       inputSchema: UscisProcessingTimesInputSchema,
-      execute: async ({ form, office, visa, zip, state }: { form?: string; office?: string; visa?: string; zip?: string; state?: string }) =>
-        publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null, visa: visa ?? null, zip: zip ?? null, state: state ?? null })),
+      execute: async (ask: z.infer<typeof UscisProcessingTimesInputSchema>) => publicRecord(() => processingTimes(ask)),
     },
 
     lcaWages: {
@@ -994,20 +989,19 @@ AUTONOMOUS: No confirmation needed.`,
     accountUpdates: {
       description: chatRecordWords.accountUpdates,
       inputSchema: AccountUpdatesInputSchema,
-      execute: async (ask: z.infer<typeof AccountUpdatesInputSchema>) => publicRecord(() => readAccountUpdates(ask)),
+      execute: async (ask: z.infer<typeof AccountUpdatesInputSchema>) => publicRecord(() => accountUpdates(ask)),
     },
 
     consulates: {
       description: chatRecordWords.consulates,
       inputSchema: ConsulatesInputSchema,
-      execute: async ({ slug }: { slug?: string }) => publicRecord(() => (slug ? readConsulate(slug) : readConsulates())),
+      execute: async ({ slug }: { slug?: string }) => publicRecord(() => (slug ? readConsulate(slug) : readConsulates()), slug ? undefined : "listConsulates"),
     },
 
     immigrationCourts: {
       description: chatRecordWords.immigrationCourts,
       inputSchema: ImmigrationCourtsInputSchema,
-      execute: async ({ court, judge, judgesAt }: { court?: string; judge?: string; judgesAt?: string }) =>
-        publicRecord(() => (judge ? readJudge(judge) : court ? readCourt(court) : judgesAt ? readJudges(judgesAt) : readCourts())),
+      execute: async (ask: z.infer<typeof ImmigrationCourtsInputSchema>) => publicRecord(() => courts(ask)),
     },
 
     timesAtPlace: {

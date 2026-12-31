@@ -29,6 +29,7 @@ import { ArrowClockwiseIcon, ArrowSquareOutIcon } from "@phosphor-icons/react/di
 import { claimAutoReload, isReloadCurable, reportCaughtError } from "@/components/error/recovery";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** Where each dataset actually comes from, for the outage case. */
@@ -44,7 +45,7 @@ const PRIMARY_SOURCES = [
     note: "The quarterly case records every figure here is built from",
   },
   {
-    href: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
+    href: STATE_BULLETIN_PAGE,
     label: "State Department visa bulletin",
     note: "The current priority-date cutoffs",
   },

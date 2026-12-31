@@ -6,6 +6,7 @@
  * the way out of the database (getFreshness), so no page, file or API answer can print them as stored. A new dataset
  * whose row names a tool or an address falls back to its short name.
  */
+import { STATE_BULLETIN_PAGE } from "./constants/officialPages";
 import { datasetKind, datasetLabel } from "./datasetCoverage";
 
 const DOL_CASE_STATUS = "DOL's case status search (flag.dol.gov)";
@@ -46,6 +47,9 @@ export function publicSource(dataset: string, stored: string): string {
   if (datasetKind(dataset) === "community") return datasetLabel(dataset);
   return HOW.test(stored) ? datasetLabel(dataset) : stored;
 }
+
+/** A bulletin's own page at State, or State's page of every bulletin when the stored source is a note on how it was read. */
+export const bulletinSource = (stored: string | null | undefined): string => (stored?.startsWith("https://") ? stored : STATE_BULLETIN_PAGE);
 
 /** The start of a schedule that's the agency's own ("Quarterly", "monthly, posted months late", "closed May 2021"). */
 const AGENCY_SCHEDULE = /^(quarterly|monthly|yearly|twice a year|closed|spring and fall)/i;

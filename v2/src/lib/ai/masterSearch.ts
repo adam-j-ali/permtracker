@@ -33,8 +33,8 @@ const PERIODS = 36;
 const VALUES = 25;
 
 export const MasterSearchInputSchema = z.object({
-  about: z.string().max(200).optional().describe('To find the list: what they want to know, in a few plain words, like "I-130s waiting by field office". The answer is the lists that fit, with their fields.'),
-  list: z.string().max(60).optional().describe(`The list to read: ${PROGRAMS.join(", ")}, courts, or a key an earlier answer gave.`),
+  about: z.string().max(200).optional().describe('To find the list: what they want to know, in a few plain words, like "I-130s waiting by field office". The answer is the lists that fit, with their fields. Start here unless you know the list: it costs one short read.'),
+  list: z.string().max(60).optional().describe(`The list to read. Cases: ${PROGRAMS.join(", ")} (report is people's own shared cases) and courts. Records: ${RECORD_SETS.map((s) => s.key).join(", ")}.`),
   words: z.string().max(80).optional().describe("Names to match: an employer, a law firm, a job title, a court."),
   filters: z.string().max(600).optional().describe("Filters as a query string, from the list's own fields: state=CA&fy=2026. A range of days or numbers is 2026-01..2026-06 or 10.."),
   by: z.string().max(120).optional().describe("Count by these fields instead of listing rows, comma-joined."),
@@ -301,6 +301,11 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
     const found = listsFor(ask.about ?? ask.list?.replaceAll("-", " ") ?? "");
     if (found.length === 0) return { found: false, message: "No list fits those words.", suggestion: "Ask again with other words for the same thing, or answer from another tool." };
     return { lists: found.map(describe), suggestion: "Ask again with one list, its filters, and by, period or compare." };
+  }
+  // A list sent with words that fit others and not it: a guess at the name, so the lists that do fit are given.
+  const fits = ask.about ? listsFor(ask.about) : [];
+  if (fits.length > 0 && !fits.includes(known)) {
+    return { error: `Not read: "${known}" isn't a list those words fit.`, lists: fits.slice(0, 3).map((key) => describe(key)), suggestion: "Ask again with the list that fits. To read the one you sent, leave about out." };
   }
   const { params, refused, counted } = addressFor({ ...ask, list: known });
   // Loaded when asked for: the search's engine is no part of a reply that doesn't search.
