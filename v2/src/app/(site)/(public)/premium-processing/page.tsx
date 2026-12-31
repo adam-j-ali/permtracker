@@ -168,7 +168,7 @@ export default async function PremiumProcessingPage() {
           {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}.`}
         </p>{" "}
         {anyMeasured && sample ? (
-          <p>{`How long a decision usually takes is from our large sample of USCIS receipts, as of ${longDate(sample.as_of)}, and counts every premium petition on that form together.`}</p>
+          <p>{`How long a decision usually takes is from the USCIS receipts we check, as of ${longDate(sample.as_of)}, and counts every premium petition on that form together.`}</p>
         ) : null}
       </FinePrint>{" "}
       <PhoneFold phoneOnly plain className="mt-4" title={<span className="font-bold"><KeepWhole>{"Share the I-140 figure"}</KeepWhole></span>}>

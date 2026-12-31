@@ -97,7 +97,7 @@ export default async function ImmigrationCourtsPage() {
           {c.title}
         </IntentLink>
       ),
-      sub: `${c.closed ? `Closed ${longDate(c.closed.on)}. ` : ""}Decided ${formatInt(done)} in FY${fy}${c.median_days ? `, a median ${formatInt(c.median_days)} days` : ""}${removed !== null ? `, ${formatShare(removed)} ordered removed` : ""}`,
+      sub: `${c.closed ? `Closed ${longDate(c.closed.on)}. ` : ""}Decided ${formatInt(done)} in FY${fy}${c.median_days ? `, typically ${formatInt(c.median_days)} days` : ""}${removed !== null ? `, ${formatShare(removed)} ordered removed` : ""}`,
       value: c.pending,
       text: formatInt(c.pending),
       tone: "yellow",
@@ -109,7 +109,7 @@ export default async function ImmigrationCourtsPage() {
     description: DESCRIPTION,
     url: `${SITE_URL}${COURTS_PATH}`,
     dateModified: doc.as_of,
-    variableMeasured: ["Cases pending", "Cases received", "Cases decided", "Median days to a decision", "Decision outcome"],
+    variableMeasured: ["Cases pending", "Cases received", "Cases decided", "Typical days to a decision", "Decision outcome"],
   });
 
   const answer = `${formatInt(n.pending)} cases were waiting in the immigration courts on ${asOf}. The courts decided ${formatInt(decided)} in FY${fy}.`;
@@ -159,7 +159,7 @@ export default async function ImmigrationCourtsPage() {
         {n.median_days !== null ? (
           <Figure
             kind="measured"
-            label="Median wait for a decision"
+            label="Typical wait for a decision"
             icon={<ScalesIcon weight="bold" className="text-primary-text" />}
             value={
               // The number in its own text, so a social card masks it (lib_card_mask.mjs leaves "26 months" whole).

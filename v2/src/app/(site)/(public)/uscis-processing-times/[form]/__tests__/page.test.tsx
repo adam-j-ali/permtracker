@@ -211,7 +211,7 @@ describe("how long approvals had waited, week by week", () => {
     });
     const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-140" }) }));
     const part = container.querySelector("#approval-waits")!;
-    expect(part.textContent).toContain("had waited a median of 46 days, give or take 5, since USCIS received them.");
+    expect(part.textContent).toContain("had typically waited 46 days, give or take 5, since USCIS received them.");
     expect(part.textContent).toContain('3.6 months for "non Premium filed"');
     expect(part.querySelector('a[href="https://egov.uscis.gov/processing-times/historic-pt"]')).not.toBeNull();
     const other = render(await UscisFormPage({ params: Promise.resolve({ form: "i-129" }) }));
@@ -467,7 +467,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     getReportedSummary.mockRejectedValue(new Error("connection reset"));
     const text = await page("i-140");
     expect(text).not.toContain("What people reported about their own I-140s");
-    expect(text).toContain("Median months");
+    expect(text).toContain("Typical months");
   });
 });
 
@@ -518,7 +518,7 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     expect(text).toContain("of 9 cases checked. Approved: likely 0% to 10%.");
     expect(text).toContain("of 4 cases checked.");
     expect(text).toContain("of 1 case checked. Approved: likely 0% to 10%.");
-    expect(text).toContain("No month has half its I-824s with IOE numbers decided yet, among months with 30 or more cases in our sample.");
+    expect(text).toContain("No month has half its I-824s with IOE numbers decided yet, among months with 30 or more cases we checked.");
   });
 
   it("shows nothing on a form the sample doesn't hold", async () => {

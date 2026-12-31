@@ -420,7 +420,7 @@ export default async function ImmigrationAppealsPage() {
         </h2>{" "}
         <PhonePart title="Other kinds of appeal" line={removal ? `${formatInt(doc.waiting - removal.waiting)} waiting outside removal cases.` : `${kinds.length} kinds of appeal.`} className="sm:mt-0">
           <p className={LEAD}>
-            {`Decided within a year counts the appeals filed in the last 12 months, waiting ones included. Median days counts only the ones decided in ${fy}.`}
+            {`Decided within a year counts the appeals filed in the last 12 months, waiting ones included. Typical days counts only the ones decided in ${fy}.`}
           </p>{" "}
           <PagedTable
             label="Each kind of appeal"
@@ -437,7 +437,7 @@ export default async function ImmigrationAppealsPage() {
               { label: `Filed in ${fy}`, className: TH, keys: kinds.map((k) => k.group.filed_fy), descending: true, fold: true },
               { label: `Decided in ${fy}`, className: TH, keys: kinds.map((k) => k.group.decided_fy), descending: true, fold: true },
               { label: "Decided within a year", className: TH, keys: kinds.map((k) => k.group.within["365"]), descending: true, fold: true },
-              { label: "Median days", className: TH, keys: kinds.map((k) => k.group.decided_days?.median ?? null), descending: true },
+              { label: "Typical days", className: TH, keys: kinds.map((k) => k.group.decided_days?.median ?? null), descending: true },
             ]}
             rows={kinds.map(({ key, label, group }) => (
                   <tr key={key} className="border-b border-border last:border-b-0">

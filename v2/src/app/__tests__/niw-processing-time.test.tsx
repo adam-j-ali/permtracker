@@ -74,10 +74,10 @@ describe("/niw-processing-time", () => {
   it("sets people's reports beside USCIS's figure, labelled as theirs, with their count and window", async () => {
     const { out, text } = await html();
     expect(text).toContain("People's reports, without premium 180 days");
-    expect(text).toContain("median of 11 approved in the last 12 months");
+    expect(text).toContain("typical time over 11 approved in the last 12 months");
     expect(text).toContain("People's reports, with premium 63 days");
     expect(text).toContain("37 days faster");
-    expect(text).toContain("median of 43 approved in the last 6 months, against the 6 months before");
+    expect(text).toContain("typical time over 43 approved in the last 6 months, against the 6 months before");
     // The official figures and the reported ones say which kind each is.
     expect([...out.matchAll(/data-source-kind="official"/g)]).toHaveLength(3);
     expect([...out.matchAll(/data-source-kind="community"/g)].length).toBeGreaterThanOrEqual(2);

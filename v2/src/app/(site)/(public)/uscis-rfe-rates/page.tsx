@@ -410,7 +410,7 @@ export default async function UscisRfeRatesPage() {
           </li>{" "}
           <li>
             <IntentLink href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
-              USCIS processing times, the median, by form
+              USCIS typical processing times, by form
             </IntentLink>
           </li>{" "}
           <li>

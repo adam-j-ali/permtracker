@@ -74,7 +74,7 @@ const TOPICS: { slug?: PageCardSlug; href: string; name: string; line: string }[
   { slug: "h1b-employers", href: "/h1b-employers", name: "Top H-1B employers", line: "By fiscal year and by state" },
   { slug: "visa-bulletin", href: "/visa-bulletin", name: "Visa bulletin history", line: "Every cutoff back to 2005" },
   { slug: "immigration-courts", href: "/immigration-courts", name: "Immigration courts", line: "Cases waiting and how decisions end, court by court" },
-  { slug: "uscis-decisions", href: "/uscis-decisions", name: "What USCIS did each day", line: "Approvals, denials and evidence requests in our sample" },
+  { slug: "uscis-decisions", href: "/uscis-decisions", name: "What USCIS did each day", line: "Approvals, denials and evidence requests on the receipts we check" },
   { slug: "nvc-processing-times", href: "/nvc-processing-times", name: "National Visa Center dates", line: "How far behind it is, week by week" },
   { href: "/tps", name: "Temporary Protected Status", line: "Each country's dates and what USCIS decided" },
   { href: "/daca", name: "DACA", line: "Who holds it, and requests approved and denied" },
@@ -103,15 +103,15 @@ const MORE_DATA: { href: string; name: string; line: string; cite: string; Icon:
   {
     href: "/uscis-receipt-blocks",
     Icon: IdentificationCardIcon,
-    name: "Our sample of USCIS case statuses",
-    line: `The share of cases approved, from a large sample of USCIS receipts. ${IOE_NUMBERS} go by receipt month and by block, and ${CENTER_NUMBERS} by blocks of their own.`,
+    name: "USCIS case statuses we check",
+    line: `The share of cases approved, from the USCIS receipts we check. ${IOE_NUMBERS} go by receipt month and by block, and ${CENTER_NUMBERS} by blocks of their own.`,
     cite: `Call it PERM Tracker's sample, say whether a share covers ${IOE_NUMBERS} or ${CENTER_NUMBERS}, and give the margin and the date with each share.`,
   },
   {
     href: "/green-card-timelines",
     Icon: UsersThreeIcon,
     name: "Timelines people report",
-    line: "How long each green card step took for the cases people shared, as medians and counts, each person once.",
+    line: "How long each green card step took for the cases people shared, as typical times and counts, each person once.",
     cite: "Say the figures are self-reported to PERM Tracker and unchecked, and give the number of cases behind them.",
   },
   {
@@ -278,7 +278,7 @@ export default async function PressPage() {
         <FactRows
           className="mt-4 max-w-3xl"
           rows={[
-            { label: "What it adds", body: "USCIS publishes how many cases it decides. The sample shows how far it has got through the cases filed in a given month." },
+            { label: "What it adds", body: "USCIS publishes how many cases it decides. Our checks show how far it has got through the cases filed in a given month." },
             ...(sample && sample.cases > 0
               ? [
                   {
@@ -297,7 +297,7 @@ export default async function PressPage() {
         />{" "}
         <p className="mt-3 text-base">
           <IntentLink href="/methodology#uscis-sample" className={`${link} inline-flex min-h-11 items-center`}>
-            How the sample works
+            How the checks work
           </IntentLink>
         </p>
       </section>

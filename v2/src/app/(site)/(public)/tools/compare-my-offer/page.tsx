@@ -27,7 +27,7 @@ import { GuidesFor } from "@/components/content/GuidesFor";
 
 const TITLE = "Compare My Offer";
 const DESCRIPTION =
-  "Where your salary sits among certified H-1B LCAs and PERM offers for the same occupation and state, as a percentile from DOL's filings. Nothing is sent.";
+  "Where your salary sits among certified H-1B LCAs and PERM offers for the same occupation and state, ranked out of 100 from DOL's filings. Nothing is sent.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -55,12 +55,12 @@ const FAQS = [
     a: "No. The page fetches the wage distribution for the occupation and state you pick, and your number is placed in it by your browser. Nothing about the offer is sent, logged or stored.",
   },
   {
-    q: "Why is it ‘about’ the percentile?",
+    q: "Why is it ‘about’ the rank?",
     a: "The distribution comes as a histogram, so the position inside one bin is interpolated. It's accurate to a point or two, which is as precise as a comparison across thousands of different jobs should ever claim to be.",
   },
   {
     q: "How does this relate to the prevailing wage level on my LCA?",
-    a: "Loosely. DOL sets Levels I to IV on the OES survey at roughly the 17th, 34th, 50th and 67th percentiles of everyone in the occupation. This page compares against what H-1B and PERM employers filed, which is a narrower and usually higher-paid population, so a Level II wage can sit below the median here.",
+    a: "Loosely. DOL sets Levels I to IV on the OES survey at roughly the 17th, 34th, 50th and 67th points of 100, counting everyone in the occupation. This page compares against what H-1B and PERM employers filed, which is a narrower and usually higher-paid population, so a Level II wage can sit below the median here.",
   },
 ];
 
@@ -108,7 +108,7 @@ export default async function CompareMyOfferPage() {
           {
             href: "/lca-wages",
             label: "H-1B salary explorer",
-            note: "The whole distribution the H-1B percentile is read from, by occupation, state and year.",
+            note: "The whole distribution the H-1B rank is read from, by occupation, state and year.",
           },
           {
             href: "/perm-wages#explore",

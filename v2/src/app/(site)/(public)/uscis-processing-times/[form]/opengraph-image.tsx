@@ -11,7 +11,7 @@ import { generateFormCard } from "@/lib/uscisFormCard";
 
 export const runtime = "nodejs";
 export const revalidate = 604800;
-export const alt = "A USCIS form's processing time: the form's name and the shape of its median wait, quarter by quarter. From PERM Tracker.";
+export const alt = "A USCIS form's processing time: the form's name and the shape of its typical wait, quarter by quarter. From PERM Tracker.";
 export const size = CARD;
 export const contentType = SOCIAL_CARD_CONTENT_TYPE;
 

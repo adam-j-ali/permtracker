@@ -260,7 +260,7 @@ export default function DevelopersPage() {
       q: "Can I look up a USCIS receipt number?",
       a: receiptLookupOpen()
         ? "Yes, with a key. POST /v1/uscis/receipt-status answers the last status we saw for one number. Send only your own, or one whose owner asked you to check it."
-        : "Not one number at a time through the API. It answers USCIS figures by receipt block and month from our sample. One receipt number can be looked up on this site's USCIS case status page.",
+        : "Not one number at a time through the API. It answers USCIS figures by receipt block and month from the receipts we check. One receipt number can be looked up on this site's USCIS case status page.",
     },
     {
       q: "Can I use it in a product people pay for?",

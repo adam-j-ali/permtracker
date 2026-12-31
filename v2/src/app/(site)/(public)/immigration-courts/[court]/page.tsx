@@ -83,7 +83,7 @@ export async function generateMetadata({ params }: { params: Promise<{ court: st
   const waiting = formatInt(c.pending);
   const description = firstThatFits([
     ...(c.closed ? [`The ${heading(c)} closed on ${longDate(c.closed.on)}. Where its cases went, what it decided each year and how its decisions ended.`] : []),
-    `${waiting} cases waiting at the ${heading(c)}: what it decided each year, its median wait and how its decisions ended, from EOIR's case file.`,
+    `${waiting} cases waiting at the ${heading(c)}: what it decided each year, its typical wait and how its decisions ended, from EOIR's case file.`,
     `${waiting} cases waiting at the ${heading(c)}, what it decided each year, its wait and how its decisions ended, from EOIR.`,
     `${waiting} cases waiting at the ${heading(c)}: its decisions each year, its wait and how they ended, from EOIR.`,
   ]);
@@ -139,10 +139,10 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
 
   const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
     name: `${heading(c)}: cases waiting, decisions and outcomes`,
-    description: `Cases waiting at the ${heading(c)}, the cases it received and decided each fiscal year, its median wait and how its decisions ended, counted from EOIR's monthly case file.`,
+    description: `Cases waiting at the ${heading(c)}, the cases it received and decided each fiscal year, its typical wait and how its decisions ended, counted from EOIR's monthly case file.`,
     url: `${SITE_URL}${courtHref(c)}`,
     dateModified: doc.as_of,
-    variableMeasured: ["Pending cases", "Cases received", "Cases decided", "Median days to a decision", "Decision outcome"],
+    variableMeasured: ["Pending cases", "Cases received", "Cases decided", "Typical days to a decision", "Decision outcome"],
   });
 
   return (
@@ -200,7 +200,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         {c.median_days !== null ? (
           <Figure
             kind="measured"
-            label="Median wait for a decision"
+            label="Typical wait for a decision"
             icon={<ScalesIcon weight="bold" className="text-primary-text" />}
             value={
               // The number in its own text, so a social card masks it (lib_card_mask.mjs leaves "26 months" whole).

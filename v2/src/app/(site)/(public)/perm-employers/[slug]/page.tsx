@@ -657,7 +657,7 @@ export async function generateMetadata({
   const head = `${row.name}: ${filings}${ratePart}, ranked ${formatInt(row.rank)} by volume`;
   const wage =
     row.medianAnnualWage != null && row.medianAnnualWage > 0
-      ? `, median offered wage ${formatDollars(row.medianAnnualWage)}`
+      ? `, typical offered wage ${formatDollars(row.medianAnnualWage)}`
       : "";
   const waiting = pendingSentence(row.name, pending);
   // What every page in this branch shows, most useful first. The jobs and
@@ -1004,7 +1004,7 @@ export default async function EmployerPage({
     dataset: {
       name: `${row.name} PERM labor certification filings`,
       description: `PERM filing record for ${row.name} from DOL disclosure data.`,
-      variableMeasured: ["filings", "certified", "denied", "median days to decision"],
+      variableMeasured: ["filings", "certified", "denied", "typical days to decision"],
     },
     freshness,
   });
@@ -1358,11 +1358,11 @@ export default async function EmployerPage({
             <>
               Each bar counts sponsors at that value. Sponsors with fewer than{" "}
               {dist.minDecided} decided cases are left out of the population,
-              because a median over a handful of cases lands wherever the handful
+              because a typical figure over a handful of cases lands wherever the handful
               landed.
             </>
           }
-          outOfCohortNote={`This sponsor has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked.`}
+          outOfCohortNote={`This sponsor has ${formatInt(reliability.decided)} decided cases, so its typical days are marked but left unranked.`}
         />{" "}
           </PhonePart>{" "}
         {/* The peers either side carry the rank's neighbours, so no separate ladder. */}
@@ -1643,7 +1643,7 @@ export default async function EmployerPage({
               : reliability.decided > 0
               ? [
                   {
-                    head: `A median over ${formatInt(reliability.decided)} decided cases`,
+                    head: `A typical figure over ${formatInt(reliability.decided)} decided cases`,
                     body: (
                       <>
                         {thinMedian

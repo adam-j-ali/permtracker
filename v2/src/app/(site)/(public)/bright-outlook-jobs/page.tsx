@@ -244,7 +244,7 @@ export default async function Page() {
                 rows={growing.map((j, i) => ({
                   key: j.soc7,
                   label: jobName(j),
-                  sub: `${formatInt(j.permDecided)} PERM cases, median pay ${money(j.blsMedian)}`,
+                  sub: `${formatInt(j.permDecided)} PERM cases, typical pay ${money(j.blsMedian)}`,
                   value: j.growthPct,
                   text: pct(j.growthPct),
                   tone: i === 0 ? "primary" : "green",
@@ -263,7 +263,7 @@ export default async function Page() {
                 caption={
                   <caption className="sr-only">
                     <KeepWhole>
-                      {"Every Bright Outlook job with its projected growth, openings, median pay, PERM cases and " +
+                      {"Every Bright Outlook job with its projected growth, openings, typical pay, PERM cases and " +
                         "H-1B LCAs"}
                     </KeepWhole>{" "}
                   </caption>
@@ -275,7 +275,7 @@ export default async function Page() {
                   { key: "outlook", label: "Outlook", className: "px-1.5 py-2.5 font-semibold", keys: jobs.map((j) => j.categories.join(", ")) },
                   { key: "growth", label: "Growth to 2035", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.growthPct), descending: true },
                   { key: "openings", label: "Openings a year", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.openings), descending: true },
-                  { key: "pay", label: "Median pay", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.blsMedian), descending: true },
+                  { key: "pay", label: "Typical pay", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.blsMedian), descending: true },
                   { key: "perm", label: "PERM cases", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.permDecided), descending: true },
                   { key: "certified", label: "Certified", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.approval), descending: true },
                   { key: "lca", label: <KeepWhole>{"H-1B LCAs"}</KeepWhole>, className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.lcaCertified), descending: true },

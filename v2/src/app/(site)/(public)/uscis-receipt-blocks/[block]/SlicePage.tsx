@@ -219,7 +219,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
         </section>
       ) : (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
-          <p>{asOf ? "The sample has no cases in this range yet." : "The sample's first figures aren't in yet."}</p>
+          <p>{asOf ? "We have no cases in this range yet." : "The sample's first figures aren't in yet."}</p>
         </div>
       )}
 

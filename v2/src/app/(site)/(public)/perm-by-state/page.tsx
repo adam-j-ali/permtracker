@@ -46,7 +46,7 @@ import { GuidesFor } from "@/components/content/GuidesFor";
 const DATASETS = ["perm-cases"] as const;
 const TITLE = "PERM Filings by State";
 const DESCRIPTION =
-  "Interactive map of PERM filings by worksite state: volume, approval rate, median days and median wage, from DOL's own disclosure files.";
+  "Interactive map of PERM filings by worksite state: volume, approval rate, typical days and typical wage, from DOL's own disclosure files.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -176,7 +176,7 @@ export default async function PermByStatePage() {
                 Why states differ
               </p>{" "}
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                DOL works one national queue, so median days barely move by
+                DOL works one national queue, so typical days barely move by
                 state. Volume and wages move a lot, which is industry mix.{" "}
                 <Link href="/methodology" className="link">
                   Methodology
@@ -244,7 +244,7 @@ export default async function PermByStatePage() {
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
               The smallest jurisdictions decide a couple of dozen cases, where
               one denial swings a rate by several points, so they stay
-              uncoloured on rates and medians. Ranked denial rates with a 95%
+              uncoloured on rates and typical figures. Ranked denial rates with a 95%
               range are on the{" "}
               <Link href="/perm-denial-risk" className="link">
                 denial rates page
@@ -290,7 +290,7 @@ export default async function PermByStatePage() {
         <div >
           <h2 className="font-heading text-lg font-bold">Filing them?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Benchmark a case against the national medians, then track its
+            Benchmark a case against the national typical figures, then track its
             deadlines.{" "}
             <Link href="/signup" className="link">
               Free account

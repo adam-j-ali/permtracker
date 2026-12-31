@@ -261,7 +261,7 @@ export default async function Eb1Page() {
             {reported.map((r) => (
               <li key={`${r.category}-${r.premium}`}>
                 {keepWhole(
-                  `${r.category}, ${REPORTED_PREMIUM[r.premium]}: ${formatInt(r.medianDays!)} days at the median, from ${formatInt(r.decided)} decided in the last ${r.windowDays === 183 ? "6" : "12"} months.`,
+                  `${r.category}, ${REPORTED_PREMIUM[r.premium]}: half took ${formatInt(r.medianDays!)} days or less, from ${formatInt(r.decided)} decided in the last ${r.windowDays === 183 ? "6" : "12"} months.`,
                 )}
               </li>
             ))}

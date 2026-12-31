@@ -196,7 +196,7 @@ export default async function TpsPage() {
     {
       q: "How long does an I-821 take?",
       a: i821?.medianMonths
-        ? `USCIS's median for the I-821s it decided in the quarter to ${day(quarter!.quarterEnd)} was ${monthsPhrase(i821.medianMonths)}.`
+        ? `Half of the I-821s USCIS decided in the quarter to ${day(quarter!.quarterEnd)} took ${monthsPhrase(i821.medianMonths)} or less.`
         : "USCIS's quarterly figures for the I-821 are on its processing times page.",
     },
   ];
@@ -454,12 +454,12 @@ export default async function TpsPage() {
         </section>
       ) : null}{" "}
       <section id="i-821" className="mt-12 scroll-mt-24" aria-labelledby="i821-title">
-        <SectionFold headingId="i821-title" headingClass="" foldOnWide title={<KeepWhole>How long an I-821 takes</KeepWhole>} line={i821?.medianMonths ? `USCIS's median: ${monthsPhrase(i821.medianMonths)}, in the quarter to ${day(quarter!.quarterEnd)}.` : "USCIS's median and posted times."}>
+        <SectionFold headingId="i821-title" headingClass="" foldOnWide title={<KeepWhole>How long an I-821 takes</KeepWhole>} line={i821?.medianMonths ? `USCIS's typical time: ${monthsPhrase(i821.medianMonths)}, in the quarter to ${day(quarter!.quarterEnd)}.` : "USCIS's typical and posted times."}>
         <div className="mt-2 max-w-3xl space-y-2 text-base leading-relaxed">
           {i821?.medianMonths ? (
             <p>
               <KeepWhole>
-                {`USCIS's median for the I-821s it decided in the quarter to ${day(quarter!.quarterEnd)}: ${monthsPhrase(i821.medianMonths)}` +
+                {`Half of the I-821s USCIS decided in the quarter to ${day(quarter!.quarterEnd)} took this long or less: ${monthsPhrase(i821.medianMonths)}` +
                   (i821.pending !== null ? `, with ${formatInt(i821.pending)} waiting at the quarter's end.` : ".")}
               </KeepWhole>
             </p>
@@ -544,7 +544,7 @@ export default async function TpsPage() {
         guide={{ href: "/guides/re-registering-for-tps", label: "Re-registering for TPS" }}
         currentHref={PATH}
         reading={[
-          { href: "/uscis-processing-times/i-821", label: "I-821 processing time", note: "USCIS's median and backlog, quarter by quarter" },
+          { href: "/uscis-processing-times/i-821", label: "I-821 processing time", note: "USCIS's typical time and backlog, quarter by quarter" },
           { href: "/uscis-case-status/i-821", label: "I-821 case status", note: "how TPS cases have ended, and your receipt" },
           { href: "/daca", label: "DACA renewal", note: "when to file a DACA renewal, and how long it takes" },
           { href: "/tools/asylum-clock", label: "Asylum work permit clock", note: "when an asylum applicant can file for a work permit" },

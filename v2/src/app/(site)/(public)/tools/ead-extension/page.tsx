@@ -163,7 +163,7 @@ export default async function EadExtensionPage() {
             <ul className="mt-2 space-y-1 text-base leading-relaxed">
               {reportedH4.map((f) => (
                 <li key={f.id}>
-                  <KeepWhole>{`${f.label}: ${formatInt(f.median ?? 0)} days at the median, from ${formatInt(f.n)} ${f.n === 1 ? "case" : "cases"}.`}</KeepWhole>
+                  <KeepWhole>{`${f.label}: half took ${formatInt(f.median ?? 0)} days or less, from ${formatInt(f.n)} ${f.n === 1 ? "case" : "cases"}.`}</KeepWhole>
                 </li>
               ))}
             </ul>
@@ -176,7 +176,7 @@ export default async function EadExtensionPage() {
           </Link>
           <KeepWhole>
             {", alongside at least one date from the green card case, such as the I-140's filing. Each route, " +
-              "filed with the I-539 or on its own, gets a median there once five people report it."}
+              "filed with the I-539 or on its own, gets a typical time there once five people report it."}
           </KeepWhole>
         </p>
       </section>
@@ -211,7 +211,7 @@ export default async function EadExtensionPage() {
         currentHref={PATH}
         reading={[
           { href: "/guides/ead-and-advance-parole-timelines", label: "EAD and advance parole timelines", note: "how long USCIS takes on the I-765" },
-          { href: "/uscis-processing-times", label: "USCIS processing times", note: "the I-765's median, quarter by quarter" },
+          { href: "/uscis-processing-times", label: "USCIS processing times", note: "the I-765's typical time, quarter by quarter" },
         ]}
       />
     </div>

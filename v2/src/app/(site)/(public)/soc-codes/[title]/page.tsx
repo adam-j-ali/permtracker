@@ -132,7 +132,7 @@ function codeRow(c: TitleCode, total: number, pay: number | null): BarRow {
     c.lca ? `${formatInt(c.lca)} H-1B LCAs` : null,
   ].filter(Boolean);
   const notes = [
-    pay ? `BLS median ${formatDollars(pay)} a year` : null,
+    pay ? `BLS typical pay ${formatDollars(pay)} a year` : null,
     c.zone ? `Job Zone ${zoneLabelOf(c.zone)}` : null,
     c.becameCodes.length ? `a 2010 code, now ${c.becameCodes.join(" or ")}` : null,
   ].filter(Boolean);
@@ -265,7 +265,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
           />{" "}
           {payOf.get(top.soc) ? (
             <Figure kind="official"
-              label="BLS median pay for the code"
+              label="BLS typical pay for the code"
               icon={<CurrencyDollarIcon weight="bold" className="text-primary-text" />}
               value={formatDollars(payOf.get(top.soc)!)}
               note="a year, nationally"

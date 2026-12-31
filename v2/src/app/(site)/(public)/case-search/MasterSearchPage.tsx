@@ -98,7 +98,7 @@ export async function MasterSearchPage() {
         <PagePicture name="find" />{" "}
         <h1 className={`text-balance ${PAGE_TITLE}`}>Search every case</h1>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft sm:mt-4 sm:text-lg">
-          <KeepWhole>{"Labor Department filings, the USCIS receipts our sample checked, immigration court cases and timelines people shared, filtered and sorted any way."}</KeepWhole>
+          <KeepWhole>{"Labor Department filings, the USCIS receipts we checked, immigration court cases and timelines people shared, filtered and sorted any way."}</KeepWhole>
         </p>{" "}
       </header>{" "}
       {/* The box, two filters and the cases; how fresh they are and what's in them wait under closed lines. */}

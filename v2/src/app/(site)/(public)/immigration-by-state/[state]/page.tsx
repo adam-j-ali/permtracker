@@ -218,7 +218,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
     key: c.code,
     href: courtHref(c),
     label: <IntentLink href={courtHref(c)} className="link">{c.title}</IntentLink>,
-    sub: c.median_days === null ? undefined : `Median ${formatDays(c.median_days)} from the court receiving a case to its decision`,
+    sub: c.median_days === null ? undefined : `Half within ${formatDays(c.median_days)} from the court receiving a case to its decision`,
     value: c.pending,
     text: formatInt(c.pending),
     tone: "yellow",
@@ -464,7 +464,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                 ? [
                     {
                       label: "PERM certifications",
-                      body: `${formatInt(perm.certified)} certified of ${formatInt(perm.total)} filings in DOL's quarterly disclosure files.${perm.medianAnnualWage ? ` Median wage ${formatDollars(perm.medianAnnualWage)} a year.` : ""}`,
+                      body: `${formatInt(perm.certified)} certified of ${formatInt(perm.total)} filings in DOL's quarterly disclosure files.${perm.medianAnnualWage ? ` Typical wage ${formatDollars(perm.medianAnnualWage)} a year.` : ""}`,
                     },
                   ]
                 : []),
