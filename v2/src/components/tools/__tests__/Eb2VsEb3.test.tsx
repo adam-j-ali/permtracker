@@ -22,20 +22,20 @@ beforeEach(() => window.history.replaceState(null, "", "/"));
 
 describe("Eb2VsEb3", () => {
   it("opens on this month's two cutoffs, and asks for a date", () => {
-    const { container } = render(<Eb2VsEb3 snapshot={twoLines(5000, 1000, { eb2: { kind: "date", iso: "2012-03-01" } })} />);
+    const { container } = render(<Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000, { eb2: { kind: "date", iso: "2012-03-01" } })} />);
     expect(container.textContent).toContain("EB-3 is further along for India");
     expect(screen.getByText("Mar 1, 2012")).toBeInTheDocument();
     expect(screen.getByText(/Type your priority date/)).toBeInTheDocument();
   });
 
   it("names neither line when a cutoff is unavailable", () => {
-    const { container } = render(<Eb2VsEb3 snapshot={twoLines(5000, 1000, { eb2: { kind: "unavailable" } })} />);
+    const { container } = render(<Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000, { eb2: { kind: "unavailable" } })} />);
     expect(container.textContent).toContain("This month's two cutoffs");
     expect(container.textContent).not.toMatch(/further along/);
   });
 
   it("names the line with fewer people ahead, with both ranges", () => {
-    render(<Eb2VsEb3 snapshot={twoLines(5000, 1000)} />);
+    render(<Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000)} />);
     setDate("2031-01-01");
     expect(screen.getByText("EB-3 has fewer people ahead of you")).toBeInTheDocument();
     // 1,000 x 2.035-2.045 and 5,000 x 2.01-2.08, rounded to hundreds and thousands.
@@ -43,27 +43,27 @@ describe("Eb2VsEb3", () => {
   });
 
   it("says too close to call when the ranges overlap", () => {
-    render(<Eb2VsEb3 snapshot={twoLines(5000, 5000)} />);
+    render(<Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 5000)} />);
     setDate("2031-01-01");
     expect(screen.getByText("Too close to call")).toBeInTheDocument();
     expect(screen.queryByText(/^EB-\d has fewer people ahead of you$/)).not.toBeInTheDocument();
   });
 
   it("says a current line is current, not that it has fewer people", () => {
-    render(<Eb2VsEb3 snapshot={twoLines(5000, 1000, { eb2: { kind: "current" } })} />);
+    render(<Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000, { eb2: { kind: "current" } })} />);
     setDate("2031-01-01");
     expect(screen.getByText("EB-2 is current for you, and EB-3 isn't")).toBeInTheDocument();
   });
 
   it("prints each line's cutoffs as the bulletin states them", () => {
-    render(<Eb2VsEb3 snapshot={twoLines(5000, 1000, { eb2: { kind: "unavailable" } })} />);
+    render(<Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000, { eb2: { kind: "unavailable" } })} />);
     setDate("2031-01-01");
     expect(screen.getByText("Unavailable")).toBeInTheDocument();
     expect(screen.getAllByText("Jan 1, 2013").length).toBeGreaterThan(0);
   });
 
   it("never turns the counts into years", () => {
-    const { container } = render(<Eb2VsEb3 snapshot={twoLines(5000, 1000)} />);
+    const { container } = render(<Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000)} />);
     setDate("2031-01-01");
     expect(container.textContent).not.toMatch(/\d\s*years/);
   });
@@ -76,7 +76,7 @@ describe("a shared link", () => {
     window.history.replaceState(null, "", "/tools/eb2-vs-eb3?country=china&pd=2021-03-01");
     render(
       <StrictMode>
-        <Eb2VsEb3 snapshot={twoLines(5000, 1000)} />
+        <Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000)} />
       </StrictMode>,
     );
     expect((screen.getByLabelText("Country of chargeability") as HTMLSelectElement).value).toBe("china");

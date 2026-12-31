@@ -239,11 +239,11 @@ const LEAD_MIN_DAYS = 180;
 /**
  * Both charts' cutoffs, and a date against them, as shares of a bar that ends today. A chart that's current fills the
  * bar and one that shows no numbers has no zone; the filing zone starts where the approval zone ends, so a filing
- * cutoff that isn't later adds nothing.
+ * cutoff that isn't later adds nothing. `since` starts two lines' bars at one date, so they can be read against each other.
  */
-export function cutoffZones(finalAction: Cutoff | null, datesForFiling: Cutoff | null, priorityDate: string | null, today: string): CutoffZones | null {
+export function cutoffZones(finalAction: Cutoff | null, datesForFiling: Cutoff | null, priorityDate: string | null, today: string, since?: string): CutoffZones | null {
   const dates = [finalAction, datesForFiling].flatMap((c) => (c?.kind === "date" ? [c.iso] : []));
-  const first = [...dates, ...(priorityDate ? [priorityDate] : [])].sort()[0];
+  const first = [...dates, ...(priorityDate ? [priorityDate] : []), ...(since ? [since] : [])].sort()[0];
   if (!first || first > today || (!finalAction && !datesForFiling)) return null;
   const span = daysBetween(first, today);
   const lead = Math.max(LEAD_MIN_DAYS, Math.round(span * LEAD_SHARE));

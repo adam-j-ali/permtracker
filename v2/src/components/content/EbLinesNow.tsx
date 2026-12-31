@@ -1,5 +1,6 @@
 import { IntentLink } from "@/components/ui/intent-link";
 
+import { easternDay } from "@/lib/time";
 import { Eb2VsEb3 } from "@/components/tools/Eb2VsEb3";
 import { getLineSnapshot } from "@/lib/db/greenCardLine";
 import type { CountryKey } from "@/lib/perm";
@@ -27,7 +28,7 @@ export async function EbLinesNow({ country = "india" }: { country?: CountryKey }
   }
   return (
     <div className="not-prose my-8">
-      <Eb2VsEb3 snapshot={snapshot} defaultCountry={country} />
+      <Eb2VsEb3 snapshot={snapshot} defaultCountry={country} today={easternDay()} />
     </div>
   );
 }

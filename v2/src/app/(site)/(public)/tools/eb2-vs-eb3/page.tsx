@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { easternDay } from "@/lib/time";
 import { Eb2VsEb3 } from "@/components/tools/Eb2VsEb3";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { FaqList } from "@/components/tools/FaqList";
@@ -79,7 +80,7 @@ export default async function Eb2VsEb3Page() {
       </header>
 
       <section id="compare" className="mt-10 scroll-mt-24">
-        <Eb2VsEb3 snapshot={snapshot} />
+        <Eb2VsEb3 snapshot={snapshot} today={easternDay()} />
       </section>{" "}
       <p className="mt-8 max-w-3xl text-base leading-relaxed">
         <KeepWhole>{"How many PERM jobs meet the EB-2 bar, and which line I-140s went to, country by country:"}</KeepWhole>{" "}
@@ -89,7 +90,7 @@ export default async function Eb2VsEb3Page() {
         .
       </p>{" "}
 
-      <StepBothSources here="/tools/eb2-vs-eb3" groups={["i485"]} />{" "}
+      <StepBothSources here="/tools/eb2-vs-eb3" groups={["i485"]} foldOnPhone foldOnWide />{" "}
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
         <FaqList items={FAQS} />

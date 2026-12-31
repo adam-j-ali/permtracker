@@ -13,7 +13,8 @@ import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { LINE_COUNTRIES, LINE_COUNTRY_LABEL, type LineResult, type LineSnapshot } from "@/lib/greenCardLine";
 import { compareLines, plausibleRange, type Fewer } from "@/lib/greenCardLineCompare";
 import type { CountryKey } from "@/lib/perm";
-import { placeInLineHref } from "@/lib/placeInLine";
+import { cutoffZones, placeInLineHref } from "@/lib/placeInLine";
+import { CutoffBar, CutoffKey } from "@/components/tools/placeInLine/CutoffBar";
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -30,6 +31,8 @@ type Pair = keyof typeof LINE_NAME;
 export interface Eb2VsEb3Props {
   snapshot: LineSnapshot;
   defaultCountry?: CountryKey;
+  /** `YYYY-MM-DD`, decided on the server so the client draws the same bar. */
+  today: string;
   className?: string;
 }
 
@@ -40,7 +43,7 @@ export interface Eb2VsEb3Props {
  * (`lib/greenCardLineCompare.ts`). People, not waits: each card prints the
  * visas its line got last year and doesn't divide by them.
  */
-export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2VsEb3Props) {
+export function Eb2VsEb3({ snapshot, defaultCountry = "india", today, className }: Eb2VsEb3Props) {
   const uid = useId();
   const [country, setCountry] = useState<CountryKey>(defaultCountry);
   const [priorityDate, setPriorityDate] = useState("");
@@ -104,10 +107,13 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
       </div>
 
       {!cmp ? (
-        <ThisMonth snapshot={snapshot} country={country} />
+        <ThisMonth snapshot={snapshot} country={country} today={today} />
       ) : (
         <>
           <Verdict fewer={cmp.fewer} cmp={cmp} priorityDate={priorityDate} country={country} />
+          <div className="border-b-2 border-border p-6 sm:p-8">
+            <TwoBars snapshot={snapshot} country={country} priorityDate={priorityDate} today={today} />
+          </div>
           <RangeRows cmp={cmp} />
           <div className="grid grid-cols-1 [&>*]:min-w-0 md:grid-cols-2">
             {(["EB2", "EB3"] as const).map((line) => (
@@ -173,8 +179,33 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
   );
 }
 
+/** Both lines as bars on one scale of priority dates, oldest on the left: the longer green, the further along. */
+function TwoBars({ snapshot, country, priorityDate, today, className }: { snapshot: LineSnapshot; country: CountryKey; priorityDate: string | null; today: string; className?: string }) {
+  const { latest } = snapshot;
+  const charts = (["EB2", "EB3"] as const).map((line) => ({ line, final: latest?.finalAction[line]?.[country] ?? null, filing: latest?.datesForFiling[line]?.[country] ?? null }));
+  const since = charts.flatMap(({ final, filing }) => [final, filing].flatMap((c) => (c?.kind === "date" ? [c.iso] : []))).sort()[0];
+  const bars = charts.flatMap((c) => {
+    const zones = cutoffZones(c.final, c.filing, priorityDate && priorityDate <= today ? priorityDate : null, today, since);
+    return zones ? [{ ...c, zones }] : [];
+  });
+  if (bars.length === 0) return null;
+  return (
+    <div className={className}>
+      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
+        {bars.map(({ line, final, filing, zones }) => (
+          <div key={line}>
+            <p className="mb-1 font-heading text-lg font-bold">{LINE_NAME[line]}</p>{" "}
+            <CutoffBar zones={zones} label={`${LINE_NAME[line]}: approval cutoff ${cutoffLabel(final)}, filing cutoff ${cutoffLabel(filing)}`} />
+          </div>
+        ))}
+      </div>{" "}
+      <CutoffKey className="mt-4" />
+    </div>
+  );
+}
+
 /** Before a date is typed: this month's two cutoffs for the country picked, and which line's is later. */
-function ThisMonth({ snapshot, country }: { snapshot: LineSnapshot; country: CountryKey }) {
+function ThisMonth({ snapshot, country, today }: { snapshot: LineSnapshot; country: CountryKey; today: string }) {
   const latest = snapshot.latest;
   const of = (line: Pair) => latest?.finalAction[line]?.[country] ?? null;
   const [two, three] = [of("EB2"), of("EB3")];
@@ -192,7 +223,8 @@ function ThisMonth({ snapshot, country }: { snapshot: LineSnapshot; country: Cou
         <p className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
           <KeepWhole>{head}</KeepWhole>
         </p>{" "}
-        <p className="mt-2 text-base text-soft">Type your priority date to see how many people stand ahead of you in each.</p>
+        <TwoBars snapshot={snapshot} country={country} priorityDate={null} today={today} className="mt-5" />{" "}
+        <p className="mt-5 text-base">Type your priority date to see how many people stand ahead of you in each.</p>
       </div>{" "}
       <div className="mt-6 grid grid-cols-1 border-t-2 border-border sm:grid-cols-2 [&>*]:min-w-0">
         {(["EB2", "EB3"] as const).map((line) => (

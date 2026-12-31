@@ -36,5 +36,19 @@ export function CutoffBar({ zones, label }: { zones: CutoffZones; label: string 
   );
 }
 
+/** What the bar's three colours mean, once, for a page that draws more than one. */
+export function CutoffKey({ className }: { className?: string }) {
+  const says = { approve: "A green card can be approved", file: "An I-485 can be filed", wait: "Waiting" } as const;
+  return (
+    <ul className={cn("flex flex-wrap gap-x-6 gap-y-1 text-base", className)}>
+      {ZONES.map(({ key, cls }) => (
+        <li key={key} className="inline-flex items-center gap-2">
+          <span aria-hidden="true" className={cn("size-4 shrink-0 border-2 border-foreground", cls)} /> {says[key]}{" "}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The colour a zone is drawn in, for the row that names it. */
 export const ZONE_FILL: Record<(typeof ZONES)[number]["key"], string> = { approve: ZONES[0].cls, file: ZONES[1].cls, wait: ZONES[2].cls };

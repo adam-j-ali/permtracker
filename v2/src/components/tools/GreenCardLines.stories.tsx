@@ -19,4 +19,4 @@ type Story = StoryObj<typeof meta>;
 
 export const PeopleAhead: Story = {};
 
-export const Eb2AgainstEb3: Story = { render: () => <Eb2VsEb3 snapshot={twoLines(5000, 1000)} /> };
+export const Eb2AgainstEb3: Story = { render: () => <Eb2VsEb3 today="2031-06-01" snapshot={twoLines(5000, 1000)} /> };
