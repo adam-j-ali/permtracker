@@ -37,9 +37,13 @@ import type { Pace } from "@/lib/dolPace";
 import { passedRangeText } from "@/lib/rangeCoverage";
 import type { StragglerRates } from "@/lib/stragglerRates";
 import { formatMonth } from "@/lib/dolFormat";
+import { QueueTwoMarks } from "@/components/tools/QueueTwoMarks";
 import { DateInput } from "@/components/forms/DateInput";
 
 /** "Tue 14 Oct 2026". UTC so the label cannot slide a day by timezone. */
+/** How far past DOL's month the example sits: far enough for the two marks to stand apart. */
+const EXAMPLE_MONTHS_AHEAD = 6;
+
 /** The estimator is PERM's, so its finder looks through PERM cases alone. */
 const FINDER_PROGRAMS = ["perm"] as const;
 
@@ -75,7 +79,7 @@ import { trackEstimateShown } from "@/lib/funnelEvents";
 import { buttonVariants } from "@/components/ui/button";
 import { CaveatFold } from "@/components/ui/note";
 import { useShareFilingMonth } from "@/components/queue/PickedFilingMonth";
-import { ISO_MONTH_RE, longDate, monthDay } from "@convex/lib/months";
+import { ISO_MONTH_RE, longDate, monthDay, shiftMonth } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -561,6 +565,19 @@ export function PermTimelineEstimator({
     }
   }
 
+  // Before a date is typed the line shows a month past DOL's, said to be an example.
+  const exampleMonth = frontier ? shiftMonth(frontier.analystQueueMonth, EXAMPLE_MONTHS_AHEAD) : null;
+  const marksFor = (m: string, label: string, marksClass: string) =>
+    frontier ? (
+      <QueueTwoMarks
+        dolMonth={frontier.analystQueueMonth}
+        month={m}
+        label={label}
+        ahead={months.length ? deriveQueueAhead(months, m).ahead : null}
+        className={marksClass}
+      />
+    ) : null;
+
   return (
     <div className={cn("object", className)}>
       <div className="border-b-2 border-border p-6 sm:p-8">
@@ -645,20 +662,11 @@ export function PermTimelineEstimator({
           on DOL's current frontier month and show a complete answer for a
           month nobody had picked - a date, a window, a queue position - which
           reads as "your estimate" rather than "an example". */}
-      {/* BEFORE A DATE, THE ANSWER'S OWN SHAPE, hatched: the date line, the
-          window under it and the bar that fills from filing to decision, so
-          the empty band says what it will hold instead of reading as a page
-          that failed to load. Nothing in it is a figure. */}
+      {/* BEFORE A DATE, THE ANSWER'S OWN PICTURE, on an example month said to be one. */}
       {!hasDate ? (
         <div className="border-b-2 border-border p-6 sm:p-8">
-          <p className="text-sm font-bold text-muted-foreground">Most likely</p>{" "}
-          <div aria-hidden="true" className="mt-2 h-11 w-80 max-w-full bg-sage sm:h-14" />{" "}
-          <div aria-hidden="true" className="mt-3 h-6 w-[26rem] max-w-full bg-sage" />{" "}
-          <div className="relative mt-6 flex h-12 items-center justify-center border-dashed border-foreground/40 text-muted-foreground bg-hatch border">
-            <span className="bg-background px-2 text-center text-sm font-bold text-muted-foreground">
-              Pick a date above and this fills in
-            </span>
-          </div>{" "}
+          <p className="text-base font-bold">Pick a date above and this fills in</p>{" "}
+          {exampleMonth ? marksFor(exampleMonth, "An example month", "mt-3 max-w-3xl") : null}{" "}
           <p className="mt-3 text-base text-muted-foreground">
             When DOL is likely to decide, the range around it, and where the case sits in the queue.
           </p>
@@ -922,7 +930,8 @@ export function PermTimelineEstimator({
             {estimate.monthsBehindFrontier !== null && estimate.monthsBehindFrontier > 0
               ? ` Your month is ${estimate.monthsBehindFrontier} further on.`
               : ""}
-          </p>
+          </p>{" "}
+          {marksFor(month, "Your month", "mt-4 max-w-3xl")}
         </div>
       ) : null}
 
@@ -1093,7 +1102,7 @@ export function PermTimelineEstimator({
       {!compact && disclosure ? (
         <div className="border-t-2 border-border p-6 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere] sm:px-8">
           <InfoIcon className="mr-2 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
-          Cohort figures are computed from{" "}
+          The figures by filing month are computed from{" "}
           {disclosure.uniqueCases.toLocaleString("en-US")} decided cases in DOL&apos;s
           disclosure files for {describeDisclosureFiles(disclosure.sourceFiles)}.
           {frontierAdvance
