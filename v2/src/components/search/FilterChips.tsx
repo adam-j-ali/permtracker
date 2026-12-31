@@ -7,13 +7,13 @@ import { chipsOf, type ChipNames } from "@/lib/search/address";
 import { EMPTY_QUERY, type SearchQuery } from "@/lib/search/query";
 import { formatInt } from "@/lib/format";
 
+/** The chips that carry a count of cases, by the chip's id. */
+const COUNTED = /^(program|group):/;
+
 /**
  * The filters a search holds, each a chip that takes it off in one press, with the cases each value holds where the
  * counts are known, and one press to clear them all. The sort and the page size stay: they aren't filters.
  */
-/** The chips that carry a count of cases, by the chip's id. */
-const COUNTED = /^(program|group):/;
-
 export function FilterChips({
   query,
   names,

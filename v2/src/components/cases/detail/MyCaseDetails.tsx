@@ -158,12 +158,6 @@ import { ToDoNow } from "./ToDoNow";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/ui/fold";
 
-/**
- * A person's own case, as their road, edited where it's read (cases.update, never the case manager's form): when the
- * step they're at should end, then one question for the most useful thing missing, then each step with its numbers and
- * dates, theirs lit, and the facts that place them in line. A number added here starts its alert. Under the road, the case can be shared
- * read-only with someone the person chooses (ShareYourCaseCard).
- */
 /** The person's road with the next question, under every switch that decides which question that is. */
 function useAskedRoad(roadData: Parameters<typeof myCaseRoad>[0], skip?: ReadonlySet<string>) {
   // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
@@ -212,6 +206,12 @@ export function AskOpening({ caseId, caseData, roadData }: { caseId: string; cas
   );
 }
 
+/**
+ * A person's own case, as their road, edited where it's read (cases.update, never the case manager's form): when the
+ * step they're at should end, then one question for the most useful thing missing, then each step with its numbers and
+ * dates, theirs lit, and the facts that place them in line. A number added here starts its alert. Under the road, the case can be shared
+ * read-only with someone the person chooses (ShareYourCaseCard).
+ */
 export function MyCaseDetails({
   caseId,
   caseData,
