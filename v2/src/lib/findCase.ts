@@ -253,7 +253,9 @@ async function read(kind: FinderProgram, ask: FinderAsk, today: string): Promise
     const window = dated ? { from, to, assumed: false } : null;
     const period = window ? await periodOf(program, from, to) : null;
     const named = plan.resolved.firm;
-    const firm = named ? { name: named.name, slug: named.slug, alternatives: named.alternatives.map((a) => ({ name: a.name, slug: a.slug })) } : null;
+    // Another firm is offered by its name, so one spelled exactly as typed would only ask the same question again.
+    const others = named?.alternatives.filter((a) => a.name.toLowerCase() !== asked.firm.toLowerCase()).map((a) => ({ name: a.name, slug: a.slug }));
+    const firm = named ? { name: named.name, slug: named.slug, alternatives: others ?? [] } : null;
     if (plan.kind !== "search") {
       // The firm's words name no page, or a name is withheld at its owner's request: nothing fits, said as that.
       return {
