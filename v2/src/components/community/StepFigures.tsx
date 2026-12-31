@@ -112,9 +112,9 @@ function MonthBars({ months }: { months: readonly StepMonth[] }) {
   const top = Math.max(1, ...shown.map((m) => m.median!));
   const monthOf = (ym: string) => shortMonthName(ym).slice(0, 3);
   return (
-    // The tallest bar's days at the top and the first and last month at the foot: the scale and the axis.
-    <span aria-hidden="true" className="block text-sm leading-tight tabular-nums text-muted-foreground">
-      <span className="block whitespace-nowrap">{formatDays(top)}</span>
+    // The tallest bar's days, the row's unit, at the top and the first and last month at the foot: the scale and the axis.
+    <span aria-hidden="true" data-axis="" className="block text-sm leading-tight tabular-nums text-muted-foreground">
+      <span className="block whitespace-nowrap">{formatInt(top)}</span>{" "}
       <span className="flex h-7 items-end gap-px border-b border-input">
         {slotsOf(months).map(({ month, bar, months: n }) =>
           bar ? (
@@ -124,9 +124,9 @@ function MonthBars({ months }: { months: readonly StepMonth[] }) {
             <span key={month} style={{ flex: n }} />
           ),
         )}
-      </span>
+      </span>{" "}
       <span className="flex justify-between">
-        <span>{monthOf(months[0]!.month)}</span>
+        <span>{monthOf(months[0]!.month)}</span>{" "}
         <span>{monthOf(months.at(-1)!.month)}</span>
       </span>
     </span>

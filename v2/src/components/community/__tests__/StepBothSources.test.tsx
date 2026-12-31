@@ -71,7 +71,8 @@ function facing(root: HTMLElement): string {
   for (const d of copy.querySelectorAll("details:not([open])")) {
     for (const child of [...d.children]) if (child.tagName !== "SUMMARY") child.remove();
   }
-  for (const el of copy.querySelectorAll(".sr-only")) el.remove();
+  // A chart's axis labels aren't words to read.
+  for (const el of copy.querySelectorAll(".sr-only, [data-axis]")) el.remove();
   return (copy.textContent ?? "").replace(/\s+/g, " ");
 }
 

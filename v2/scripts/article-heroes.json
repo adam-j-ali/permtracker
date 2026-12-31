@@ -2706,9 +2706,9 @@
     "alt": "A wall calendar with one day raised in green"
   },
   "changelog/count-your-days-outside-the-us": {
-    "drawing": "wait",
+    "drawing": "calculator",
     "credit": "Drawing: PERM Tracker",
-    "alt": "A stopwatch"
+    "alt": "A calculator"
   },
   "changelog/how-long-each-visa-takes": {
     "drawing": "globe",
