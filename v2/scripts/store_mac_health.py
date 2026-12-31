@@ -15,34 +15,12 @@ import sys
 MAX_INPUT = 256 * 1024
 MAX_LINES = 12
 MAX_CHARS = 300
-MAX_IDS = 30
 
 
 def _lines(value) -> list[str]:
     if not isinstance(value, list):
         return []
     return [v[:MAX_CHARS] for v in value if isinstance(v, str)][:MAX_LINES]
-
-
-def _int(value) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _asks(jobs) -> dict | None:
-    asks = jobs.get("Asks") if isinstance(jobs, dict) else None
-    if not isinstance(asks, dict):
-        return None
-    counts = asks.get("counts") if isinstance(asks.get("counts"), dict) else {}
-    behind = [b[:20] for b in asks.get("behind") or [] if isinstance(b, str)][:MAX_IDS]
-    unreadable = asks.get("unreadable")
-    error = asks.get("error")
-    return {
-        "total": _int(asks.get("total")),
-        "open": _int(counts.get("open")),
-        "behind": behind,
-        "unreadable": len(unreadable) if isinstance(unreadable, list) else 0,
-        "error": error[:MAX_CHARS] if isinstance(error, str) else None,
-    }
 
 
 def clean(raw: dict) -> dict:
@@ -56,7 +34,6 @@ def clean(raw: dict) -> dict:
         "problems": _lines(raw.get("problems")),
         "notes": _lines(raw.get("notes")),
         "freeGb": round(float(free), 1) if isinstance(free, (int, float)) and not isinstance(free, bool) else None,
-        "asks": _asks(raw.get("jobs")),
     }
 
 

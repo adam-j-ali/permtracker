@@ -270,7 +270,7 @@ def check_runs(db) -> int:
         return 0
     print(f"\nRUNS BROKEN: {len(bad)}")
     for key, status, note in bad:
-        print(f"  {key}: last run finished '{status}' - {note[:160]}")
+        print(f"  {key}: last run finished '{status}' - on {et_clock(newest[key][2])}: {note[:160]}")
     print("\nThe ingest's own work may have succeeded; something after it did "
           "not. Read the note, then the Actions run it names.")
     return 1
@@ -682,7 +682,7 @@ def check_precomputed_docs(db) -> int:
     for key, (budget, what) in sorted(PRECOMPUTED_DOCS.items()):
         got = rows.get(key)
         if got is None and key in FIRST_LOAD_DOCS:
-            print(f"::warning::{key} ({what}) isn't stored yet: the next load writes it, and its part of the page is "
+            print(f"::notice::{key} ({what}) isn't stored yet: the next load writes it, and its part of the page is "
                   "left out until then")
             continue
         if got is None:
@@ -742,7 +742,7 @@ def check_weekly_waits(db, today: datetime.date | None = None) -> int:
     today = today or today_et()
     for form, (day, why) in sorted((doc.get("dropped") or {}).items()):
         if (today - datetime.date.fromisoformat(day)).days <= WAITS_DROPPED_DAYS:
-            print(f"::warning::how long each week's {form} approvals had waited left the site on {day}: {why}")
+            print(f"::notice::how long each week's {form} approvals had waited left the site on {day}: {why}")
     print(f"weekly waits: {', '.join(doc.get('forms') or {}) or 'no form'} shown")
     return 0
 
@@ -1208,6 +1208,7 @@ ROW_DROP_EXEMPT = {
     "ingest_uscis_rfe.py": "writes only the fiscal years USCIS newly posted, none most days",
     "indexnow_submit.py": "counts the pages a pass told the search engines about, which follow the pass",
     "build_case_index.py": "writes the cases that moved or changed since its last run, none on a quiet night",
+    "site_audit.py": "reads as many pages as its night's window allows; the report's site audit part judges it",
     "build_case_index.py --family uscis": "writes the receipts the sample's loads changed since its last run",
 }
 
@@ -1531,7 +1532,7 @@ def check_posted_vs_typed(db) -> int:
         # The project copies USCIS's page daily; past 4 days it has stopped, and USCIS's own posting date (the
         # freshness row) would take weeks to show it.
         print(f"posted copies     : the project's newest daily file is {lag} days old  SOURCE PAUSED")
-        print(f"::warning::the jzebedee/uscis project's newest daily file is {lag} days old; the site keeps USCIS's "
+        print(f"::notice::the jzebedee/uscis project's newest daily file is {lag} days old; the site keeps USCIS's "
               "newest posting until it's past its own budget, then prints the typed figures")
     differs = check.get("differs") or []
     if differs:
