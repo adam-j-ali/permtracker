@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { UsersIcon } from "@phosphor-icons/react/ssr";
 
+import { UpdatesHere } from "@/components/updates/UpdatesHere";
 import { ShareTimelineOnTap } from "@/components/community/ShareTimelineOnTap";
 import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { StepFigures } from "@/components/community/StepFigures";
@@ -104,7 +105,8 @@ export default async function NiwProcessingTimePage() {
         </Fragment>
       ))}
       afterHistory={
-        summary && reports.length > 0 ? (
+        <>
+        {summary && reports.length > 0 ? (
           <PageSection
             id="reported"
             title="What people reported about their own NIW petitions"
@@ -137,7 +139,9 @@ export default async function NiwProcessingTimePage() {
               <ShareTimelineOnTap sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-2" />
             </div>
           </PageSection>
-        ) : undefined
+        ) : null}{" "}
+        <UpdatesHere group={{ category: "eb2-niw" }} />
+        </>
       }
       meaningAfter={
         <p>

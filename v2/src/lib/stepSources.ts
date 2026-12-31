@@ -95,6 +95,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/uscis-processing-times/i-131": { exempt: "shows USCIS's figures and the steps people reported for the form itself" },
   "/uscis-first-in-first-out": { exempt: "counts who was approved out of the cases still waiting, by filing month, not how long a step takes" },
   "/uscis-decisions": { exempt: "lists the cases the sample saw decided each day, not how long a step takes" },
+  "/uscis-silent-updates": { exempt: "counts the account updates people reported; USCIS publishes no figure for them" },
   "/uscis-account-reader": { exempt: "reads a USCIS account's update codes" },
   "/tools/ead-extension": { exempt: "a rule about a work permit's automatic extension, not a wait" },
   "/tools/i485-queue-position": { groups: ["i485"], reported: true },

@@ -72,6 +72,8 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   onet: { basedOn: "https://www.onetonline.org/" },
   // USCIS's Case Status page, checked for a spread of receipt numbers every day.
   "uscis-sample": { basedOn: USCIS_CASE_STATUS },
+  // What people posted publicly about their own cases and shared here, counted here.
+  "reported-cases": { basedOn: "https://permtracker.app/green-card-timelines" },
   // The agencies' own tables, printed as published.
   "processing-times": { basedOn: DOL_PROCESSING_TIMES, agency: OFLC },
   "uscis-form-quarters": { basedOn: USCIS_DATA_PAGE, agency: USCIS },

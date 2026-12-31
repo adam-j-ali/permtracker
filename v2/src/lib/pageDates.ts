@@ -282,6 +282,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/niw-processing-time": "reported",
   "/self-petition": "reported",
   "/opt-tracker": "uscisSample",
+  "/uscis-silent-updates": "reported",
   "/uscis-account-reader": "reported",
   "/immigration-by-state": "courts",
   "/immigration-by-state/[state]": "statePage",

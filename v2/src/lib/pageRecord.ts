@@ -93,6 +93,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Type a receipt number to open your own case data at USCIS in your own browser (what people call checking the USCIS API), paste what it shows, and see each update by date, silent ones too, with what its code means and what usually came next for other people, by our own count. Or look up any code in a searchable list (FTA0, FTA1, IAF, H008 and hundreds more). Each meaning says where it comes from: USCIS's own code lists, our reading of people's own updates, or that USCIS doesn't say. It runs in the browser and never signs in. Nothing is sent unless you tick a box to save the updates to a green card timeline. That keeps each update's day, form and code, never a name, A-Number, date of birth, address or receipt number, and each timeline is checked before it shows.",
   },
   {
+    path: "/uscis-silent-updates",
+    sitemap: 164,
+    card: "uscis-silent-updates",
+    llms: "data",
+    about:
+      "How many silent updates come before an I-485 approval, how often they come, when the first one comes and what comes after FTA0. How long people's USCIS accounts took to show a first silent update or code, the gap between two, what came next and the stage they came in, by office, category, country and form, from what people posted publicly and shared here. Updates came more often just before approvals, but most updates weren't followed by one within 30 days.",
+  },
+  {
     path: "/uscis-case-statuses",
     sitemap: 87,
     card: "uscis-case-statuses",

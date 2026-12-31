@@ -1907,6 +1907,10 @@ def update_view(group: list[tuple[dict, list[dict]]], today: dt.date) -> dict | 
                   "updates": [_count([listed for listed, left in lead
                                       if left and (span - 1) * BEFORE_DAYS < left <= span * BEFORE_DAYS])
                               for span in range(BEFORE_SPANS, 0, -1)]}
+    # How many updates each of those people noted from filing to the day before their approval.
+    until_approval = _middle([
+        (p["listed"], sum(1 for r in own if long_enough(r) and r["to_approval"] and r["days_in"] is not None))
+        for p, own in group if any(map(long_enough, own))])
     # The other direction: the share of updates an approval came after.
     until = [(r["to_approval"], True) if r["approved"] else (r["followed"].days, False) for _, r in waiting]
     share = share_by(until, AFTER_WITHIN) if len({who for who, _ in waiting}) >= FLOOR else None
@@ -1920,6 +1924,7 @@ def update_view(group: list[tuple[dict, list[dict]]], today: dt.date) -> dict | 
         "gap": _middle(over(lambda r: r["gap"], lambda r: r["gap"])),
         "days": [{"day": d, "people": _count(list(on_day.get(d, {}).values()))} for d in days],
         "byMonth": by_month, "next": steps_next, "stages": stages, "before": before, "after": after,
+        "untilApproval": until_approval,
     }
 
 

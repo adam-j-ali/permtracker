@@ -19,6 +19,8 @@ export const LIST_PAGES: readonly string[] = [
   "/uscis-processing-times/i-485",
   "/uscis-processing-times/i-765",
   "/uscis-processing-times/i-131",
+  // How often account updates come and what came after them.
+  "/uscis-silent-updates",
   // How long the card takes in the mail.
   "/today",
   // What shared asylum timelines add up to, worked out once a week.

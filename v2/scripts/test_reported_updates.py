@@ -101,6 +101,15 @@ who, _ = built(recs, evs + [event(f"sheet-a:{i}", "2026-06-10") for i in range(6
 view = rs.update_summaries(who, TODAY)["updates:all"]
 check(view["before"]["people"] == 6 and sum(view["before"]["updates"]) == 6 and view["before"]["updates"][-1] == 0
       and len(view["before"]["updates"]) == rs.BEFORE_SPANS, f"the approval day is in no span: {view['before']}")
+# How many each noted from filing to the day before the approval: the approval day's update isn't one, and under five
+# people there's no figure.
+recs, _ = crowd(7, i485_decided="2026-06-10", i485_decision="approved")
+evs = [event(f"sheet-a:{i}", f"2026-04-{d + 1:02d}") for i in range(7) for d in range(i + 1)]
+who, _ = built(recs, evs + [event(f"sheet-a:{i}", "2026-06-10") for i in range(7)])
+until = rs.update_summaries(who, TODAY)["updates:all"]["untilApproval"]
+check(until == {"n": 7, "p25": 2, "median": 4, "p75": 6}, f"updates before the approval, a person: {until}")
+check(rs.update_summaries(who[:4] + built(crowd(3)[0], crowd(3)[1])[0], TODAY)["updates:all"]["untilApproval"] is None,
+      "four approved say nothing")
 # One we can't follow 30 days counts until its record stops, never as a no.
 recs, evs = crowd(6, as_of="2026-04-12")
 who, _ = built(recs, evs)

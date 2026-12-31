@@ -555,7 +555,8 @@
   {
    "name": "Your own USCIS account",
    "pages": [
-    "/uscis-account-reader"
+    "/uscis-account-reader",
+    "/uscis-silent-updates"
    ],
    "api": "/uscis/next-codes",
    "tool": "get_uscis_figures about=next_codes",

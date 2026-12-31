@@ -19,6 +19,7 @@
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
  */
 
+import { UpdatesHere } from "@/components/updates/UpdatesHere";
 import { NextTool } from "@/components/tools/NextTool";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -1375,6 +1376,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </FoldList>
         ) : null}
 
+        <UpdatesHere group={{ office: office.code }} />{" "}
         <SilentUpdateLink className="mt-12 max-w-3xl" />
 
         <section className="mt-12">
