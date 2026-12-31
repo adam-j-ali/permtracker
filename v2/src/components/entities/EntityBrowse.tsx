@@ -108,7 +108,8 @@ export function BrowseStrip({
 }
 
 /**
- * The browse INDEX's content: every bucket as a card carrying its own count.
+ * The browse INDEX's content: every bucket as a small square with its own count under the letter, so all 27 fit on
+ * one screen.
  *
  * Deliberately not the strip again. The index page's job is to answer "which
  * letter is worth opening", so the count is the content rather than a
@@ -127,51 +128,46 @@ export function BrowseIndexGrid({
   plural: string;
   className?: string;
 }) {
-  // Each tile carries a bar of its letter's size against the biggest letter,
-  // so the grid reads as a distribution before any count is read.
-  const max = Math.max(1, ...BROWSE_BUCKETS.map((b) => counts[b] ?? 0));
   return (
     // The letters with their counts are the A to Z index's answer: the first-screen check counts them.
     <ul data-answer=""
       className={cn(
-        // 27 tiles: the last spans a phone's two columns so it isn't alone, and four across keeps a count on one line.
-        "grid list-none grid-cols-2 gap-3 p-0 [&>*]:min-w-0 [&>li:last-child]:col-span-2 sm:grid-cols-3 sm:[&>li:last-child]:col-span-1 lg:grid-cols-4",
+        "grid list-none grid-cols-4 gap-2 p-0 [&>*]:min-w-0 sm:grid-cols-7 lg:grid-cols-9",
         className,
       )}
     >
       {BROWSE_BUCKETS.map((b) => {
         const n = counts[b] ?? 0;
-        const card =
-          "flex min-h-[44px] flex-col justify-center border-2 p-4 no-underline border-border";
+        const tile = "flex min-h-[44px] flex-col items-center justify-center border-2 px-1 py-2 no-underline";
+        const body = (
+          <>
+            <span className="font-heading text-xl font-bold leading-tight">{bucketLabel(b)}</span>{" "}
+            <span className="font-mono text-sm tabular-nums text-muted-foreground">
+              {n === 0 ? (
+                "none"
+              ) : (
+                <>
+                  {formatInt(n)}
+                  <span className="sr-only">{` ${n === 1 ? plural.replace(/s$/, "") : plural}`}</span>
+                </>
+              )}
+            </span>
+          </>
+        );
         return (
           <Fragment key={b}>{" "}
             <li className="min-w-0">
               {n === 0 ? (
-                <div className={cn(card, "border-border/40 bg-card")}>
-                  <span className="font-heading text-2xl font-bold text-muted-foreground">
-                    {bucketLabel(b)}
-                  </span>{" "}
-                  <span className="mt-1 font-mono text-sm font-bold text-muted-foreground">
-                    none
-                  </span>
-                </div>
+                <div className={cn(tile, "border-border/40 bg-card text-muted-foreground")}>{body}</div>
               ) : (
                 <IntentLink
                   href={browseHref(base, b)}
                   className={cn(
-                    card,
-                    "border-border bg-card transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary shadow-hard-sm",
+                    tile,
+                    "border-border bg-card shadow-hard-sm transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   )}
                 >
-                  <span className="font-heading text-2xl font-bold">
-                    {bucketLabel(b)}
-                  </span>{" "}
-                  <span className="mt-1 font-mono text-sm font-bold tabular-nums text-muted-foreground">
-                    {formatInt(n)} {n === 1 ? plural.replace(/s$/, "") : plural}
-                  </span>{" "}
-                  <span aria-hidden="true" className="mt-2 block h-1.5 bg-sage">
-                    <span className="block h-full bg-primary" style={{ width: `${Math.max(3, (n / max) * 100)}%` }} />
-                  </span>
+                  {body}
                 </IntentLink>
               )}
             </li>

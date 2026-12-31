@@ -19,6 +19,7 @@ import type { EntityKind } from "@/lib/entityPayload";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { browseBucket, browseCounts } from "@/lib/db/entityBrowse";
 import { formatInt } from "@/lib/format";
+import { LIST_SEARCH } from "@/lib/listSearch";
 
 import { BrowseIndexGrid, BrowseList, BrowseStrip } from "./EntityBrowse";
 import { ListPages } from "@/components/ui/list-pages";
@@ -180,12 +181,6 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
   const cfg = BROWSE_KINDS[kind];
   const counts = await browseCounts(kind);
   const total = BROWSE_BUCKETS.reduce((sum, b) => sum + (counts[b] ?? 0), 0);
-  const live = BROWSE_BUCKETS.filter((b) => (counts[b] ?? 0) > 0);
-  const busiest = live.reduce(
-    (best, b) => ((counts[b] ?? 0) > (counts[best] ?? 0) ? b : best),
-    live[0] ?? "a",
-  );
-
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -197,8 +192,7 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
         </h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           All {formatInt(total)} {cfg.plural} with a page of their own, grouped by the
-          first letter of the name DOL prints. {bucketLabel(busiest)} is the
-          biggest group at {formatInt(counts[busiest] ?? 0)}. The ranked table on the{" "}
+          first letter of the name DOL prints. The ranked table on the{" "}
           <IntentLink
             href={cfg.base}
             className="link"
@@ -219,19 +213,21 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
         ) : null}
       </header>
 
-      <section className="mt-10">
+      {/* The search box of the list's own page first: most people know the name. */}
+      {kind === "occupation" ? null : (
+        <div className="mt-6 max-w-2xl">
+          <IndexSearch {...LIST_SEARCH[kind]} />
+        </div>
+      )}{" "}
+      <section className="mt-8">
         <h2 className={SECTION_TITLE}>
           Pick a letter
         </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-          Every {cfg.singular} DOL&apos;s published files name has a page of its
-          own, even one with a single case.
-        </p>{" "}
         <BrowseIndexGrid
           base={cfg.base}
           counts={counts}
           plural={cfg.plural}
-          className="mt-6"
+          className="mt-4"
         />{" "}
         {/* The letters first, then how to read them: on a phone the note pushed the letters off the first screen. */}
         <p className="mt-6 max-w-2xl text-base text-muted-foreground">
