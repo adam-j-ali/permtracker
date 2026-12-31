@@ -12,14 +12,13 @@ import { withSocialCard } from "@/lib/socialCard";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { ChartTips } from "@/components/data/ChartTips";
+import { TopEntityBars, TOP_ENTITIES } from "@/components/entities/TopEntityBars";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { EntityExplorer } from "@/components/tools/EntityExplorer";
 import { fetchEntitySeed } from "@/lib/entitySeed";
 import { BrowseTeaser } from "@/components/entities/BrowseBody";
 import { NEWER_FROM_FY } from "@/lib/employerPrograms";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { PendingLeaderboard } from "@/components/entities/PendingLeaderboard";
 import { WaitLeaders } from "@/components/entities/WaitLeaders";
 import { WaitLeadersByMonth } from "@/components/entities/WaitLeadersByMonth";
@@ -30,9 +29,8 @@ import { getFreshness } from "@/lib/db/publicData";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
-import { IndexHeader, IndexSearch, type IndexFigure } from "@/components/data/IndexHeader";
+import { IndexHeader, IndexSearch } from "@/components/data/IndexHeader";
 import { Chapter } from "@/components/entities/Chapter";
-import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
@@ -41,7 +39,7 @@ import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { GuideNext } from "@/components/content/GuideNext";
 import { GuidesFor } from "@/components/content/GuidesFor";
-import { BAND_TITLE } from "@/lib/pageTitle";
+import { BAND_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities", "perm-case-status"] as const;
@@ -93,69 +91,19 @@ export default async function PermEmployersPage() {
   // The month DOL's newest disclosure file runs through, for the sentence a reader can quote with its date.
   const throughMonth = formatMonth(freshness["perm-cases"]?.asOf?.slice(0, 7));
 
-  const topSponsors = employers.slice(0, 20);
-  const maxTotal = Math.max(1, ...topSponsors.map((e) => e.total));
-
   const datasetSchema = datasetSchemaFor(SITE_URL, DATASETS, {
     name: "PERM labor certification filings by employer",
     description: DESCRIPTION,
     url: `${SITE_URL}/perm-employers`,
   });
 
-  const busiest = topSponsors[0];
+  const busiest = employers[0];
   const mostWaiting = leaders[0];
-  const figures: IndexFigure[] = [
-    { kind: "measured" as const, label: "Sponsors in DOL's published files", value: formatInt(employerCount), note: "Each with its own page" },
-    ...(busiest
-      ? [{ kind: "measured" as const, label: "Files the most", value: busiest.name, href: entityHref("employer", busiest.slug), note: `${formatInt(busiest.total)} filings` }]
-      : []),
-    ...(mostWaiting
-      ? [{ kind: "measured" as const, label: "Most cases waiting now", value: mostWaiting.name, href: entityHref("employer", mostWaiting.slug), note: `${formatInt(mostWaiting.pending)} waiting on DOL` }]
-      : []),
-  ];
-  const chapters: ChapterItem[] = [
-    { id: "busiest", label: "Busiest" },
-    { id: "speed", label: "Fastest and slowest" },
-    { id: "all", label: "Every sponsor" },
-    { id: "a-z", label: "A to Z" },
-  ];
-
-  const topRow = (e: (typeof topSponsors)[number]) => (
-    <div
-      key={e.name}
-      data-href={entityHref("employer", e.slug)}
-      data-tip={[
-        e.name,
-        `#${e.rank} by filings`,
-        `${formatInt(e.total)} filings`,
-        `${formatInt(e.certified)} certified, ${formatInt(e.denied)} denied`,
-        e.medianDays !== null ? `Median ${formatInt(e.medianDays)} days to a decision` : null,
-        e.recent12m !== null ? `${formatInt(e.recent12m)} filed in the last 12 months` : null,
-      ]
-        .filter(Boolean)
-        .join("\n")}
-      className="grid grid-cols-1 pb-2 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-center sm:gap-3 sm:pb-0">
-      <IntentLink
-        href={entityHref("employer", e.slug)}
-        className="link flex min-h-[44px] min-w-0 items-center text-sm"
-      >
-        <span className="min-w-0 break-words">{e.name}</span>
-      </IntentLink>
-      <div className="flex min-w-0 items-center gap-2">
-        <div
-          aria-hidden="true"
-          className="h-6 shrink-0 border-input bg-primary border"
-          style={{
-            // The number beside it takes 72px, so every bar is its share of what is left: a cap on the longest alone drew 6,914 beside 3,079 as equals.
-            width: `calc((100% - 72px) * ${Math.max(0.04, e.total / maxTotal)})`,
-          }}
-        />
-        <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">
-          {formatInt(e.total)}
-        </span>
-      </div>
-    </div>
-  );
+  const examples = employers.slice(TOP_ENTITIES, TOP_ENTITIES + 2).map((e) => ({ label: e.name, href: entityHref("employer", e.slug) }));
+  const speed =
+    fieldWait?.p50 != null && fieldWait.fastest?.length && fieldWait.slowest?.length
+      ? { from: fieldWait.fastest[0]!.p50, to: fieldWait.slowest[0]!.p50, days: fieldWait.windowDays }
+      : null;
 
   const busiestLine = busiest && throughMonth ? `${busiest.name} files the most: ${formatInt(busiest.total)} through ${throughMonth}.` : null;
   return (
@@ -177,13 +125,13 @@ export default async function PermEmployersPage() {
             ) : null}
           </>
         }
-        figures={figures}
         aside={
           <IndexSearch
             title="Find an employer"
             button="Search"
             action="/perm-employers#all"
             placeholder="Microsoft, Infosys..."
+            examples={examples}
             note="Every sponsor, including ones whose cases DOL hasn't published yet. Open one to follow it by email."
             footer={
               <>
@@ -205,49 +153,14 @@ export default async function PermEmployersPage() {
 
       {employers.length > 0 ? (
         <>
-          <ChapterNav items={chapters} className="mt-10" />
-
-          <Chapter
-            id="busiest"
-            title="The busiest sponsors"
-            dek={`By filings decided since FY${NEWER_FROM_FY.perm} in DOL's files, and by what's sitting in DOL's queue today. Two different lists, on purpose.`}
-          >
-          <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-2">
-          {/* The drawing first: the busiest as a volume ladder. */}
-          <section className="h-full">
-            <div className="flex h-full flex-col border-2 p-6 sm:p-8 bg-card border-border">
-              <h3 className="font-heading text-xl font-bold">The top 20, by filings</h3>
-              <ChartTips label="The top 20 sponsors, by filings" className="mt-6">
-              {/* Each name opens its employer page: visitors clicked the plain
-                  names over and over expecting it (PostHog, Oct 2026). */}
-              <div className="space-y-1">
-                {topSponsors.slice(0, 10).map(topRow)}
-                {/* A phone shows ten and keeps the other ten under one handle. */}
-                <PhoneFold phoneOnly plain title={<span className="font-bold">Show all {topSponsors.length}</span>}>
-                  <div className="space-y-1">{topSponsors.slice(10).map(topRow)}</div>
-                </PhoneFold>
-              </div>
-              </ChartTips>
-              <p className="mt-auto pt-5 text-sm text-muted-foreground">
-                DOL works one national queue, oldest first, whoever filed the
-                case.
-              </p>
-            </div>
+          <section id="busiest" className="mt-8 scroll-mt-24">
+            <h2 className={SECTION_TITLE}>The busiest sponsors</h2>{" "}
+            <p className="mt-2 max-w-2xl text-base text-soft">By filings decided since FY{NEWER_FROM_FY.perm} in DOL&apos;s files.</p>{" "}
+            <div className="mt-4 border-2 border-border bg-card p-5 sm:p-6">
+              <TopEntityBars kind="employer" rows={employers} recentLabel="filed in the last 12 months" label="The busiest sponsors, by filings" />
+            </div>{" "}
+            <p className="mt-3 text-sm text-muted-foreground">DOL works one national queue, oldest first, whoever filed the case.</p>
           </section>
-
-          <PendingLeaderboard leaders={leaders} asOf={mirrorAsOf} />
-          </div>
-          </Chapter>
-
-          <Chapter id="speed" title="Whose cases DOL decides fastest, and slowest" foldOnPhone>
-            {fieldWait?.waitMonths ? (
-              <SearchParamsBoundary>
-                <WaitLeadersByMonth field={fieldWait} months={fieldWait.waitMonths} />
-              </SearchParamsBoundary>
-            ) : (
-              <WaitLeaders field={fieldWait} />
-            )}
-          </Chapter>
 
           <section id="all" className="mt-16 border-t-4 border-border pt-8">
             {/* "All N sponsors" was true of the published files and reads as
@@ -279,15 +192,35 @@ export default async function PermEmployersPage() {
             </div>
           </section>
 
+          {mostWaiting ? (
+            <Chapter id="waiting" title="Most cases waiting right now" foldOnPhone foldOnWide foldLine={`${mostWaiting.name}: ${formatInt(mostWaiting.pending)} waiting on DOL`}>
+              <PendingLeaderboard leaders={leaders} asOf={mirrorAsOf} />
+            </Chapter>
+          ) : null}{" "}
+
+          {speed ? (
+            <Chapter
+              id="speed"
+              title="Whose cases DOL decides fastest, and slowest"
+              foldOnPhone
+              foldOnWide
+              foldLine={`${formatInt(speed.from)} to ${formatInt(speed.to)} days over the last ${speed.days} days`}
+            >
+              {fieldWait?.waitMonths ? (
+                <SearchParamsBoundary>
+                  <WaitLeadersByMonth field={fieldWait} months={fieldWait.waitMonths} />
+                </SearchParamsBoundary>
+              ) : (
+                <WaitLeaders field={fieldWait} />
+              )}
+            </Chapter>
+          ) : null}{" "}
+
           {/* The table above is a client component: its rows are fetched and
-              filtered in the browser, so a crawler sees the 54 server-rendered
-              seed links and none of the other 16,255 pages. The A-Z strip is
+              filtered in the browser, so a crawler sees the server-rendered
+              seed links and none of the other pages. The A-Z strip is
               the crawlable path to all of them. */}
-          {/* The teaser carries its own heading ("Browse A to Z"), so this is the
-              part's rule and anchor only. */}
-          <div id="a-z" className="mt-16 border-t-4 border-border pt-8">
-            <BrowseTeaser kind="employer" />
-          </div>
+          <BrowseTeaser kind="employer" shut />
         </>
       ) : (
         <section className="mt-10 bg-tint p-8 text-center border-2 shadow-hard border-border">

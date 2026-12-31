@@ -1,3 +1,4 @@
+import { Chapter } from "@/components/entities/Chapter";
 import type { ReactNode } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 import type { Metadata } from "next";
@@ -257,18 +258,20 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
 export async function BrowseTeaser({
   kind,
   className,
+  shut = false,
 }: {
   kind: EntityKind;
   className?: string;
+  /** Closed under its heading at every width, the count its line. */
+  shut?: boolean;
 }) {
   const cfg = BROWSE_KINDS[kind];
   const counts = await browseCounts(kind);
   const total = BROWSE_BUCKETS.reduce((sum, b) => sum + (counts[b] ?? 0), 0);
   if (total === 0) return null;
 
-  return (
-    <section className={className}>
-      <h2 className={SECTION_TITLE}>Browse A to Z</h2>{" "}
+  const body = (
+    <>
       <p className="mt-2 max-w-3xl text-base text-muted-foreground">
         {formatInt(total)} {cfg.plural} with a page of their own, by first letter. The{" "}
         <IntentLink
@@ -280,6 +283,19 @@ export async function BrowseTeaser({
         gives the count behind each letter.
       </p>
       <BrowseStrip base={cfg.base} counts={counts} className="mt-5" />
+    </>
+  );
+  if (shut) {
+    return (
+      <Chapter id="a-z" title="Browse A to Z" foldOnPhone foldOnWide foldLine={`${formatInt(total)} ${cfg.plural}, by first letter`} className={className}>
+        {body}
+      </Chapter>
+    );
+  }
+  return (
+    <section className={className}>
+      <h2 className={SECTION_TITLE}>Browse A to Z</h2>{" "}
+      {body}
     </section>
   );
 }
