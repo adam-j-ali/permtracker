@@ -17,7 +17,7 @@ import type {
   ToolConfirmationState,
   PermissionRequestResult,
 } from '@/lib/ai/tool-confirmation-types';
-import { extractPermissionRequest } from '@/lib/ai/tool-confirmation-types';
+import { extractPermissionRequest, changeLinesOf } from '@/lib/ai/tool-confirmation-types';
 import { downloadIn, type DownloadLink } from '@/lib/cases/exportLink';
 import { plainError } from "@/lib/caseWriteErrors";
 
@@ -64,13 +64,6 @@ interface UseToolConfirmationsReturn {
 // ============================================================================
 // Constants
 // ============================================================================
-
-/** The card's change lines, kept to strings and a sane number. */
-function changeLines(raw: unknown): string[] | undefined {
-  if (!Array.isArray(raw)) return undefined;
-  const lines = raw.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 40);
-  return lines.length ? lines : undefined;
-}
 
 /**
  * Delay (ms) before transitioning from 'approved' to 'executing' state.
@@ -174,7 +167,7 @@ export function useToolConfirmations(
           description: request.description,
           permissionType: request.permissionType,
           warning: request.warning,
-          changes: changeLines(request.preview?.changes),
+          changes: changeLinesOf(request.preview?.changes),
           status: 'pending',
         });
         return next;
@@ -204,7 +197,7 @@ export function useToolConfirmations(
           description: data.description,
           permissionType: data.permissionType,
           warning: data.warning,
-          changes: changeLines(data.preview?.changes),
+          changes: changeLinesOf(data.preview?.changes),
           status: 'pending',
         });
         return next;
@@ -224,7 +217,7 @@ export function useToolConfirmations(
     (
       toolCallId: string,
       status: ConfirmationStatus,
-      extra?: { error?: string; endTime?: number; startTime?: number; resultMessage?: string; download?: DownloadLink | null }
+      extra?: { error?: string; partial?: boolean; endTime?: number; startTime?: number; resultMessage?: string; download?: DownloadLink | null }
     ): void => {
       setConfirmations((prev) => {
         const existing = prev.get(toolCallId);
@@ -287,6 +280,8 @@ export function useToolConfirmations(
           success?: boolean;
           refused?: string;
           previousResult?: string;
+          saved?: string[];
+          notSaved?: string[];
           deletedIds?: string[];
         };
 
@@ -305,8 +300,10 @@ export function useToolConfirmations(
           onExecutionComplete?.(toolCallId, { message });
         } else if (!response.ok || result.error || result.success === false) {
           const errorMsg = result.message || result.error || 'Execution failed';
+          const partial = Boolean(result.saved?.length && result.notSaved?.length);
           updateStatus(toolCallId, 'error', {
             error: errorMsg,
+            partial,
             startTime,
             endTime: Date.now(),
           });
@@ -315,7 +312,7 @@ export function useToolConfirmations(
           try {
             await onPersistResult?.(
               state.toolCallId,
-              JSON.stringify({ error: errorMsg, executedAt: Date.now() }),
+              JSON.stringify({ error: errorMsg, executedAt: Date.now(), ...(partial ? { partial } : {}) }),
               'error'
             );
           } catch (persistErr) {

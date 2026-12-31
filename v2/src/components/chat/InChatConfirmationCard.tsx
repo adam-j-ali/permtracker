@@ -15,7 +15,7 @@
  *
  * States:
  * - pending: an amber left edge (red for a change that removes something)
- * - approved: Green left border, checkmark icon
+ * - approved: confirmed; green left border, checkmark icon
  * - denied: Gray styling, X icon
  * - executing: Spinner, pulsing border
  * - done: Green styling, duration badge
@@ -24,7 +24,7 @@
 
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckIcon, CheckCircleIcon, CircleNotchIcon, MagnifyingGlassIcon as Search, WarningIcon as AlertTriangle, XIcon, XCircleIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CheckIcon, CheckCircleIcon, CircleNotchIcon, MagnifyingGlassIcon as Search, WarningIcon as AlertTriangle, XIcon, XCircleIcon } from "@phosphor-icons/react";
 import { cn } from '@/lib/utils';
 import { springConfig } from '@/lib/motion';
 import { Button } from '@/components/ui/button';
@@ -34,8 +34,10 @@ import {
   TOOL_ICONS,
 } from './tool-icons';
 import type { ConfirmationStatus } from '@/lib/ai/tool-confirmation-types';
+import type { ChangeLine } from '@/lib/ai/actionBase';
 import type { DownloadLink } from '@/lib/cases/exportLink';
 import { ResultDownload } from './ResultDownload';
+import { isIdKey } from './tool-result-summary';
 
 // Re-export for backwards compatibility
 export type { ConfirmationStatus };
@@ -61,12 +63,12 @@ export interface InChatConfirmationCardProps {
   onApprove: () => void;
   /** Callback when user denies the action */
   onDeny: () => void;
-  /** Execution duration in ms (shown after done) */
-  duration?: number;
   /** Error message (shown when status is error) */
   error?: string;
   /** What the card changes, a line each, in plain words */
-  changes?: string[];
+  changes?: ChangeLine[];
+  /** It failed partway: some of it saved */
+  partial?: boolean;
   /** Shown above the buttons, e.g. "This can't be undone." */
   warning?: string;
   /** After it ran: what was saved, read back by the server */
@@ -135,6 +137,27 @@ function StatusIcon({ status }: { status: ConfirmationStatus }) {
   );
 }
 
+/** A field's change: its old value struck through, an arrow, its new value boxed. A sentence reads as it is. */
+function Change({ line }: { line: ChangeLine }) {
+  if (typeof line === 'string') return <>{line}</>;
+  return (
+    <>
+      <span className="block font-semibold">{line.label}</span>{" "}
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-muted-foreground">
+          <span className="sr-only">From </span>
+          {line.was === null ? <span className="italic">not set</span> : <del className="decoration-2">{line.was}</del>}
+        </span>{" "}
+        <ArrowRightIcon weight="bold" aria-hidden="true" className="size-4 shrink-0" />{" "}
+        <span className="border-2 border-border bg-card px-1.5 font-semibold">
+          <span className="sr-only">to </span>
+          {line.now ?? 'cleared'}
+        </span>
+      </span>
+    </>
+  );
+}
+
 /**
  * Format argument value for display
  */
@@ -160,9 +183,9 @@ export function InChatConfirmationCard({
   status,
   onApprove,
   onDeny,
-  duration,
   error,
   changes,
+  partial = false,
   warning,
   resultMessage,
   download,
@@ -171,7 +194,7 @@ export function InChatConfirmationCard({
   const toolColor = getToolColor(toolName);
   const displayName = getToolDisplayName(toolName);
   // A card that lists its changes shows those instead of raw arguments.
-  const argEntries = changes && changes.length > 0 ? [] : Object.entries(args).slice(0, 4);
+  const argEntries = changes && changes.length > 0 ? [] : Object.entries(args).filter(([key]) => !isIdKey(key)).slice(0, 4);
 
   // Show buttons only in pending state
   const showButtons = status === 'pending';
@@ -218,7 +241,9 @@ export function InChatConfirmationCard({
   // Destructive pending state overrides default pending style
   const borderStyles = isDestructive && status === 'pending'
     ? 'border-l-destructive'
-    : BORDER_STYLES[status];
+    : status === 'error' && partial
+      ? 'border-l-data-warn'
+      : BORDER_STYLES[status];
 
   return (
     <motion.div
@@ -236,7 +261,7 @@ export function InChatConfirmationCard({
       )}
     >
       <div className="p-4 space-y-3">
-        {/* Header: Icon, Name, Status, Duration */}
+        {/* Header: icon, name, status */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {/* Tool Icon */}
@@ -262,17 +287,13 @@ export function InChatConfirmationCard({
             )}
           </div>
 
-          {/* Status indicator + Duration */}
+          {/* Status indicator */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            {/* Duration badge */}
-            {duration !== undefined && status === 'done' && (
-              <span className="font-mono text-sm text-muted-foreground px-1.5 py-0.5 bg-tint border-2 border-border">
-                {duration}ms
-              </span>
+            {status === 'error' && partial ? (
+              <AlertTriangle aria-hidden="true" className="h-4 w-4 text-data-warn-ink" />
+            ) : (
+              <StatusIcon status={status} />
             )}
-
-            {/* Status icon */}
-            <StatusIcon status={status} />
           </div>
         </div>
 
@@ -287,25 +308,20 @@ export function InChatConfirmationCard({
                 <span className="text-foreground" data-private>{formatArgValue(value)}</span>
               </span>
             ))}
-            {Object.keys(args).length > 4 && (
-              <span className="font-mono text-sm text-muted-foreground">
-                +{Object.keys(args).length - 4} more
-              </span>
-            )}
           </div>
         )}
 
         {/* Description */}
-        <p className="text-sm font-medium text-foreground leading-relaxed [overflow-wrap:anywhere]">
+        <p className="text-sm font-medium text-foreground leading-relaxed [overflow-wrap:anywhere]" data-private>
           {description}
         </p>
 
         {/* What changes, a line each */}
         {changes && changes.length > 0 && (
-          <ul className="space-y-1 bg-tint/50 px-3 py-2 text-sm text-foreground border-2 border-border">
+          <ul className="space-y-2 bg-tint px-3 py-2 text-sm text-foreground border-2 border-border" data-private>
             {changes.map((line, i) => (
               <li key={i} className="[overflow-wrap:anywhere]">
-                {line}{" "}
+                <Change line={line} />{" "}
               </li>
             ))}
           </ul>
@@ -326,15 +342,18 @@ export function InChatConfirmationCard({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="text-sm text-destructive bg-destructive/10 border-2 border-destructive px-3 py-2 [overflow-wrap:anywhere]"
+              className={cn(
+                'text-sm border-2 px-3 py-2 [overflow-wrap:anywhere]',
+                partial ? 'border-data-warn bg-tint text-foreground' : 'border-destructive bg-destructive/10 text-destructive',
+              )}
             >
-              {error}
+              <span data-private>{error}</span>
             </motion.div>
           )}
         </AnimatePresence>
 
         {/* Status messages for non-pending states (focused after an answer) */}
-        <div ref={statusRef} tabIndex={-1} role="status" className="focus:outline-none">
+        <div ref={statusRef} tabIndex={-1} role="status" className="focus:outline-none [overflow-wrap:anywhere]" data-private>
         <AnimatePresence initial={false}>
           {status === 'executing' && (
             <motion.div
@@ -353,7 +372,7 @@ export function InChatConfirmationCard({
               exit={{ opacity: 0 }}
               className="text-sm text-primary-text font-medium"
             >
-              Approved
+              Confirmed
             </motion.div>
           )}
           {status === 'denied' && (

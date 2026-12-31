@@ -110,6 +110,52 @@ export const TOOL_DISPLAY_NAMES: Record<(typeof CHAT_TOOL_NAMES)[number], string
   bulkMarkCases: 'Bookmarks and timeline',
 };
 
+/**
+ * A finished lookup's row, in the words a person would use for what was done: "Looked through your cases: 1 found". A step
+ * that changes something keeps its name above (its card was titled with it).
+ */
+export const TOOL_ROW_WORDS: Record<string, string> = {
+  queryCases: 'Looked through your cases',
+  searchKnowledge: 'Searched our guides',
+  searchWeb: 'Searched the web',
+  lookupDolCase: "Looked up the case in DOL's records",
+  findDolCase: "Looked for the case in that day's filings",
+  estimateDecision: 'Worked out a decision estimate',
+  dolQueue: "Read DOL's processing times",
+  visaBulletin: 'Read the visa bulletin',
+  searchSponsors: 'Searched the sponsor records',
+  sponsorProfile: "Read the sponsor's record",
+  findSocCode: 'Looked up the job code',
+  uscisFigures: "Read USCIS's figures",
+  h1bSixYearLimit: 'Worked out the H-1B six years',
+  checkRecruitmentDates: 'Checked the recruitment dates',
+  receiptSample: 'Read our receipt-number sample',
+  uscisStepTimes: 'Read how long USCIS steps take',
+  uscisProcessingTimes: "Read USCIS's processing times",
+  lcaWages: 'Read H-1B wages',
+  uscisFilingCharts: "Read USCIS's filing chart",
+  borderWaits: 'Checked the border waits',
+  airportWaits: 'Checked the airport waits',
+  immigrationPrograms: 'Checked where the program stands',
+  accountNextCodes: 'Looked up what came next',
+  accountUpdates: 'Counted account updates',
+  n400Offices: 'Read N-400 waits by office',
+  consulates: 'Read the consulate figures',
+  reportedTimelines: 'Read reported timelines',
+  timesAtPlace: 'Read the times at that place',
+  estimateAccuracy: "Read the estimates' record",
+  masterSearch: 'Searched every record',
+  calculateDate: 'Worked out a date',
+  whichUscisForm: 'Found the form',
+  myRoad: 'Read your home page',
+  sharedCases: 'Looked at the cases shared with you',
+  myAlerts: 'Looked at what you follow',
+  immigrationCourts: 'Read immigration court figures',
+  getPageContext: 'Looked at this page',
+  getSettings: 'Read your settings',
+  listJobDescriptionTemplates: 'Looked at your job description templates',
+};
+
 /** A one-word name ("navigate", "consulates") is also an English word, so only one set as code is a tool's. */
 // eslint-disable-next-line security/detect-non-literal-regexp -- built from our own fixed list of names
 const inText = new RegExp(`(?<![\\w/.])(${CHAT_TOOL_NAMES.filter((name) => /[A-Z]/.test(name)).join('|')})(?!\\w)(?:\\(\\))?`, 'g');

@@ -41,8 +41,8 @@ import {
 } from './tool-result-summary';
 import {
   extractPermissionRequest,
+  changeLinesOf,
   parseToolResultString,
-  getConfirmationDuration,
   getConfirmationError,
   type PermissionRequestResult,
   type ConfirmationStatus,
@@ -52,6 +52,7 @@ import { downloadIn } from '@/lib/cases/exportLink';
 import { InChatConfirmationCard } from './InChatConfirmationCard';
 import { ResultDownload } from './ResultDownload';
 import { ToolTrace } from './ToolTrace';
+import { TOOL_ROW_WORDS } from '@/lib/ai/toolNames';
 import { FoldCaret } from "@/components/data/Fold";
 
 interface ToolCallCardProps {
@@ -60,8 +61,6 @@ interface ToolCallCardProps {
   result?: string;
   status: 'pending' | 'success' | 'error';
   executedAt?: number;
-  /** Start time for duration calculation */
-  startTime?: number;
 }
 
 /**
@@ -79,7 +78,6 @@ export function ToolCallCard({
   result,
   status,
   executedAt,
-  startTime,
 }: ToolCallCardProps) {
   const toolColor = getToolColor(tool);
   const displayName = getToolDisplayName(tool);
@@ -101,15 +99,11 @@ export function ToolCallCard({
   // Check if this tool was denied by the user (persisted as 'error' status with denied marker)
   const wasDenied = status === 'error' && isToolDenied(result);
 
-  // Calculate duration if we have timestamps
-  const duration =
-    startTime && executedAt ? `${executedAt - startTime}ms` : executedAt ? '' : '';
-
   // A finished step is one line, what it did and what it found, with its inputs folded under it (the owner's call, Oct 31
   // 2026: a finished step's card was too small and cramped to read). A running step or one waiting for an OK keeps the full card.
   if (status !== 'pending') {
     const outcome = wasDenied
-      ? 'Action denied by user'
+      ? 'Cancelled, nothing changed'
       : status === 'error'
         ? (result ? summarizeToolResult(tool, result) : '') || 'Error occurred'
         : resultSummary;
@@ -127,28 +121,26 @@ export function ToolCallCard({
           <span className={cn('flex-shrink-0', toolColor)}>
             <ToolIcon tool={tool} className="h-4 w-4" />
           </span>{" "}
-          <span className="min-w-0 truncate">
-            <span className="font-medium">{displayName}</span>
+          <span className="min-w-0 flex-1 py-1.5 [overflow-wrap:anywhere]">
+            <span className="font-medium">{(!wasDenied && TOOL_ROW_WORDS[tool]) || displayName}</span>
             {outcome ? (
-              <span className={cn(status === 'error' && !wasDenied ? 'text-destructive' : 'text-muted-foreground')}>
-                {`, ${outcome}`}
+              <span className={cn(status === 'error' && !wasDenied ? 'text-destructive' : 'text-muted-foreground')} data-private>
+                {`: ${outcome}`}
               </span>
             ) : null}
           </span>{" "}
-          <span className="ml-auto flex-shrink-0">
+          <span className="flex size-4 flex-shrink-0 items-center justify-center">
             <StatusIcon status={status} isDenied={wasDenied} />
-          </span>
-          {" "}
-          <FoldCaret className='ml-auto size-4' />
+          </span>{" "}
+          <FoldCaret className='size-4' />
         </summary>
-        {argSummary.length > 0 || duration ? (
+        {argSummary.length > 0 ? (
           <div className="flex flex-wrap gap-x-3 gap-y-1 px-2 pb-2 pl-8">
             {argSummary.map(({ key, value }) => (
               <span key={key} className="font-mono text-sm min-w-0 [overflow-wrap:anywhere]">
                 <span className="text-muted-foreground">{key}:</span> <span className="text-foreground" data-private>{value}</span>
               </span>
             ))}
-            {duration ? <span className="font-mono text-sm text-muted-foreground">{duration}</span> : null}
           </div>
         ) : null}
         {webLinks.length > 0 ? (
@@ -272,14 +264,9 @@ interface ToolCallWithConfirmationProps {
   confirmationStatus: ConfirmationStatus | null;
   onApprove: () => void;
   onDeny: () => void;
-  confirmationDuration?: number;
   confirmationError?: string;
   confirmation?: ToolConfirmationState;
   busy?: boolean;
-}
-
-function stringLines(raw: unknown): string[] | undefined {
-  return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(0, 40) : undefined;
 }
 
 /**
@@ -291,7 +278,6 @@ function ToolCallWithConfirmation({
   confirmationStatus,
   onApprove,
   onDeny,
-  confirmationDuration,
   confirmationError,
   confirmation,
   busy,
@@ -308,9 +294,9 @@ function ToolCallWithConfirmation({
         status={confirmationStatus}
         onApprove={onApprove}
         onDeny={onDeny}
-        duration={confirmationDuration}
         error={confirmationError}
-        changes={confirmation?.changes ?? stringLines(permissionRequest.preview?.changes)}
+        partial={confirmation?.status === 'error' && confirmation.partial}
+        changes={confirmation?.changes ?? changeLinesOf(permissionRequest.preview?.changes)}
         warning={confirmation?.warning ?? permissionRequest.warning}
         resultMessage={confirmation?.resultMessage}
         download={confirmation?.download}
@@ -382,6 +368,9 @@ export function ToolCallList({
       className="space-y-2 mt-3"
     >
       {toolCalls.map((tc, index) => {
+        // Getting the case form ready reads and changes nothing: the change's own card or row follows it.
+        if (tc.tool === 'openCaseForm' && tc.status === 'success') return null;
+
         // Generate a stable key for this tool call
         const toolCallKey = `${tc.tool}-${index}`;
 
@@ -419,7 +408,6 @@ export function ToolCallList({
               confirmationStatus={confirmationStatus}
               onApprove={() => onApproveConfirmation(toolCallId)}
               onDeny={() => onDenyConfirmation(toolCallId)}
-              confirmationDuration={getConfirmationDuration(confirmation)}
               confirmationError={getConfirmationError(confirmation)}
               confirmation={confirmation}
               busy={busy}

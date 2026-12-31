@@ -40,7 +40,7 @@ describe('summarizeToolResult and limits', () => {
   });
 
   it('leaves ordinary results as they were', () => {
-    expect(summarizeToolResult('queryCases', JSON.stringify({ cases: [{}, {}], count: 2 }))).toBe('2 cases found');
+    expect(summarizeToolResult('queryCases', JSON.stringify({ cases: [{}, {}], count: 2 }))).toBe('2 found');
     expect(summarizeToolResult('searchWeb', JSON.stringify({ source: 'tavily', results: [] }))).toBe('No results found');
     expect(summarizeToolResult('updateCase', JSON.stringify({ error: 'Failed to update case' }))).toBe('Not saved');
   });

@@ -533,7 +533,7 @@ export function createTools(
       if (proposedInReply.has(hash)) {
         return {
           error: 'A card for this exact change is already showing.',
-          suggestion: 'Wait for the person to approve or cancel it; do not propose it again.',
+          suggestion: 'Wait for the person to confirm or cancel it; do not propose it again.',
         };
       }
       try {

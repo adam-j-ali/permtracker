@@ -23,7 +23,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import { Button } from '@/components/ui/button';
-import { ChatTextIcon, CircleNotchIcon, PlusIcon, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
+import { CircleNotchIcon, PlusIcon, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Id } from '@convex/_generated/dataModel';
@@ -32,6 +32,7 @@ import { CHAT_LIMITS } from '@convex/lib/chatLimits';
 import { handleOperationError } from '@/lib/errors';
 import { useFocusNext } from '@/components/ui/use-focus-next';
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BoldPicture } from "@/components/ui/bold-picture";
 
 /**
  * Conversations shown per page. The list grows with every conversation the
@@ -188,9 +189,9 @@ export function ChatHistory({
                 Loading your conversations…
               </div>
             ) : !conversations || conversations.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">
-                <ChatTextIcon className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                <p className="text-sm">No conversations yet</p>
+              <div className="flex flex-col items-center gap-3 py-8 text-center">
+                <BoldPicture name="find" framed eager className="w-20" />{" "}
+                <p className="text-sm font-semibold">Your conversations are kept here for 90 days. Start one above.</p>
               </div>
             ) : (
               conversations.slice(0, shown).map((conv) => {

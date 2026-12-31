@@ -145,7 +145,7 @@ export const claim = mutation({
       return {
         ok: false as const,
         reason: "not_found" as const,
-        message: "This card isn't on record, so it can't be approved. Ask again and I'll show a new one.",
+        message: "This card isn't on record, so it can't be confirmed. Ask again and I'll show a new one.",
       };
     }
 
@@ -165,7 +165,7 @@ export const claim = mutation({
     const own = refuseFor(row);
     if (own) return own;
     if (row.expiresAt <= now) {
-      await ctx.db.patch(row._id, { status: "cancelled", result: "Expired before it was approved.", finishedAt: now });
+      await ctx.db.patch(row._id, { status: "cancelled", result: "Expired before it was confirmed.", finishedAt: now });
       return {
         ok: false as const,
         reason: "expired" as const,

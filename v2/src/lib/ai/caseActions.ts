@@ -88,6 +88,8 @@ import {
   type Args,
   type CaseDoc,
   type Prepared,
+  changeText,
+  type ChangeLine,
 } from './actionBase';
 import {
   prepareAddReminderRecipient,
@@ -293,12 +295,11 @@ function valueWords(field: string, value: unknown): string {
   return String(value);
 }
 
-/** One line of a change: "Job order start: Dec 1, 2026 (none before)", "Wage: $90,000 to $95,000", "Job order end: cleared (was Dec 30, 2026)". */
-function changeLine(field: string, was: unknown, now: unknown, label = FIELD_LABELS[field] ?? field): string {
+/** One field's change, its old and new values in words. */
+function changeLine(field: string, was: unknown, now: unknown, label = FIELD_LABELS[field] ?? field): ChangeLine {
   const before = valueWords(field, was);
   const after = valueWords(field, now);
-  if (after === NOTHING) return `${label}: cleared (was ${before})`;
-  return before === NOTHING ? `${label}: ${after} (none before)` : `${label}: ${before} to ${after}`;
+  return { label, was: before === NOTHING ? null : before, now: after === NOTHING ? null : after };
 }
 
 /** The deadlines a save works out from the case's dates (convex/cases.ts workedOutDays), in the words a lawyer uses. */
@@ -312,7 +313,7 @@ const WORKED_OUT_LABELS = {
 type WorkedOut = { [F in keyof typeof WORKED_OUT_LABELS]?: string | null };
 
 /** The deadlines a change moves that nobody typed, a line each. */
-function workedOutLines(was: WorkedOut, now: WorkedOut, typed: Args): string[] {
+function workedOutLines(was: WorkedOut, now: WorkedOut, typed: Args): ChangeLine[] {
   return (Object.keys(WORKED_OUT_LABELS) as (keyof WorkedOut)[]).flatMap((f) =>
     typed[f] !== undefined || (was[f] || undefined) === (now[f] || undefined) ? [] : [changeLine(f, was[f], now[f], WORKED_OUT_LABELS[f])],
   );
@@ -541,9 +542,9 @@ export function buildCaseUpdate(
   params: UpdateCaseInput,
   current: CaseDoc,
   now: number = Date.now(),
-): { args: Args; changes: string[] } | Answer {
+): { args: Args; changes: ChangeLine[] } | Answer {
   const args: Args = { id: current._id };
-  const changes: string[] = [];
+  const changes: ChangeLine[] = [];
   const cur = current as unknown as Args;
   const p = params as unknown as Args;
 
@@ -633,7 +634,7 @@ export function buildCaseUpdate(
       if (!open) return ask('This case has no open RFI to set a due date on.');
       if (params.rfiResponseDueDate <= open.receivedDate) return ask(`The RFI's due date has to be after the day it was received, ${day(open.receivedDate)}.`);
       if (params.rfiResponseDueDate !== open.responseDueDate) {
-        changes.push(`RFI received ${day(open.receivedDate)}: response due ${day(open.responseDueDate)} to ${day(params.rfiResponseDueDate)}${lateNote(open.receivedDate, params.rfiResponseDueDate)}`);
+        changes.push({ label: `RFI received ${day(open.receivedDate)}: response due`, was: day(open.responseDueDate), now: `${day(params.rfiResponseDueDate)}${lateNote(open.receivedDate, params.rfiResponseDueDate)}` });
         open.responseDueDate = params.rfiResponseDueDate;
       }
     }
@@ -858,9 +859,11 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
   }
 
   if (preview.caseStatus !== current.caseStatus || preview.progressStatus !== current.progressStatus) {
-    changes.push(
-      `Stage: ${stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current))} to ${stageWords(preview.caseStatus, preview.progressStatus, formAfter)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
-    );
+    changes.push({
+      label: 'Stage',
+      was: stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current)),
+      now: `${stageWords(preview.caseStatus, preview.progressStatus, formAfter)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
+    });
   }
   if (preview.workedOut) changes.push(...workedOutLines(current, preview.workedOut, args));
 
@@ -927,7 +930,7 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
     `${notSaved.length === 0 ? 'Saved' : 'Partly saved'} on ${label}. ` +
     (replaced.length ? `${replaced.join('; ')}. ` : '') +
     (saved.length ? `${saved.join('; ')}. ` : '') +
-    (workedOut.length ? `Worked out from the dates: ${workedOut.join('; ')}. ` : '') +
+    (workedOut.length ? `Worked out from the dates: ${workedOut.map(changeText).join('; ')}. ` : '') +
     (stage ? `Stage ${stageMoved ? 'now' : 'still'}: ${stage}${after.progressStatusOverride ? ' (set by hand)' : ''}.` : '').trim() +
     (notSaved.length ? ` Not saved: ${notSaved.join('; ')}.` : '');
   return {
@@ -938,7 +941,7 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
       action: 'case_updated',
       saved,
       notSaved,
-      ...(workedOut.length ? { workedOut } : {}),
+      ...(workedOut.length ? { workedOut: workedOut.map(changeText) } : {}),
       ...(stage ? { stage } : {}),
       stageSetByHand: Boolean(after.progressStatusOverride),
       ...(replaced.length ? { replaced } : {}),
@@ -1076,7 +1079,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     }
   }
 
-  const changes: string[] = [];
+  const changes: ChangeLine[] = [];
   for (const [field, value] of Object.entries(args)) {
     if (field === 'progressStatusOverride' || value === '' || value === undefined) continue;
     if (field === 'additionalRecruitmentMethods') {
@@ -1793,7 +1796,7 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
         description: `Change the job description template ${existing.name}`,
         permissionType: 'destructive',
         changes: [
-          ...(t.name && t.name !== existing.name ? [`Name: ${existing.name} to ${t.name}`] : []),
+          ...(t.name && t.name !== existing.name ? [{ label: 'Name', was: existing.name, now: t.name }] : []),
           ...(t.description ? [`Description: ${t.description.length.toLocaleString('en-US')} characters`] : []),
         ],
       };
