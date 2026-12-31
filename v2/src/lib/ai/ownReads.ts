@@ -19,7 +19,7 @@ import { easternDay } from '@/lib/time';
 /** The most shared cases one answer reads in full; the list names the rest. */
 const SHARED_READ_MAX = 10;
 
-const dayOfInstant = (ms: number | null) => (ms === null ? null : easternDay(new Date(ms)));
+const dayOfInstant = (ms: number | null | undefined) => (ms == null ? null : easternDay(ms));
 
 /** The cases shared with the signed-in account, each as /cases/shared/<id> reads it (clientCaseLinks.sharedCase). */
 export async function readSharedCases(token: string): Promise<Record<string, unknown>> {
