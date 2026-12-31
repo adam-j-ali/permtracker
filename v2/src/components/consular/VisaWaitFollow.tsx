@@ -56,6 +56,8 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
       setCountry(found.country);
       setPost(slug);
       setStatus((s) => (s === "done" ? "idle" : s));
+      // The form can sit in a closed part of the page.
+      box.current?.closest("details")?.setAttribute("open", "");
       box.current?.scrollIntoView({ block: "start" });
       box.current?.querySelector<HTMLInputElement>('input[type="email"]')?.focus({ preventScroll: true });
     };
