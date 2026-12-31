@@ -83,18 +83,8 @@ export default async function SocCodesPage() {
   const busiest = Math.max(0, ...groups.map((g) => g.filings));
   // The showcase skips titles carrying an employer's own job code ("Manager JC50 ..."): they keep
   // their pages, but a reader browsing doesn't search for them.
-  const top = (pages?.pages ?? []).filter((p) => !/\d/.test(p.slug)).slice(0, 24);
+  const top = (pages?.pages ?? []).filter((p) => !/\d/.test(p.slug)).slice(0, 12);
   const faqSchema = getFAQPageSchema(FAQS);
-  // The quick answers under the box: the busiest titles nearly always filed under one code (80% or more), one entry
-  // per code, and up to two titles on the first.
-  const commonest: { soc: string; titles: string[] }[] = [];
-  for (const p of top) {
-    if (!p.topSoc || p.filings <= 0 || p.topFilings / p.filings < 0.8) continue;
-    const have = commonest.find((c) => c.soc === p.topSoc);
-    if (have) {
-      if (commonest[0] === have && have.titles.length < 2) have.titles.push(p.title);
-    } else if (commonest.length < 4) commonest.push({ soc: p.topSoc, titles: [p.title] });
-  }
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
       <JsonLdScript schema={faqSchema} />
@@ -111,43 +101,37 @@ export default async function SocCodesPage() {
           <SocFinder examples={top.slice(0, 3).map(({ slug, title }) => ({ slug, title }))} />
         </SearchParamsBoundary>
       </section>{" "}
-      {commonest.length ? (
-        <p className="mt-4 max-w-3xl text-base leading-relaxed">
-          Among the titles employers file most:{" "}
-          {commonest.map((c, i) => (
-            <Fragment key={c.soc}>
-              {i === 0 ? "" : i === commonest.length - 1 ? " and " : ", "}
-              {c.titles.join(" or ")} is{" "}
-              <IntentLink href={codeHref(c.soc, codes?.codes.get(c.soc)?.slug ?? null)} className="link font-mono font-semibold whitespace-nowrap">
-                {c.soc}
-              </IntentLink>
-            </Fragment>
-          ))}
-          . The code is the one most filings for that title carry in DOL&apos;s files{codes ? ` ${spanText(codes.spans)}` : ""}.
-        </p>
-      ) : null}{" "}
-      <NextTool href="/tools/wage-levels">Check the wage levels for your job</NextTool>{" "}
       {top.length ? (
-        <PageSection id="titles" title="The most filed job titles">
-          <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+        <PageSection
+          id="titles"
+          title="The most filed job titles"
+          lede={`Each with the code most of its filings carry, and how many of them do, from DOL's files${codes ? ` ${spanText(codes.spans)}` : ""}.`}
+        >
+          <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0" data-answer="">
             {top.map((p, i) => (
-              <li key={p.slug} className={i >= 10 ? "hidden bg-card sm:block" : "bg-card"}>
-                <IntentLink href={`/soc-codes/${p.slug}`} className="flex min-h-[44px] flex-col gap-0.5 p-4 hover:bg-sage">
-                  <span className="font-heading text-lg font-bold leading-snug">{keepWhole(p.title)}</span>{" "}
-                  <span className="text-sm text-soft">
-                    {p.topSoc ? (
-                      <>
-                        <span className="whitespace-nowrap font-mono">{p.topSoc}</span> {codes?.codes.get(p.topSoc)?.title ?? ""},{" "}
-                        {p.filings > 0 ? formatShareOf(p.topFilings, p.filings) : null}
-                      </>
-                    ) : null}
-                  </span>
+              <li key={p.slug} className={i >= 8 ? "hidden bg-card sm:block" : "bg-card"}>
+                <IntentLink href={`/soc-codes/${p.slug}`} className="flex h-full min-h-[44px] flex-col p-4 hover:bg-sage">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="font-heading text-lg font-bold leading-snug">{keepWhole(p.title)}</span>{" "}
+                    {p.topSoc ? <span className="shrink-0 whitespace-nowrap font-mono text-lg font-bold">{p.topSoc}</span> : null}
+                  </span>{" "}
+                  {p.topSoc && p.filings > 0 ? (
+                    <>
+                      <span aria-hidden="true" className="mt-2 block h-3 border-2 border-foreground bg-sage">
+                        <span className="block h-full bg-data-info" style={{ width: `${(p.topFilings / p.filings) * 100}%` }} />
+                      </span>{" "}
+                      <span className="mt-1 text-base text-soft">
+                        {`${formatShareOf(p.topFilings, p.filings)} filed as ${codes?.codes.get(p.topSoc)?.title ?? p.topSoc}`}
+                      </span>
+                    </>
+                  ) : null}
                 </IntentLink>{" "}
               </li>
             ))}
           </ul>
         </PageSection>
       ) : null}{" "}
+      <NextTool href="/tools/wage-levels">Check the wage levels for your job</NextTool>{" "}
       {pages?.pages.length ? (
         <PageSection
           id="title-letters"
