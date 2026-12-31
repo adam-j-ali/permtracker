@@ -565,18 +565,8 @@ export function PermTimelineEstimator({
     }
   }
 
-  // Before a date is typed the line shows a month past DOL's, said to be an example.
-  const exampleMonth = frontier ? shiftMonth(frontier.analystQueueMonth, EXAMPLE_MONTHS_AHEAD) : null;
-  const marksFor = (m: string, label: string, marksClass: string) =>
-    frontier ? (
-      <QueueTwoMarks
-        dolMonth={frontier.analystQueueMonth}
-        month={m}
-        label={label}
-        ahead={months.length ? deriveQueueAhead(months, m).ahead : null}
-        className={marksClass}
-      />
-    ) : null;
+  // The picture at the top: the typed month against DOL's, or before there is one a month past DOL's said to be an example.
+  const marked = frontier ? (hasDate ? month : shiftMonth(frontier.analystQueueMonth, EXAMPLE_MONTHS_AHEAD)) : null;
 
   return (
     <div className={cn("object", className)}>
@@ -596,6 +586,19 @@ export function PermTimelineEstimator({
             and then added a provenance claim that the page makes again at
             the bottom. A label the reader is about to read does not need a
             paragraph introducing it. */}
+
+        {/* Left out of an embedded frame, whose height is fixed. */}
+        {frontier && marked ? (
+          <div data-embed-hide>
+            <QueueTwoMarks
+              dolMonth={frontier.analystQueueMonth}
+              month={marked}
+              label={hasDate ? "Your month" : "An example month"}
+              ahead={months.length ? deriveQueueAhead(months, marked).ahead : null}
+              className="mt-5 max-w-3xl"
+            />
+          </div>
+        ) : null}
 
         {/* `grid-cols-1` AND `[&>*]:min-w-0`, both required: below the
             breakpoint a grid with no column track sizes its items to their
@@ -662,12 +665,11 @@ export function PermTimelineEstimator({
           on DOL's current frontier month and show a complete answer for a
           month nobody had picked - a date, a window, a queue position - which
           reads as "your estimate" rather than "an example". */}
-      {/* BEFORE A DATE, THE ANSWER'S OWN PICTURE, on an example month said to be one. */}
+      {/* Before a date, what the answer will hold. */}
       {!hasDate ? (
         <div className="border-b-2 border-border p-6 sm:p-8">
           <p className="text-base font-bold">Pick a date above and this fills in</p>{" "}
-          {exampleMonth ? marksFor(exampleMonth, "An example month", "mt-3 max-w-3xl") : null}{" "}
-          <p className="mt-3 text-base text-muted-foreground">
+          <p className="mt-2 text-base text-muted-foreground">
             When DOL is likely to decide, the range around it, and where the case sits in the queue.
           </p>
         </div>
@@ -930,8 +932,7 @@ export function PermTimelineEstimator({
             {estimate.monthsBehindFrontier !== null && estimate.monthsBehindFrontier > 0
               ? ` Your month is ${estimate.monthsBehindFrontier} further on.`
               : ""}
-          </p>{" "}
-          {marksFor(month, "Your month", "mt-4 max-w-3xl")}
+          </p>
         </div>
       ) : null}
 
