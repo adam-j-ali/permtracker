@@ -312,7 +312,8 @@ NO_NEXT_STEP: dict[str, str] = {
 
 
 def allowed_without_next_step(path: str) -> bool:
-    return any(path == key or (key.endswith("/") and path.startswith(key)) for key in NO_NEXT_STEP)
+    page = path.split("?")[0]
+    return any(page == key or (key.endswith("/") and page.startswith(key)) for key in NO_NEXT_STEP)
 
 
 def missing_next_step(path: str, html: str) -> bool:

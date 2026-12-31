@@ -75,7 +75,7 @@ export function PictureStops({ stops, label, loose = false, className }: { stops
           {!loose && shape.arrow && i > 0 ? <ArrowRightIcon weight="bold" aria-hidden="true" className={cn("absolute hidden", shape.arrow)} /> : null}{" "}
           <span className={cn("block", shape.text)}>
             <span className={cn("block font-bold leading-snug", shape.words)}>{keepWhole(s.words)}</span>{" "}
-            {s.note ? <span className="mt-0.5 block text-sm leading-snug text-soft">{keepWhole(s.note)}</span> : null}
+            {s.note ? <span className="mt-0.5 block text-sm leading-snug text-soft [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">{keepWhole(s.note)}</span> : null}
           </span>{" "}
         </li>
       ))}

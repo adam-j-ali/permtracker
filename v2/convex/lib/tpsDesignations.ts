@@ -263,6 +263,7 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     // The last window there was, for the period before this one (90 FR 5936).
     reregistration: { opens: "2025-01-17", closes: "2025-03-18" },
     extendedByItself: { decisionDue: "2027-02-18" },
+    article: "/blog/ukraine-tps-extended-april-2027",
     endsOn: null,
     // The address the notice prints for itself; it goes to the filed copy until the day it's printed.
     notice: { citation: "Document 2026-26671", published: "2027-01-04", url: "https://www.federalregister.gov/d/2026-26671" },

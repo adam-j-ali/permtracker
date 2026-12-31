@@ -150,7 +150,7 @@ def main() -> int:
         check("a clean read exits 0", rc == 0, out[-300:])
         rc, out, _, recorded = run(root, "flag-notice", "ingest_flag_notice.py")
         check("a non-zero exit fails the unit and records why", rc == 1 and len(recorded) == 1, out[-300:])
-        limit = re.search(r"flag-notice\) timeout (\d+)m", SCRIPT.read_text())
+        limit = re.search(r"flag-notice\) site_refresh_env; timeout (\d+)m", SCRIPT.read_text())
         notice = NOTICE.read_text()
         attempts = int(re.search(r"^ATTEMPTS = (\d+)", notice, re.M).group(1))
         per_try = int(re.search(r"^TIMEOUT_S = (\d+)", notice, re.M).group(1))

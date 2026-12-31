@@ -23,6 +23,7 @@ const PERIOD_BOUND = new Set([
   "h1b-sponsors-layoff-notices-october-2026",
   "companies-sponsoring-most-green-cards",
   "asylum-sent-to-court-without-an-interview",
+  "ukraine-tps-extended-april-2027",
 ]);
 
 /** Evergreen articles that name the current year, refreshed each January. */

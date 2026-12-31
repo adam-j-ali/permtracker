@@ -23,7 +23,7 @@ interface Line {
   row: EmployerJob;
 }
 
-function WageList({ id, as: Heading = "h3", heading, intro, lines, noun, paramKey, after, className }: {
+function WageList({ id, as: Heading = "h3", heading, intro, lines, noun, paramKey, after, answers, className }: {
   id: string;
   /** The heading's level: h2 where the list opens its own part of a page. */
   as?: "h2" | "h3";
@@ -34,6 +34,8 @@ function WageList({ id, as: Heading = "h3", heading, intro, lines, noun, paramKe
   paramKey: string;
   /** What isn't listed, in words. */
   after: string;
+  /** The opening line is the page's own answer: true where the list leads the page. */
+  answers?: boolean;
   className?: string;
 }) {
   return (
@@ -41,7 +43,9 @@ function WageList({ id, as: Heading = "h3", heading, intro, lines, noun, paramKe
       <Heading className={CARD_TITLE}>
         <KeepWhole>{heading}</KeepWhole>
       </Heading>{" "}
-      <p className="mt-2 max-w-3xl text-base text-soft">{keepWhole(intro)}</p>{" "}
+      <p className="mt-2 max-w-3xl text-base text-soft" data-answer={answers ? "" : undefined}>
+        {keepWhole(intro)}
+      </p>{" "}
       <ul id={id} className="mt-4 divide-y-2 divide-border border-y-2 border-border">
         {lines.map(({ key, href, label, row }) => (
           <li key={key}>
@@ -85,7 +89,8 @@ export function EmployerJobList({ jobs, slug, name, hrefFor, as, className }: {
       as={as}
       className={className}
       heading="H-1B salary by job"
-      intro={`${name} offered a middle wage of ${formatDollars(jobs[0]!.p50)} a year for ${jobs[0]!.title}, the job with the most certified H-1B LCAs, ${yearsOf(jobs[0]!)}. Pick a job to see ${hrefFor ? "its figures" : "its LCAs"}.`}
+      intro={`${name} offered a middle wage of ${formatDollars(jobs[0]!.p50)} a year for ${jobs[0]!.title}, its most certified H-1B job, ${yearsOf(jobs[0]!)}.`}
+      answers={Boolean(hrefFor)}
       lines={jobs.map((row) => ({ key: row.soc, href: hrefFor ? hrefFor(row.soc) : lcaListHref(slug, row.soc), label: row.title, row }))}
       noun="jobs"
       paramKey="h1bjobs"
