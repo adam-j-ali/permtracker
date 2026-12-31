@@ -358,7 +358,7 @@ export const UscisProcessingTimesSchema = z
               .describe("One field office."),
           )
           .describe("The field offices that serve it."),
-        asylumOffices: z.array(z.string()).describe("The asylum offices whose ZIP codes it has."),
+        asylumOffices: z.array(z.string()).describe("The asylum offices whose ZIP codes it has. Houston's names San Antonio too, its added interview location."),
       })
       .nullable()
       .describe("Which USCIS offices serve the ZIP code or state asked about, from USCIS's own list. Null without zip or state."),

@@ -24,7 +24,7 @@ import { AnswerShare } from "@/components/updates/AnswerShare";
 import { ASYLUM_BY_OFFICE_ID } from "@/components/uscis/AsylumByOffice";
 import { ASYLUM_HISTORY_ID, ASYLUM_YEARS_NOTE } from "@/components/uscis/AsylumHistory";
 import { AsylumOfficeYears, FearScreeningYears } from "@/components/uscis/AsylumYearsCharts";
-import { asylumOfficeLabel } from "@/lib/asylumOffices";
+import { asylumOfficeLabel, asylumOfficeServing, SAN_ANTONIO_NOTE } from "@/lib/asylumOffices";
 import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -248,7 +248,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
     ...(courts?.length
       ? [{ q: `Where are the immigration courts in ${place}?`, a: `${andWords(courts.map((c) => c.place))}. The court is the one your hearing notice names.` }]
       : []),
-    { q: `Which asylum office covers ${place}?`, a: `${andWords(asylum.map(asylumOfficeLabel))}, by USCIS's list of ZIP codes.` },
+    { q: `Which asylum office covers ${place}?`, a: `${andWords(asylum.map(asylumOfficeServing))}, by USCIS's list of ZIP codes.` },
   ];
 
   const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
@@ -397,6 +397,11 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
             };
           })}
         />{" "}
+        {asylum.some((o) => o.id === "houston") ? (
+          <p className="mt-2 text-base leading-relaxed text-soft">
+            <KeepWhole>{`${SAN_ANTONIO_NOTE} USCIS has published no counts for San Antonio.`}</KeepWhole>
+          </p>
+        ) : null}{" "}
         {asylum.length > 1 ? <p className="mt-2 text-sm text-muted-foreground">{`Which one is yours depends on your ZIP code.`}</p> : null}{" "}
         {asylum.filter((o) => asylumYears(asylumMonths, o.name).length).map((o) => (
           <div key={o.id} className="mt-6">

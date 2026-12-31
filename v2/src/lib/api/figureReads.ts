@@ -126,7 +126,7 @@ import { filedRecord, isFiledForm, type FiledRecord } from "@/lib/filedMonths";
 import { paceOf, paceSentence, paceTitle } from "@/lib/formPace";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
-import { asylumOfficeLabel } from "@/lib/asylumOffices";
+import { asylumOfficeServing } from "@/lib/asylumOffices";
 import { getFormEditions } from "@/lib/db/formEditions";
 import { editionNow, editionState } from "@/lib/formEditions";
 import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
@@ -1142,7 +1142,7 @@ function localOfficesOf(where: { zip: string; state: string }, posted: UscisPost
       url: absolute(officeHref(o.code) ?? n400OfficeHref(o.code) ?? immigrationStatePath(code)),
       counties: [...o.counties, ...o.parts],
     })),
-    asylumOffices: asylumOfficesFor(code).map(asylumOfficeLabel),
+    asylumOffices: asylumOfficesFor(code).map(asylumOfficeServing),
   };
 }
 

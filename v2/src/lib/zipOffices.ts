@@ -5,7 +5,7 @@
  */
 import ZIPS from "./uscisZipOffices.json";
 import { ASYLUM_BY_OFFICE_ID } from "@/components/uscis/AsylumByOffice";
-import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
+import { ASYLUM_OFFICES, asylumOfficeServing } from "@/lib/asylumOffices";
 import { N400_CIVILIAN } from "@/lib/n400Offices";
 import { postedWords } from "@/lib/postedOffices";
 import { officeHeld } from "@/lib/stateOffices";
@@ -42,7 +42,7 @@ export function zipGroup(prefix: string, posted: UscisPosted | null): ZipGroup {
         office: office ? officePlace(office) : officeHeld(code),
         n400: fact(n400OfficeHref(code), "N-400", N400_CIVILIAN),
         family: fact(officeHref(code), "I-485", FAMILY_I485),
-        asylum: { label: asylumOfficeLabel(asylum), href: `/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}` },
+        asylum: { label: asylumOfficeServing(asylum), href: `/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}` },
       };
     }),
   };

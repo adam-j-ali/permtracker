@@ -78,7 +78,7 @@ export function AsylumByOffice() {
         }))}
       />{" "}
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        {`Each bar is ${day(END)}. Since January 1, 2024, USCIS counts a case as waiting until its decision is served, so part of the rise can come from that change. The workbook has no separate count for Atlanta or for Newark's Manhattan Branch.`}
+        {`Each bar is ${day(END)}. Since January 1, 2024, USCIS counts a case as waiting until its decision is served, so part of the rise can come from that change. The workbook has no separate count for Atlanta or for Newark's Manhattan Branch, and none for San Antonio, which opened in May 2026.`}
       </p>{" "}
       <h3 id="asylum-office-quarter" className="mt-8 font-heading text-lg font-bold">
         What each office did, October to December 2024

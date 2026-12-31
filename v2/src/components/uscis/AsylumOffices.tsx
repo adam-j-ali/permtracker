@@ -3,7 +3,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
-import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
+import { ASYLUM_OFFICES, asylumOfficeLabel, SAN_ANTONIO_ALERT, SAN_ANTONIO_NOTE } from "@/lib/asylumOffices";
 import { formatInt, formatShare } from "@/lib/format";
 
 /** Read Dec 23 2026; USCIS last reviewed it Oct 27 2026. */
@@ -53,6 +53,12 @@ export function AsylumOffices({ quarter, granted, refused, completed }: { quarte
           <li key={o.id}>{asylumOfficeLabel(o)} </li>
         ))}
       </ul>{" "}
+      <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+        <KeepWhole>{`${SAN_ANTONIO_NOTE} USCIS has published no counts for San Antonio.`}</KeepWhole>{" "}
+        <a href={SAN_ANTONIO_ALERT} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+          USCIS&apos;s alert of June 5, 2026 (opens in a new tab)
+        </a>
+      </p>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
         <a href={USCIS_ASYLUM_OFFICES_PAGE} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
           USCIS&apos;s list of its asylum offices (opens in a new tab)
