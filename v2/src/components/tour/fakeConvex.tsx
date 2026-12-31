@@ -56,7 +56,8 @@ const clientFor = (extra: Record<string, unknown>) =>
     clearAuth: () => {},
   }) as unknown as ConvexReactClient;
 
-const fakeClient = clientFor({});
+/** The client every story reads: the recording, with no backend. */
+export const fakeClient = clientFor({});
 
 /** The case ids in the order the sample firm's cases were created. */
 export const TOUR_CASE_IDS = DATA["tour:caseIds"] as string[];

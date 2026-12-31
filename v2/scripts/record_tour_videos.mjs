@@ -10,7 +10,7 @@
  * Each clip is a scripted walk through one page (scroll to a section, set a
  * date, open a tab, let the page work out the rest), or through several pages
  * one after another (`segments`, the app tour). The clock is fixed to the recording's
- * day (2026-10-01), so "due in 12 days" says what it said when the sample firm
+ * day (lib_tour_day.mjs), so "due in 12 days" says what it said when the sample firm
  * was recorded. One Chrome, one clip at a time (never two browsers at once on
  * this Mac). Frames come from Chrome's own screencast and are put together
  * with ffmpeg. Writes public/videos/guides/<name>.mp4 (H.264, no sound, starts
@@ -20,13 +20,13 @@ import { chromium } from "playwright-core";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { TOUR_NOW } from "./lib_tour_day.mjs";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const FFMPEG = "/opt/homebrew/Caskroom/miniconda/base/bin/ffmpeg";
+const FFMPEG = "/opt/homebrew/bin/ffmpeg";
 const PYTHON = "/opt/homebrew/Caskroom/miniconda/base/bin/python3";
 const OUT = "public/videos/guides";
 const SIZE = { width: 1280, height: 800 };
-const TODAY = new Date("2026-10-01T15:00:00Z");
 
 const [base = "http://localhost:6006", ...only] = process.argv.slice(2);
 const story = (id) => `${base}/iframe.html?id=tour-app-pages--${id}&viewMode=story`;
@@ -144,6 +144,8 @@ const CLIPS = {
   },
   // The wage determination date sets the expiration; the page works it out.
   "pwd-cascade": {
+    // A form with many small changes: compressed harder than the rest, to stay light.
+    crf: 40,
     // The still shown until play: the dates the clip is about, in view.
     posterAt: 4,
     url: story("edit-case"),
@@ -164,6 +166,7 @@ const CLIPS = {
   },
   // Recruitment dates in, and the filing window comes back.
   "recruitment-window": {
+    crf: 40,
     // The still shown until play: the dates the clip is about, in view.
     posterAt: 4,
     url: story("edit-case"),
@@ -173,7 +176,7 @@ const CLIPS = {
       await p.waitForTimeout(800);
       // A first Sunday ad earlier than the job order makes it the first step,
       // so the recruitment deadline moves up with it.
-      await setDate(p, "sundayAdFirstDate", "2026-07-12");
+      await setDate(p, "sundayAdFirstDate", "2026-10-04");
       await p.waitForTimeout(1600);
       await glide(p, 420, 1600);
       await p.waitForTimeout(1600);
@@ -189,9 +192,9 @@ const CLIPS = {
       await glideTo(p, "ETA 9089 (PERM", 1800);
       await p.waitForTimeout(800);
       // Filing first: the form won't take a certification date before it.
-      await setDate(p, "eta9089FilingDate", "2026-09-28");
+      await setDate(p, "eta9089FilingDate", "2026-12-21");
       await p.waitForTimeout(1400);
-      await setDate(p, "eta9089CertificationDate", "2026-10-01");
+      await setDate(p, "eta9089CertificationDate", "2026-12-24");
       await p.waitForTimeout(1800);
       await glide(p, 360, 1400);
       await p.waitForTimeout(1800);
@@ -227,7 +230,7 @@ try {
       const segments = clip.segments ?? [{ url: clip.url, run: clip.run }];
       for (const [seg, segment] of segments.entries()) {
         const page = await ctx.newPage();
-        await page.clock.setFixedTime(TODAY);
+        await page.clock.setFixedTime(TOUR_NOW);
         const res = await page.goto(segment.url, { waitUntil: "load", timeout: 180000 });
         if (!res || res.status() !== 200) throw new Error(`status ${res?.status()}`);
         await page.waitForSelector("#storybook-root main", { timeout: 240000 });
@@ -262,11 +265,11 @@ try {
       const mp4 = path.join(OUT, `${name}.mp4`);
       // H.264 at a constant 30 frames a second, quality that keeps small type
       // sharp, no sound, the index at the front so it starts at once.
-      execFileSync(FFMPEG, ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-preset", "slow", "-movflags", "+faststart", mp4]);
+      execFileSync(FFMPEG, ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", String(clip.crf ?? 32), "-preset", "veryslow", "-tune", "stillimage", "-movflags", "+faststart", mp4]);
       // The poster through Pillow: this ffmpeg build has no WebP encoder. It's
       // the first frame, or the one `posterAt` seconds in when the clip names one.
       const at = clip.posterAt === undefined ? frames[0] : (frames.find((f) => f.t - frames[0].t >= clip.posterAt) ?? frames.at(-1));
-      execFileSync(PYTHON, ["-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2], 'WEBP', quality=82, method=6)", at.file, path.join(OUT, `${name}.webp`)]);
+      execFileSync(PYTHON, ["-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2], 'WEBP', quality=68, method=6)", at.file, path.join(OUT, `${name}.webp`)]);
       console.log(`ok ${name} ${frames.length} frames, ${Math.round(fs.statSync(mp4).size / 1024)} KB`);
     } catch (e) {
       failed++;

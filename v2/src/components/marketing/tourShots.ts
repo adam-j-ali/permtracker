@@ -7,62 +7,68 @@ export type TourSurface =
   | "cases"
   | "case-card"
   | "case-detail"
+  | "work-visa"
   | "edit-case"
   | "calendar"
   | "notifications"
   | "assistant"
   | "email"
-  | "timeline"
-  | "job-code"
   | "job-suggestion"
   | "job-card"
-  | "work-visa"
+  | "timeline"
+  | "job-code"
 ;
 
 export const TOUR_SHOTS: Record<TourSurface, WindowShots> = {
   "hub": {
-    light: { src: "/images/for-attorneys/hub-light.webp", width: 1800, height: 940 },
-    dark: { src: "/images/for-attorneys/hub-dark.webp", width: 1800, height: 940 },
-    narrowLight: { src: "/images/for-attorneys/hub-light-phone.webp", width: 732, height: 1166 },
-    narrowDark: { src: "/images/for-attorneys/hub-dark-phone.webp", width: 732, height: 1166 },
+    light: { src: "/images/for-attorneys/hub-light.webp", width: 1600, height: 1051 },
+    dark: { src: "/images/for-attorneys/hub-dark.webp", width: 1600, height: 1051 },
+    narrowLight: { src: "/images/for-attorneys/hub-light-phone.webp", width: 732, height: 1800 },
+    narrowDark: { src: "/images/for-attorneys/hub-dark-phone.webp", width: 732, height: 1800 },
   },
   "dashboard": {
-    light: { src: "/images/for-attorneys/dashboard-light.webp", width: 1800, height: 1467 },
-    dark: { src: "/images/for-attorneys/dashboard-dark.webp", width: 1800, height: 1467 },
-    narrowLight: { src: "/images/for-attorneys/dashboard-light-phone.webp", width: 732, height: 1410 },
-    narrowDark: { src: "/images/for-attorneys/dashboard-dark-phone.webp", width: 732, height: 1410 },
+    light: { src: "/images/for-attorneys/dashboard-light.webp", width: 1600, height: 1674 },
+    dark: { src: "/images/for-attorneys/dashboard-dark.webp", width: 1600, height: 1674 },
+    narrowLight: { src: "/images/for-attorneys/dashboard-light-phone.webp", width: 732, height: 2176 },
+    narrowDark: { src: "/images/for-attorneys/dashboard-dark-phone.webp", width: 732, height: 2176 },
   },
   "cases": {
-    light: { src: "/images/for-attorneys/cases-light.webp", width: 1800, height: 1217 },
-    dark: { src: "/images/for-attorneys/cases-dark.webp", width: 1800, height: 1217 },
-    narrowLight: { src: "/images/for-attorneys/cases-light-phone.webp", width: 732, height: 2066 },
-    narrowDark: { src: "/images/for-attorneys/cases-dark-phone.webp", width: 732, height: 2066 },
+    light: { src: "/images/for-attorneys/cases-light.webp", width: 1600, height: 1432 },
+    dark: { src: "/images/for-attorneys/cases-dark.webp", width: 1600, height: 1432 },
+    narrowLight: { src: "/images/for-attorneys/cases-light-phone.webp", width: 732, height: 2612 },
+    narrowDark: { src: "/images/for-attorneys/cases-dark-phone.webp", width: 732, height: 2612 },
   },
   "case-card": {
-    light: { src: "/images/for-attorneys/case-card-light.webp", width: 716, height: 576 },
-    dark: { src: "/images/for-attorneys/case-card-dark.webp", width: 716, height: 576 },
+    light: { src: "/images/for-attorneys/case-card-light.webp", width: 716, height: 828 },
+    dark: { src: "/images/for-attorneys/case-card-dark.webp", width: 716, height: 828 },
   },
   "case-detail": {
-    light: { src: "/images/for-attorneys/case-detail-light.webp", width: 1800, height: 1927 },
-    dark: { src: "/images/for-attorneys/case-detail-dark.webp", width: 1800, height: 1927 },
+    light: { src: "/images/for-attorneys/case-detail-light.webp", width: 1600, height: 1389 },
+    dark: { src: "/images/for-attorneys/case-detail-dark.webp", width: 1600, height: 1389 },
     narrowLight: { src: "/images/for-attorneys/case-detail-light-phone.webp", width: 732, height: 2400 },
     narrowDark: { src: "/images/for-attorneys/case-detail-dark-phone.webp", width: 732, height: 2400 },
   },
+  "work-visa": {
+    light: { src: "/images/for-attorneys/work-visa-light.webp", width: 1600, height: 1039 },
+    dark: { src: "/images/for-attorneys/work-visa-dark.webp", width: 1600, height: 1039 },
+    narrowLight: { src: "/images/for-attorneys/work-visa-light-phone.webp", width: 732, height: 1930 },
+    narrowDark: { src: "/images/for-attorneys/work-visa-dark-phone.webp", width: 732, height: 1930 },
+  },
   "edit-case": {
-    light: { src: "/images/for-attorneys/edit-case-light.webp", width: 1800, height: 1089 },
-    dark: { src: "/images/for-attorneys/edit-case-dark.webp", width: 1800, height: 1089 },
-    narrowLight: { src: "/images/for-attorneys/edit-case-light-phone.webp", width: 732, height: 2776 },
-    narrowDark: { src: "/images/for-attorneys/edit-case-dark-phone.webp", width: 732, height: 2776 },
+    light: { src: "/images/for-attorneys/edit-case-light.webp", width: 1600, height: 1437 },
+    dark: { src: "/images/for-attorneys/edit-case-dark.webp", width: 1600, height: 1437 },
+    narrowLight: { src: "/images/for-attorneys/edit-case-light-phone.webp", width: 732, height: 3960 },
+    narrowDark: { src: "/images/for-attorneys/edit-case-dark-phone.webp", width: 732, height: 3960 },
   },
   "calendar": {
-    light: { src: "/images/for-attorneys/calendar-light.webp", width: 1800, height: 1511 },
-    dark: { src: "/images/for-attorneys/calendar-dark.webp", width: 1800, height: 1511 },
-    narrowLight: { src: "/images/for-attorneys/calendar-light-phone.webp", width: 732, height: 1546 },
-    narrowDark: { src: "/images/for-attorneys/calendar-dark-phone.webp", width: 732, height: 1546 },
+    light: { src: "/images/for-attorneys/calendar-light.webp", width: 1600, height: 1693 },
+    dark: { src: "/images/for-attorneys/calendar-dark.webp", width: 1600, height: 1693 },
+    narrowLight: { src: "/images/for-attorneys/calendar-light-phone.webp", width: 732, height: 2212 },
+    narrowDark: { src: "/images/for-attorneys/calendar-dark-phone.webp", width: 732, height: 2212 },
   },
   "notifications": {
-    light: { src: "/images/for-attorneys/notifications-light.webp", width: 1800, height: 1141 },
-    dark: { src: "/images/for-attorneys/notifications-dark.webp", width: 1800, height: 1141 },
+    light: { src: "/images/for-attorneys/notifications-light.webp", width: 1600, height: 1064 },
+    dark: { src: "/images/for-attorneys/notifications-dark.webp", width: 1600, height: 1064 },
     narrowLight: { src: "/images/for-attorneys/notifications-light-phone.webp", width: 732, height: 1920 },
     narrowDark: { src: "/images/for-attorneys/notifications-dark-phone.webp", width: 732, height: 1920 },
   },
@@ -71,37 +77,31 @@ export const TOUR_SHOTS: Record<TourSurface, WindowShots> = {
     dark: { src: "/images/for-attorneys/assistant-dark.webp", width: 1024, height: 1592 },
   },
   "email": {
-    light: { src: "/images/for-attorneys/email-light.webp", width: 1280, height: 1220 },
-    dark: { src: "/images/for-attorneys/email-light.webp", width: 1280, height: 1220 },
-  },
-  "timeline": {
-    light: { src: "/images/for-attorneys/timeline-light.webp", width: 1800, height: 866 },
-    dark: { src: "/images/for-attorneys/timeline-dark.webp", width: 1800, height: 866 },
-    narrowLight: { src: "/images/for-attorneys/timeline-light-phone.webp", width: 1200, height: 1120 },
-    narrowDark: { src: "/images/for-attorneys/timeline-dark-phone.webp", width: 1200, height: 1120 },
-  },
-  "job-code": {
-    light: { src: "/images/for-attorneys/job-code-light.webp", width: 1800, height: 738 },
-    dark: { src: "/images/for-attorneys/job-code-dark.webp", width: 1800, height: 738 },
-    narrowLight: { src: "/images/for-attorneys/job-code-light-phone.webp", width: 732, height: 946 },
-    narrowDark: { src: "/images/for-attorneys/job-code-dark-phone.webp", width: 732, height: 946 },
+    light: { src: "/images/for-attorneys/email-light.webp", width: 1280, height: 1400 },
+    dark: { src: "/images/for-attorneys/email-light.webp", width: 1280, height: 1400 },
   },
   "job-suggestion": {
-    light: { src: "/images/for-attorneys/job-suggestion-light.webp", width: 1768, height: 1290 },
-    dark: { src: "/images/for-attorneys/job-suggestion-dark.webp", width: 1768, height: 1290 },
+    light: { src: "/images/for-attorneys/job-suggestion-light.webp", width: 1600, height: 1169 },
+    dark: { src: "/images/for-attorneys/job-suggestion-dark.webp", width: 1600, height: 1169 },
     narrowLight: { src: "/images/for-attorneys/job-suggestion-light-phone.webp", width: 636, height: 2606 },
     narrowDark: { src: "/images/for-attorneys/job-suggestion-dark-phone.webp", width: 636, height: 2606 },
   },
   "job-card": {
-    light: { src: "/images/for-attorneys/job-card-light.webp", width: 1632, height: 722 },
-    dark: { src: "/images/for-attorneys/job-card-dark.webp", width: 1632, height: 722 },
-    narrowLight: { src: "/images/for-attorneys/job-card-light-phone.webp", width: 564, height: 1308 },
-    narrowDark: { src: "/images/for-attorneys/job-card-dark-phone.webp", width: 564, height: 1308 },
+    light: { src: "/images/for-attorneys/job-card-light.webp", width: 1600, height: 495 },
+    dark: { src: "/images/for-attorneys/job-card-dark.webp", width: 1600, height: 495 },
+    narrowLight: { src: "/images/for-attorneys/job-card-light-phone.webp", width: 588, height: 1262 },
+    narrowDark: { src: "/images/for-attorneys/job-card-dark-phone.webp", width: 588, height: 1262 },
   },
-  "work-visa": {
-    light: { src: "/images/for-attorneys/work-visa-light.webp", width: 1800, height: 1707 },
-    dark: { src: "/images/for-attorneys/work-visa-dark.webp", width: 1800, height: 1707 },
-    narrowLight: { src: "/images/for-attorneys/work-visa-light-phone.webp", width: 732, height: 2400 },
-    narrowDark: { src: "/images/for-attorneys/work-visa-dark-phone.webp", width: 732, height: 2400 },
+  "timeline": {
+    light: { src: "/images/for-attorneys/timeline-light.webp", width: 1600, height: 786 },
+    dark: { src: "/images/for-attorneys/timeline-dark.webp", width: 1600, height: 786 },
+    narrowLight: { src: "/images/for-attorneys/timeline-light-phone.webp", width: 1200, height: 1200 },
+    narrowDark: { src: "/images/for-attorneys/timeline-dark-phone.webp", width: 1200, height: 1200 },
+  },
+  "job-code": {
+    light: { src: "/images/for-attorneys/job-code-light.webp", width: 1600, height: 652 },
+    dark: { src: "/images/for-attorneys/job-code-dark.webp", width: 1600, height: 652 },
+    narrowLight: { src: "/images/for-attorneys/job-code-light-phone.webp", width: 732, height: 942 },
+    narrowDark: { src: "/images/for-attorneys/job-code-dark-phone.webp", width: 732, height: 942 },
   },
 };

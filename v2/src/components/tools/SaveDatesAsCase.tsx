@@ -82,7 +82,7 @@ export function SaveDatesAsCase({ dates, headingId, offer = savedCaseReminders(f
         <AppWindow
           url="permtracker.app/dashboard"
           shots={TOUR_SHOTS.hub}
-          alt="The dashboard's Deadlines panel for a sample firm's cases: an RFI response due this week, an I-140 filing and a filing window this month, and the deadlines after them."
+          alt="The dashboard's Deadlines panel for a sample firm's cases: a late to-do, an RFI response due this week, an I-140 filing and a filing day this month, and the deadlines after them."
         />
       </div>
     </section>
