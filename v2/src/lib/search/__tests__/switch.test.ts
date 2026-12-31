@@ -48,7 +48,7 @@ describe("searchOn", () => {
       expect(src, page).toMatch(/paused=\{!searchOn\(\)\}/);
       expect(src, page).not.toMatch(/process\.env\.SEARCH_API|CaseBrowser/);
     }
-    expect(read("src/app/(site)/(public)/perm-cases/page.tsx")).toMatch(/<MasterSearch preset=\{PERM_CASES\}/);
+    expect(read("src/app/(site)/(public)/perm-cases/page.tsx")).toMatch(/<MasterSearch\s+preset=\{PERM_CASES\}/);
     for (const board of ["pwd-cases", "lca-cases", "seasonal-cases"]) {
       expect(read(`src/app/(site)/(public)/${board}/page.tsx`), board).toMatch(/<BoardCaseList\b/);
     }
