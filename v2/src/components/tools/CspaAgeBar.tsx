@@ -1,5 +1,5 @@
 import { ageBetween, type CspaWindow } from "@/lib/perm";
-import { ageWords } from "@/lib/cspaWords";
+import { ageWords, type CspaTone } from "@/lib/cspaWords";
 import { daysBetween } from "@/lib/time";
 import { longDayOf } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
@@ -14,7 +14,14 @@ const AGES = { low: 18, high: 23 };
  * The CSPA age as one bar: the age on the day a visa was available, with the days the petition was pending hatched off
  * its end, against the line at 21. Every figure is the calculator's own (`calculateCspa`).
  */
-export function CspaAgeBar({ birth, turns21, counted, pendingDays }: { birth: string; turns21: string; counted: CspaWindow; pendingDays: number }) {
+export function CspaAgeBar({ birth, turns21, counted, pendingDays, tone }: {
+  birth: string;
+  turns21: string;
+  counted: CspaWindow;
+  pendingDays: number;
+  /** The verdict's own: an age under 21 whose year to file passed isn't drawn as kept. */
+  tone: CspaTone;
+}) {
   const atVisa = ageBetween(birth, counted.availableFrom);
   const age = counted.cspaAge!;
   const low = Math.max(0, Math.min(AGES.low, age.years - 1));
@@ -22,7 +29,7 @@ export function CspaAgeBar({ birth, turns21, counted, pendingDays }: { birth: st
   const at = (days: number) => `${Math.min(100, Math.max(0, ((days / DAYS_A_YEAR - low) / (high - low)) * 100))}%`;
   const visaDays = daysBetween(birth, counted.availableFrom);
   const ageDays = visaDays - pendingDays;
-  const fill = counted.underTwentyOne ? "bg-data-good" : "bg-data-bad";
+  const fill = tone === "good" ? "bg-data-good" : "bg-data-bad";
 
   return (
     <div>

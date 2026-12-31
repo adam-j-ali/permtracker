@@ -236,7 +236,7 @@ export function CspaCalculator({
             </div>{" "}
             {r.counted && r.pendingDays !== null ? (
               <div className="mt-4">
-                <CspaAgeBar birth={birth} turns21={r.turns21} counted={r.counted} pendingDays={r.pendingDays} />
+                <CspaAgeBar birth={birth} turns21={r.turns21} counted={r.counted} pendingDays={r.pendingDays} tone={v.tone} />
               </div>
             ) : null}{" "}
             <DateRuler
@@ -267,7 +267,7 @@ export function CspaCalculator({
               <span>{example.counted!.underTwentyOne ? "Counts as under 21" : "21 or over"}</span>
             </p>{" "}
             <div className="mt-4">
-              <CspaAgeBar birth={EXAMPLE.birth} turns21={example.turns21} counted={example.counted!} pendingDays={example.pendingDays!} />
+              <CspaAgeBar birth={EXAMPLE.birth} turns21={example.turns21} counted={example.counted!} pendingDays={example.pendingDays!} tone="good" />
             </div>
           </>
         )}
