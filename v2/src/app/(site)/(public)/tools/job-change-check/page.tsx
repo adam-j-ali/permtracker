@@ -24,7 +24,7 @@ import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Changing jobs or laid off: what happens to the priority date, the I-140, the PERM and wage request, the I-485 and
- * the status. The short answer first, then a few questions and the answer for the reader's own case. Every rule and
+ * the status. A few questions beside a worked example that becomes the reader's own answer, then the short answer. Every rule and
  * its source is `JOB_CHANGE_RULES`; the decisions are `checkJobChange`. The exact days each 180-day clock runs, from
  * the reader's own dates, are the second part (`calculatePriorityDateRetention`), once a page of its own.
  */
@@ -96,7 +96,11 @@ export default function JobChangeCheckPage() {
         </p>
       </header>{" "}
 
-      <section aria-labelledby="short-answer" data-answer className="mt-8 grid grid-cols-1 gap-x-10 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <section className="mt-8" aria-label="Check your case">
+        <JobChangeCheck />
+      </section>{" "}
+
+      <section aria-labelledby="short-answer" className="mt-12 grid grid-cols-1 gap-x-10 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div>
           <h2 id="short-answer" className={SECTION_TITLE}>
             The short answer
@@ -113,10 +117,6 @@ export default function JobChangeCheckPage() {
           </ul>
         </div>{" "}
         <I140ClocksFigure example="an example case" />
-      </section>{" "}
-
-      <section className="mt-10" aria-label="Check your case">
-        <JobChangeCheck />
       </section>{" "}
 
       <section id={H1B_TRANSFER_ID} aria-labelledby="h1b-transfer-title" className="mt-12 scroll-mt-24">

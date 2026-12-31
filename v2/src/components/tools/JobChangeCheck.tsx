@@ -81,6 +81,30 @@ const TONE: Record<JobChangeTone, { edge: string; text: string; word: string; Ic
   info: { edge: "border-data-info-ink", text: "text-data-info-ink", word: "Note", Icon: InfoIcon },
 };
 
+/** The three things a person keeps or loses, as the picture lists them. */
+const KEPT_PARTS: ReadonlyArray<JobChangeFinding["key"]> = ["priority-date", "i140", "perm"];
+
+/** A part's word and colour, from the engine's tone. A PERM that stays behind is the reader's loss. */
+function verdictOf({ key, tone }: JobChangeFinding) {
+  if (tone === "good") return { word: "Kept", box: "bg-soft-good", Icon: CheckCircleIcon };
+  if (tone === "bad") return { word: "Lost", box: "bg-soft-bad", Icon: XCircleIcon };
+  if (tone === "info") return { word: "Nothing yet", box: "bg-tint", Icon: InfoIcon };
+  return key === "perm"
+    ? { word: "Stays behind", box: "bg-soft-bad", Icon: XCircleIcon }
+    : { word: "At risk", box: "bg-soft-wait", Icon: WarningCircleIcon };
+}
+
+/** The case the picture shows before anyone answers: a layoff on H-1B with a long-approved I-140. */
+const EXAMPLE = {
+  stage: "i140-approved",
+  i140Approved: { band: "180-plus" },
+  withdrawn: "no",
+  i485: "none",
+  status: "h1b",
+  reason: "laid-off",
+  newJob: "none-yet",
+} as const;
+
 const I140_STAGES = new Set<CaseStage>(["i140-pending", "i140-approved", "i140-denied"]);
 
 function Choice<T extends string>({
@@ -238,6 +262,9 @@ export function JobChangeCheck({ className }: { className?: string }) {
     [answered, today, stage, i140Band, i140On, withdrawn, withdrawnLate, i485, i485Band, i485On, status, reason, lastDay, newJob],
   );
 
+  const example = useMemo(() => checkJobChange({ ...EXAMPLE, today }), [today]);
+  const pictured = (result ?? example).findings.filter((f) => KEPT_PARTS.includes(f.key));
+
   const statuses: Array<{ value: WorkStatus; label: string }> = [
     { value: "h1b", label: "H-1B" },
     { value: "grace-other", label: "L-1, O-1, TN, E-1, E-2, E-3 or H-1B1" },
@@ -253,15 +280,39 @@ export function JobChangeCheck({ className }: { className?: string }) {
 
   return (
     <div className={cn("object", className)}>
-      <div className="flex items-start gap-3 border-b-2 border-border bg-muted/40 p-4 sm:px-8">
-        <InfoIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{" "}
-        <p className="text-base leading-relaxed">
-          {JOB_CHANGE_LIMIT}
-        </p>
-      </div>
+      <div className="grid grid-cols-1 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr]">
+        <section data-answer className="p-6 sm:p-8 lg:col-start-2 lg:row-start-1 lg:border-l-2 lg:border-border" aria-labelledby={`${uid}-result`}>
+          <h2 id={`${uid}-result`} className={SECTION_TITLE}>
+            What happens to your case
+          </h2>{" "}
+          <p className="sr-only" aria-live="polite">
+            {result?.findings.map((f) => `${f.title}: ${f.headline}.`).join(" ")}
+          </p>{" "}
+          <p className="mt-2 text-base leading-relaxed text-soft">
+            {result
+              ? "From your answers."
+              : keepWhole("For example: laid off on H-1B, with an I-140 approved 180 days ago or more and no new job yet. Answer the questions about your case and this becomes yours.")}
+          </p>{" "}
+          <ul className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0">
+            {pictured.map((f) => {
+              const v = verdictOf(f);
+              return (
+                <Fragment key={f.key}>
+                  {" "}
+                  <li className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-2 border-border p-4", v.box)}>
+                    <span className="text-base font-bold">{keepWhole(f.title)}</span>{" "}
+                    <span className="flex items-center gap-2 font-heading text-xl font-bold">
+                      <v.Icon weight="fill" className="size-6 shrink-0" aria-hidden="true" />{" "}
+                      <span>{v.word}</span>
+                    </span>
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ul>
+        </section>{" "}
 
-      <div className="grid grid-cols-1 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <form className="grid grid-cols-1 content-start gap-7 p-6 [&>*]:min-w-0 sm:p-8" onSubmit={(e) => e.preventDefault()} aria-label="Your case">
+        <form className="grid grid-cols-1 content-start gap-7 border-t-2 border-border p-6 [&>*]:min-w-0 sm:p-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-t-0" onSubmit={(e) => e.preventDefault()} aria-label="Your case">
           <Choice legend="How far has your green card case gone with this employer?" name={`${uid}-stage`} options={STAGES} value={stage} onChange={setStage} />{" "}
           {stage === "i140-approved" ? (
             <div className="min-w-0">
@@ -296,17 +347,10 @@ export function JobChangeCheck({ className }: { className?: string }) {
           <Choice legend="What's the new job?" name={`${uid}-new`} options={NEW_JOBS} value={newJob} onChange={setNewJob} />
         </form>{" "}
 
-        <section className="border-t-2 border-border p-6 sm:p-8 lg:border-l-2 lg:border-t-0" aria-labelledby={`${uid}-result`}>
-          <h2 id={`${uid}-result`} className={SECTION_TITLE}>
-            What happens to your case
-          </h2>{" "}
-          <p className="sr-only" aria-live="polite">
-            {result?.findings.map((f) => `${f.title}: ${f.headline}.`).join(" ")}
-          </p>{" "}
-          {result ? (
-            <>
-            {result.dates.length ? (
-              <dl className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0">
+        {result ? (
+        <div className="border-t-2 border-border p-6 sm:p-8 lg:col-start-2 lg:row-start-2 lg:border-l-2">
+          {result.dates.length ? (
+              <dl className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
                 {result.dates.map((d) => (
                   <div key={d.key} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-border pb-2">
                     <dt className="text-base text-soft">{keepWhole(d.label)}</dt>{" "}
@@ -348,11 +392,14 @@ export function JobChangeCheck({ className }: { className?: string }) {
                 </Fragment>
               ))}
             </ol>
-            </>
-          ) : (
-            <p className="mt-4 text-base leading-relaxed text-soft">Answer the questions about your case to see what happens to it.</p>
-          )}
-        </section>
+        </div>
+        ) : null}
+      </div>{" "}
+      <div className="flex items-start gap-3 border-t-2 border-border bg-muted/40 p-4 sm:px-8">
+        <InfoIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{" "}
+        <p className="text-base leading-relaxed">
+          {JOB_CHANGE_LIMIT}
+        </p>
       </div>
     </div>
   );
