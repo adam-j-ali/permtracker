@@ -89,7 +89,7 @@ case "$job" in
   # the site can say why statuses are late (Oct 27 2026). It writes its own run row.
   # A FLAG that doesn't answer is a "partial" run row and exit 0 (the script
   # asks twice, 2 minutes at most); a non-zero exit or the limit is a defect.
-  flag-notice) timeout 3m python3 scripts/ingest_flag_notice.py || { rc=1; fail ingest_flag_notice.py "exited non-zero or ran past 3m"; } ;;
+  flag-notice) site_refresh_env; timeout 3m python3 scripts/ingest_flag_notice.py || { rc=1; fail ingest_flag_notice.py "exited non-zero or ran past 3m"; } ;;
   # Every AI model the chat and summarizer use, asked once a day (Oct 29 2026): free models retire and get
   # refused without notice. It reads the four keys from the app's own env file by name and writes its own run
   # row; it exits non-zero only when no chat model answered, which the alarm emails.

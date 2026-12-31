@@ -41,7 +41,7 @@
       "nginx": "perm-entities/[a-z]+",
       "prefixes": ["/api/perm-entities/"],
       "challenge": true,
-      "hiddenIn": { "embed/consular-posts": "The page's closing box (StageClosingBox) sits above the framed list of consulates, so the frame hides its search box and nothing there asks.", "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks.", "embed/i485-by-field-office": "The page's case box (StageClosingBox) sits outside the framed table, so the frame hides it and nothing there asks.", "embed/nvc-times": "The page's closing box (StageClosingBox) sits above the framed times, so the frame hides its search box and nothing there asks." }
+      "hiddenIn": { "embed/consular-posts": "The page's closing box (StageClosingBox) sits above the framed list of consulates, so the frame hides its search box and nothing there asks.", "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks.", "embed/i485-by-field-office": "The page's case box (StageClosingBox) sits outside the framed table, so the frame hides it and nothing there asks.", "embed/nvc-times": "The page's closing box (StageClosingBox) sits above the framed times, so the frame hides its search box and nothing there asks.", "embed/salary-explorer": "The frame is the PERM wage explorer, which passes no employerPick: the employer box that asks it belongs to the H-1B salary page alone." }
     },
     {
       "nginx": "perm-wages",
