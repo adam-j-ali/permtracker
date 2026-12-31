@@ -110,7 +110,8 @@ export function dateLine(doc: PolicyNotice, today: string): string | null {
     // Past the wait an unmatched action may never be printed (most memoranda aren't), so say only what's known.
     return awaitsRegister(doc, today) ? `${signed}, not yet in the Federal Register` : signed;
   }
-  const eff = doc.type === "Rule" ? effectiveState(doc, today) : null;
+  // A notice's comment window matters more than its day: the day stands where there's no window.
+  const eff = doc.type === "Rule" || (doc.type === "Notice" && !doc.commentsCloseOn) ? effectiveState(doc, today) : null;
   if (eff) return eff.state === "upcoming" ? `Takes effect ${dayLabel(eff.on)}` : `In effect since ${dayLabel(eff.on)}`;
   const w = commentWindow(doc, today);
   if (!w) return null;

@@ -41,7 +41,8 @@ export function N400Window({ opens, ends, years, today, className }: {
           </p>
         </div>{" "}
         <div className="relative mt-2 h-8 border-2 border-foreground bg-background">
-          <span className="absolute inset-y-0 grid place-items-center bg-primary text-sm font-bold text-primary-foreground" style={{ left: `${OPENS_AT}%`, width: `${ENDS_AT - OPENS_AT}%` }}>
+          {/* The words take the half of the window today's mark isn't in. */}
+          <span className={cn("absolute inset-y-0 flex items-center bg-primary px-2 text-sm font-bold text-primary-foreground", now === null ? "justify-center" : now < 50 ? "justify-end" : "justify-start")} style={{ left: `${OPENS_AT}%`, width: `${ENDS_AT - OPENS_AT}%` }}>
             {`${N400_EARLY_FILING_DAYS} days`}
           </span>
           {now === null ? null : <span className="absolute -inset-y-2 w-1.5 -translate-x-1/2 bg-foreground ring-2 ring-background" style={{ left: `${now}%` }} />}

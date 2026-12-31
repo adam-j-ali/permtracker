@@ -349,16 +349,28 @@ function rowHtml(r: SubscriptionRow, token: string, focused: string | null): str
 </div>`;
 }
 
-/** The rows grouped by what they're about, each group in the order it's listed. */
-const SUBJECTS: readonly { title: string; kinds: readonly SubscriptionRow["kind"][] }[] = [
-  { title: "Your cases and receipts", kinds: ["case", "uscis", "block", "month"] },
-  { title: "Processing times and the line", kinds: ["posted", "queue", "bulletin"] },
-  { title: "Employers", kinds: ["employer"] },
-  { title: "Rules and news", kinds: ["policy", "newsletter", "news"] },
-];
+/** The heading each kind is listed under, in the order they're shown. Every kind has one, so no row can go unlisted. */
+const SUBJECTS = ["Your cases and receipts", "Processing times and the line", "Employers", "Rules and news", "Your account"] as const;
+const SUBJECT_OF: Record<SubscriptionRow["kind"], (typeof SUBJECTS)[number]> = {
+  case: "Your cases and receipts",
+  uscis: "Your cases and receipts",
+  block: "Your cases and receipts",
+  month: "Your cases and receipts",
+  posted: "Processing times and the line",
+  queue: "Processing times and the line",
+  bulletin: "Processing times and the line",
+  employer: "Employers",
+  policy: "Rules and news",
+  newsletter: "Rules and news",
+  news: "Rules and news",
+  digest: "Your account",
+};
 
-function subjectSections(rows: SubscriptionRow[], token: string, focused: string | null): string {
-  return SUBJECTS.map((s) => section(s.title, rows.filter((r) => s.kinds.includes(r.kind)), token, focused)).join("");
+/** Every row under its subject; `accountNote` closes the account's own part, which shows with no row of its own too. */
+function subjectSections(rows: SubscriptionRow[], token: string, focused: string | null, accountNote: string): string {
+  return SUBJECTS.map((title) =>
+    section(title, rows.filter((r) => SUBJECT_OF[r.kind] === title), token, focused, title === "Your account" ? accountNote : ""),
+  ).join("");
 }
 
 function section(title: string, rows: SubscriptionRow[], token: string, focused: string | null, after = ""): string {
@@ -411,7 +423,7 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
       : `<p class="detail">${escapeHtml(MAIL_KINDS.reminders.name)} and ${escapeHtml(MAIL_KINDS.updates.name.toLowerCase())} are in your <a href="${SITE_URL}${NOTIFICATION_SETTINGS_PATH}">notification settings</a>.</p>`;
 
   const waiting = waitingSection(state.waiting ?? [], token);
-  const stopAll = `<form method="POST" action="/prefs/update?token=${t}" class="actions"><input type="hidden" name="kind" value="all"/><button type="submit" class="btn stop">Stop everything</button></form>`;
+  const stopAll = `<form method="POST" action="/prefs/update?token=${t}" class="actions" id="stop-all"><input type="hidden" name="kind" value="all"/><button type="submit" class="btn stop">Stop everything</button></form>`;
   // Neither the new address nor what it gets: this inbox may be someone else's now.
   if (state.moved) {
     return htmlPage(
@@ -420,9 +432,10 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
     );
   }
   const body = any
-    ? `${stopAll}<p class="detail">Turn a switch off and that email stops.</p>` +
-      subjectSections([...alerts, ...digests], token, focused) +
-      section("Your account", account, token, focused, accountNote)
+    ? // One email is turned off far more often than all of them, so the way to stop them all is named here and pressed below.
+      `<p class="detail">Turn a switch off and that email stops. <a href="#stop-all">Stop everything</a> is at the end.</p>` +
+      subjectSections([...alerts, ...digests, ...account], token, focused, accountNote) +
+      stopAll
     : // Never a bare line: what will list here, and the one next step.
       `<div class="empty"><p class="what">Nothing is on for this address right now</p><p class="detail">Alerts you turn on at PERM Tracker list here, each with its own switch.</p><p class="actions"><a class="btn go" href="${PREFERENCES_URL}">See what you can get</a></p></div>${accountNote}`;
 
