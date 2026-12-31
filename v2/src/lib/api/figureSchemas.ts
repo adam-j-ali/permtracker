@@ -1453,6 +1453,7 @@ export const ConsulateSchema = z
         z
           .looseObject({
             month: month("The month"),
+            total: z.number().int().describe("Every immigrant visa issued that month."),
             byCategory: z.record(z.string(), z.number()).describe("Visas issued that month, by State's category."),
           })
           .describe("One month of the post's issuances."),

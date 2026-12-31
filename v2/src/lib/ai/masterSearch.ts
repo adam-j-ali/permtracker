@@ -10,6 +10,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { longDate } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { searchAddress } from "@/lib/api/recordReads";
 import { PROGRAM_LABEL } from "@/lib/search/address";
@@ -60,6 +61,8 @@ interface Described {
 
 const DAYS = "a day, month or year";
 const DOL_FILTERS = {
+  employer: "an employer's name",
+  firm: "a law firm's name, on decided cases in DOL's files alone",
   groups: STATUS_GROUPS.join(", "),
   status: "DOL's own status words",
   filed_from: DAYS,
@@ -259,6 +262,35 @@ function answerOf(body: Record<string, unknown>, counted: boolean): Record<strin
   };
 }
 
+/** Filters as they're sent: an "&" inside a value ("BERNSEN & LOEWY") is part of it unless a field's name follows. */
+const filtersOf = (said: string | undefined): URLSearchParams => new URLSearchParams((said ?? "").replace(/&(?![a-z][\w-]*=)/gi, "%26"));
+
+/** The boxes a DOL list takes a name in, each keyed on the page its words mean: whose names, and how a reply calls one. */
+const NAMED_BOXES = { employer: { kind: "employer", noun: "employer" }, firm: { kind: "attorney", noun: "law firm" } } as const;
+
+/** Each name box's words turned into the page they mean, the way the site's own boxes do; `missing` names one that means none. */
+async function withNames(filters: URLSearchParams): Promise<{ filters: URLSearchParams; named: Record<string, string>; missing: string | null }> {
+  const named: Record<string, string> = {};
+  for (const [box, { kind, noun }] of Object.entries(NAMED_BOXES)) {
+    const words = filters.get(box)?.trim();
+    if (!words) continue;
+    // Loaded when a name is asked for: the names are half a million rows held in memory.
+    const { nameCandidates } = await import("@/lib/db/nameSuggest");
+    const [top] = await nameCandidates(kind, words, 1);
+    if (!top) return { filters, named, missing: `No ${noun} goes by "${words.slice(0, 60)}".` };
+    filters.set(box, top.slug);
+    named[box] = top.name;
+  }
+  return { filters, named, missing: null };
+}
+
+/** With a law firm asked for: how far the files that name firms run, or null for a list with no such day. */
+async function firmsThrough(list: string): Promise<string | null> {
+  const { filesThrough } = await import("@/lib/db/filesThrough");
+  const day = await filesThrough(list as Parameters<typeof filesThrough>[0]);
+  return day && `DOL names a law firm only in its files, which run through ${longDate(day)}. Newer decisions and open cases aren't in this count: say so when they ask past that day.`;
+}
+
 /** The longest code EOIR gives a court, a judge or a country. */
 const CODE_LENGTH = 3;
 
@@ -267,7 +299,7 @@ export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { lis
   // "-employees" is how most searches write "highest first".
   const sort = sortSaid?.trim().replace(/^-(\w+)$/, "$1-desc").replace(/^\+(\w+)$/, "$1-asc");
   const refused: string[] = [];
-  const typed = new URLSearchParams(ask.filters ?? "");
+  const typed = filtersOf(ask.filters);
   // The view, the page and its size are the ask's own, never a filter's.
   for (const k of NOT_FILTERS) typed.delete(k);
   const view = (name: string, params: URLSearchParams, counted = false) => {
@@ -287,6 +319,9 @@ export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { lis
     return view(ask.compare ? "record-compare" : ask.period ? "record-series" : "records", searchAddress(set, typed, refused));
   }
   refused.push(...unknownFilters(ask.list, typed));
+  const firm = typed.get("firm");
+  if (firm) typed.set("firm_slug", firm);
+  typed.delete("firm");
   typed.set("programs", ask.list);
   if (ask.list === "courts") {
     // A court, judge or country is asked for by name, and the search takes its own codes: words are sent as words ("~").
@@ -352,7 +387,9 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
   if (fits.length > 0 && !fits.includes(known)) {
     return { error: `Not read: "${known}" isn't a list those words fit.`, lists: fits.slice(0, 3).map((key) => describe(key)), suggestion: "Ask again with the list that fits. To read the one you sent, leave about out." };
   }
-  const { params, refused, counted } = addressFor({ ...ask, list: known });
+  const { filters, named, missing } = recordSet(known) ? { filters: filtersOf(ask.filters), named: {}, missing: null } : await withNames(filtersOf(ask.filters));
+  if (missing) return { error: missing, suggestion: "Ask them for the name as DOL prints it, or look it up with the employer and law firm search." };
+  const { params, refused, counted } = addressFor({ ...ask, filters: String(filters), list: known });
   // Loaded when asked for: the search's engine is no part of a reply that doesn't search.
   const { GET } = await import("@/app/api/search/route");
   const res = await GET(new Request(`${SITE_URL}/api/search?${params}`, { headers: ip ? { "x-real-ip": ip } : {} }));
@@ -367,9 +404,12 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
   const answer = rounded(answerOf(known === "courts" && Array.isArray(body.rows) ? { ...body, rows: await namedCourtRows(body.rows) } : body, counted));
   const set = recordSet(known);
   const newest = set ? await newestIn(set, GET) : null;
+  const firms = "firm" in named ? await firmsThrough(known) : null;
   return {
     source: set?.source ?? "PERM Tracker's search",
     ...(newest ? { newestThisRecordHolds: newest } : {}),
+    ...(Object.keys(named).length ? { named } : {}),
+    ...(firms ? { firms } : {}),
     ...answer,
     ...(said.length ? { note: said.join(". ") } : {}),
     ...(foundNothing(body.total) ? { suggestion: "Nothing here matches. Say the search found none for those exact filters, never that none exist, and name what may be spelled another way or past the newest day this record holds." } : {}),

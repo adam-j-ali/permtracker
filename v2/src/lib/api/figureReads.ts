@@ -2208,7 +2208,8 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
         issuesImmigrantVisas: true,
         interviewPause: pauseOut(),
         history: post.history.map((h) => ({ asOf: h.asOf, ...cellsOut(h.cells, h.asOf) })),
-        monthlyIssuances: post.months,
+        // The total travels with the categories: an assistant that added them itself got it wrong.
+        monthlyIssuances: post.months.map(({ month, byCategory }) => ({ month, total: Object.values(byCategory).reduce((sum, n) => sum + n, 0), byCategory })),
         k1Visas: k1,
         ...own,
         unreadable,

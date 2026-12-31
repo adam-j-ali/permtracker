@@ -9,6 +9,10 @@ vi.mock("@/app/api/search/route", () => ({
   },
 }));
 
+const firm = { name: "Example, Smith & Lee LLP", slug: "example-smith-lee-llp" };
+vi.mock("@/lib/db/nameSuggest", () => ({ nameCandidates: async (_kind: string, words: string) => (/^example/i.test(words) ? [firm] : []) }));
+vi.mock("@/lib/db/filesThrough", () => ({ filesThrough: async () => "2026-09-30" }));
+
 import { addressFor, listsFor, masterSearch, MasterSearchInputSchema } from "../masterSearch";
 
 beforeEach(() => {
@@ -58,6 +62,20 @@ describe("the assistant's search of every record", () => {
   it.each([0, { n: 0, sums: {} }, { decisions: 0 }])("never lets an empty answer read as none existing (%j)", async (total) => {
     answer = { total, rows: [] };
     expect(String((await masterSearch({ list: "perm", filters: "state=TX" }, null)).suggestion)).toContain("never that none exist");
+  });
+
+  it("asks for a law firm by its name, an ampersand in it included, and says how far the files that name firms run", async () => {
+    const said = await masterSearch({ list: "perm", filters: "firm=Example, Smith & Lee LLP&decided_from=2026-11-01" }, null);
+    const sent = new URL(asked[0]!.url).searchParams;
+    expect(sent.get("firm_slug")).toBe(firm.slug);
+    expect(sent.get("decided_from")).toBe("2026-11-01");
+    expect(said).toMatchObject({ named: { firm: firm.name } });
+    expect(String(said.firms)).toContain("September 30, 2026");
+  });
+
+  it("reads nothing when a name means no firm, rather than counting every firm's cases", async () => {
+    expect(await masterSearch({ list: "perm", filters: "firm=zzqx" }, null)).toMatchObject({ error: 'No law firm goes by "zzqx".' });
+    expect(asked).toHaveLength(0);
   });
 
   it("stops at the 1,000th row", () => {

@@ -1065,7 +1065,7 @@ describe("the consulates", () => {
   it("gives one consulate's history and monthly issuances, and refuses a slug that isn't one", async () => {
     const r = await readConsulate("Mumbai");
     fits("getConsulate", r);
-    expect(r.ok && r.data.monthlyIssuances).toEqual([{ month: "2026-08", byCategory: { "EB-2": 30 } }]);
+    expect(r.ok && r.data.monthlyIssuances).toEqual([{ month: "2026-08", total: 30, byCategory: { "EB-2": 30 } }]);
     expect(r.ok && r.data.interviewPause).toMatchObject({ status: "paused", scope: "worldwide", since: "2026-08-25" });
     expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
     expect(await readConsulate("???")).toMatchObject({ ok: false, status: 400 });

@@ -11,6 +11,11 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.43.0",
+    date: "2026-12-31",
+    changes: ["Each month of a consulate's monthlyIssuances now carries its total, beside the visas by category."],
+  },
+  {
     version: "1.42.0",
     date: "2026-12-31",
     changes: [

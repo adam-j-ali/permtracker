@@ -1014,7 +1014,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
             ...SAMPLE_POST,
             interviewPause: { status: "paused", scope: "worldwide", since: "2026-08-25", sinceAsSaid: "about August 25, 2026", summary: "Sample: the sandbox's pause never changes.", checkedOn: "2026-09-01", secondInterviews: "Sample: what State told the court.", sources: [{ label: "Sample source", url: `${SITE}/consular-posts`, date: "2026-09-01", quote: "Sample quote." }] },
             history: [{ asOf: AS_OF, ...SAMPLE_POST.scheduling }],
-            monthlyIssuances: [{ month: "2026-08", byCategory: { "EB-2": 30, "EB-3": 10 } }],
+            monthlyIssuances: [{ month: "2026-08", total: 40, byCategory: { "EB-2": 30, "EB-3": 10 } }],
             k1Visas: [{ month: "2026-08", issued: 12 }],
             issuesImmigrantVisas: true,
             nextInterviews: { asOf: AS_OF, classes: [{ kind: "work", visaClasses: "H,L,O,P,Q", printed: "2 Months", days: 60 }] },
