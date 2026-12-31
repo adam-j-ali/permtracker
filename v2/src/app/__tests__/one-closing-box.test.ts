@@ -31,7 +31,7 @@ describe("one closing box a page", () => {
     ["perm-queue/[month]/page.tsx", "<CaseNextStep", "<MonthHeadline", "<MonthDays"],
     ["uscis-decisions/page.tsx", "<StageClosingBox", 'id="day-totals"', 'id="filters-title"'],
     ["i485-by-field-office/page.tsx", "<StageClosingBox", "<OfficeTable", 'id="busiest"'],
-    ["perm-rfi-audit/page.tsx", "<StageClosingBox", "<AnswerPanel", 'id="census"'],
+    ["perm-rfi-audit/page.tsx", "<StageClosingBox", "<ReviewAtAGlance", 'id="census"'],
     ["perm-rfi-audit/[stage]/page.tsx", "<StageClosingBox", "<IndexHeader", "<StageCaseBrowser"],
     ["uscis-rfe-rates/page.tsx", "<StageClosingBox", "<AnswerShare", 'id="h1b-now"'],
     ["visa-issuances/page.tsx", "<StageClosingBox", "</header>", "<FigurePlate"],
