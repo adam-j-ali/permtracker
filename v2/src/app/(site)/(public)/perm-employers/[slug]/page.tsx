@@ -1220,7 +1220,7 @@ export default async function EmployerPage({
               reliability={reliability}
               baselineDenialPct={baselineDenialPct}
               subject="sponsor"
-              unit="filings"
+              unit="published filings"
               className="mb-6"
             />{" "}
             {/* Three figures: how many, how they were decided, how long (the PERM wait over the last 12 months against
@@ -1229,7 +1229,7 @@ export default async function EmployerPage({
             <section aria-label="Its record in three figures">
             <EntityStatCards
               cards={[
-                { ...volumeCard("Filings", row, kindTotal), trend: yearTrend(years, partialFy), years: filingYears(years, partialFy) },
+                { ...volumeCard("Filings in DOL's files", row, kindTotal), trend: yearTrend(years, partialFy), years: filingYears(years, partialFy) },
                 approvalCard(reliability, baselineDenialPct, row),
                 daysCard,
               ]}

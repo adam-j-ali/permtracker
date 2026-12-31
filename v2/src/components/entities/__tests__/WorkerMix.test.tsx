@@ -24,7 +24,7 @@ describe("WorkerMix", () => {
     expect(screen.getByText("Visa held when filed")).toBeInTheDocument();
     expect(screen.queryByText("Schools")).not.toBeInTheDocument();
     expect(screen.getByText("India")).toBeInTheDocument();
-    expect(screen.getByText(/the one in use since mid-2023 doesn.t/)).toBeInTheDocument();
+    expect(screen.getByText(/closed-year files/)).toBeInTheDocument();
   });
 
   it("titles an occupation's section by the jobs, not a sponsor", () => {

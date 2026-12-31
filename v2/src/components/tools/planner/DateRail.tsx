@@ -13,6 +13,15 @@ const STOPS: readonly { key: Milestone; label: string; cpLabel?: string }[] = [
   { key: "greenCard", label: "Green card", cpLabel: "Immigrant visa" },
 ];
 
+/** The stops in date order: an I-485 filed with the I-140 comes before that I-140 is approved. */
+function inDateOrder(plan: Plan): typeof STOPS {
+  const filed = plan.milestones.i485Filed;
+  const approved = plan.milestones.i140Approved;
+  if (!filed || !approved || filed.mid >= approved.mid) return STOPS;
+  const swapped: Partial<Record<Milestone, Milestone>> = { i140Approved: "i485Filed", i485Filed: "i140Approved" };
+  return STOPS.map((t) => STOPS.find((s) => s.key === (swapped[t.key] ?? t.key))!);
+}
+
 /**
  * Your dates on one line: each milestone's typical day with its quick-to-slow range under it,
  * or your own date. A filled dot has happened or is yours; a hollow one is ahead; a dashed one
@@ -20,16 +29,17 @@ const STOPS: readonly { key: Milestone; label: string; cpLabel?: string }[] = [
  */
 export function DateRail({ plan, today, noDateWhy }: { plan: Plan; today: string; noDateWhy: string }) {
   const start = MILESTONE_ORDER.findIndex((m) => plan.milestones[m]);
+  const stops = inDateOrder(plan);
   return (
     <ol
       aria-label="Your dates"
       className="relative mt-10 grid grid-cols-1 gap-y-6 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-0.5 before:bg-border lg:grid-cols-6 lg:gap-x-4 lg:before:top-[7px] lg:before:right-0 lg:before:bottom-auto lg:before:left-0 lg:before:h-0.5 lg:before:w-auto [&>*]:min-w-0"
     >
-      {STOPS.map((t, i) => {
+      {stops.map((t, i) => {
         const r = plan.milestones[t.key];
         const known = plan.knownMilestones.has(t.key);
         const before = !r && MILESTONE_ORDER.indexOf(t.key) < start;
-        const last = i === STOPS.length - 1;
+        const last = i === stops.length - 1;
         const passed = known || before || (!!r && r.mid <= today);
         return (
           <li key={t.key} className="relative pl-8 lg:pt-8 lg:pl-0">

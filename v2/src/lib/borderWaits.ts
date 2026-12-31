@@ -104,7 +104,7 @@ export function laneSays(lane: LaneNow | undefined, tz: string, now: Date): { wo
   const wait = upperFirst(waitWords(lane.minutes!));
   return isCurrent(lane.readAt!, tz, now)
     ? { words: wait, minutes: lane.minutes, at }
-    : { words: `Old: ${waitWords(lane.minutes!)}`, minutes: null, at: `last read ${at}` };
+    : { words: `${waitWords(lane.minutes!)} (old)`, minutes: null, at: `last read ${at}` };
 }
 
 /** A crossing page's first sentence. */

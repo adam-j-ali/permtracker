@@ -181,7 +181,7 @@ export default async function HowPermWorksPage() {
               <KeepWhole>{"The employer asks DOL what the job has to pay. DOL answers with the prevailing wage, and the job can't be offered for less."}</KeepWhole>
             </p>
           </Lines>{" "}
-          {pwd ? <Now from={rests("pwd")}>{`A wage request takes ${pwd} now.`}</Now> : null}{" "}
+          {pwd ? <Now from={rests("pwd")}>{`The middle wage request DOL just decided had waited ${pwd}.`}</Now> : null}{" "}
           <More href="/pwd-cases">Wage requests, day by day</More>
         </Beside>
       </PageSection>{" "}
@@ -209,7 +209,7 @@ export default async function HowPermWorksPage() {
               <KeepWhole>{"DOL works through cases in the order they were filed. The day the PERM is filed becomes your priority date: your place in line for a green card."}</KeepWhole>
             </p>
           </Lines>{" "}
-          {perm ? <Now from={rests("perm")}><KeepWhole>{`A PERM takes ${perm} now.`}</KeepWhole></Now> : null}{" "}
+          {perm ? <Now from={rests("perm")}><KeepWhole>{`The middle PERM case DOL just decided had waited ${perm}.`}</KeepWhole></Now> : null}{" "}
           <More href="/perm-queue">Which month DOL is on</More>
         </Beside>
       </PageSection>{" "}

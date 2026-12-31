@@ -178,7 +178,13 @@ export default async function TpsPage() {
       court: (r.d.courts?.length ?? 0) > 0,
       ...(newer.has(r.d.country) ? { note: "A newer notice is out, and its dates aren't here yet." } : {}),
     }));
-  const undated = [...now, ...ended].filter((r) => !r.until).map((r) => r.d.name);
+  // Said apart: a country that still has TPS with no end day, and one that ended with none, aren't one list.
+  const undated = [
+    { rows: now, label: "Still on, with no end day" },
+    { rows: ended, label: "Ended, with no end day" },
+  ]
+    .map((g) => ({ label: g.label, names: g.rows.filter((r) => !r.until).map((r) => r.d.name) }))
+    .filter((g) => g.names.length > 0);
 
   const faqs = [
     {
@@ -241,7 +247,12 @@ export default async function TpsPage() {
           <div className="mt-4">
             <DateTimeline rows={dated} today={today} noun="countries" label="Countries by the day TPS ends" phonePerPage={5} />
           </div>{" "}
-          {undated.length > 0 ? <p className="mt-2 text-base text-soft">{`No end day, so not drawn: ${andWords(undated)}.`}</p> : null}
+          {undated.map((g) => (
+            <Fragment key={g.label}>
+              {" "}
+              <p className="mt-2 text-base text-soft">{`${g.label}, so not drawn: ${andWords(g.names)}.`}</p>
+            </Fragment>
+          ))}
         </section>
       ) : null}{" "}
       <section id="now" className="mt-10 scroll-mt-24" aria-labelledby="now-title">

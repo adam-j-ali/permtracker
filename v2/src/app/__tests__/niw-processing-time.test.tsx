@@ -102,7 +102,7 @@ describe("/niw-processing-time", () => {
     const { out, text } = await html();
     expect(out).toContain('id="reported"');
     expect(text).toContain("What people reported about their own NIW petitions");
-    expect(text).toMatch(/From 22,615 cases people posted publicly or shared here/);
+    expect(text).toMatch(/From NIW cases people posted or shared/);
     expect(text).toContain("Self-reported, beside USCIS's own figures, never in place of them.");
     expect(out).toContain('href="/green-card-timelines"');
     expect(out).toContain('data-testid="share"');

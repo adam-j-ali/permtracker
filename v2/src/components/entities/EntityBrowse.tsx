@@ -8,6 +8,7 @@ import {
 } from "@/lib/entityBrowse";
 import type { BrowseEntry } from "@/lib/db/entityBrowse";
 import { IntentLink } from "@/components/ui/intent-link";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 
@@ -221,7 +222,7 @@ export function BrowseList({
       {entries.map((e) => (
         <Fragment key={e.slug}>{" "}
           <li>
-            <IntentLink translate="no" href={`${base}/${e.slug}`}>{e.name}</IntentLink>{" "}
+            <IntentLink translate="no" href={`${base}/${e.slug}`}>{keepWhole(e.name)}</IntentLink>{" "}
             <span title={`${formatInt(e.total)} ${unit}`}>{formatInt(e.total)}</span>
           </li>
         </Fragment>

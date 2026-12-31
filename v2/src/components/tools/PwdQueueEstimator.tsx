@@ -171,7 +171,7 @@ export function PwdQueueEstimator({
           yours (round 3, Oct 15 2026). */}
       <div className="border-b-2 border-border bg-soft-good p-6 sm:p-8">
         <p className="text-sm font-bold text-muted-foreground">
-          Requests ahead of yours
+          {asOf ? `Requests ahead of yours, DOL's count of ${longDate(asOf)}` : "Requests ahead of yours"}
         </p>{" "}
         <p className="mt-2 font-heading text-4xl font-bold leading-none sm:text-5xl">
           {estimate.requestsAhead.toLocaleString("en-US")}
@@ -245,8 +245,8 @@ export function PwdQueueEstimator({
             {dated.passed
               ? "DOL has decided most of the requests filed around that day. "
               : `most likely between ${longDate(dated.earliest)} and ${longDate(dated.latest)}. `}
-            {`${formatInt(dated.requestsAhead)} filed before it are still waiting, and DOL finishes about ` +
-              `${formatInt(Math.round(dated.pace))} a working day.`}
+            {`${formatInt(dated.requestsAhead)} filed before it were still waiting on ${longDate(dayData!.queue.asOf)}, by our check of DOL's case status, ` +
+              `and DOL finishes about ${formatInt(Math.round(dated.pace))} a working day.`}
           </p>
         </div>
       ) : fallbackMonth ? (

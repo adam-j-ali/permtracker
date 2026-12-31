@@ -142,7 +142,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           label={`Decided in FY${fy}`}
           icon={<GavelIcon weight="bold" />}
           value={formatInt(j.decisions)}
-          note={`${j.rank === 1 ? `the most of the ${formatInt(judges.length)} judges` : `the ${ordinal(j.rank)} most of ${formatInt(judges.length)} judges`}, most at the ${courtName} court`}
+          note={`${j.rank === 1 ? "The highest count" : `The ${ordinal(j.rank)} highest count`} of ${formatInt(judges.length)} judges. Most were at the ${courtName} court.`}
         />{" "}
         {shares ? (
           <Figure

@@ -11,7 +11,8 @@ import {
 } from "@/lib/db/reference";
 
 import { socGroup } from "@/lib/socCode";
-import { PayBands, type PayBand } from "./PayBands";
+import { PayBars } from "@/components/data/PayBars";
+import { payBars, type PayRow } from "./payRows";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -22,7 +23,7 @@ import { wageYearLabel } from "@convex/lib/months";
  *
  * Census places the city in a county and metro area; DOL's own tables put the
  * county in a prevailing wage area. For the jobs filed most in the city, the
- * figure lays BLS's market pay for that metro beside DOL's four levels there.
+ * figure draws BLS's median pay for that metro, with DOL's four levels there in the table.
  * BEA's price level for the metro joins once its key exists. Every part is
  * left out when its source has nothing for this city.
  */
@@ -74,25 +75,21 @@ export async function CityReference({
   ]);
   const payBy = new Map(pay.map((p) => [p.soc, p]));
   const levelBy = new Map(levels.map((l) => [l.soc, l]));
-  const bands: PayBand[] = top
-    .map((j): PayBand | null => {
+  const bands: PayRow[] = top
+    .map((j): PayRow | null => {
       const p = payBy.get(socGroup(j.code) ?? "");
       const l = levelBy.get(socGroup(j.code) ?? "");
       if (!p && !l) return null;
       return {
         key: j.code,
         label: j.title,
-        sub: `${formatInt(j.n)} ${jobsNoun}`,
-        tipLabel: j.title,
-        p10: p?.p10 ?? null,
-        p25: p?.p25 ?? null,
-        median: p?.median ?? null,
-        p75: p?.p75 ?? null,
-        p90: p?.p90 ?? null,
+        note: `${formatInt(j.n)} ${jobsNoun}`,
+        pay: p ?? null,
         levels: l ? l.yearly : null,
+        href: j.slug ? entityHref("occupation", j.slug) : null,
       };
     })
-    .filter((b): b is PayBand => b !== null)
+    .filter((b): b is PayRow => b !== null)
     .slice(0, 6);
   const year = levels[0]?.wageYear ?? null;
   const series = pay[0]?.series ?? null;
@@ -169,11 +166,11 @@ export async function CityReference({
         <FigurePlate
           title={`What these jobs pay in ${geo.wageAreaName ?? geo.cbsaTitle ?? label}`}
           subject={`${series ? `BLS ${series}` : "BLS"}${year ? `, DOL wage year ${wageYearLabel(year)}` : ""}`}
-          caption={`The jobs filed most in ${label}: what employers in the metro report paying everyone in each, and DOL's four prevailing wage levels there.${split ? ` ${label} spans ${countWord(geo.wageAreas ?? 0)} of DOL's wage areas. These figures are for ${geo.wageAreaName}, which takes in its center.` : ""}`}
+          caption={`The jobs filed most in ${label}. Each bar is the middle pay employers in the metro report for that job; the table adds DOL's four prevailing wage levels there.${split ? ` ${label} spans ${countWord(geo.wageAreas ?? 0)} of DOL's wage areas. These figures are for ${geo.wageAreaName}, which takes in its center.` : ""}`}
           source="BLS Occupational Employment and Wage Statistics; DOL OFLC wage tables"
           className="mt-10"
         >
-          <PayBands bands={bands} scale="auto" label={`Market pay and DOL wage levels in ${label}`} />
+          <PayBars rows={payBars(bands)} label={`Median pay in ${label}, by job`} />
           <PagedTable
             label={`Market pay and DOL wage levels in ${label}`}
             className="mt-6"
@@ -182,8 +179,8 @@ export async function CityReference({
             headClassName="border-b-2 border-border text-sm text-muted-foreground"
             noun="jobs"
             columns={[
-              { label: "Job", className: "py-2 pr-4 font-bold", keys: bands.map((b) => String(b.label)) },
-              { label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.median ?? null), descending: true },
+              { label: "Job", className: "py-2 pr-4 font-bold", keys: bands.map((b) => b.label) },
+              { label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.pay?.median ?? null), descending: true },
               ...["I", "II", "III", "IV"].map((l, i) => ({ label: `Level ${l}`, className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.levels?.[i] ?? null), descending: true, fold: true })),
             ]}
             rows={bands.map((b) => {
@@ -203,7 +200,7 @@ export async function CityReference({
                           {["I", "II", "III", "IV"].map((l, i) => `Level ${l} ${b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : "not given"}`).join(", ")}
                         </span>
                       </td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{b.median != null ? formatDollars(b.median) : "—"}{" "}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums">{b.pay?.median != null ? formatDollars(b.pay.median) : "—"}{" "}</td>
                       {[0, 1, 2, 3].map((i) => (
                         <td key={i} className="hidden py-2 pr-4 text-right tabular-nums sm:table-cell">
                           {b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : "—"}{" "}

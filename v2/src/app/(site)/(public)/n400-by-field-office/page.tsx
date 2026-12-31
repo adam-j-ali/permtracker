@@ -213,8 +213,8 @@ export default async function N400ByFieldOfficePage() {
           <section id="by-month" className="mt-12 scroll-mt-24 max-sm:mt-4 max-sm:[&>h2]:sr-only">
             <h2 className={SECTION_TITLE}>Every filing month still open</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-              Across the whole country: who&apos;s decided already, the month half of those still waiting are decided by at the
-              speed of the last 12 months, and the span from the fastest recent speed to the slowest.
+              Across the whole country, worked out from USCIS&apos;s own monthly counts: who&apos;s decided already, the month half
+              of those still waiting are decided by at the speed of the last 12 months, and the span from the fastest recent speed to the slowest.
             </p>{" "}
             <N400Months rows={months} place={n400Place(WHOLE_COUNTRY)} />
           </section>
