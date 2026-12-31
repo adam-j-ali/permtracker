@@ -2851,5 +2851,10 @@
     "drawing": "folder",
     "credit": "Drawing: PERM Tracker",
     "alt": "An open folder with a page inside"
+  },
+  "changelog/old-and-new-dates-on-a-change-card": {
+    "drawing": "date",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A ruler with a green flag planted partway along it"
   }
 }
