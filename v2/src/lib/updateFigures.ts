@@ -50,6 +50,8 @@ export interface UpdateFigures {
   silent: number;
   /** Updates each person noted. */
   perPerson: Middle | null;
+  /** Updates each approved person noted from filing to the day before the approval. */
+  untilApproval: Middle | null;
   /** Days from the form's filing to a person's first update. */
   first: Middle | null;
   /** Days between one update and the next. */
@@ -93,6 +95,7 @@ export function parseUpdateFigures(body: string | null): UpdateFigures | null {
     updates,
     silent,
     perPerson: middle(d.perPerson),
+    untilApproval: middle(d.untilApproval),
     first: middle(d.first),
     gap: middle(d.gap),
     days: asRows(d.days).flatMap((r) => (typeof r.day === "string" && isNumber(r.people) ? [{ day: r.day, people: r.people }] : [])),
@@ -244,7 +247,7 @@ export function updatesQuery(group: UpdatesGroup): string {
 export const updatesHref = (group: UpdatesGroup): string => (group === "all" ? UPDATES_PATH : `${UPDATES_PATH}?${updatesQuery(group)}`);
 
 /** A share as "N in 100"; one that happened but rounds to none never reads as never. */
-const inHundred = (share: number): string => `${share > 0 && share < 0.005 ? "fewer than 1" : Math.round(share * 100)} in 100`;
+export const inHundred = (share: number): string => `${share > 0 && share < 0.005 ? "fewer than 1" : Math.round(share * 100)} in 100`;
 
 /** What happened after an update, each share over the updates that can be followed that long. */
 export function nextWords(row: NextCame): string {

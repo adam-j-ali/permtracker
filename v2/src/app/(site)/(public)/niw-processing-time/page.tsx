@@ -18,7 +18,6 @@ import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
 import { getReportedSummary, getStepChoices, getWorkDetailOutcomes, howSoonHeld } from "@/lib/db/reportedSummary";
 import { WORK_DETAILS_OPEN } from "@/lib/communityTimeline";
 import { getPostedReadings } from "@/lib/db/uscisPosted";
-import { formatInt } from "@/lib/format";
 import { NIW_REPORTED_STEPS, NIW, niwFaqs, niwLead, niwReports, reportFigures } from "@/lib/niwTime";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { officeTimes } from "@/lib/postedOffices";
@@ -112,8 +111,8 @@ export default async function NiwProcessingTimePage() {
             title="What people reported about their own NIW petitions"
             foldOnPhone
             foldOnWide
-            foldLine={`From ${formatInt(summary.headline.cases)} cases people posted or shared.`}
-            lede={`From ${formatInt(summary.headline.cases)} cases people posted publicly or shared here, each person once, over the NIW petitions approved in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
+            foldLine="From NIW cases people posted or shared."
+            lede="NIW petitions people posted publicly or shared here, each person once: those approved in the last 6 months (12 when 6 hold too few). Each figure says how many it rests on. Self-reported, beside USCIS's own figures, never in place of them."
           >
             {soon && stepChoices && niwChoices.some((c) => c.id === soon.id) ? (
               <div id="how-soon" className="mb-8 scroll-mt-24">

@@ -101,6 +101,15 @@ who, _ = built(recs, evs + [event(f"sheet-a:{i}", "2026-06-10") for i in range(6
 view = rs.update_summaries(who, TODAY)["updates:all"]
 check(view["before"]["people"] == 6 and sum(view["before"]["updates"]) == 6 and view["before"]["updates"][-1] == 0
       and len(view["before"]["updates"]) == rs.BEFORE_SPANS, f"the approval day is in no span: {view['before']}")
+# How many each noted from filing to the day before the approval: the approval day's update isn't one, and under five
+# people there's no figure.
+recs, _ = crowd(7, i485_decided="2026-06-10", i485_decision="approved")
+evs = [event(f"sheet-a:{i}", f"2026-04-{d + 1:02d}") for i in range(7) for d in range(i + 1)]
+who, _ = built(recs, evs + [event(f"sheet-a:{i}", "2026-06-10") for i in range(7)])
+until = rs.update_summaries(who, TODAY)["updates:all"]["untilApproval"]
+check(until == {"n": 7, "p25": 2, "median": 4, "p75": 6}, f"updates before the approval, a person: {until}")
+check(rs.update_summaries(who[:4] + built(crowd(3)[0], crowd(3)[1])[0], TODAY)["updates:all"]["untilApproval"] is None,
+      "four approved say nothing")
 # One we can't follow 30 days counts until its record stops, never as a no.
 recs, evs = crowd(6, as_of="2026-04-12")
 who, _ = built(recs, evs)
@@ -138,6 +147,15 @@ who, _ = built(recs, evs + [event(f"sheet-a:{i}", f"2026-05-{i + 1:02d}", "FTA0"
 figures = rs.update_summaries(who, TODAY)
 check([(figures[f"updates:code:{c}"]["updates"], figures[f"updates:code:{c}"]["silent"]) for c in ("silent", "FTA0")] == [(6, 6), (6, 0)],
       "a silent update and each code have figures of their own")
+
+# A day is kept from the case's filing day, or with none from UPDATES_FROM, to the day it was reported.
+_, rows = built([record("sheet-a", "1", i485_receipt="2026-01-05", as_of="2026-12-01")],
+                [event("sheet-a:1", d, "FTA0") for d in ("2006-06-22", "2026-01-04", "2026-01-05")]
+                + [{**event("sheet-a:1", "2026-04-02"), "told": "2026-04-01"}])
+check([r["on_day"] for r in rows] == ["2026-01-05"], f"no update before the filing or after its report: {rows}")
+_, rows = built([record("sheet-a", "1", biometrics="2026-02-02")],
+                [event("sheet-a:1", d) for d in ("2018-12-31", "2019-01-01")])
+check([r["on_day"] for r in rows] == ["2019-01-01"], f"with no filing day, from the first day updates can be real: {rows}")
 
 # Asylum stays out, and a repeat is the same person again.
 who, _ = built([record("sheet-a", "1", **{**dates, "category": "Asylum"})], [event("sheet-a:1", "2026-03-01")])

@@ -110,16 +110,25 @@ function MonthBars({ months }: { months: readonly StepMonth[] }) {
   const shown = months.filter((m) => m.median !== null);
   if (shown.length < 2) return <span aria-hidden="true" />;
   const top = Math.max(1, ...shown.map((m) => m.median!));
+  const monthOf = (ym: string) => shortMonthName(ym).slice(0, 3);
   return (
-    <span aria-hidden="true" className="flex h-7 items-end gap-px">
-      {slotsOf(months).map(({ month, bar, months: n }) =>
-        bar ? (
-          // The info blue, 4.5:1 on the tint in light and 6.4:1 in dark, past a chart mark's 3:1. The pale chart blue was 1.6:1.
-          <span key={month} data-tip={monthLine(bar)} className="flex-1 bg-data-info" style={{ height: `${Math.max(12, Math.round((bar.median! / top) * 100))}%` }} />
-        ) : (
-          <span key={month} style={{ flex: n }} />
-        ),
-      )}
+    // The tallest bar's days, the row's unit, at the top and the first and last month at the foot: the scale and the axis.
+    <span aria-hidden="true" data-axis="" className="block text-sm leading-tight tabular-nums text-muted-foreground">
+      <span className="block whitespace-nowrap">{formatInt(top)}</span>{" "}
+      <span className="flex h-7 items-end gap-px border-b border-input">
+        {slotsOf(months).map(({ month, bar, months: n }) =>
+          bar ? (
+            // The info blue, 4.5:1 on the tint in light and 6.4:1 in dark, past a chart mark's 3:1. The pale chart blue was 1.6:1.
+            <span key={month} data-tip={monthLine(bar)} className="flex-1 bg-data-info" style={{ height: `${Math.max(12, Math.round((bar.median! / top) * 100))}%` }} />
+          ) : (
+            <span key={month} style={{ flex: n }} />
+          ),
+        )}
+      </span>{" "}
+      <span className="flex justify-between">
+        <span>{monthOf(months[0]!.month)}</span>{" "}
+        <span>{monthOf(months.at(-1)!.month)}</span>
+      </span>
     </span>
   );
 }

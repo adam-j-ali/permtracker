@@ -46,7 +46,7 @@ export const metadata: Metadata = withSocialCard(
 export const dynamic = "force-static";
 
 /** How each app connects, in the words of that app's own current instructions (linked under each). */
-const connectGuides = (receiptNote: string) => [
+const CONNECT_GUIDES = [
   {
     name: "Claude",
     where: "On the web or the desktop app. Once added, it works in the phone app too. The free plan allows one added connector.",
@@ -70,7 +70,7 @@ const connectGuides = (receiptNote: string) => [
       "To use your own account, pick permtracker there, sign in, and press Allow.",
     ],
     paste: `claude mcp add --transport http permtracker ${MCP_URL}`,
-    key: `Add --header "Authorization: Bearer YOUR_KEY" to the end of that command${receiptNote}.`,
+    key: `Add --header "Authorization: Bearer YOUR_KEY" to the end of that command.`,
     docs: "https://code.claude.com/docs/en/mcp",
   },
   {
@@ -82,7 +82,7 @@ const connectGuides = (receiptNote: string) => [
     ],
     paste: `claude plugin marketplace add ${SITE_URL}/claude/marketplace.json
 claude plugin install permtracker@permtracker`,
-    key: `In Claude Code, type /plugin configure permtracker@permtracker and paste it${receiptNote}.`,
+    key: `In Claude Code, type /plugin configure permtracker@permtracker and paste it.`,
     docs: "https://code.claude.com/docs/en/plugins/install",
   },
   {
@@ -172,7 +172,7 @@ export default function McpServerPage() {
           .
         </p>{" "}
         <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 lg:grid-cols-2">
-          {connectGuides(receiptNote).map((g) => (
+          {CONNECT_GUIDES.map((g) => (
             <div key={g.name} className="border-2 border-border bg-tint px-4 py-3">
               <h3 className="font-heading text-lg font-bold">{g.name}</h3>{" "}
               <p className="mt-1 text-base leading-relaxed text-soft">{keepWhole(g.where)}</p>{" "}

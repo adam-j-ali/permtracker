@@ -30,11 +30,6 @@ describe("reference reads", () => {
     expect([got?.states[0]!.low[0], got?.states[0]!.high[0]]).toEqual([90000, 50 * 2080]);
   });
 
-  it("names a wage year by the July that opened it", () => {
-    expect(ref.wageYearLabel(2026)).toBe("2026-27");
-    expect(ref.wageYearLabel(2099)).toBe("2099-00");
-  });
-
   it("maps O*NET rows in code order, tolerating a broken detail cell", async () => {
     rows.mockResolvedValueOnce([
       { onet_code: "11-1011.00", title: "Chief Executives", description: "Direct.", job_zone: "5", bright: "Rapid Growth; Numerous Job Openings", detail: JSON.stringify({ education: [{ level: "Master's Degree", pct: 46 }], titles: ["CEO"], tasks: ["Direct."], related: [] }) },

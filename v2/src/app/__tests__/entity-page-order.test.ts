@@ -43,7 +43,7 @@ describe("the employer page", () => {
     expect(increasing(positions(src, ["<ProfileHeader", "answer={profileLines(", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
     const figures = block(src, "<EntityStatCards", "/>\n            </section>");
     expect(figures.match(/Card\(|\bdaysCard,/g)).toHaveLength(3);
-    expect(figures).toMatch(/volumeCard\("Filings"/);
+    expect(figures).toMatch(/volumeCard\("Filings in DOL/);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
     // How long: the PERM wait over the last 12 months, or the all-years median until the nightly build has it.
     expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm, "employer"\) : medianDaysCard\(/);

@@ -56,8 +56,8 @@ describe("the calculator's estimated determination", () => {
     if (expected.kind !== "estimate") throw new Error("expected a dated estimate");
     expect(screen.getByText(`Around ${longDate(expected.date)}`)).toBeTruthy();
     expect(screen.getByText(/For a request filed August 15, 2026, the middle of the month/)).toBeTruthy();
-    // 336 + 717 + 780 + 760 filed before the 15th are still waiting.
-    expect(screen.getByText(/2,593 filed before it are still waiting/)).toBeTruthy();
+    // 336 + 717 + 780 + 760 filed before the 15th were still waiting.
+    expect(screen.getByText(/2,593 filed before it were still waiting on /)).toBeTruthy();
     expect(screen.queryByText(/requests a month DOL has been clearing/)).toBeNull();
   });
 

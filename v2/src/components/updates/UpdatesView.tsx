@@ -36,6 +36,24 @@ function Before({ before }: { before: NonNullable<UpdateFigures["before"]> }) {
   );
 }
 
+/** The next step after an update: how many it followed, how long after and how soon. */
+export function NextRows({ next }: { next: UpdateFigures["next"] }) {
+  return (
+    <BarRows
+      label="The next step after an update"
+      className="mt-3 max-w-3xl"
+      rows={next.map((n) => ({
+        key: n.step,
+        label: STAGE[n.step] ?? n.step,
+        sub: nextWords(n) || undefined,
+        value: n.n,
+        text: `${formatInt(n.n)} updates`,
+        tone: n.step === "approved" ? "green" : "blue",
+      }))}
+    />
+  );
+}
+
 /**
  * One group's account update figures, drawn from the hourly summary (src/lib/updateFigures.ts): the answer, two figures,
  * the updates before an approval and what came next; `full` adds the stage they came in and people by day. A part the
@@ -49,7 +67,7 @@ export function UpdatesView({ figures: f, full = false, heading = "h2" }: { figu
       <p className="max-w-3xl text-xl font-bold leading-snug">
         <KeepWhole>{answerLine(f)}</KeepWhole>
       </p>{" "}
-      {f.first || f.gap ? (
+      {f.first || f.gap || f.untilApproval ? (
         <FigureRow className="mt-4">
           {f.first ? (
             <Figure
@@ -65,6 +83,14 @@ export function UpdatesView({ figures: f, full = false, heading = "h2" }: { figu
               label="Days between two updates"
               value={formatInt(f.gap.median)}
               note={`Half were ${formatInt(f.gap.p25)} to ${formatInt(f.gap.p75)} days. ${formatInt(f.gap.n)} gaps.`}
+            />
+          ) : null}{" "}
+          {f.untilApproval ? (
+            <Figure
+              kind="community"
+              label="Updates before an approval"
+              value={formatInt(f.untilApproval.median)}
+              note={`Half noted ${formatInt(f.untilApproval.p25)} to ${formatInt(f.untilApproval.p75)}. ${formatInt(f.untilApproval.n)} people approved.`}
             />
           ) : null}
         </FigureRow>
@@ -93,18 +119,7 @@ export function UpdatesView({ figures: f, full = false, heading = "h2" }: { figu
       {f.next.length > 0 ? (
         <section className="mt-8">
           <H className={SECTION_TITLE}>What came next</H>{" "}
-          <BarRows
-            label="The next step after an update"
-            className="mt-3 max-w-3xl"
-            rows={f.next.map((n) => ({
-              key: n.step,
-              label: STAGE[n.step] ?? n.step,
-              sub: nextWords(n) || undefined,
-              value: n.n,
-              text: `${formatInt(n.n)} updates`,
-              tone: n.step === "approved" ? "green" : "blue",
-            }))}
-          />
+          <NextRows next={f.next} />
         </section>
       ) : null}{" "}
       {full && f.stages.length > 0 ? (

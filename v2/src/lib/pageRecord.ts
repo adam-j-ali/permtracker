@@ -98,7 +98,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-silent-updates",
     llms: "data",
     about:
-      "How long people's USCIS accounts took to show a first silent update or code, the gap between two, what came next and the stage they came in, by office, category, country and form, from what people posted publicly and shared here. Updates came more often just before approvals, but most updates weren't followed by one within 30 days.",
+      "How many silent updates come before an I-485 approval, how often they come, when the first one comes and what comes after FTA0. How long people's USCIS accounts took to show a first silent update or code, the gap between two, what came next and the stage they came in, by office, category, country and form, from what people posted publicly and shared here. Updates came more often just before approvals, but most updates weren't followed by one within 30 days.",
   },
   {
     path: "/uscis-case-statuses",
@@ -298,7 +298,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "case-search",
     llms: "data",
     about:
-      "One employer, law firm, worksite state or occupation searched across PERM, prevailing wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings together. DOL runs them all off one case-number counter but publishes them separately, so an employer's record is normally split across several searches. This page returns them together, each result labelled with the program it came from.",
+      "One search over every record PERM Tracker holds: PERM, prevailing wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings together, the USCIS receipts its sample checked, immigration court cases, green card and visa timelines people shared with the account updates (silent updates and codes) they reported, and the agencies' own published tables. Any one field alone, several or none: an employer, a law firm, a case number, a city, a form, an office or a date, sorted by any column, grouped, charted by month and downloaded. DOL publishes its programs separately; here an employer's filings come back together, each labelled with its program.",
   },
   {
     path: "/calculators",
@@ -940,7 +940,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-countries",
     llms: "data",
     about:
-      "Each country's PERM decisions by fiscal year from FY2008, and its sponsors, jobs, cities, industries, education and visa at filing from FY2016. From DOL's old-form files, because the form in use since mid-2023 doesn't publish citizenship.",
+      "Each country's PERM decisions by fiscal year from FY2008, and its sponsors, jobs, cities, industries, education and visa at filing from FY2016. DOL's newer files leave out education.",
   },
   {
     path: "/nvc-waiting-list",

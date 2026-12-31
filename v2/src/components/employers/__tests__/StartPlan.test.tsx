@@ -20,7 +20,7 @@ describe("StartPlan", () => {
       "September 30, 2026 (wage requests) and October 5, 2026 (PERM)",
     );
     expect(screen.getByText("DOL's wage request: 3 to 4 months")).toBeInTheDocument();
-    expect(screen.getByText("DOL's PERM decision: 11 months")).toBeInTheDocument();
+    expect(screen.getByText("DOL's average PERM wait: 11 months")).toBeInTheDocument();
   });
 
   it("isn't drawn when either DOL figure is missing", () => {

@@ -5,8 +5,10 @@ import Link from "next/link";
 import { CalendarCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
 import { WaitBar } from "@/components/board/BoardParts";
+import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { estimateScheduling, type SchedulingEstimate, type SchedulingReading } from "@/lib/consular/interviewEstimate";
 import { IV_CATEGORIES, IV_CATEGORY_LABEL, type IvCategory } from "@/lib/consular/scheduling";
+import type { MonthFollowChoice } from "@/lib/monthFollow";
 import { longDate, monthYear } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -26,9 +28,12 @@ export function InterviewEstimate({
   post,
   readings,
   pausedSince = null,
+  follows = [],
   className,
 }: {
   post: string;
+  /** The months a case here can be followed for by email, one choice per kind of case, named by the kind's label. */
+  follows?: readonly MonthFollowChoice[];
   /** State's updates for this post, by kind of case, oldest first. */
   readings: Record<IvCategory, SchedulingReading[]>;
   /** When State's worldwide interview pause began, while it lasts (src/lib/consular/facts.ts), or null. */
@@ -40,6 +45,8 @@ export function InterviewEstimate({
   const [caseMonth, setCaseMonth] = useState("");
   const estimate = caseMonth ? estimateScheduling(readings[kind], caseMonth) : null;
   const kindWords = IV_CATEGORY_LABEL[kind].toLowerCase();
+  // The email follows the kind and month asked above, so the reader is asked for them once.
+  const follow = follows.find((f) => f.name === IV_CATEGORY_LABEL[kind]);
 
   return (
     <section id="interview" aria-labelledby={`${id}-h`} className={className}>
@@ -75,7 +82,26 @@ export function InterviewEstimate({
         {estimate ? (
           <InterviewEstimateAnswer estimate={estimate} post={post} kindWords={kindWords} caseMonth={caseMonth} pausedSince={pausedSince} />
         ) : null}
-      </div>
+      </div>{" "}
+      {follow?.months.includes(caseMonth) ? (
+        <MonthFollowForm
+          key={`${kind}:${caseMonth}`}
+          forms={[follow]}
+          pageMonth={caseMonth}
+          source="consular-post-page"
+          className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
+          words={{
+            intro: `We'll email you once, when State's table shows NVC has reached your month for ${post}.`,
+            pick: "Kind of case",
+            month: "Month your case was documentarily complete",
+            missing: "Pick the month your case was documentarily complete.",
+            button: "Email me when NVC gets there",
+            picked: `Your case, complete in ${monthYear(caseMonth)}`,
+          }}
+        />
+      ) : follows.length > 0 && !caseMonth ? (
+        <p className="mt-3 max-w-3xl text-base text-soft">Pick your month to get one email when NVC reaches it.</p>
+      ) : null}
     </section>
   );
 }

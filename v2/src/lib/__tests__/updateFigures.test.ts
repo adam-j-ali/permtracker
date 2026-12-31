@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { numberQuestions } from "../updateQuestions";
 import {
   afterWords,
   betweenWords,
@@ -25,6 +26,7 @@ const STORED = {
   updates: 340,
   silent: 250,
   perPerson: { n: 120, p25: 1, median: 2, p75: 4 },
+  untilApproval: { n: 40, p25: 1, median: 3, p75: 5 },
   first: null,
   gap: { n: 210, p25: 6, median: 14, p75: 29 },
   between: [{ stage: "biometrics", of: 30, had: 18, median: 2 }],
@@ -128,5 +130,16 @@ describe("between two steps", () => {
     expect(betweenWords(between, new Set(["filed", "biometrics"]))).toEqual([
       { stage: "biometrics", words: "After biometrics and before the next step, 6 in 10 noted an update, 2 each." },
     ]);
+  });
+});
+
+describe("the number questions", () => {
+  const figures = parseUpdateFigures(JSON.stringify(STORED))!;
+
+  it("asks only what a figure answers, naming its count and day", () => {
+    expect(numberQuestions({ i485: null, silent: null, fta0: null })).toEqual([]);
+    const asked = numberQuestions({ i485: figures, silent: figures, fta0: figures });
+    expect(asked.map((n) => n.id)).toEqual(["before-approval", "how-often", "after-fta0-approval"]);
+    expect(asked[0]!.a).toContain("40 people approved, counted December 30, 2026");
   });
 });

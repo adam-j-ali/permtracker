@@ -85,7 +85,7 @@ export function PwdDateEstimate({
                 ? "Yours should be too. Find it above by the employer's name, or ask whoever filed it for the determination."
                 : dated.passed
                   ? "DOL has decided most of the requests filed around that day. One still waiting may have an RFI or another review."
-                  : `Most likely between ${longDate(dated.earliest)} and ${longDate(dated.latest)}. ${formatInt(dated.requestsAhead)} requests filed before it are still waiting, and DOL finishes about ${formatInt(Math.round(dated.pace))} a working day.`}
+                  : `Most likely between ${longDate(dated.earliest)} and ${longDate(dated.latest)}. ${formatInt(dated.requestsAhead)} requests filed before it were still waiting on ${longDate(data.queue.asOf)}, and DOL finishes about ${formatInt(Math.round(dated.pace))} a working day.`}
             </p>{" "}
             {sameDay !== null && sameDay > 0 && decidedThatDay !== null ? (
               <p className="mt-2 text-base">

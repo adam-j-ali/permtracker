@@ -26,7 +26,7 @@ const share = (r: PostedDecidedRow) => `${inHundred(r.decided)} in 100${r.margin
 /** The newest month said aloud. */
 function newestSentence(r: PostedDecidedRow, asOf: string): string {
   const posted = `${r.differs ? "at most " : ""}${monthsPhrase(r.months)}`;
-  return `When people filed in ${monthYear(r.month)}, USCIS posted ${posted}. By ${longDate(asOf)}, ${share(r)} of them had a decision.`;
+  return `When people filed in ${monthYear(r.month)}, USCIS posted ${posted}. By ${longDate(asOf)}, ${share(r)} in our sample of receipts had a decision.`;
 }
 
 /** The time USCIS posted when each month was filed, beside how many of that month have a decision now. */

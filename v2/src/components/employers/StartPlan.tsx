@@ -25,7 +25,7 @@ export function StartPlan({ times }: { times: ProcessingTimesSnapshot | null }) 
   const parts: { key: string; name: string; range: [number, number]; fill: string }[] = [
     { key: "wage", name: "DOL's wage request", range: wage, fill: "bg-chart-blue" },
     { key: "recruit", name: "Recruitment", range: RECRUITMENT, fill: "bg-chart-orange" },
-    { key: "perm", name: "DOL's PERM decision", range: [decision, decision], fill: "bg-chart-yellow" },
+    { key: "perm", name: "DOL's average PERM wait", range: [decision, decision], fill: "bg-chart-yellow" },
   ];
   const total: [number, number] = [
     parts.reduce((n, p) => n + p.range[0], 0),

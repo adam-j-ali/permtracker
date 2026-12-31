@@ -42,7 +42,7 @@ describe("PwdDateEstimate", () => {
     Element.prototype.scrollIntoView = vi.fn();
     render(<PwdDateEstimate data={DATA} />);
     expect((screen.getByLabelText("The day the wage request was filed") as HTMLInputElement).value).toBe("2026-08-14");
-    expect(screen.getByText(/2,213 requests filed before it are still waiting/)).toBeTruthy();
+    expect(screen.getByText(/2,213 requests filed before it were still waiting on/)).toBeTruthy();
     cleanup();
     window.history.pushState({}, "", "/tools/pwd-calculator?filed=tomorrow");
     render(<PwdDateEstimate data={DATA} />);
@@ -55,7 +55,7 @@ describe("PwdDateEstimate", () => {
     fireEvent.change(screen.getByLabelText("The day the wage request was filed"), { target: { value: "2026-08-14" } });
     expect(screen.getByText(/^Around /)).toBeTruthy();
     // 336 + 717 + 780 ahead, and half of the same day's 760.
-    expect(screen.getByText(/2,213 requests filed before it are still waiting/)).toBeTruthy();
+    expect(screen.getByText(/2,213 requests filed before it were still waiting on/)).toBeTruthy();
     expect(screen.getByText("Expected soon")).toBeTruthy();
   });
 

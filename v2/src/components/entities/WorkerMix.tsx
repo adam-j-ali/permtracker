@@ -11,9 +11,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
 /**
  * Who an employer (or an occupation) sponsored, from its FY2016 to FY2023
  * cases: countries of citizenship, education, the visa held at filing, the
- * schools and the fields of study. DOL publishes these on its old form only;
- * the form in use since mid-2023 carries none of them, so the section names
- * its years rather than implying it describes today's filings.
+ * schools and the fields of study, from DOL's closed-year files. The section
+ * names its years rather than implying it describes today's filings.
  *
  * Bars inside each panel, scaled to that panel's own leader: the question is
  * "how concentrated", and a bar answers it before a number does.
@@ -75,7 +74,7 @@ export function WorkerMix({
         {subject === "employer" ? "Who they sponsored, FY2016 to FY2023" : "Who filled these jobs, FY2016 to FY2023"}
       </h3>{" "}
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-        DOL&apos;s old form recorded the worker, but the one in use since mid-2023 doesn&apos;t. Top six of each.
+        From DOL&apos;s closed-year files. Top six of each.
       </p>
       <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 md:grid-cols-2 xl:grid-cols-3">
         {panels.map((p) => (

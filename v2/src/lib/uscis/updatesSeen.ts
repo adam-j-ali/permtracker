@@ -31,9 +31,9 @@ export function keepSeen(place: string, lines: readonly AccountUpdateLine[], sto
   }
 }
 
-/** The lines not shown last time. */
+/** The lines not shown last time. One the person typed in is never news to them. */
 export function newLines(lines: readonly AccountUpdateLine[], seen: ReadonlySet<string> | null): ReadonlySet<string> {
-  return new Set(seen ? lines.map(lineKey).filter((k) => !seen.has(k)) : []);
+  return new Set(seen ? lines.filter((l) => !l.typed).map(lineKey).filter((k) => !seen.has(k)) : []);
 }
 
 /** Forget every list on this device, on signing out. */
