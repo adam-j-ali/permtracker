@@ -35,6 +35,7 @@ export function DocRowView({
   today,
   comments,
   explainer,
+  touches,
 }: {
   doc: FeedDoc | PolicyNotice;
   today: string;
@@ -42,6 +43,8 @@ export function DocRowView({
   comments?: CommentCount | null;
   /** Our own article on this document (docExplainers), linked first. */
   explainer?: string;
+  /** Who it touches, in the search's own group names; shown on the newest cards. */
+  touches?: string[];
 }) {
   const corrections = "corrections" in doc ? doc.corrections : [];
   const abstract = doc.abstract?.trim() ?? "";
@@ -84,7 +87,8 @@ export function DocRowView({
             {docket ? <span className="font-normal">{`, ${docket}`}</span> : null}
           </h3>{" "}
           {line ? <span className="mt-1.5 block font-heading text-base font-bold">{line}</span> : null}{" "}
-          {posted ? <span className="mt-1 block font-mono text-sm tabular-nums text-soft">{posted}</span> : null}
+          {posted ? <span className="mt-1 block font-mono text-sm tabular-nums text-soft">{posted}</span> : null}{" "}
+          {touches && touches.length > 0 ? <span className="mt-1.5 block text-base">{`Touches: ${touches.join(", ")}`}</span> : null}
         </span>{" "}
         <span className="doc-caret fold-caret mt-1" aria-hidden="true" />
       </summary>{" "}

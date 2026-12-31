@@ -19,6 +19,8 @@ export function DocRow({
   comments?: CommentCount | null;
   /** Our own article on this document (docExplainers), linked first. */
   explainer?: string;
+  /** Who it touches, in the search's own group names; shown on the newest cards. */
+  touches?: string[];
 }) {
   const printed: Partial<FeedDoc> = { ...(doc as FeedDoc) };
   delete printed.topics;

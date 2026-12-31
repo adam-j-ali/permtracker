@@ -23,7 +23,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { buildFeed, buildStrip, feedLedger } from "@/lib/policyFeed";
 import { POLICY_ATOM, POLICY_RSS } from "@/lib/policyFeedXml";
-import { policyFacets, policySearchItems } from "@/lib/policySearch";
+import { AUDIENCES, audiencesOf, policyFacets, policySearchItems } from "@/lib/policySearch";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { withSocialCard } from "@/lib/socialCard";
 import { getCommentCounts } from "@/lib/db/policyComments";
@@ -39,9 +39,11 @@ import { PagePicture } from "@/components/ui/page-picture";
 /**
  * Policy changes, from the record itself.
  *
- * The rules on their way come first: OIRA's review, public inspection and
- * publication, each step dated (`lib/db/rulePipeline`, drawn by RulePipeline).
- * Then what's coming next: documents filed for public inspection (published
+ * The newest three Register documents stand as cards, then the search and the
+ * rest of the Register as closed lines. After them the rules on their way: OIRA's
+ * review, public inspection and publication, each step dated
+ * (`lib/db/rulePipeline`, drawn by RulePipeline), and what's coming next:
+ * documents filed for public inspection (published
  * the next business day, sometimes later) and presidential actions the White
  * House has posted and the Register hasn't published yet.
  *
@@ -91,6 +93,11 @@ const newestDay = (day: string | null | undefined) => {
 const LINK =
   "font-semibold link";
 
+/** How many of the Register's newest documents stand as cards above the search. */
+const NEWEST_CARDS = 3;
+/** The rest, closed lines, this many to a page. */
+const PER_PAGE = 20;
+
 export default async function PolicyChangesPage() {
   const today = easternDay();
   const [rows, pipeline, comments, courtCases] = await Promise.all([
@@ -133,6 +140,8 @@ export default async function PolicyChangesPage() {
   const inRegister = ledger.rules + ledger.proposed + ledger.notices + ledger.presidential;
   const newestRegister = feed.register.map((d) => d.publicationDate).sort().at(-1);
   const explainers = docExplainers();
+  const newest = feed.register.filter((d) => d.status !== "withdrawn").slice(0, NEWEST_CARDS);
+  const rest = feed.register.filter((d) => !newest.includes(d));
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
       <PagePicture name="news" />{" "}
@@ -178,25 +187,41 @@ export default async function PolicyChangesPage() {
         </p>
       ) : (
         <>
-          <RecordStrip record={record} label="Policies recorded" />{" "}
+          {newest.length > 0 ? (
+            <section className="mt-10" id="newest">
+              <h2 className={SECTION_TITLE}>The newest changes</h2>{" "}
+              <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+                {newest.map((d) => (
+                  <div key={d.documentNumber} className="border-2 border-border bg-card shadow-hard-sm">
+                    <DocRow
+                      doc={d}
+                      today={today}
+                      comments={comments.get(d.documentNumber)}
+                      explainer={explainers.get(d.documentNumber)}
+                      touches={AUDIENCES.filter((a) => audiencesOf(d).includes(a.key)).map((a) => a.label)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}{" "}
 
-          {/* The year drawn comes first: the picture before the lists. */}
-          <section className="mt-12">
-            <h2 className={SECTION_TITLE}>The last twelve months</h2>{" "}
-            <MoreText gist="Each mark is a document, on the day it was published." className="mt-2">
-              <p className="text-base leading-relaxed text-soft">
-                The chart shows every rule, proposed rule, notice and presidential document on the day it was
-                published, with the agencies&apos; own announcements below. The bar under a proposed rule is the
-                time to comment on it, lime while it&apos;s open.
-              </p>
-            </MoreText>{" "}
-            <PolicyStrip strip={strip} />{" "}
-            <StripLegend />{" "}
-            {earlier > 0 ? (
-              <p className="mt-3 tabular-nums text-sm text-muted-foreground">
-                {formatInt(earlier)} earlier {earlier === 1 ? "document is" : "documents are"} in the lists below.
-              </p>
-            ) : null}
+          <PolicySearch facets={facets}>
+          <section className="mt-12" id="register">
+            <h2 className={SECTION_TITLE}>In the Federal Register</h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+              {feed.register.length} {feed.register.length === 1 ? "document" : "documents"}
+              {ledger.earliest ? ` since ${monthYear(ledger.earliest)}` : ""}, presidential ones included
+              {newest.length > 0 && rest.length > 0 ? `, the newest ${newest.length} shown above` : ""}. Open one to
+              see the abstract, the effective date and a link to the published document.
+            </p>{" "}
+            <div id="register-list" className="mt-6 border-2 border-border bg-card shadow-hard-sm">
+              {rest.map((d) => (
+                <DocRow key={d.documentNumber} doc={d} today={today} comments={comments.get(d.documentNumber)} explainer={explainers.get(d.documentNumber)} />
+              ))}
+            </div>{" "}
+            {/* Paged at every width; every row stays in the HTML. */}
+            <ListPages listId="register-list" total={rest.length} perPage={PER_PAGE} phonePerPage={PER_PAGE} paramKey="register" noun="documents" />
           </section>{" "}
 
           <PolicyFollowForm className="mt-8 max-w-3xl" />{" "}
@@ -224,21 +249,25 @@ export default async function PolicyChangesPage() {
             )}
           </section>{" "}
 
-          <PolicySearch facets={facets}>
-          <section className="mt-12" id="register">
-            <h2 className={SECTION_TITLE}>In the Federal Register</h2>{" "}
-            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              {feed.register.length} {feed.register.length === 1 ? "document" : "documents"}
-              {ledger.earliest ? ` since ${monthYear(ledger.earliest)}` : ""}, presidential ones included. Open one to
-              see the abstract, the effective date and a link to the published document.
-            </p>{" "}
-            <div id="register-list" className="mt-6 border-2 border-border bg-card shadow-hard-sm">
-              {feed.register.map((d) => (
-                <DocRow key={d.documentNumber} doc={d} today={today} comments={comments.get(d.documentNumber)} explainer={explainers.get(d.documentNumber)} />
-              ))}
-            </div>{" "}
-            {/* Paged at every width; every row stays in the HTML. */}
-            <ListPages listId="register-list" total={feed.register.length} perPage={6} phonePerPage={6} paramKey="register" noun="documents" />
+          <RecordStrip record={record} label="Policies recorded" />{" "}
+
+          {/* The year drawn comes first: the picture before the lists. */}
+          <section className="mt-12">
+            <h2 className={SECTION_TITLE}>The last twelve months</h2>{" "}
+            <MoreText gist="Each mark is a document, on the day it was published." className="mt-2">
+              <p className="text-base leading-relaxed text-soft">
+                The chart shows every rule, proposed rule, notice and presidential document on the day it was
+                published, with the agencies&apos; own announcements below. The bar under a proposed rule is the
+                time to comment on it, lime while it&apos;s open.
+              </p>
+            </MoreText>{" "}
+            <PolicyStrip strip={strip} />{" "}
+            <StripLegend />{" "}
+            {earlier > 0 ? (
+              <p className="mt-3 tabular-nums text-sm text-muted-foreground">
+                {formatInt(earlier)} earlier {earlier === 1 ? "document is" : "documents are"} in the lists below.
+              </p>
+            ) : null}
           </section>{" "}
 
           <section className="mt-12" id="agencies">
