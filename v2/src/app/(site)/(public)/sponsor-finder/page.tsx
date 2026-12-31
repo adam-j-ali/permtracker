@@ -366,7 +366,7 @@ export default async function SponsorFinderPage({
                 className={`mt-1 ${FIELD}`}
               />
             </label>
-          ) : null}
+          ) : null}{" "}
           <label className="block text-sm font-bold">
             Industry
             <select name="sector" defaultValue={f.sector ?? ""} className={`mt-1 ${FIELD}`}>
