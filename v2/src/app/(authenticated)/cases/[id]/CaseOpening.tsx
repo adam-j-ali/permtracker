@@ -22,10 +22,12 @@ import { WorkVisaAhead } from "@/components/cases/detail/WorkVisaOverview";
 import { useRoadEstimate } from "@/components/cases/useRoadWindow";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
+import { lineKeyOf, lineReadKey } from "@/lib/visaAvailability";
 import { myCaseRoad } from "@/lib/myCase/road";
 import { easternDay } from "@/lib/time";
 import { sideOf } from "@/lib/audience";
-import { caseRoadView, isAtDol } from "@/lib/caseRoadView";
+import { caseRoadView, isAtDol, needsStepFigures } from "@/lib/caseRoadView";
+import { stepAskQuery, stepFiguresKey } from "@/lib/greenCard/stepAsk";
 import { isOwnCaseMarked } from "@convex/lib/caseWhose";
 import { firstReadKey } from "@/lib/firstReadKey";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
@@ -37,15 +39,29 @@ import { CaseDetailSkeleton } from "./CaseDetailSkeleton";
 const Button = ({ className }: { className: string }) => <Skeleton variant="block" className={className} />;
 
 /** A person's own case, first on its page: what to do now, then when the step it's at should end, as MyCaseDetails draws them. */
-function MineAhead({ caseData, today, atDol }: { caseData: CaseDetailData; today: string; /** A PERM's card, while DOL has it. */ atDol: boolean }) {
-  const roadData = useVisaCurrent([caseData])(caseData) as unknown as Record<string, unknown>;
+function MineAhead({
+  caseData,
+  roadData,
+  today,
+  atDol,
+  ready,
+}: {
+  caseData: CaseDetailData;
+  /** The case with its visa bulletin read. */
+  roadData: Record<string, unknown>;
+  today: string;
+  /** A PERM's card, while DOL has it. */
+  atDol: boolean;
+  /** The server read everything the answer card is worked from: without it the card keeps its grey room. */
+  ready: boolean;
+}) {
   const { window: estimate, figures, pending } = useRoadEstimate(roadData, false);
   const answered = datedAnswer(roadData, myCaseRoad(roadData as never).steps, estimate, figures, easternDay());
   return (
     <div className="space-y-8">
       <ToDoNow deadlines={roadDeadlines(caseData as never, today)} today={today} />
       {atDol ? <CaseEstimateSection opening caseData={caseData as never} /> : null}
-      {answered ? <StepAnswerCard opening caseData={roadData} today={easternDay()} {...answered.card} /> : pending ? <StepAnswerRoom /> : null}
+      {ready && answered ? <StepAnswerCard opening caseData={roadData} today={easternDay()} {...answered.card} /> : pending || !ready ? <StepAnswerRoom /> : null}
     </div>
   );
 }
@@ -54,8 +70,14 @@ export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: un
   const today = useReaderDay();
   const profile = useSeeded<Parameters<typeof sideOf>[0]>(firstReadKey("users:currentUserProfile"));
   const team = useSeeded<object>(firstReadKey("teamCases:people", { caseId }));
+  const withVisa = useVisaCurrent(caseData ? [caseData as object] : null);
+  const line = caseData ? lineKeyOf(caseData as object) : null;
+  const bulletin = useSeeded<object>(lineReadKey(line ?? ""));
+  const asked = (caseData ?? {}) as CaseDetailData & { i485FieldOffice?: unknown };
+  const figures = useSeeded<object>(stepFiguresKey(stepAskQuery(asked.i485FieldOffice, asked.caseBasis ?? null, asked as Parameters<typeof stepAskQuery>[2])));
   if (!caseData) return <CaseDetailSkeleton />;
   const read = caseData as CaseDetailData;
+  const roadData = withVisa(read);
   const waiting = sideOf(profile) === "waiting";
   const mine = waiting && read.isSample !== true;
   const road = caseRoadOf(read);
@@ -68,7 +90,7 @@ export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: un
       <WorkVisaAhead caseId={read._id} kind={kind} caseData={read} today={today} mine={mine} />
     );
   } else if (mine) {
-    top = <MineAhead caseData={read} today={today} atDol={atDol} />;
+    top = <MineAhead caseData={read} roadData={roadData as unknown as Record<string, unknown>} today={today} atDol={atDol} ready={(!line || !!bulletin) && (!needsStepFigures(roadData as never) || !!figures)} />;
   } else if (!PERSONAL_ONLY_BASES.has(caseBasisOf(read))) {
     const action = read.caseStatus === "closed" ? null : calculateNextAction(read);
     top = (
@@ -83,6 +105,7 @@ export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: un
     <div className="space-y-8" aria-busy={true}>
       <CaseHeader
         caseData={read}
+        roadData={roadData}
         mine={mine}
         waiting={waiting}
         casesHref="/cases"
@@ -111,7 +134,7 @@ export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: un
           )
         }
         // The step a person's own case names waits for the visa bulletin once the road is at it.
-        nowPending={mine && caseRoadView(read as never).some((s) => s.id === "visa" && s.state === "now")}
+        nowPending={mine && !bulletin && caseRoadView(read as never).some((s) => s.id === "visa" && s.state === "now")}
       />
       <CaseTabsShape hidden={caseHiddenTabs(road, kind, mine)} petitionForm={petitionFormOf(read)} mine={mine}>
         <div className="space-y-8">
