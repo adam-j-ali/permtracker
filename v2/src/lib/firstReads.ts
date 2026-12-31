@@ -31,6 +31,7 @@ const STEP_DEADLINE_MS = 400;
 export const MOST_CHARS = 40_000;
 /** `value` cut to what `shape` names (lib/firstReadFields.ts). */
 function cut(shape: Shape, value: unknown): unknown {
+  if (shape === "set") return value ? "set" : value;
   if (shape === "all" || value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((v) => cut(shape, v));
   return Object.fromEntries(Object.entries(value).flatMap(([field, v]) => (field in shape ? [[field, cut(shape[field]!, v)]] : [])));
@@ -49,7 +50,8 @@ async function ownSide(person: Queries, queries: Readonly<Record<Side, Queries>>
   return { me, profile, side, answers: new Map([...who, ...(await answersTo(queries[side]))]) };
 }
 
-export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>): Promise<FirstReads | null> {
+/** `args` names the arguments of a query that takes any (a case's page asks for its one case). */
+export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>, args: Readonly<Record<string, Record<string, string>>> = {}): Promise<FirstReads | null> {
   try {
     // A move inside the app has these already, live: only a loaded document reads them.
     if ((await headers()).get("sec-fetch-dest") !== "document") return null;
@@ -59,7 +61,7 @@ export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>):
     // own side's are waited for, so a slow or failed one of the other side costs nothing.
     const person = [api.users.currentUser, api.users.currentUserProfile];
     const asked = new Map([...person, ...queries.managing, ...queries.waiting].map((q) => [getFunctionName(q), q]));
-    const going = new Map([...asked].map(([name, q]) => [name, fetchQuery(q, {}, { token })]));
+    const going = new Map([...asked].map(([name, q]) => [name, fetchQuery(q, args[name] ?? {}, { token })]));
     void Promise.allSettled(going.values());
     const own = await Promise.race([ownSide(person, queries, going), new Promise<null>((resolve) => setTimeout(resolve, DEADLINE_MS, null))]);
     // A session that ended answers every query empty, which would read as an account with nothing in it. With the
@@ -70,10 +72,10 @@ export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>):
     const kept = [...answers].map(([name, value]) => {
       const shape = DRAWN[side][name];
       if (shape === undefined) throw new Error(`${name} has no entry in DRAWN.${side}`);
-      return [firstReadKey(name), cut(shape, value)] as const;
+      return [firstReadKey(name, args[name]), cut(shape, value)] as const;
     });
     const reads = Object.fromEntries(kept.filter(([, v]) => (JSON.stringify(v)?.length ?? 0) <= MOST_CHARS));
-    const steps = side === "waiting" ? await waitingStepFigures(answers) : null;
+    const steps = side === "waiting" && answers.has(getFunctionName(api.cases.list)) ? await waitingStepFigures(answers) : null;
     return { owner, day: easternDay(), values: { ...reads, ...steps } };
   } catch (error) {
     unstable_rethrow(error);

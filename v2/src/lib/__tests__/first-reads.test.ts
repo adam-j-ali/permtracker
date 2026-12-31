@@ -12,6 +12,14 @@ const fetchQuery = vi.fn();
 vi.mock("convex/nextjs", () => ({ fetchQuery: (...args: unknown[]) => fetchQuery(...args) }));
 
 import { casesTable } from "@convex/lib/casesTable";
+import { calculateNextAction, calculateNextDeadline } from "@/components/cases/detail/next-up-section.utils";
+import { workVisaLines } from "@/components/cases/detail/WorkVisaSteps";
+import { caseHeading } from "@/components/cases/detail/CaseHeader";
+import { caseHiddenTabs } from "@/components/cases/detail/CaseDetailTabs";
+import { caseRoadView, nowStepLabel } from "@/lib/caseRoadView";
+import { roadDeadlines } from "@/lib/greenCard/doNow";
+import { caseRoadOf, caseTypeOf, petitionFormOf, shownProgress, workVisaDeadlines } from "@/lib/perm";
+import { caseSubtitle } from "@convex/lib/caseLabel";
 import { MOST_CHARS, readFirstScreen } from "../firstReads";
 import { DRAWN } from "../firstReadFields";
 import { firstReadKey, firstValue, spendFirstRead, type FirstReads } from "../firstReadKey";
@@ -71,7 +79,7 @@ describe("a signed-in page's first reads", () => {
 
   it("refuses a query nobody has said the drawn fields of", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await ask(api.cases.get)).toBeNull();
+    expect(await ask(api.dashboard.getRecentActivity)).toBeNull();
   });
 
   it("cuts a waiting person's answers to what their home draws: no FEIN, note, description or address", async () => {
@@ -121,6 +129,71 @@ describe("a signed-in page's first reads", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(await slow).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+const T = "2026-03-01";
+/** Everything the case page's opening works out from a case. */
+function view(c: never, mine: boolean) {
+  const kind = caseTypeOf(c);
+  const na = (fn: () => unknown) => { try { return fn() ?? null; } catch (e) { return String(e); } };
+  return JSON.stringify([
+    na(() => caseHeading(c, mine)), na(() => caseSubtitle(c)), na(() => (mine ? nowStepLabel(c) : null)),
+    na(() => (mine ? null : shownProgress(c, T))), na(() => caseHiddenTabs(caseRoadOf(c), kind, mine)), na(() => petitionFormOf(c)),
+    kind !== "green-card" ? [na(() => workVisaLines({ ...(c as object), caseType: kind } as never, T)), na(() => workVisaDeadlines({ ...(c as object), caseType: kind } as never, T))]
+      : mine ? [na(() => roadDeadlines(c, T))]
+      : [na(() => { const a = calculateNextAction(c); return a && [a.action, a.description]; }), na(() => calculateNextDeadline(c)), na(() => caseRoadView(c))],
+    mine ? na(() => caseRoadView(c).map((s) => [s.id, s.state])) : null,
+  ]);
+}
+
+let seed = 991;
+const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
+const pick = <X,>(xs: X[]) => xs[Math.floor(rnd() * xs.length)]!;
+type J = { type: string; value?: unknown };
+function gen(name: string, j: J): unknown {
+  if (j.type === "literal") return j.value;
+  if (j.type === "union") return gen(name, pick(j.value as J[]));
+  if (j.type === "object") return Object.fromEntries(Object.entries(j.value as Record<string, { fieldType: J; optional: boolean }>).filter(([, f]) => !f.optional || rnd() < 0.6).map(([k, f]) => [k, gen(k, f.fieldType)]));
+  if (j.type === "array") return Array.from({ length: pick([1, 2]) }, () => gen(name, j.value as J));
+  if (j.type === "boolean") return rnd() < 0.5;
+  if (j.type === "number") return Math.floor(rnd() * 100);
+  if (j.type === "null") return null;
+  if (/Date|Opens|Closes|On$|date$/i.test(name)) return new Date(Date.UTC(2026, 2, 1) + Math.floor((rnd() - 0.6) * 900) * 86400000).toISOString().slice(0, 10);
+  if (name === "i94ExpirationDate") return T;
+  return pick(["x", "EB-2", "I-140", "consular", "adjustment", "PENDING"]);
+}
+
+
+describe("a case page's opening", () => {
+  const opening = async (kase: Record<string, unknown>) => {
+    fetchQuery.mockImplementation(async (q: Query) => (getFunctionName(q) === "users:currentUser" ? { _id: "u" } : getFunctionName(q) === "cases:get" ? kase : {}));
+    const got = await readFirstScreen({ managing: [api.cases.get], waiting: [api.cases.get] }, { "cases:get": { id: "c" } });
+    return got?.values[firstReadKey("cases:get", { id: "c" })] as Record<string, unknown>;
+  };
+  beforeEach(() => {
+    request.token = "token-a";
+    request.dest = "document";
+  });
+
+  it("reads the same from what travels as from the whole case, on every kind of case and both sides", async () => {
+    const defs = (casesTable.validator as unknown as { json: { value: Record<string, { fieldType: J }> } }).json.value;
+    for (let i = 0; i < 400; i++) {
+      const density = pick([0.1, 0.3, 0.6]);
+      const kase: Record<string, unknown> = { _id: "c", _creationTime: 1 };
+      for (const [f, def] of Object.entries(defs)) if (f !== "deletedAt" && (/^case(Status|Basis|Type)$|^progressStatus$/.test(f) ? rnd() < 0.9 : rnd() < density)) kase[f] = gen(f, def.fieldType);
+      const sent = await opening(kase);
+      for (const mine of [false, true]) expect(view(sent as never, mine)).toBe(view(kase as never, mine));
+    }
+  });
+
+  it("carries no tax number, note, document, wage, job description or person's id, and only that a number is held", async () => {
+    const sent = await opening({
+      _id: "c", userId: "u9", assignedTo: "u8", employerName: "Acme", employerFein: "12-3456789", notes: [{ content: "private words" }],
+      documents: [{ name: "passport.pdf" }], jobDescription: "duties", pwdWageAmount: 100000, offeredWageAmount: 120000, internalCaseNumber: "M-1",
+      recruitmentNotes: "private words", i485ReceiptNumber: "IOE0000000001", eta9089CaseNumber: "G-100-00000-000000",
+    });
+    expect(sent).toEqual({ _id: "c", employerName: "Acme", recruitmentNotes: "set", i485ReceiptNumber: "set", eta9089CaseNumber: "set" });
   });
 });
 

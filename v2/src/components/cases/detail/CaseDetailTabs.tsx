@@ -45,6 +45,39 @@ export function tabsHiddenFor(road: CaseRoad, kind: CaseType = "green-card"): re
   return road === "family" ? PERM_ONLY_TABS : road === "petition" ? LABOR_CERTIFICATION_TABS : undefined;
 }
 
+/** A case's tabs as a person sees it: their own case has no recruitment or filing tabs, which are the employer's work
+ * and stay with the case manager's side. */
+export function caseHiddenTabs(road: CaseRoad, kind: CaseType, mine: boolean): readonly TabId[] | undefined {
+  return mine ? GREEN_CARD_TABS : tabsHiddenFor(road, kind);
+}
+
+/** A person's own road sits on the page, not in the case manager's folder. */
+const MINE_FOLDER = "[--folder:var(--background)] [&_.section-tab-content]:border-x-0! [&_.section-tab-content]:border-b-0! [&_.section-tab-content]:bg-transparent! [&_.section-tab-content]:px-0! [&_.section-tab-content]:pb-0!";
+
+const tabsFor = (hidden: readonly TabId[] | undefined, petitionForm: string): TabConfig[] =>
+  (hidden && hidden.length > 0 ? ALL_TABS.filter((t) => !hidden.includes(t.id)) : ALL_TABS).map((t) =>
+    t.id === "i140" ? { ...t, label: petitionForm } : t,
+  );
+
+/** The tabs' shape with the first one open, pressing nothing: the case page's opening (CaseOpening). */
+export function CaseTabsShape({ hidden, petitionForm = "I-140", mine, children }: { hidden?: readonly TabId[]; petitionForm?: string; mine: boolean; children: React.ReactNode }) {
+  return (
+    <div className={cn("w-full", mine && MINE_FOLDER)}>
+      <div className="section-tab-bar" aria-hidden="true">
+        {tabsFor(hidden, petitionForm).map((tab) => (
+          <span key={tab.id} className="section-tab">
+            <tab.icon className="size-4 shrink-0" />
+            {keepWhole(tab.label)}
+          </span>
+        ))}
+      </div>
+      <div className="section-tab-body">
+        <div className="section-tab-content">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 interface CaseDetailTabsProps {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
@@ -52,7 +85,8 @@ interface CaseDetailTabsProps {
   hidden?: readonly TabId[];
   /** The petition's own form for the I-140 tab's name (petitionFormOf: the I-360 for EB-4, the I-526 for EB-5). */
   petitionForm?: string;
-  className?: string;
+  /** The person's own case (MINE_FOLDER). */
+  mine?: boolean;
   children: React.ReactNode;
 }
 
@@ -61,18 +95,12 @@ export function CaseDetailTabs({
   onTabChange,
   hidden,
   petitionForm = "I-140",
-  className,
+  mine = false,
   children,
 }: CaseDetailTabsProps) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const byKey = useRef(false);
-  const TABS = useMemo(
-    () =>
-      (hidden && hidden.length > 0 ? ALL_TABS.filter((t) => !hidden.includes(t.id)) : ALL_TABS).map((t) =>
-        t.id === "i140" ? { ...t, label: petitionForm } : t,
-      ),
-    [hidden, petitionForm],
-  );
+  const TABS = useMemo(() => tabsFor(hidden, petitionForm), [hidden, petitionForm]);
 
   // On a phone the bar scrolls sideways; keep the open section's tab in view. The bar alone is moved: scrollIntoView
   // would bring the page back up to it too, whenever a new list of tabs arrives.
@@ -114,7 +142,7 @@ export function CaseDetailTabs({
   );
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("w-full", mine && MINE_FOLDER)}>
       {/* Tab Bar */}
       <div
         className="section-tab-bar"

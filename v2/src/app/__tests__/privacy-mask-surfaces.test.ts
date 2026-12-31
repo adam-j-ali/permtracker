@@ -24,7 +24,7 @@ const SURFACES: Record<string, string> = {
   "components/cases/ImportModal.tsx": "employers and people in an import",
   "app/(authenticated)/cases/CasesPageClient.tsx": "the case named in Delete and Archive",
   // The case page
-  "app/(authenticated)/cases/[id]/CaseDetailPageClient.tsx": "the title, the line under it, the case number, the trail",
+  "components/cases/detail/CaseHeader.tsx": "the title, the line under it, the case number, the trail",
   "app/(authenticated)/components/AppBreadcrumb.tsx": "a trail step that names a case",
   "components/cases/detail/PublicNumber.tsx": "case and receipt numbers on the tabs",
   "components/cases/detail/OverviewTab.tsx": "the wage request's number",

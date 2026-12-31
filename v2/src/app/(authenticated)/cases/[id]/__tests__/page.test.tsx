@@ -112,6 +112,9 @@ vi.mock("convex/react", async () => {
 
 // The delete message has its own useMutation call
 const sayDeleted = vi.fn();
+// The server's first read of the case (lib/__tests__/first-reads.test.ts has its own tests).
+vi.mock("@/lib/firstReads", () => ({ readFirstScreen: async () => null }));
+
 vi.mock("@/hooks/useCaseDeletedToast", () => ({ useCaseDeletedToast: () => sayDeleted }));
 
 // Mock job description templates hook (has its own useQuery/useMutation calls)

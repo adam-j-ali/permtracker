@@ -1,12 +1,10 @@
 "use client";
 
-import { URGENCY_FILL } from "@/components/cases/DeadlineCountdown";
-import { getUrgencyLevel } from "@/lib/status/urgency";
 import { useState, type ReactNode } from "react";
 import { offeredWageWarning } from "@convex/lib/offeredWage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, ChartBarHorizontalIcon, FlagIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CaretDownIcon, ChartBarHorizontalIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
 import { calculateNextAction, calculateNextDeadline, nextUpSection, withNvcDay } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
@@ -25,7 +23,6 @@ import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { ROAD_VIEW_STEP, waitsToAsk } from "@/lib/caseInquiry";
 import { StepInquiryLines } from "./StepInquiryLines";
-import { lowerFirst } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
@@ -41,11 +38,10 @@ import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { caseRoadOf, isRecruitmentComplete, petitionFormOf, type CaseBasis } from "@/lib/perm";
 import { I130Card } from "./GreenCardTab";
 import { I140PetitionCard } from "./I140Tab";
-import { cn } from "@/lib/utils";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
-import { fmtISODate, fmtCurrency, windowUse } from "./case-detail-utils";
-import { WindowGauge } from "./WindowGauge";
+import { fmtISODate, fmtCurrency } from "./case-detail-utils";
+import { NextUp } from "./NextUp";
 import { PublicNumber } from "./PublicNumber";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { pwdExpiry } from "./pwdExpiry";
@@ -55,7 +51,6 @@ import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { myTimeline } from "@/lib/myCase/timeline";
 import { plainLegs } from "@/components/timeline/useRoadLegs";
-import { keepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
 import { easternDay } from "@/lib/time";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -156,63 +151,33 @@ export function OverviewTab({
         const navigateUrl = isComplexAction(nextAction.action)
           ? buildEditSectionUrl(caseId, nextUpSection(nextAction.action, caseData))
           : null;
-        const use = nextDeadline?.window ? windowUse(nextDeadline.window.opens, nextDeadline.date, nextDeadline.daysUntil) : null;
-        const late = nextDeadline ? nextDeadline.daysUntil < 0 : false;
-        // The same urgency colours as the case folders and the dashboard.
-        const urgencyClass = nextDeadline ? URGENCY_FILL[getUrgencyLevel(nextDeadline.daysUntil)] : "";
-        const isInteractive = !!navigateUrl || canExpand;
-        const mainContent = (
-          <>
-            <span className="next-up-icon" aria-hidden="true">
-              <ArrowCircleRightIcon className="size-6" />
-            </span>{" "}
-            <span className="min-w-0 flex-1 max-[359px]:basis-32">
-              <span className="next-up-label block">Next up</span>{" "}
-              <h2>{keepWhole(nextAction.action.replace("I-140", petitionFormOf(caseData)))}</h2>{" "}
-              <p>{keepWhole(nextAction.description)}</p>
-            </span>{" "}
-            {canExpand ? (
-              <CaretDownIcon
-                className={"fold-caret size-5 shrink-0 text-muted-foreground"}
-                aria-hidden="true"
-              />
-            ) : navigateUrl ? (
-              <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-            ) : null}
-          </>
-        );
         return (
-          <section aria-label="Next up">
-            <div className="next-up">
-              {isInteractive ? (
-                <button
-                  type="button"
-                  className="next-up-main w-full cursor-pointer max-[359px]:flex-wrap text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  onClick={navigateUrl ? () => pushWithProgress(router, navigateUrl) : () => setIsNextUpExpanded((v) => !v)}
-                  aria-expanded={canExpand ? isNextUpExpanded : undefined}
-                >
-                  {mainContent}
-                </button>
-              ) : (
-                <div className="next-up-main max-[359px]:flex-wrap">{mainContent}</div>
-              )}
-              {nextDeadline?.window && use ? (
-                <WindowGauge use={use} to={nextDeadline.window.to} className="px-5 pb-4 sm:py-4 sm:pl-0" />
-              ) : nextDeadline ? (
-                <div className="next-up-stat">
-                  <div className={cn("big inline-flex min-w-14 justify-center px-2 py-1", urgencyClass)}>
-                    {Math.abs(nextDeadline.daysUntil)}
-                  </div>
-                  <div className="label">
-                    {late
-                      ? `${Math.abs(nextDeadline.daysUntil) === 1 ? "day" : "days"} late: ${lowerFirst(nextDeadline.label)}`
-                      : `${nextDeadline.daysUntil === 1 ? "day" : "days"} until ${lowerFirst(nextDeadline.label)}`}
-                  </div>
-                  <div className="date">{fmtISODate(nextDeadline.date)}</div>
-                </div>
-              ) : null}
-            </div>
-            {nextDeadline?.note ? <p className="border border-t-0 border-border bg-card px-5 py-3 text-base">{keepWhole(nextDeadline.note)}</p> : null}
+          <NextUp
+            action={nextAction}
+            deadline={nextDeadline}
+            petitionForm={petitionFormOf(caseData)}
+            main={
+              navigateUrl || canExpand
+                ? (content) => (
+                    <button
+                      type="button"
+                      className="next-up-main w-full cursor-pointer max-[359px]:flex-wrap text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      onClick={navigateUrl ? () => pushWithProgress(router, navigateUrl) : () => setIsNextUpExpanded((v) => !v)}
+                      aria-expanded={canExpand ? isNextUpExpanded : undefined}
+                    >
+                      {content}
+                    </button>
+                  )
+                : undefined
+            }
+            trailing={
+              canExpand ? (
+                <CaretDownIcon className={"fold-caret size-5 shrink-0 text-muted-foreground"} aria-hidden="true" />
+              ) : navigateUrl ? (
+                <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              ) : null
+            }
+          >
             {isNextUpExpanded && canExpand ? (
               <div className="border border-t-0 border-border bg-card p-4">
                 <QuickEditFields
@@ -224,7 +189,7 @@ export function OverviewTab({
                 />
               </div>
             ) : null}
-          </section>
+          </NextUp>
         );
       })()}
 
