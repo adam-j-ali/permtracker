@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_TITLE } from "@/lib/pageTitle";
 import { useEffect, useState } from "react";
 
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
@@ -54,7 +55,7 @@ function Said({ cases, receipts }: { cases: readonly OwnCase[]; receipts: readon
   if (fresh.length === 0) return null;
   return (
     <section aria-labelledby="new-updates-h" className="object p-4 sm:p-5">
-      <h2 id="new-updates-h" className="font-heading text-xl font-bold">
+      <h2 id="new-updates-h" className={CARD_TITLE}>
         New from your USCIS account
       </h2>{" "}
       <ul className="mt-2">

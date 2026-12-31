@@ -7,6 +7,7 @@ import type { MyCaseField, MyCaseFieldKind } from "./myCase/fields";
  */
 const RULES: readonly [RegExp, BoldPictureName][] = [
   [/request for evidence|request for (?:more )?information|\bRF[EI]\b|notice of intent|deficiency|\baudit\b|\banswer(?:ed)?\b/i, "email"],
+  [/USCIS update/i, "email"],
   [/^Marry\b|married|wedding/i, "rings"],
   [/biometrics|fingerprint/i, "fingerprint"],
   [/interview/i, "interview"],
