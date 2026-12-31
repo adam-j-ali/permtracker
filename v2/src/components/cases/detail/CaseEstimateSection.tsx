@@ -32,6 +32,7 @@
  * @module
  */
 
+import { stillWaitingShort, typicalWords } from "@/lib/stepTimes";
 import { Fragment, useState } from "react";
 import { useMutation } from "convex/react";
 import { HourglassMediumIcon } from "@phosphor-icons/react";
@@ -530,8 +531,9 @@ export function CaseEstimateSection({
 
 /** "155 days, the middle half 120 to 210, from 64 people in the last 12 months" */
 function spanWords(r: ReportedSpan): string {
-  const middle = r.p25 !== null && r.p75 !== null ? `, the middle half ${int(r.p25)} to ${int(r.p75)}` : "";
-  return `${int(r.median)} days${middle}, from ${int(r.n)} ${r.n === 1 ? "person" : "people"} in ${windowText(r.windowDays)}`;
+  const middle = r.p25 !== null && r.p75 !== null ? `, ${typicalWords(r.p25, r.p75)}` : "";
+  const waiting = stillWaitingShort(r.open);
+  return `${int(r.median)} days${middle}, from ${int(r.n)} ${r.n === 1 ? "person" : "people"} in ${windowText(r.windowDays)}${waiting ? `, with ${waiting}` : ""}`;
 }
 
 /** DOL's own sentence on the step's queue and people's reported span for it, each named for whose it is. */

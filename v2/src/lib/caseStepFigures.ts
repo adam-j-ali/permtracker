@@ -398,8 +398,8 @@ function i485ByKind(odds: OpenOddsDoc, sample: SampleMonthsDoc): NonNullable<Ste
 }
 
 /** A stored step's figures in the figures' shape, its buckets with them. */
-function reportedStep(s: { median: number | null; p25: number | null; p75: number | null; n: number; windowDays: number | null; mean?: number | null; p90?: number | null; bins?: ReportedBins | null; within?: ReportedStep["within"] }): ReportedStep {
-  return { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays, ...(typeof s.mean === "number" ? { mean: s.mean, p90: s.p90 ?? null } : {}), ...(s.bins ? { bins: s.bins } : {}), ...(s.within ? { within: s.within } : {}) };
+function reportedStep(s: { median: number | null; p25: number | null; p75: number | null; n: number; windowDays: number | null; mean?: number | null; p90?: number | null; bins?: ReportedBins | null; within?: ReportedStep["within"]; open?: number | null; openLonger?: number | null }): ReportedStep {
+  return { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays, ...(typeof s.mean === "number" ? { mean: s.mean, p90: s.p90 ?? null } : {}), ...(s.bins ? { bins: s.bins } : {}), ...(s.within ? { within: s.within } : {}), ...(s.open ? { open: s.open, openLonger: s.openLonger ?? null } : {}) };
 }
 
 function community(step: GreenCardStep, summary: ReportedSummary | null): StepFigureSet["community"] {

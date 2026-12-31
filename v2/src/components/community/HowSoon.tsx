@@ -12,11 +12,12 @@ import { heldUrl, useHeldFrames } from "@/hooks/useHeldFrames";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { withinRows, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
+import { StillWaiting } from "@/components/community/StillWaiting";
 import { BASIS_LABEL, parseStepAsk, EARLIEST, heldChoices, STEP_CATEGORIES, STEP_FLOOR, basisFor, type CountedBy, type StepBasis, type HeldFrames, type StepChoice, type StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
-type Figure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within"> & { p90?: number | null; months?: readonly StepMonth[] };
+type Figure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within" | "open" | "openLonger"> & { p90?: number | null; months?: readonly StepMonth[] };
 
 /**
  * "Did anyone get it within 2 months?", for any reported step over any time frame. The page opens on its own step and
@@ -196,7 +197,8 @@ export function Answer({ figure, label, time, by }: { figure: Figure; label: str
       </dl>{" "}
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         People still waiting aren&apos;t in these shares, so your own odds of getting it that soon can be lower.
-      </p>
+      </p>{" "}
+      <StillWaiting s={figure} className="mt-3" />
     </>
   );
 }

@@ -3,6 +3,7 @@
  * needs from more than one of them: ours beside USCIS's posted time, the people ahead beside a bulletin, a court found by
  * its city. A list is written as rows under one header, so a long answer takes a fraction of a model's allowance.
  */
+import { waitSentences } from "@/lib/stepTimes";
 import "server-only";
 
 import { deniedShareOfDecisions } from "@convex/lib/approval";
@@ -113,10 +114,13 @@ export function sampleStepWords(s: Step, watchedDays: number): string | null {
   return null;
 }
 
-type Reported = { id: string; label: string; cases: number; medianDays: number | null; p25Days: number | null; p75Days: number | null; nineInTenDays: number | null; windowDays: number; allTime: boolean };
+type Reported = { id: string; label: string; cases: number; medianDays: number | null; p25Days: number | null; p75Days: number | null; nineInTenDays: number | null; windowDays: number; allTime: boolean; stillWaiting?: number | null; stillWaitingLonger?: number | null };
 
-const reportedWords = (s: Reported): string =>
-  `${s.label}: half within ${formatInt(s.medianDays!)} days${s.p25Days !== null && s.p75Days !== null ? `, the middle half between ${formatInt(s.p25Days)} and ${formatInt(s.p75Days)}` : ""} (${formatInt(s.cases)} people${s.allTime ? "" : `, the last ${s.windowDays} days`}).`;
+const reportedWords = (s: Reported): string => {
+  const said = waitSentences({ n: s.cases, median: s.medianDays, p25: s.p25Days, p75: s.p75Days, open: s.stillWaiting, openLonger: s.stillWaitingLonger });
+  const window = s.allTime ? "" : ` over the last ${s.windowDays} days`;
+  return [`${s.label}${window}: ${said.done ?? `half within ${formatInt(s.medianDays!)} days (${formatInt(s.cases)} people).`}`, said.waiting].filter(Boolean).join(" ");
+};
 
 /** A read the answer can go without: null when it couldn't be made, told to us and never to the person as "none". */
 async function part(read: () => Promise<Read>): Promise<Extract<Read, { ok: true }> | null> {

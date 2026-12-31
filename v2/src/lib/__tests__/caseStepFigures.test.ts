@@ -183,7 +183,7 @@ describe("biometricsEstimate", () => {
       kind: "community",
       label: KIND_LABELS.community,
       value: "34 days",
-      note: "How long the cases people reported took from the I-485's filing to the biometrics appointment: the middle half 25 to 47 days. From 966 cases finished in the last 6 months, as of Dec 22, 2026. At the median, yours would be around Jan 7, 2027.",
+      note: "How long the cases people reported took from the I-485's filing to the biometrics appointment: typically 25 to 47 days. From 966 cases finished in the last 6 months, as of Dec 22, 2026. At the median, yours would be around Jan 7, 2027.",
     });
   });
 

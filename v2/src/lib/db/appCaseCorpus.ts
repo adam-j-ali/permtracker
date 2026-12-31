@@ -71,11 +71,13 @@ export interface ReportedSpan {
   p25: number | null;
   p75: number | null;
   windowDays: number | null;
+  /** Began the step and report no end; null under 5. */
+  open?: number | null;
 }
 
 function spanOf(steps: readonly StepFigure[] | undefined, id: string): ReportedSpan | null {
   const st = steps?.find((x) => x.id === id);
-  return st && st.median !== null ? { n: st.n, median: st.median, p25: st.p25, p75: st.p75, windowDays: st.windowDays } : null;
+  return st && st.median !== null ? { n: st.n, median: st.median, p25: st.p25, p75: st.p75, windowDays: st.windowDays, open: st.open } : null;
 }
 
 /** Load the case-independent estimate corpus. Server-only; call it in a server component. */

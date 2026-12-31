@@ -62,6 +62,7 @@ import { STAGE_GROUPS } from "@/lib/stepStages";
 import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces, howSoonHeld } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
+import { stillWaitingShort, typicalWords } from "@/lib/stepTimes";
 import { howSoonFigure, stepTrend, windowText, type ReportedSummary, type SideFigure } from "@/lib/reportedSummary";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
@@ -172,7 +173,8 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
   // The three bars share one scale from day zero.
   const max = Math.max(...[gc, perm, i140].map((s) => s?.median ?? 0));
   const bar = (s: NonNullable<typeof gc>) => <WaitBars label={s.label} rows={[{ key: s.id, days: s.median! }]} max={max} className="max-w-36" />;
-  const half = (s: NonNullable<typeof gc>) => (s.p25 !== null && s.p75 !== null ? `. The middle half took ${formatInt(s.p25)} to ${formatInt(s.p75)} days` : "");
+  const half = (s: NonNullable<typeof gc>) =>
+    [s.p25 !== null && s.p75 !== null ? `, ${typicalWords(s.p25, s.p75)}` : "", s.open ? `. ${stillWaitingShort(s.open)}` : ""].join("");
   return (
     <FigureRow className="mt-8">
       {gc ? (

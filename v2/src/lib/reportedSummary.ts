@@ -255,12 +255,14 @@ export function withinRows(s: { n: number; within?: readonly (readonly [number, 
 }
 
 /** The part of a step's figure "how soon" draws, so a page sends the browser no more than that. */
-export const howSoonFigure = (s: StepFigure): Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within" | "windowDays" | "months"> => ({
+export const howSoonFigure = (s: StepFigure): Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within" | "windowDays" | "months" | "open" | "openLonger"> => ({
   n: s.n,
   median: s.median,
   p25: s.p25,
   p75: s.p75,
   within: s.within,
+  open: s.open,
+  openLonger: s.openLonger,
   windowDays: s.windowDays,
   months: s.months.slice(-MONTH_ROWS),
 });

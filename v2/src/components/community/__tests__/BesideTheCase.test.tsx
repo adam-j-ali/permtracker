@@ -21,7 +21,7 @@ describe("BesideTheCase", () => {
     // Labels pass through KeepWhole, which wraps a program name in its own span: read the text, not one node.
     const text = container.textContent ?? "";
     expect(text).toContain("I-140 RFE issued to answered");
-    expect(text).toContain("Median 45 days");
+    expect(text).toContain("waited 45 days or less");
     expect(text).toContain("H-4 extension, filed to approved");
     expect(text).toContain("Too few cases yet for a figure:");
     // A step nobody has reported is left out.
