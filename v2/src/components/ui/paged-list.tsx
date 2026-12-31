@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 
-import { LIST_SIZE_OPTIONS, Pagination, useNarrowScreen, usePagedRows } from "@/components/ui/pagination";
+import { Pagination, sizesWithPhone, useNarrowScreen, usePagedRows } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,7 +39,7 @@ export function PagedList<T>({
   const narrow = useNarrowScreen();
   const pg = usePagedRows(
     items,
-    phonePerPage === undefined ? undefined : { narrow: phonePerPage, options: narrow ? [phonePerPage, ...LIST_SIZE_OPTIONS] : LIST_SIZE_OPTIONS },
+    phonePerPage === undefined ? undefined : { narrow: phonePerPage, options: sizesWithPhone(phonePerPage, narrow) },
   );
   if (items.length === 0) return null;
   const List = as;
