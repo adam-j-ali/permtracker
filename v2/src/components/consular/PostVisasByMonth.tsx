@@ -42,6 +42,8 @@ export function PostVisasByMonth({ post, months, search = false }: { post: strin
   const eb = tabled.reduce((a, [, c]) => a + c![0], 0);
   const missing = shown.length - tabled.length;
   const when = monthSpanWords({ from: shown[0]![0], to: shown[shown.length - 1]![0] });
+  // With no visa in any month held there's nothing to draw or pick: the sentence alone says it.
+  const drawn = months.some(([, c]) => c && c[0] + c[1] + c[2] > 0);
   return (
     <FigurePlate
       title="Immigrant visas issued each month"
@@ -56,6 +58,8 @@ export function PostVisasByMonth({ post, months, search = false }: { post: strin
           : `${formatInt(total)} immigrant visas were issued in ${post} ${when}${total ? `, ${formatShareOf(eb, total)} of them employment-based` : ""}.`}
         {tabled.length && missing ? ` ${formatInt(missing)} of those months have no table.` : null}
       </p>{" "}
+      {drawn ? (
+        <>
       <div className="mb-5">
         <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual={`Last ${months.length} months`} label="Pick the months of visas issued" />
       </div>{" "}
@@ -81,6 +85,8 @@ export function PostVisasByMonth({ post, months, search = false }: { post: strin
           <span aria-hidden="true" className="inline-block size-3 bg-chart-yellow" /> Everything else
         </li>
       </ul>
+        </>
+      ) : null}
     </FigurePlate>
   );
 }

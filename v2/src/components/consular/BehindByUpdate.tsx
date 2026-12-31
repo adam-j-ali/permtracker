@@ -33,6 +33,12 @@ export function BehindByUpdate({ categories, post }: { categories: { name: strin
             return (
               <div key={c.name}>
                 <p className="font-heading text-lg font-bold">{c.name}</p>{" "}
+                {columns.every((col) => col.gap || col.value === 0) ? (
+                  // A chart of nothing says so in words.
+                  <p className="mt-3 text-base text-muted-foreground">
+                    {columns.every((col) => col.gap) ? "State showed no month for this in these updates." : "No backlog on paper at any of these updates."}
+                  </p>
+                ) : (
                 <ColumnChart
                   columns={columns}
                   label={`${post}, ${c.name}: months back NVC was scheduling at each update`}
@@ -42,6 +48,7 @@ export function BehindByUpdate({ categories, post }: { categories: { name: strin
                   className="mt-3"
                   gapKey="No month shown"
                 />
+                )}
               </div>
             );
           })}
