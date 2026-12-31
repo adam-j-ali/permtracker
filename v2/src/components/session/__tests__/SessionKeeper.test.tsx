@@ -3,7 +3,7 @@ import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IDLE_CLOCK_KEY } from "@/lib/auth/idleClock";
-import { askToKeep } from "@/lib/auth/keepSignedIn";
+import { askToKeep, KEEP_COOKIE } from "@/lib/auth/keepSignedIn";
 import { leaveSignOutNote, signOutNote } from "@/lib/auth/signedOut";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
 
@@ -47,6 +47,9 @@ describe("a signed-in tab and its session", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
+    // The choice is a cookie too, which outlives the storage, and every test signs the same session in. By date: jsdom
+    // keeps a cookie written with Max-Age=0, which browsers delete.
+    document.cookie = `${KEEP_COOKIE}=; Path=/; Expires=${new Date(0).toUTCString()}`;
     went.mockReset();
     auth.signOut.mockClear();
     auth.token = tokenFor("s1");
