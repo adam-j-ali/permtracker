@@ -352,7 +352,7 @@ export const queryCases = query({
     // Whose cases these are when they aren't the person's own, said on the answer and on each row.
     const teamOf = account.colleague && !ownForBulk ? (await membershipOf(ctx, userId))?.invitedBy : undefined;
     const whose = teamOf
-      ? { casesOf: `These cases are on ${teamOf}'s account, which this person works on as a colleague. They aren't the person's own.` }
+      ? { casesOf: `These cases are on the account of ${teamOf}, which this person works on as a colleague. They aren't the person's own.` }
       : {};
 
     // Get today's date for deadline comparisons

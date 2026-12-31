@@ -20,7 +20,10 @@ vi.mock("@/lib/db/numberStatuses", () => ({
   readNumberStatuses: async (cases: string[]) => ({ dol: Object.fromEntries(cases.map((n) => [n, { status: "Certified", since: "2026-12-01" }])), receipts: {} }),
 }));
 
-const { readMyAlerts, readSharedCases } = await import("../../src/lib/ai/ownReads");
+// Loaded by path, so Convex's type check doesn't follow it into the site's database code.
+type Read = (token: string) => Promise<Record<string, unknown>>;
+const [load] = Object.values(import.meta.glob<{ readMyAlerts: Read; readSharedCases: Read }>("../../src/lib/ai/ownReads.ts"));
+const { readMyAlerts, readSharedCases } = await load!();
 
 beforeEach(() => {
   vi.stubEnv("TEAM_OPEN", "on");
