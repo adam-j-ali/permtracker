@@ -251,21 +251,8 @@ async function Ranking({ program, state, summary }: { program: FirmProgram; stat
     );
   }
   const rest = list.slice(BARS_SHOWN);
-  return (
-    <PageSection
-      id={program}
-      title={
-        <>
-          {keepWhole(p.title)}
-          <span data-fy>, FY{fy}</span>
-        </>
-      }
-      lede={`October ${fy - 1} to September ${fy}, counted ${p.countedAt}.`}
-      // The page answers with the PERM ranking first; the second program's waits behind its own leader.
-      foldOnPhone={program === "lca"}
-      foldOnWide={program === "lca"}
-      foldLine={program === "lca" && list[0] ? `${list[0].name} leads, with ${formatInt(list[0].filings)}.` : undefined}
-    >
+  const totalsOf = (
+    <>
       {/* Three figures. The busiest firm is the page's answer line and the first bar below, so it isn't a fourth
           figure, and lime stays on the action. */}
       <FigureRow>
@@ -289,9 +276,29 @@ async function Ranking({ program, state, summary }: { program: FirmProgram; stat
           note="The employer filed it itself"
         />
       </FigureRow>{" "}
-      <Split program={program} totals={totals} fy={fy} place={place} />{" "}
+      <Split program={program} totals={totals} fy={fy} place={place} />
+    </>
+  );
+  return (
+    <PageSection
+      id={program}
+      title={
+        <>
+          {keepWhole(p.title)}
+          <span data-fy>, FY{fy}</span>
+        </>
+      }
+      lede={`October ${fy - 1} to September ${fy}, counted ${p.countedAt}.`}
+      // The page answers with the PERM ranking first; the second program's waits behind its own leader.
+      foldOnPhone={program === "lca"}
+      foldOnWide={program === "lca"}
+      foldLine={program === "lca" && list[0] ? `${list[0].name} leads, with ${formatInt(list[0].filings)}.` : undefined}
+    >
+      {/* A state's own page leads with who files the most; the year's totals follow there. */}
+      {state === NATION ? totalsOf : null}{" "}
       <BarRows id={`busiest-firms-${program}`} label={`The busiest law firms by ${p.noun}, FY${fy}, ${place}`} rows={bars(program, list)} className="mt-8" />{" "}
       <ListPages listId={`busiest-firms-${program}`} total={Math.min(BARS_SHOWN, list.length)} perPage={BARS_SHOWN} phonePerPage={8} paramKey={`firms-${program}`} noun="firms" />{" "}
+      {state === NATION ? null : <div className="mt-8">{totalsOf}</div>}{" "}
       {program === "perm" ? <WaitSpread list={list.slice(0, BARS_SHOWN)} /> : null}{" "}
       {rest.length > 0 ? (
         <FinePrint summary={`Ranks ${BARS_SHOWN + 1} to ${list.length}`} className="mt-6">
