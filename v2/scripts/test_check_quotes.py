@@ -41,6 +41,11 @@ with tempfile.TemporaryDirectory() as folder:
     found = cq.quotes_in_article(path)
 check([q.words for q in found] == ["goal for resolution … is 15 business days", "the employer must place two print advertisements"],
       "only quotations beside a government link: no title, attribute, button or other site's words")
+with tempfile.TemporaryDirectory() as folder:
+    path = pathlib.Path(folder) / "b.mdx"
+    path.write_text('---\ntitle: "x"\n---\nThe steps run "at least 30 days, but no more than 180 days" before filing (§ 656.17(e)(1)(i)).\n')
+    check([q.pages for q in cq.quotes_in_article(path)] == [("https://www.law.cornell.edu/cfr/text/20/656.17",)], "a cited rule is asked like a link")
+check("volume-8-part-o-chapter-5" in " ".join(cq.quotes_in_module(cq.ROOT / "src/lib/uscisWaits.ts")[0].pages), "an address a module imports is read")
 check(found[1].pages == ("https://www.law.cornell.edu/cfr/text/20/656.17",), "a section of the eCFR is read at Cornell")
 
 page = cq.words_of("<p>The goal for <b>resolution</b> of service requests is 15&nbsp;business days.</p><script>goal</script>".encode())
@@ -63,12 +68,16 @@ def run(answers: dict[str, bytes | Exception]) -> tuple[int, str]:
         return cq.main(), out.getvalue()
 
 
-stands = {"https://www.uscis.gov/pm": b"goal for resolution of a request is 15 business days", found[1].pages[0]: b"The employer must place two print advertisements."}
+FILL = b" and so on" * cq.READ_MIN
+stands = {"https://www.uscis.gov/pm": b"goal for resolution of a request is 15 business days" + FILL,
+          found[1].pages[0]: b"The employer must place two print advertisements." + FILL}
 check(run(stands)[0] == 0, "every quote standing is a pass")
-code, said = run({**stands, "https://www.uscis.gov/pm": b"requests are answered first in, first out"})
+code, said = run({**stands, "https://www.uscis.gov/pm": b"requests are answered first in, first out" + FILL})
 check(code == 1 and "GONE  a-guide" in said, "a rewritten page is named with the article that quotes it")
 code, said = run({**stands, "https://www.uscis.gov/pm": OSError("403")})
 check(code == 0 and "1 couldn't be checked" in said and "GONE" not in said, "a page that refuses is unread, never gone")
+code, said = run({**stands, "https://www.uscis.gov/pm": b"You need to enable JavaScript to run this app."})
+check(code == 0 and "GONE" not in said, "a page drawn by a script is unread, never gone")
 
 print(f"\n{len(FAILED)} failed" if FAILED else "\nall passed")
 sys.exit(1 if FAILED else 0)

@@ -10,12 +10,14 @@ the page itself.
     python3 scripts/check_quotes.py --only uscis    the pages whose address holds this
     python3 scripts/check_quotes.py --list          what would be read, asking nothing
 
-A page that can't be read is named and is never a quote that's gone. Quotes are matched on their words alone: capitals,
-punctuation, spacing and what "..." or [square brackets] stand for don't count.
+A page that can't be read, or that a script draws, is named and is never a quote that's gone. Quotes are matched on their
+words alone: capitals, punctuation, spacing and what "..." or [square brackets] stand for don't count. A paragraph citing a
+rule (§ 656.17) names its page as a link would.
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import html
 import io
 import pathlib
@@ -32,13 +34,25 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from lib_gov_data import USCIS_CRAWL_DELAY_S, RobotsDisallowed, fetch, log  # noqa: E402
 
 #: Hosts whose words we quote as a rule or a promise.
-GOVERNMENT = re.compile(r"\.gov(?:/|$)|law\.cornell\.edu|govinfo\.gov", re.IGNORECASE)
+GOVERNMENT = re.compile(r"\.gov(?:/|$)|law\.cornell\.edu|govinfo\.gov|agportal-s3bucket", re.IGNORECASE)
 #: Modules that hold a quote (`quote: "…"`) beside the page it came from.
 MODULES = ("src/lib/uscisWaits.ts", "src/lib/visaClasses.ts", "src/lib/o1Posted.ts", "src/lib/niwTime.ts")
 #: A quotation worth checking: a few words of a sentence, never a button's or a status's name.
 WORDS_MIN = 5
 PAUSE_S = 3.0
 
+#: Fewer words than this is a page drawn by script, a sign-in or a refusal: nothing was read.
+READ_MIN = 60
+#: The title of the Code of Federal Regulations each part we cite belongs to.
+CFR_TITLE = {"656": 20, "655": 20, "204": 8, "205": 8, "214": 8, "245": 8}
+#: Quotations no page holds, each with why.
+EXCUSED = {
+    "Request for Additional Evidence Was Sent": "a status USCIS prints on a case, listed on no page",
+    "Request for Initial Evidence Was Sent": "a status USCIS prints on a case, listed on no page",
+}
+
+_CITED = re.compile(r"§+ ?((\d{3})\.\d+[a-z]?)")
+_NAMED_URL = re.compile(r"\bconst (\w+)\b[^;]*?\"(https?://[^\"]+)\"")
 _LINK = re.compile(r"(?<!!)\[[^\]]*\]\((https?://[^)\s]+)\)")
 _URL = re.compile(r"https?://[^\s\"'`)]+")
 #: Every pair of quotation marks in turn, so a short one (a button's name) can't lend its closing mark to the next.
@@ -63,18 +77,24 @@ def parts_of(quote: str) -> list[str]:
     return [p for p in (plain(x) for x in re.split(r"\.\.\.|…|\[[^\]]*\]", quote)) if p]
 
 
+def cornell(title: int | str, section: str) -> str:
+    return f"https://www.law.cornell.edu/cfr/text/{title}/{section}"
+
+
 def page_of(url: str) -> str:
     """The address asked for a link: the eCFR's pages draw themselves by script, so a section is read at Cornell."""
     bare = urllib.parse.urldefrag(url)[0]
     cfr = re.search(r"ecfr\.gov/.*title-(\d+)/.*section-([\d.]+[a-z]?)", bare)
-    return f"https://www.law.cornell.edu/cfr/text/{cfr[1]}/{cfr[2]}" if cfr else bare
+    return cornell(cfr[1], cfr[2]) if cfr else bare
 
 
 def quotes_in_article(path: pathlib.Path) -> list[Quote]:
     body = path.read_text().split("---", 2)[-1]
     found = []
     for paragraph in re.split(r"\n\s*\n|\n(?=[-*\d] )", body):
-        links = tuple(dict.fromkeys(page_of(u) for u in _LINK.findall(paragraph) if GOVERNMENT.search(u)))
+        linked = [page_of(u) for u in _LINK.findall(paragraph) if GOVERNMENT.search(u)]
+        cited = [cornell(CFR_TITLE[part], section) for section, part in _CITED.findall(paragraph) if part in CFR_TITLE]
+        links = tuple(dict.fromkeys(linked + cited))
         if not links:
             continue
         bare = _ATTRIBUTE.sub(" ", _LINK.sub(lambda m: m[0].split("](")[0], paragraph))
@@ -82,11 +102,16 @@ def quotes_in_article(path: pathlib.Path) -> list[Quote]:
     return found
 
 
+@functools.cache
+def named_urls() -> dict[str, str]:
+    """Each address our library files keep under a name, for a module that imports it."""
+    return {n: u for f in sorted((ROOT / "src/lib").glob("*.ts")) for n, u in _NAMED_URL.findall(f.read_text())}
+
+
 def quotes_in_module(path: pathlib.Path) -> list[Quote]:
     source = path.read_text()
-    own = [u for u in _URL.findall(source) if GOVERNMENT.search(u)]
-    if "PREMIUM_PAGE_SOURCE" in source:
-        own.append("https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing")
+    imported = re.findall(r"\w+", " ".join(re.findall(r"import \{([^}]*)\}", source)))
+    own = [u for u in _URL.findall(source) + [named_urls()[n] for n in imported if n in named_urls()] if GOVERNMENT.search(u)]
     links = tuple(dict.fromkeys(page_of(u) for u in own))
     return [Quote(path.stem, q, links) for q in re.findall(r"\bquote:\s*\"([^\"]+)\"", source)]
 
@@ -97,11 +122,16 @@ def every_quote() -> list[Quote]:
 
 
 def words_of(data: bytes) -> str:
-    """A page's or a PDF's words."""
+    """A page's, a PDF's or a workbook's words."""
     if data[:5] == b"%PDF-":
         from pypdf import PdfReader  # only a PDF needs it
 
         return plain(" ".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages))
+    if data[:2] == b"PK":
+        from openpyxl import load_workbook
+
+        book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+        return plain(" ".join(str(cell) for sheet in book for row in sheet.iter_rows(values_only=True) for cell in row if cell is not None))
     page = re.sub(r"<(script|style)\b[\s\S]*?</\1>", " ", data.decode("utf-8", "replace"))
     return plain(re.sub(r"<[^>]+>", " ", page))
 
@@ -115,7 +145,7 @@ def main() -> int:
     ap.add_argument("--only", default="", help="read only the pages whose address holds this")
     ap.add_argument("--list", action="store_true", help="print what would be read")
     args = ap.parse_args()
-    quotes = [q for q in every_quote() if any(args.only in p for p in q.pages)]
+    quotes = [q for q in every_quote() if q.words not in EXCUSED and any(args.only in p for p in q.pages)]
     wanted = list(dict.fromkeys(p for q in quotes for p in q.pages))
     log(f"{len(quotes)} quotes from {len(wanted)} pages")
     if args.list:
@@ -130,11 +160,16 @@ def main() -> int:
         wait = USCIS_CRAWL_DELAY_S if host.endswith("uscis.gov") else PAUSE_S
         time.sleep(max(0.0, last[host] + wait - time.monotonic()))
         try:
-            held[url] = words_of(fetch(url, attempts=2, timeout=60))
+            words = words_of(fetch(url, attempts=2, timeout=60))
+            if len(words.split()) < READ_MIN:
+                raise ValueError("drawn by a script, or refused: it held no words to read")
+            held[url] = words
         except (RobotsDisallowed, OSError, ValueError) as exc:
             unread[url] = f"{type(exc).__name__}: {exc}"[:120]
         last[host] = time.monotonic()
-    gone = [q for q in quotes if not any(p in held and holds(held[p], q.words) for p in q.pages)]
+    # An article often links a source once and quotes it again further on.
+    read_for = {q.where: {p for other in quotes if other.where == q.where for p in other.pages if p in held} for q in quotes}
+    gone = [q for q in quotes if not any(holds(held[p], q.words) for p in read_for[q.where])]
     missing = [q for q in gone if all(p in held for p in q.pages)]
     for q in missing:
         log(f"GONE  {q.where}: \"{q.words}\"\n      {' '.join(q.pages)}")
