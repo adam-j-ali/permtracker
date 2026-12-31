@@ -579,8 +579,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                       )}
                     </Button>
                   )}
-                  {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
-                  <Button variant="outline" className="sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
+                  {/* On a phone the timeline switch is in the menu; deleting has its own button after the tabs as well as in the menu. */}
+                  <Button variant="outline" className="max-sm:hidden sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
                     <ChartBarHorizontalIcon aria-hidden="true" />
                     {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
                   </Button>
@@ -620,7 +620,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                     </>
-                  ) : null}
+                  ) : (
+                    <DropdownMenuItem className="sm:hidden" onSelect={() => void handleToggleTimeline()}>
+                      <ChartBarHorizontalIcon className="size-4" />
+                      {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
+                    </DropdownMenuItem>
+                  )}
                   {PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? null : (
                     <DropdownMenuItem onSelect={printer.print}>
                       <PrinterIcon className="size-4" />

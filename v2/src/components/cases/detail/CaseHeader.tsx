@@ -84,69 +84,70 @@ export function CaseHeader({
           <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]" data-private>
             {caseSubtitle(caseData)}
           </p>{" "}
-          {employerLine}
+          {employerLine}{" "}
+          {/* Where the case stands comes before anything to press. */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {caseData.caseNumber ? (
+              dolCasePageHref(caseData.caseNumber) ? (
+                /* A well-formed DOL case number links to its live federal record on the public lookup page, in a new tab so
+                   the working context stays put. */
+                <a
+                  href={dolCasePageHref(caseData.caseNumber)!}
+                  target="_blank"
+                  rel="noopener"
+                  title={`${caseData.caseNumber}: check DOL's live status`}
+                  className="link inline-block max-w-[220px] truncate font-mono text-sm leading-10 border-2 hover:bg-primary px-3 border-border"
+                  data-private
+                >
+                  {caseData.caseNumber}
+                </a>
+              ) : (
+                <span className="max-w-[200px] truncate font-mono text-sm" title={caseData.caseNumber} data-private>
+                  {caseData.caseNumber}
+                </span>
+              )
+            ) : null}
+            {kind !== "green-card" ? null : nowPending ? (
+              <Skeleton variant="line" className="h-7 w-40" />
+            ) : mine ? (
+              // The person's own case: the step their road is on, never the case manager's stored stage (nowStepLabel).
+              (() => {
+                const label = nowStepLabel(roadData as never);
+                if (!label) return null;
+                // Lime marks where the person is now; a road at rest takes its outcome's colour (the card received is
+                // good, a TPS denial bad).
+                if (label.startsWith("Now:")) return <Badge variant="now" className="font-normal">{label}</Badge>;
+                return (
+                  <ToneBadge tone={/denied/i.test(label) ? "bad" : "good"} className="font-normal">
+                    {label}
+                  </ToneBadge>
+                );
+              })()
+            ) : (
+              <>
+                <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} now />
+                {/* A closed case isn't being worked on: its stage says it all, as on its card. */}
+                {isClosed ? null : <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />}
+              </>
+            )}
+            {caseData.liveStatus && !liveChipHidden ? <LiveStatusChip status={caseData.liveStatus} href={dolCasePageHref(caseData.caseNumber)} /> : null}
+            {caseData.isProfessionalOccupation && road === "perm" && kind === "green-card" && !mine ? (
+              <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">
+                Professional
+              </Badge>
+            ) : null}
+            {caseData.isSample ? (
+              <Badge className="border-dashed font-normal" title="Sample case. Delete it anytime">
+                Sample
+              </Badge>
+            ) : null}
+          </div>
         </div>
 
         {actions}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {staffChips}
-        {caseData.caseNumber ? (
-          dolCasePageHref(caseData.caseNumber) ? (
-            /* A well-formed DOL case number links to its live federal record on the public lookup page, in a new tab so
-               the working context stays put. */
-            <a
-              href={dolCasePageHref(caseData.caseNumber)!}
-              target="_blank"
-              rel="noopener"
-              title={`${caseData.caseNumber}: check DOL's live status`}
-              className="link inline-block max-w-[220px] truncate font-mono text-sm leading-10 border-2 hover:bg-primary px-3 border-border"
-              data-private
-            >
-              {caseData.caseNumber}
-            </a>
-          ) : (
-            <span className="max-w-[200px] truncate font-mono text-sm" title={caseData.caseNumber} data-private>
-              {caseData.caseNumber}
-            </span>
-          )
-        ) : null}
-        {kind !== "green-card" ? null : nowPending ? (
-          <Skeleton variant="line" className="h-7 w-40" />
-        ) : mine ? (
-          // The person's own case: the step their road is on, never the case manager's stored stage (nowStepLabel).
-          (() => {
-            const label = nowStepLabel(roadData as never);
-            if (!label) return null;
-            // Lime marks where the person is now; a road at rest takes its outcome's colour (the card received is
-            // good, a TPS denial bad).
-            if (label.startsWith("Now:")) return <Badge variant="now" className="font-normal">{label}</Badge>;
-            return (
-              <ToneBadge tone={/denied/i.test(label) ? "bad" : "good"} className="font-normal">
-                {label}
-              </ToneBadge>
-            );
-          })()
-        ) : (
-          <>
-            <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} now />
-            {/* A closed case isn't being worked on: its stage says it all, as on its card. */}
-            {isClosed ? null : <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />}
-          </>
-        )}
-        {caseData.liveStatus && !liveChipHidden ? <LiveStatusChip status={caseData.liveStatus} href={dolCasePageHref(caseData.caseNumber)} /> : null}
-        {caseData.isProfessionalOccupation && road === "perm" && kind === "green-card" && !mine ? (
-          <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">
-            Professional
-          </Badge>
-        ) : null}
-        {caseData.isSample ? (
-          <Badge className="border-dashed font-normal" title="Sample case. Delete it anytime">
-            Sample
-          </Badge>
-        ) : null}
-      </div>
+      {staffChips ? <div className="flex flex-wrap items-center gap-2">{staffChips}</div> : null}
     </header>
   );
 }

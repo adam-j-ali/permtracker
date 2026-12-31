@@ -11,6 +11,10 @@ export function CaseDetailSkeleton() {
           <div className="min-w-0 flex-[1_1_16rem]">
             <Skeleton variant="line" className="h-9 w-72 max-w-full" />
             <Skeleton variant="line" className="mt-2 h-5 w-56" />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Skeleton variant="line" className="h-7 w-24" />
+              <Skeleton variant="line" className="h-7 w-28" />
+            </div>
           </div>
           <div className="flex items-center gap-1">
             <Skeleton variant="block" className="size-11" />
@@ -18,11 +22,6 @@ export function CaseDetailSkeleton() {
             <Skeleton variant="block" className="h-11 w-32" />
             <Skeleton variant="block" className="size-11" />
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Skeleton variant="line" className="h-7 w-40" />
-          <Skeleton variant="line" className="h-7 w-24" />
-          <Skeleton variant="line" className="h-7 w-28" />
         </div>
       </div>
       <div className="flex gap-2 border-b border-border pb-2">
