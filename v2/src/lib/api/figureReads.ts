@@ -100,6 +100,7 @@ import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
 import { employerJob, RECENT } from "@/lib/db/employerJobs";
 import { pageForSpelling } from "@/lib/db/employerSlugs";
+import { withheldBySlug } from "@/lib/privacy/withheld";
 import { getPostedBefore, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
 import {
@@ -1457,21 +1458,22 @@ export async function readLcaWages(q: {
  * employer and job pages read. A spelling's slug is answered for the page it belongs to.
  */
 async function readEmployerJobWages(employer: string, soc: string, year: string): Promise<ReadResult<Record<string, unknown>>> {
+  const noFigure: ReadResult<never> = {
+    ok: false,
+    status: 404,
+    code: "not_found",
+    message: `There's no figure for that employer and job: fewer than ${MIN_FOR_EMPLOYER_JOB} certified LCAs with a usable wage match. employer is the slug in an employer's page address.`,
+    url: `${SITE_URL}/lca-wages`,
+  };
+  // A withheld employer asked by name gets what a slug nobody holds gets, before anything is read.
+  if (withheldBySlug("employer", employer)) return noFigure;
   return keep(`lca-wages:${soc}:${employer}:${year}`, async () => {
     const page = (await pageForSpelling(employer))?.page ?? employer;
     const [row, fresh] = await Promise.all([
       employerJob(page, soc, year ? Number(year) : RECENT),
       getFreshness().catch(softFail("api/figureReads.readEmployerJobWages.freshness", null)),
     ]);
-    if (!row) {
-      return {
-        ok: false,
-        status: 404,
-        code: "not_found",
-        message: `There's no figure for that employer and job: fewer than ${MIN_FOR_EMPLOYER_JOB} certified LCAs with a usable wage match. employer is the slug in an employer's page address.`,
-        url: `${SITE_URL}/lca-wages`,
-      };
-    }
+    if (!row) return noFigure;
     return {
       ok: true,
       data: {

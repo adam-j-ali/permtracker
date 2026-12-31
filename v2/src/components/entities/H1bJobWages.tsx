@@ -3,11 +3,9 @@ import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { CASE_SEARCH_PATH } from "@/lib/caseSearchPlan";
 import { employerJobs, jobEmployers, type EmployerJob } from "@/lib/db/employerJobs";
-import { employerMatch } from "@/lib/db/employerSlugs";
 import { entityHref } from "@/lib/entityPayload";
 import { formatDollars, formatInt } from "@/lib/format";
 import { CARD_TITLE } from "@/lib/pageTitle";
-import { LIST_MAX } from "@/lib/search/query";
 import { softFail } from "@/lib/softRead";
 import { MIN_FOR_EMPLOYER_JOB } from "@/lib/wageStats";
 import { cn } from "@/lib/utils";
@@ -46,10 +44,10 @@ function WageList({ id, heading, intro, lines, noun, paramKey, after, className 
           <li key={key}>
             <IntentLink href={href} className="group grid min-h-11 grid-cols-1 gap-x-4 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
               <span className="link min-w-0 text-base font-bold group-hover:text-primary">{keepWhole(label)}</span>{" "}
-              <span className="font-mono text-base font-bold tabular-nums sm:text-right">{formatDollars(row.p50)} middle</span>{" "}
+              <span className="font-mono text-base font-bold tabular-nums sm:text-right">{formatDollars(row.p50)}</span>{" "}
               <span className="text-sm text-muted-foreground">{formatInt(row.n)} LCAs</span>{" "}
               <span className="font-mono text-sm tabular-nums text-muted-foreground sm:text-right">
-                half: {formatDollars(row.p25)} to {formatDollars(row.p75)}
+                half were {formatDollars(row.p25)} to {formatDollars(row.p75)}
               </span>
             </IntentLink>
           </li>
@@ -65,31 +63,20 @@ function WageList({ id, heading, intro, lines, noun, paramKey, after, className 
 
 const yearsOf = (row: EmployerJob): string => `FY${row.fyFrom} to FY${row.fyTo}`;
 
-/** The LCA search for this employer and job: its own spellings, or its name where they're too many to list. */
-async function lcaListHref(slug: string, name: string): Promise<(soc: string) => string> {
-  const match = await employerMatch(slug).catch(softFail("H1bJobWages.employerMatch", null));
-  const spellings = match && match.basis !== "prefix" && match.args.length <= LIST_MAX ? match.args : null;
-  return (soc) => {
-    const q = new URLSearchParams({ programs: "lca" });
-    if (spellings) for (const s of spellings) q.append("employer", s);
-    else q.set("q", name);
-    q.set("soc", soc);
-    return `${CASE_SEARCH_PATH}?${q}`;
-  };
-}
+/** The LCA search for this employer and job: the search files every LCA under its page's slug. */
+const lcaListHref = (slug: string, soc: string): string => `${CASE_SEARCH_PATH}?${new URLSearchParams({ programs: "lca", employer: slug, soc })}`;
 
 /** This employer's jobs, most LCAs first, each opening its LCAs. */
 export async function EmployerJobWages({ slug, name, className }: { slug: string; name: string; className?: string }) {
   const jobs = await employerJobs(slug).catch(softFail("H1bJobWages.employerJobs", []));
   if (jobs.length === 0) return null;
-  const href = await lcaListHref(slug, name);
   return (
     <WageList
       id="h1b-jobs"
       className={className}
       heading="H-1B salary by job"
       intro={`${name} offered a middle wage of ${formatDollars(jobs[0]!.p50)} a year for ${jobs[0]!.title}, the job with the most certified H-1B LCAs, ${yearsOf(jobs[0]!)}. Pick a job to see its LCAs.`}
-      lines={jobs.map((row) => ({ key: row.soc, href: href(row.soc), label: row.title, row }))}
+      lines={jobs.map((row) => ({ key: row.soc, href: lcaListHref(slug, row.soc), label: row.title, row }))}
       noun="jobs"
       paramKey="h1bjobs"
       after={`Jobs with fewer than ${MIN_FOR_EMPLOYER_JOB} aren't listed.`}
@@ -106,7 +93,7 @@ export async function JobEmployerWages({ soc, job, className }: { soc: string; j
       id="h1b-employers-of-job"
       className={className}
       heading="H-1B salary by employer"
-      intro={`What employers offered for ${job} on certified H-1B LCAs, ${yearsOf(employers[0]!)}, a year, most LCAs first.`}
+      intro={`The middle wage each employer offered for ${job} on certified H-1B LCAs, ${yearsOf(employers[0]!)}, a year, most LCAs first.`}
       lines={employers.map((row) => ({ key: row.slug, href: entityHref("employer", row.slug), label: row.name, row }))}
       noun="employers"
       paramKey="h1bemployers"

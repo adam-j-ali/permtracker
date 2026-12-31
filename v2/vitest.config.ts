@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The reads mocked and a withheld entry in the environment (Dec 31 2026).
+  "src/lib/api/__tests__/employerJobWages.test.ts",
   // Next's own refresh call: its request store reads a global that has to be there before Next first loads (Dec 31 2026).
   "src/lib/__tests__/refreshPages.test.ts",
   // The search route mocked: what the assistant sends it is what's checked (Dec 30 2026).
