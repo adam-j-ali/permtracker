@@ -940,7 +940,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-countries",
     llms: "data",
     about:
-      "Each country's PERM decisions by fiscal year from FY2008, and its sponsors, jobs, cities, industries, education and visa at filing from FY2016. From DOL's old-form files, because the form in use since mid-2023 doesn't publish citizenship.",
+      "Each country's PERM decisions by fiscal year from FY2008, and its sponsors, jobs, cities, industries, education and visa at filing from FY2016. DOL's newer files leave out education.",
   },
   {
     path: "/nvc-waiting-list",

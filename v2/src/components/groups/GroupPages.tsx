@@ -107,16 +107,16 @@ const COPY: Record<GroupKind, KindCopy> = {
     indexTitle: "PERM by Country of Citizenship",
     indexH1: "PERM sponsorship by citizenship",
     indexLede:
-      "Every country with 20 or more PERM decisions on DOL's old form, FY2016 to FY2024, with each country's yearly record back to FY2008.",
-    // The same years as the lede: the countries over FY2016 to FY2024, each one's yearly record back to FY2008.
+      "Every country with 20 or more PERM decisions since FY2016, with each country's yearly record back to FY2008.",
+    // The same years as the lede: the countries since FY2016, each one's yearly record back to FY2008.
     indexDescription:
-      "PERM decisions by the worker's citizenship on DOL's old form, FY2016 to FY2024, with each country's yearly record back to FY2008, approval rates and wages.",
+      "PERM decisions by the worker's citizenship since FY2016, with each country's yearly record back to FY2008, approval rates and wages.",
     noun: "countries",
     facetLabel: null,
     detailTitle: (l) => `PERM Cases for Citizens of ${l}`,
     detailH1: (l) => `PERM cases for citizens of ${l}`,
     coverage:
-      "DOL printed the worker's citizenship, education and visa on its old form, and the last cases filed on it were decided in FY2024. The form in use since mid-2023 doesn't carry them. So these pages describe FY2008 to FY2023 (years) and FY2016 to FY2024 (everything else).",
+      "DOL's files carry the worker's citizenship. The yearly counts go back to FY2008 and everything else to FY2016. Since FY2025 they leave out the worker's education.",
   },
 };
 
@@ -351,10 +351,11 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
     getFreshness().catch(softFail("GroupPages.getFreshness", null)),
   ]);
   // The newest fiscal year is partial until DOL's file for its fourth quarter is in, so the year-on-year move
-  // compares the two complete years before it. A country's series ends in FY2023, every year complete.
+  // compares the two complete years before it.
   const disclosedThrough = freshness?.["perm-cases"]?.asOf?.slice(0, 10) ?? null;
-  const partialFy = kind !== "country" && disclosedThrough && !/-09-30$/.test(disclosedThrough) ? fiscalYearOf(disclosedThrough) : null;
-  const series = years && years.length > 0 ? years : g.detail.years;
+  const partialFy = disclosedThrough && !/-09-30$/.test(disclosedThrough) ? fiscalYearOf(disclosedThrough) : null;
+  // A country's history table stops at the closed years; the newer ones are the group's own.
+  const series = years && years.length > 0 ? [...years, ...g.detail.years.filter((y) => y.fy > years.at(-1)!.fy)] : g.detail.years;
   const breadcrumb = breadcrumbSchema(`${GROUP_PATH[kind]}/${slug}`, g.label);
   const ask = CASE_QUESTION[kind](g.label);
   // An industry page answers what people search about its code (src/lib/industryAnswers.ts), from the figures on the
@@ -396,7 +397,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
         }
       />
       <EntityAnswers name={`NAICS code ${g.key}`} answers={answers} headingId="industry-answers-h" className="mt-8" />{" "}
-      <GroupView kind={kind} group={g} yearsOverride={years} />
+      <GroupView kind={kind} group={g} yearsOverride={series} />
       {kind === "city" ? (
         <CityReference
           cityKey={g.key}

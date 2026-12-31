@@ -125,8 +125,9 @@ COLUMN_CANDIDATES: dict[str, list[str]] = {
     "pwd_number": ["JOB_OPP_PWD_NUMBER"],
     "emp_payroll": ["EMP_NUM_PAYROLL"],
     "emp_year": ["EMP_YEAR_COMMENCED"],
-    # The worker's side of the OLD form (to mid-2023, and the FY2024 old-form
-    # file). The new form publishes none of it. Names read off DOL's FY10,
+    # The worker's side of the form. The current files carry citizenship, birth
+    # country and visa for new-form cases too, and no education from FY2025
+    # (counted on stored rows, Dec 30 2026). Names read off DOL's FY10,
     # FY16 and FY2020 record layouts; FY2008 to FY2014 spell citizenship
     # COUNTRY_OF_CITZENSHIP. Shared with ingest_perm_history.py.
     "citizenship": ["COUNTRY_OF_CITIZENSHIP", "COUNTRY_OF_CITZENSHIP"],

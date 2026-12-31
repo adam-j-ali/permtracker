@@ -94,7 +94,7 @@ export function GroupView({
 }: {
   kind: GroupKind;
   group: GroupSummary & { detail: GroupDetail };
-  /** A country's FY2008 onward series from perm_country_years. */
+  /** A country's series from FY2008 on. */
   yearsOverride?: YearCount[];
 }) {
   const d = group.detail;
@@ -256,11 +256,7 @@ export function GroupView({
         <Chapter id="years" title="Year by year">
           <YearBars
             years={years}
-            note={
-              kind === "country"
-                ? "Fiscal years run October to September. DOL printed the worker's citizenship on its old form, so the series runs FY2008 to FY2023. The form in use since mid-2023 doesn't carry it."
-                : "Fiscal years run October to September. FY2016 to FY2023 come from DOL's closed-year files, and FY2024 on from its current ones. The newest year is partial until DOL publishes its fourth quarter."
-            }
+            note={`Fiscal years run October to September. FY${years[0]!.fy} to FY2023 come from DOL's closed-year files, and FY2024 on from its current ones. The newest year is partial until DOL publishes its fourth quarter.`}
           />{" "}
           <SearchParamsBoundary>
             {d.months ? (
