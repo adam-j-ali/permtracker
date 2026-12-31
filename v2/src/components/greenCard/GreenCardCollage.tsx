@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
  * something (green for a step done, lime for "you", yellow for waiting, blue for an alert, red for a deadline past).
  */
 
-const INK = "#141414";
-const CARD = "border-2 border-[#141414] bg-white text-[#141414] shadow-[5px_5px_0_0_#141414]";
-const MUTED = "text-[#5E5E5E]";
+export const INK = "#141414";
+export const CARD = "border-2 border-[#141414] bg-white text-[#141414] shadow-[5px_5px_0_0_#141414]";
+export const MUTED = "text-[#5E5E5E]";
 
 /** The road (the sample's own, caseRoadView) as squares: done in green with a tick, the sample's own in lime under a "You're here" flag. */
 function Road({ names, at }: { names: readonly string[]; at: number }): ReactNode {
@@ -161,7 +161,7 @@ export function DeadlinesCollage({ className }: { className?: string }): ReactNo
               <span className="block text-base font-bold leading-snug">RFI response due in 5 days, Sample case C</span>
             </span>
           </div>{" "}
-          <div className={cn(CARD, "relative z-10 -mt-4 p-5 pt-8 sm:p-6 sm:pt-9")}>
+          <div className={cn(CARD, "relative z-10 -mt-4 p-3 pt-8 sm:p-6 sm:pt-9")}>
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-heading text-lg font-bold">Deadlines</span>{" "}
               <span className={cn("border border-[#141414]/30 px-1.5 text-sm", MUTED)}>Sample cases</span>
@@ -170,7 +170,7 @@ export function DeadlinesCollage({ className }: { className?: string }): ReactNo
               {DOCKET.map((d) => (
                 <li key={d.what} className="flex items-stretch border-2 border-[#141414]">
                   <span className={cn("w-2.5 shrink-0 border-r-2 border-[#141414]", d.tone)} />{" "}
-                  <span className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2">
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 px-2 py-2 sm:px-3">
                     <span className="min-w-0">
                       <span className={cn("block text-sm", MUTED)}>{`${d.when} · ${d.who}`}</span>{" "}
                       <span className="block text-base font-bold leading-snug">{d.what}</span>

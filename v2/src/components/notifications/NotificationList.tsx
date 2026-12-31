@@ -35,6 +35,8 @@ import { RowsPerPage, useListSize } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { BoldPicture } from "@/components/ui/bold-picture";
+import { EmptyScreen } from "@/components/ui/empty-screen";
+import { NoticesCollage } from "@/components/greenCard/PageCollages";
 import { handleOperationError } from "@/lib/errors";
 import { holdsNoCase } from "@/lib/holdsNoCase";
 import { cn } from "@/lib/utils";
@@ -296,13 +298,20 @@ export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
     ? { title: "No notifications", description: "Add a case, and its deadline reminders and status changes land here." }
     : messages[activeTab];
 
+  // Nothing can ever land here yet, so the page shows what will and the way to start.
+  if (noCases) {
+    return (
+      <EmptyScreen picture="bell" preview={<NoticesCollage />} title={title} line={description}>
+        <AddCaseButton />
+      </EmptyScreen>
+    );
+  }
   return (
     <div className="bg-tint px-4 py-12 text-center">
       {/* A quiet desk bell, decorative beside the words that say there's nothing new. */}
       <BoldPicture name="bell" framed className="mx-auto mb-3 w-36" />{" "}
       <p className="font-heading text-lg font-bold text-foreground">{title}</p>{" "}
       <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">{description}</p>{" "}
-      {noCases ? <AddCaseButton className="mt-5" /> : null}
     </div>
   );
 }

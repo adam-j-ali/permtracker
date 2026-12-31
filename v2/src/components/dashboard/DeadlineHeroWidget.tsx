@@ -8,7 +8,8 @@
  * @see perm_flow.md (Deadlines/Windows section)
  */
 
-import { CurrencyDollarIcon, FileTextIcon, MegaphoneIcon, StampIcon } from "@phosphor-icons/react";
+import { CalendarPlusIcon, CurrencyDollarIcon, FileTextIcon, MegaphoneIcon, StampIcon } from "@phosphor-icons/react";
+import Link from "next/link";
 import { type ReactNode } from "react";
 
 import { useFirstQuery } from "@/components/app/FirstReads";
@@ -16,7 +17,12 @@ import { api } from "@convex/_generated/api";
 import type { DeadlineGroups } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { EmptyScreen } from "@/components/ui/empty-screen";
+import { DeadlinesCollage } from "@/components/greenCard/GreenCardCollage";
+import { cn } from "@/lib/utils";
 import AddCaseButton from "./AddCaseButton";
 import { PrintWeek } from "./PrintWeek";
 import UrgencyGroup from "./UrgencyGroup";
@@ -56,42 +62,63 @@ export const SAMPLE_ANSWER = "These are the sample case's deadlines. Add your ow
 
 /** The four deadlines the app works out from a case's dates, shown to an account with no case yet. */
 const DEADLINE_KINDS = [
-  { Icon: CurrencyDollarIcon, name: "Wage determination", what: "The day it expires, so the filing still falls inside it." },
-  { Icon: MegaphoneIcon, name: "Recruitment", what: "When the ads must run, and when the 30-day wait after the last one ends." },
+  { Icon: CurrencyDollarIcon, stage: "pwd", name: "Wage determination", what: "The day it expires, so the filing still falls inside it." },
+  { Icon: MegaphoneIcon, stage: "recruitment", name: "Recruitment", what: "When the ads must run, and when the 30-day wait after the last one ends." },
   {
-    Icon: FileTextIcon,
+    Icon: FileTextIcon, stage: "eta9089",
     name: "ETA-9089 filing window",
     what: FILING_WINDOW_RULE_LIMITED,
   },
-  { Icon: StampIcon, name: "I-140", what: "The last day to file before the certified ETA-9089 expires." },
+  { Icon: StampIcon, stage: "i140", name: "I-140", what: "The last day to file before the certified ETA-9089 expires." },
 ] as const;
 
-/** An account with no case: what the board will hold, and the way to start it. */
+/**
+ * An account with no case: what the board will hold, drawn from sample cases, beside the way to start it. The four
+ * deadlines it works out are listed under the button, each with its stage's colour.
+ */
 function NoCasesPanel(): ReactNode {
   return (
-    <div className="grid grid-cols-1 gap-5 border-2 border-border bg-tint p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
-      <div className="min-w-0">
-        <p className="font-heading text-xl font-bold">Your first case fills this board</p>{" "}
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Type in the dates you have. Every deadline that follows from them lands here, sorted by how soon it falls, and
-          moves when a date changes.
-        </p>{" "}
-        <div className="mt-4">
-          <AddCaseButton />
-        </div>
-      </div>{" "}
-      <ul aria-label="Deadlines worked out for each case" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-        {DEADLINE_KINDS.map(({ Icon, name, what }) => (
-          <li key={name} className="flex min-w-0 gap-3 border-2 border-border bg-card p-3">
-            <Icon aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary-text" weight="duotone" />{" "}
-            <span className="min-w-0">
-              <span className="block font-semibold">{name}</span>{" "}
-              <span className="block text-sm text-muted-foreground">{what}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <EmptyScreen
+      inset
+      preview={<DeadlinesCollage />}
+      title="Your first case fills this board"
+      line="Type in the dates you have. Every deadline that follows from them lands here, sorted by how soon it falls, and moves when a date changes."
+    >
+      <div className="flex w-full flex-col items-center gap-5 lg:items-start">
+        <AddCaseButton />{" "}
+        <ul aria-label="Deadlines worked out for each case" className="grid w-full grid-cols-1 gap-3 text-left">
+          {DEADLINE_KINDS.map(({ Icon, stage, name, what }) => (
+            <li key={name} className="flex min-w-0 gap-3">
+              <span className={cn("flex size-9 shrink-0 items-center justify-center border-2 border-foreground", STAGE_VISUALS[stage].fill, STAGE_VISUALS[stage].onFill)}>
+                <Icon aria-hidden="true" className="size-5" weight="bold" />
+              </span>{" "}
+              <span className="min-w-0">
+                <span className="block font-semibold">{name}</span>{" "}
+                <span className="block text-sm text-muted-foreground">{what}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </EmptyScreen>
+  );
+}
+
+/** Straight to the one case's dates, or to the list when there are more. */
+function datesHref(cases: ReadonlyArray<{ _id: string; isSample?: boolean }> | undefined): string {
+  const own = cases?.filter((c) => !c.isSample) ?? [];
+  return own.length === 1 ? `/cases/${own[0]!._id}/edit` : "/cases";
+}
+
+/** Open cases holding no date at all: what their dates will turn into, and the way to add them. */
+function NoDatesPanel({ href }: { href: string }): ReactNode {
+  return (
+    <EmptyScreen inset preview={<DeadlinesCollage />} title="Dates become deadlines" line="Add the wage request or recruitment dates you have, and every deadline that follows lands here.">
+      <Link href={href} className={buttonVariants({ size: "lg" })}>
+        <CalendarPlusIcon weight="bold" aria-hidden="true" />
+        Add dates
+      </Link>
+    </EmptyScreen>
   );
 }
 
@@ -150,7 +177,7 @@ export default function DeadlineHeroWidget(): ReactNode {
           </span>
         }
       />
-      <div className="p-5">
+      <div className="p-3 sm:p-5">
         {noCases ? null : <p className="font-heading text-xl font-bold leading-snug sm:text-2xl">{sampleOnly ? SAMPLE_ANSWER : deadlineAnswer(data, openCases)}</p>}
         {noCases ? (
           <NoCasesPanel />
@@ -158,6 +185,12 @@ export default function DeadlineHeroWidget(): ReactNode {
           // Each group as tall as its own deadlines: stretched to its neighbour's
           // height, a short group read as a tall empty wash. With nothing due
           // anywhere, the four zeros stay on the board, two by two on a phone.
+          <>
+          {total === 0 && !sampleOnly ? (
+            <div className="mt-5">
+              <NoDatesPanel href={datesHref(cases)} />
+            </div>
+          ) : null}{" "}
           <div
             className={
               total > 0
@@ -169,6 +202,7 @@ export default function DeadlineHeroWidget(): ReactNode {
               <UrgencyGroup key={g.key} title={g.title} urgency={g.key} items={data[g.key]} keepWhenEmpty={total === 0} />
             ))}
           </div>
+          </>
         )}
       </div>
     </section>

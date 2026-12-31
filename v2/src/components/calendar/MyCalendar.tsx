@@ -7,6 +7,9 @@ import Link from "next/link";
 import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
 
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
+import { buttonVariants } from "@/components/ui/button";
+import { EmptyScreen } from "@/components/ui/empty-screen";
+import { CalendarCollage } from "@/components/greenCard/PageCollages";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { RoadWindowOf, useWindowsByCase } from "@/components/cases/RoadWindowOf";
 import { StepWindowAnswer } from "@/components/cases/StepWindowAnswer";
@@ -188,6 +191,10 @@ export function MyCalendar({
   // One heading a year: a heading a month stood over nearly every row, and each row already says its month and day.
   const byYear = new Map<string, CalendarDayGroup[]>();
   for (const e of allPast ? past : past.slice(0, PAST_SHOWN)) byYear.set(e.date.slice(0, 4), [...(byYear.get(e.date.slice(0, 4)) || []), e]);
+  const nothingAhead =
+    shown.length > 0 && shown.every((c) => shared.some((s) => s.linkId === c.id))
+      ? "Each date still to come shows here once the firm that shares the case adds it."
+      : "Add an interview or any other date on your case's page, and each one still to come shows here.";
   // In the order of the days printed on the cards.
   const comingUp = [
     ...ahead.map((d) => ({ at: d.date, day: d, window: null })),
@@ -225,13 +232,18 @@ export function MyCalendar({
               ),
             )}
           </ul>
+        ) : past.length === 0 && shown.length > 0 ? (
+          <div className="mt-4">
+            <EmptyScreen picture="month" preview={<CalendarCollage />} title="Nothing dated ahead yet" line={<KeepWhole>{nothingAhead}</KeepWhole>}>
+              <Link href={shown[0]!.href} className={buttonVariants({ size: "lg" })}>
+                <FolderOpenIcon weight="bold" aria-hidden="true" />
+                Open your case
+              </Link>
+            </EmptyScreen>
+          </div>
         ) : (
           <p className="mt-4 bg-tint p-5 text-base">
-            <KeepWhole>
-              {shown.length > 0 && shown.every((c) => shared.some((s) => s.linkId === c.id))
-                ? "Nothing dated ahead yet. Each date still to come shows here once the firm that shares the case adds it."
-                : "Nothing dated ahead yet. Add an interview or any other date on your case's page, and each one still to come shows here."}
-            </KeepWhole>
+            <KeepWhole>{`Nothing dated ahead yet. ${nothingAhead}`}</KeepWhole>
           </p>
         )}{" "}
         {rest.length > 0 ? (

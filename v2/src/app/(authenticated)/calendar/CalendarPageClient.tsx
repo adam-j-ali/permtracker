@@ -20,6 +20,7 @@ import { oneEventADay } from "@/lib/calendar/oneEventADay";
 import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
 import { EmptyScreen } from "@/components/ui/empty-screen";
+import { CalendarCollage } from "@/components/greenCard/PageCollages";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
 import { Button } from "@/components/ui/button";
@@ -365,7 +366,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       {/* Calendar, or what to do when there's nothing on it */}
       {caseCount === 0 ? (
         noCase ? (
-          <EmptyScreen picture="month" title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
+          <EmptyScreen picture="month" preview={<CalendarCollage />} title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
             <Button onClick={() => pushWithProgress(router, "/cases/new")}>
               <PlusIcon className="size-4" aria-hidden="true" />
               Add your first case
@@ -398,7 +399,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
             </Button>
           </EmptyScreen>
         ) : (
-          <EmptyScreen picture="date" title="No dates yet" line="These cases have no milestone dates. Add dates to a case and its deadlines appear here.">
+          <EmptyScreen picture="date" preview={<CalendarCollage />} title="No dates yet" line="These cases have no milestone dates. Add dates to a case and its deadlines appear here.">
             <Button onClick={() => pushWithProgress(router, "/cases")}>Open your cases</Button>
           </EmptyScreen>
         )

@@ -13,6 +13,8 @@
 import { ListNumbersIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import { EmptyScreen } from "@/components/ui/empty-screen";
+import { GreenCardCollage } from "@/components/greenCard/GreenCardCollage";
+import { CasesCollage } from "@/components/greenCard/PageCollages";
 
 // ============================================================================
 // TYPES
@@ -26,6 +28,8 @@ interface CaseListEmptyStateProps {
   besideShared?: boolean;
   /** On a firm's cases as its colleague: the reminders go to the account holder. */
   colleague?: boolean;
+  /** Someone waiting on their own green card: the picture is their road, not a list of cases. */
+  waiting?: boolean;
   onAddCase?: () => void;
   /** The add-a-case button shows its spinner while the form opens. */
   isAddingCase?: boolean;
@@ -55,6 +59,7 @@ export function CaseListEmptyState({
   closedTab = false,
   besideShared = false,
   colleague = false,
+  waiting = false,
   whose,
 }: CaseListEmptyStateProps) {
   const where = colleague ? "here and on this calendar" : "here, on your calendar and in your reminders";
@@ -63,6 +68,7 @@ export function CaseListEmptyState({
       <EmptyScreen
         testId="empty-state-new-user"
         picture="folder"
+        preview={waiting ? <GreenCardCollage /> : <CasesCollage />}
         title={besideShared ? OWN_CASE_TOO : "No cases yet"}
         line={
           onAddByNumber

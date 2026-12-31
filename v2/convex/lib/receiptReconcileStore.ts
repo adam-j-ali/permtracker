@@ -60,7 +60,7 @@ export async function applyToCase(ctx: MutationCtx, c: Doc<"cases">, fact: Recei
   // A receipt moved to its step, or a step dated, can change where the person is.
   await restage(ctx, c._id);
   for (const n of r.notices) {
-    await noticeOwnChange(ctx, { userId: c.userId, caseId: c._id, type: "status_change", title: n.title, message: n.message, priority: "normal" });
+    await noticeOwnChange(ctx, { userId: c.userId, caseId: c._id, self: false, type: "status_change", title: n.title, message: n.message, priority: "normal" });
   }
   return true;
 }
