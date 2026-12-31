@@ -766,6 +766,15 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('g:i140', 'g', 'i140', 'I-140', '2025-12-01', '2025-12-15', 14, 'premium', 'employment', 'eb1a', 'China', NULL, 'Houston, Texas', 'TSC', NULL, 'Reddit'),
       ('h:consular-visa', 'h', 'consular-visa', 'DS-260', '2026-03-02', '2026-03-09', 7, NULL, 'employment', 'eb2', 'India', NULL, NULL, NULL, 'Mumbai', 'Community sheet');
 
+    CREATE TABLE reported_updates (row_id TEXT PRIMARY KEY, case_id TEXT, on_day TEXT, form TEXT, sort TEXT, code TEXT, kind TEXT, category_code TEXT,
+      country TEXT, status_held TEXT, office_name TEXT, center TEXT, post_name TEXT, found_in TEXT, filed TEXT, days_in INTEGER, stage TEXT, nth INTEGER,
+      gap INTEGER, next_step TEXT, next_days INTEGER, next_code TEXT, next_code_days INTEGER, to_approval INTEGER);
+    INSERT INTO reported_updates VALUES
+      ('a:1', 'a', '2026-02-10', 'I-485', 'silent', NULL, 'employment', 'eb2', 'India', NULL, 'San Jose, California', NULL, NULL, 'Telegram',
+       '2026-01-05', 36, 'filed', 1, NULL, 'approved', 64, 'FTA0', 8, 64),
+      ('a:2', 'a', '2026-02-18', 'I-485', 'code', 'FTA0', 'employment', 'eb2', 'India', NULL, 'San Jose, California', NULL, NULL, 'Telegram',
+       '2026-01-05', 44, 'filed', 2, 8, 'approved', 56, NULL, NULL, 56);
+
     CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, h1b_filed TEXT, h1b_rfe_issued TEXT, h1b_rfe_answered TEXT, h1b_decided TEXT, lca_certified TEXT,
       pwd_filed TEXT, pwd_issued TEXT, i130_receipt TEXT, i130_decided TEXT, nvc_case TEXT, perm_filed TEXT, perm_audit TEXT, perm_rfi TEXT, perm_rfi_answered TEXT,
       perm_decided TEXT, priority_date TEXT, i140_receipt TEXT, i140_premium_on TEXT, i140_rfe_issued TEXT, i140_rfe_answered TEXT, i140_decided TEXT,
@@ -777,7 +786,7 @@ function makeUscisFigures(db: DatabaseSync): void {
       consular_outcome TEXT, premium TEXT, i140_rfe TEXT, visa_available INTEGER, nonimmigrant_status TEXT, as_of TEXT, listed INTEGER, kind TEXT,
       i140_noid_issued TEXT, i485_noid_issued TEXT, card_made TEXT, ead_round TEXT, h4_ead_round TEXT, i765_rfe_issued TEXT, i765_rfe_answered TEXT,
       n400_rfe_issued TEXT, n400_rfe_answered TEXT, i751_rfe_issued TEXT, i129f_rfe_answered TEXT,
-      category_code TEXT, country TEXT, office_name TEXT, post_name TEXT, found_in TEXT);
+      category_code TEXT, country TEXT, office_name TEXT, post_name TEXT, found_in TEXT, updates_n INTEGER, silent_n INTEGER, last_update TEXT);
     INSERT INTO reported_cases (case_id, i485_receipt, i485_decided, priority_date, i485_decision, premium, visa_available, nonimmigrant_status, as_of, listed, kind,
       category_code, country, office_name, post_name, found_in) VALUES
       ('a', '2026-01-05', '2026-04-15', '2022-03', 'approved', 'with filing', 1, 'H1B', '2026-04-15', 1, 'employment', 'eb2', 'India', 'San Jose, California', NULL, 'Telegram'),

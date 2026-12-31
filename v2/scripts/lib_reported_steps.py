@@ -164,24 +164,31 @@ def step_rows(cases: list[dict], today: dt.date) -> list[dict]:
     return out
 
 
-def write_steps(db, rows: list[dict]) -> int:
-    """Bring the stored steps to this build, sending only the rows that changed; returns how many statements went."""
+def write_rows(db, table: str, columns: tuple[str, ...], ints: set[str], indexes: dict[str, str], rows: list[dict]) -> int:
+    """Bring a table keyed by `row_id` (the first of `columns`) to these rows, sending only the ones that changed;
+    returns how many statements went. `indexes`: each index's suffix and its columns."""
     from lib_db import add_missing_columns, stmt, table_dicts
-    cols = ", ".join(f"{c} {'INTEGER' if c in INTS else 'TEXT'}" for c in COLUMNS if c != "row_id")
-    # Table and column names are this module's constants, never input.
-    db.execute(f"CREATE TABLE IF NOT EXISTS {TABLE} (row_id TEXT PRIMARY KEY, {cols})")  # nosemgrep
-    add_missing_columns(db, TABLE, {c: ("INTEGER" if c in INTS else "TEXT") for c in COLUMNS if c != "row_id"})
-    db.execute(f"CREATE INDEX IF NOT EXISTS {TABLE}_step ON {TABLE} (step, finished)")  # nosemgrep
-    db.execute(f"CREATE INDEX IF NOT EXISTS {TABLE}_office ON {TABLE} (office_name, step)")  # nosemgrep
+    kinds = {c: ("INTEGER" if c in ints else "TEXT") for c in columns if c != "row_id"}
+    cols = ", ".join(f"{c} {kind}" for c, kind in kinds.items())
+    # Table and column names are the callers' constants, never input.
+    db.execute(f"CREATE TABLE IF NOT EXISTS {table} (row_id TEXT PRIMARY KEY, {cols})")  # nosemgrep
+    add_missing_columns(db, table, kinds)
+    for suffix, on in indexes.items():
+        db.execute(f"CREATE INDEX IF NOT EXISTS {table}_{suffix} ON {table} ({on})")  # nosemgrep
 
     def same(r: dict) -> tuple:
-        return tuple(None if r.get(c) is None else str(r[c]) for c in COLUMNS)
+        return tuple(None if r.get(c) is None else str(r[c]) for c in columns)
 
-    held = {r["row_id"]: same(r) for r in table_dicts(db, TABLE, ("row_id",))}
+    held = {r["row_id"]: same(r) for r in table_dicts(db, table, ("row_id",))}
     ids = {r["row_id"] for r in rows}
-    sql = f"INSERT OR REPLACE INTO {TABLE} ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})"  # nosemgrep
-    reqs = [stmt(sql, [r[c] for c in COLUMNS]) for r in rows if held.get(r["row_id"]) != same(r)]
-    reqs += [stmt(f"DELETE FROM {TABLE} WHERE row_id = ?", [i]) for i in held if i not in ids]  # nosemgrep
+    sql = f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})"  # nosemgrep
+    reqs = [stmt(sql, [r[c] for c in columns]) for r in rows if held.get(r["row_id"]) != same(r)]
+    reqs += [stmt(f"DELETE FROM {table} WHERE row_id = ?", [i]) for i in held if i not in ids]  # nosemgrep
     for i in range(0, len(reqs), 200):
         db.pipeline(reqs[i:i + 200])
     return len(reqs)
+
+
+def write_steps(db, rows: list[dict]) -> int:
+    """Bring the stored steps to this build."""
+    return write_rows(db, TABLE, COLUMNS, INTS, {"step": "step, finished", "office": "office_name, step"}, rows)

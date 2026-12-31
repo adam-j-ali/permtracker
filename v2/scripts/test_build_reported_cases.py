@@ -12,7 +12,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import build_reported_cases as b  # noqa: E402
+import build_reported_cases as b
+import lib_reported_updates as u  # noqa: E402
 import lib_reported_summary as rs
 
 
@@ -585,26 +586,38 @@ def main() -> int:
              "accountEvents": [{"on": "2026-03-01", "code": "fta0"}, {"on": "2026-02-01", "form": "I-140", "code": "IAF"},
                                {"on": "2026-02-02", "form": "N-400", "code": "X1"}]},
             {"id": "t2", "accountEvents": []}]
-    got = b.account_events(rows)
+    got = u.timeline_events(rows)
     check(got == [{"key": "timeline:t1", "form": "I-485", "code": "FTA0", "on": "2026-03-01", "filed": "2026-01-02"},
                   {"key": "timeline:t1", "form": "I-140", "code": "IAF", "on": "2026-02-01", "filed": "2025-05-01"}],
-          f"coded updates with their form's filing day, a form with no filing day left out: {got}")
-    check(b.account_events([{"id": "t1", "i485FiledOn": "2026-01-02"}]) is None,
+          f"updates with their form's filing day, a form with no track left out: {got}")
+    stored = u.timeline_events([{"id": "t3", "i485FiledOn": "2026-01-02",
+                                 "accountEvents": [{"on": "2026-03-02", "form": "i485"}]}])
+    check(stored == [{"key": "timeline:t3", "form": "I-485", "code": None, "on": "2026-03-02", "filed": "2026-01-02"}],
+          f"the form as a timeline stores it, and no code means a silent update: {stored}")
+    check(u.timeline_events([{"id": "t1", "i485FiledOn": "2026-01-02"}]) is None,
           "an export with no accountEvents field leaves the stored figures as they are")
 
-    # A sheet's FTA1 day joins them, and one person in a sheet and a shared timeline counts once.
-    sheet = b.sheet_account_events([{"source": "sheet-a", "row_no": 7, "fta1": "yes 2026-11-03", "receipt_date": "2026-05-01"},
-                                    {"source": "sheet-a", "row_no": 8, "fta1": "no"},
-                                    {"source": "sheet-a", "row_no": 9, "fta1": None}])
+    # A sheet's FTA days join them, and one person in a sheet and a shared timeline counts once. Its FTA0 is unnumbered
+    # (the first in one sheet, the third in another), so it times no code's first.
+    sheet = u.sheet_events([{"source": "sheet-a", "row_no": 7, "fta1": "yes 2026-11-03", "receipt_date": "2026-05-01"},
+                            {"source": "sheet-a", "row_no": 8, "fta1": "no"},
+                            {"source": "sheet-a", "row_no": 9, "fta0": "yes"}])
     check(sheet == [{"key": "sheet-a:7", "form": "I-485", "code": "FTA1", "on": "2026-11-03", "filed": "2026-05-01"}],
           f"a sheet's dated FTA1 is an I-485 update with its filing day; yes-or-no without a day is left out: {sheet}")
+    third = u.sheet_events([{"source": "sheet-a", "row_no": i, "fta0": "yes 2026-03-05"} for i in range(6)])
+    check(len(third) == 6 and not rs.account_code_view([{**e, "listed": True} for e in third], datetime.date(2026, 4, 1))["codes"],
+          "a sheet's FTA0 day is no first FTA0")
+    vs = u.visastats_events([{"row_no": 4, "petition": "EB-2 NIW", "priority_date": "2026-01-05", "silent_updates": '["2026-03-01"]'}])
+    check(vs == [{"key": "visastats:4", "form": "I-140", "code": None, "on": "2026-03-01", "filed": "2026-01-05"}], f"VisaStats' days are on the I-140: {vs}")
+    post = u.post_events([{"source": "reddit", "key": "k", "updates": '[{"on": "2026-03-01", "form": "I-485", "code": "fta0"}]'}])
+    check(post == [{"key": "reddit:k", "form": "I-485", "code": "FTA0", "on": "2026-03-01", "filed": None}], f"a post's listed updates: {post}")
     told = {"shows": True, "adds_nothing": False, "category": "EB-2"}
     cases = [{"id": "c1", "sources": [{"source": "timeline", "key": "t1"}, {"source": "sheet-a", "key": "7"}], **told},
              {"id": "c2", "sources": [{"source": "sheet-a", "key": "9"}], **told}]
-    both = b.events_by_person(got + sheet + [{"key": "sheet-b:1", "form": "I-485", "code": "FTA1", "on": "2026-11-04"}], cases)
+    both = u.events_by_person(got + sheet + [{"key": "sheet-b:1", "form": "I-485", "code": "FTA1", "on": "2026-11-04"}], cases)
     check([e["key"] for e in both] == ["c1", "c1", "c1", "sheet-b:1"],
           f"events keyed by the merged case their record joined, others keep their own: {[e['key'] for e in both]}")
-    known = b.events_by_person([{"key": k} for k in ("sheet-a:7", "sheet-a:9", "sheet-b:1")], cases)
+    known = u.events_by_person([{"key": k} for k in ("sheet-a:7", "sheet-a:9", "sheet-b:1")], cases)
     check([bool(e.get("listed")) for e in known] == [False, True, False],
           f"only an event on a case the search lists is marked listed, never one a shared timeline joined: {known}")
     # A private timeline merged with a public sheet row makes a listed case. Its updates are still nobody's to read: they go
@@ -613,17 +626,17 @@ def main() -> int:
                 **told} for i in range(6)]
     seen = lambda n, source, code: [{"key": f"{source}:{'t' if source == 'timeline' else ''}{i}", "form": "I-485", "code": code,  # noqa: E731
                                      "on": "2026-03-01" if source == "timeline" else "2026-03-05", "filed": "2026-01-02"} for i in range(n)]
-    people = lambda evs: {c["code"]: c["people"] for c in rs.account_code_view(b.events_by_person(evs, private), datetime.date(2026, 4, 1))["codes"]}  # noqa: E731
-    check([e["listed"] for e in b.events_by_person(seen(1, "timeline", "FTA0") + seen(1, "sheet-a", "FTA1"), private)] == [False, True],
+    people = lambda evs: {c["code"]: c["people"] for c in rs.account_code_view(u.events_by_person(evs, private), datetime.date(2026, 4, 1))["codes"]}  # noqa: E731
+    check([e["listed"] for e in u.events_by_person(seen(1, "timeline", "FTA0") + seen(1, "sheet-a", "FTA1"), private)] == [False, True],
           "in a listed case, only the update from the record the search shows is listed")
     check(people(seen(6, "timeline", "FTA0")) == {"FTA0": 5}, f"six private timelines' code counts five: {people(seen(6, 'timeline', 'FTA0'))}")
     both = seen(6, "sheet-a", "FTA1")
     check(people(both) == people(both + seen(1, "timeline", "FTA1")) == {"FTA1": 6},
           "a private update earlier than the same person's public one takes nothing off the count")
-    silent = b.sheet_silent_events([{"source": "sheet-a", "row_no": 7, "silent_updates": '["2026-11-03", "2026-11-10 09:12"]'},
-                                    {"source": "sheet-a", "row_no": 8, "silent_updates": "[]"},
-                                    {"source": "sheet-a", "row_no": 9, "silent_updates": "not json"}])
-    check(silent == [{"key": "sheet-a:7", "on": "2026-11-03"}, {"key": "sheet-a:7", "on": "2026-11-10"}],
+    silent = u.sheet_events([{"source": "sheet-a", "row_no": 7, "silent_updates": '["2026-11-03", "2026-11-10 09:12"]'},
+                             {"source": "sheet-a", "row_no": 8, "silent_updates": "[]"},
+                             {"source": "sheet-a", "row_no": 9, "silent_updates": "not json"}])
+    check([(e["key"], e["on"], e["code"]) for e in silent] == [("sheet-a:7", "2026-11-03", None), ("sheet-a:7", "2026-11-10", None)],
           f"each listed day one silent update, an unreadable cell skipped: {silent}")
 
     # The runs between the hourly ones build only when something shared changed: a report hidden, edited or deleted.

@@ -991,10 +991,11 @@ const mergeRowV = v.object({
   passportReturnedOn: v.optional(v.string()),
   usEntryOn: v.optional(v.string()),
   /**
-   * The account updates listed with a code (form, code, day), for the account codes' figures in the server's summary.
-   * Always sent, empty when none, so the builder can tell this export from an older one.
+   * The account updates listed (form, day, and the code when there was one; without one it's a silent update), for the
+   * account updates' figures in the server's summary. Always sent, empty when none, so the builder can tell this export
+   * from an older one.
    */
-  accountEvents: v.optional(v.array(v.object({ on: v.string(), form: v.optional(v.string()), code: v.string() }))),
+  accountEvents: v.optional(v.array(v.object({ on: v.string(), form: v.optional(v.string()), code: v.optional(v.string()) }))),
 });
 
 /** What the export says of a notice: which kind it was, and how it ended only for one of intent to deny. Nothing while NOID_OPEN is off. */
@@ -1003,7 +1004,7 @@ const sentNotice = <T>(e: { notice?: string; outcome?: string }, as: (notice: st
 
 /**
  * Every shown timeline's dates, for scripts/build_reported_cases.py (GET /reported-export, the server's secret).
- * Internal, and narrower than any page's read: dates, categories, offices, how the interview went and coded account
+ * Internal, and narrower than any page's read: dates, categories, offices, how the interview went and account
  * updates only. The server's summary (scripts/lib_reported_summary.py) works out every figure from them; nothing here
  * counts. A status held and a priority date, promised only in totals over at least five people, are each on one timeline for each connection, since the server
  * can't tell people apart.
@@ -1078,7 +1079,7 @@ export const exportForMerge = internalQuery({
             usEntryOn: r.usEntryOn,
           }
         : {}),
-      accountEvents: (r.accountEvents ?? []).flatMap((e) => (e.code ? [{ on: e.on, form: e.form, code: e.code }] : [])),
+      accountEvents: (r.accountEvents ?? []).map((e) => ({ on: e.on, form: e.form, code: e.code })),
     }));
   },
 });
