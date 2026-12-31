@@ -207,7 +207,8 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           <figcaption className="text-base font-semibold">
             Certified, denied and withdrawn, day by day
           </figcaption>{" "}
-          <DecisionPeriods views={packViews(views)} bare className="mt-3" />
+          {/* The days alone travel to the browser: this chart has no week, month or year switch. */}
+          <DecisionPeriods views={packViews({ ...views, periods: { day: views.periods.day, week: [], month: [], year: [] } })} bare className="mt-3" />
         </figure>{" "}
         {/* A plain form: the day browser below reads ?day=, so this works before any script runs. */}
         <form action="/perm-decision-activity#day" method="get" className="border-2 border-border bg-sage p-5">
