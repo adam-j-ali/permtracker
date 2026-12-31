@@ -36,6 +36,7 @@ import {
   planListed,
   planOtherDate,
   planSeries,
+  planSlimSeries,
   planWordCount,
   planSlimFacets,
   planSlimList,
@@ -61,7 +62,7 @@ import {
   type ListPlan,
 } from "./plan";
 import { DEFAULT_SORT, EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
-import { cellsKept, wordCells } from "./slim";
+import { cellsKept, groupOfCode, wordCells } from "./slim";
 import { sortWalkBuilt, type IndexNames } from "./sortIndexes";
 import { byExpiry } from "./wageExpiry";
 
@@ -491,14 +492,15 @@ const zeroCounts = (): Record<StatusGroup, number> =>
  * Counts by period and status group over every table the search reads, one point for every period from the range's
  * first to its last (the search's own range for that lens, or the first and last period with cases), zeros included.
  */
-export async function seriesOf(asked: SearchQuery, grain: Grain, lens: Lens, read: Reader, today: string): Promise<SeriesPoint[]> {
+export async function seriesOf(asked: SearchQuery, grain: Grain, lens: Lens, read: Reader, today: string, built?: IndexNames): Promise<SeriesPoint[]> {
   const q = byExpiry(asked).query;
   const counts = new Map<string, Record<StatusGroup, number>>();
   for (const table of tablesFor(q)) {
-    const plan = planSeries(q, grain, lens, table);
+    const slim = await slimLead(q, table, read, built);
+    const plan = slim ? planSlimSeries(q, grain, lens, table, slim.by) : planSeries(q, grain, lens, table);
     for (const r of await read(plan.sql, plan.args, table)) {
       const start = String(r.start);
-      const group = String(r.status_group) as StatusGroup;
+      const group = (slim ? groupOfCode(r.status_group) : String(r.status_group)) as StatusGroup;
       const c = counts.get(start) ?? zeroCounts();
       if (group in c) c[group] += num(r.n);
       counts.set(start, c);

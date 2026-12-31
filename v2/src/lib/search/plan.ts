@@ -1874,6 +1874,13 @@ export function planSeries(asked: SearchQuery, grain: Grain, lens: Lens, table: 
   };
 }
 
+/** The same counts for a search the slim table answers: each day's date is written out once, whatever its cases. */
+export function planSlimSeries(q: SearchQuery, grain: Grain, lens: Lens, table: IndexTable, by: SlimBy = sourceLens(q)): { sql: string; args: Arg[] } {
+  const { sql, args } = slimMatches(q, table, by, null, [`g.${lens} IS NOT NULL`]);
+  const days = `SELECT date(g.${lens} * 86400, 'unixepoch') AS day, g.status_group AS status_group, COUNT(*) AS n ${sql} GROUP BY g.${lens}, g.status_group`;
+  return { sql: `SELECT ${bucketSql(grain, "day")} AS start, status_group, SUM(n) AS n FROM (${days}) GROUP BY 1, 2 ORDER BY 1, 2`, args };
+}
+
 export const FACET_FIELDS = [
   "program",
   "status_group",

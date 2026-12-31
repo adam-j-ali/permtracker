@@ -391,7 +391,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       const lens = (p.get("lens") ?? "filed") as Lens;
       if (!(GRAINS as readonly string[]).includes(grain)) return bad(`"${grain}" isn't a period: day, week, month, quarter, fy or year`);
       if (lens !== "filed" && lens !== "decided") return bad(`"${lens}" isn't a date to count by: filed or decided`);
-      const [points, updatedAt] = await Promise.all([seriesOf(query, grainFor(finestOfSearch(tables, lens), grain), lens, read, easternDay()), indexUpdatedAt()]);
+      const [points, updatedAt] = await Promise.all([seriesOf(query, grainFor(finestOfSearch(tables, lens), grain), lens, read, easternDay(), built), indexUpdatedAt()]);
       return NextResponse.json(
         { points, updatedAt, refused, query: searchToParams(query).toString() },
         { headers: { ...CACHE, ...robotsFor(query) } },

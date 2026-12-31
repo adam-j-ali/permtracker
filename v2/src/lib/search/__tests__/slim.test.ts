@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import codes from "../../../../scripts/data/search_codes.json";
-import { chipCountsOf, searchCases, type Reader } from "../engine";
+import { chipCountsOf, searchCases, seriesOf, type Reader } from "../engine";
 import { BROAD_ATTRS, planFacets, planList, slimLed, type FacetField, type SlimLead } from "../plan";
 import { EMPTY_QUERY, PROGRAMS, STATUS_GROUPS, type SearchQuery, type Sort } from "../query";
 import { makeIndex, type Row } from "./fixture";
@@ -130,6 +130,19 @@ describe("a search read through the slim, counts and daily tables", () => {
       for (const page of [1, 2, 7, 90]) {
         const asked = q({ ...filters, sort, page });
         expect(await answer(asked), JSON.stringify({ sort, page })).toEqual(await answer(asked, NOTHING_BUILT));
+      }
+    }
+  });
+
+  it("draws every chart by period as reading every case does", async () => {
+    for (const [filters, lead] of SEARCHES) {
+      for (const lens of ["filed", "decided"] as const) {
+        for (const grain of ["day", "week", "month", "quarter", "fy", "year"] as const) {
+          const chart = (built?: typeof NOTHING_BUILT) => seriesOf(q(filters), grain, lens, reader, "2026-12-31", built);
+          expect(await chart(), JSON.stringify({ lens, grain, filters })).toEqual(await chart(NOTHING_BUILT));
+        }
+        const read = await statements((r) => seriesOf(q(filters), "month", lens, r, "2026-12-31"));
+        expect(read.some((x) => x.sql.includes("case_search_slim AS g")), JSON.stringify({ lens, filters })).toBe(lead !== null);
       }
     }
   });

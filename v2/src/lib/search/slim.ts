@@ -42,11 +42,14 @@ const nameOf = (list: Record<string, number>): ReadonlyMap<number, string> => ne
 const PROGRAM_NAMES = nameOf(codes.program);
 const GROUP_NAMES = nameOf(codes.status_group);
 
+/** A status group's name from the number the slim table holds it as. */
+export const groupOfCode = (code: unknown): string => GROUP_NAMES.get(Number(code)) ?? "";
+
 /** The rows of a count by program and status group, with their codes read back as names. */
 export function wordCells(rows: readonly Record<string, unknown>[]): WordCell[] {
   return rows.map((r) => ({
     program: PROGRAM_NAMES.get(Number(r.program)) ?? "",
-    status_group: GROUP_NAMES.get(Number(r.status_group)) ?? "",
+    status_group: groupOfCode(r.status_group),
     n: Number(r.n),
   }));
 }
