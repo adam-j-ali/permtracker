@@ -115,6 +115,7 @@ describe("figures that come with an answer so none is made up", () => {
     expect(JSON.stringify(found)).toContain("half within 31 days");
     // A step with no middle yet is left out, never given as a time.
     expect((found!.ourReceiptSample as { says: string[] }).says).toHaveLength(1);
+    expect((await stepTimesNamed("when does the physical card come after approval"))!.map((f) => f.form)).toEqual(["I-485"]);
     expect(await stepTimesNamed("can I travel")).toBeNull();
   });
 

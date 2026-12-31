@@ -151,12 +151,21 @@ export async function oursFor(form: string): Promise<Data | null> {
 
 const FAMILY_WORDS = /\b(family|marriage|married|spouse|husband|wife|parents?|relatives?)\b/i;
 
+/** A question about a step that names no form: "when does my card come after approval" was answered "1 to 3 weeks", from memory. */
+const SAID_WITHOUT_ITS_NUMBER: readonly (readonly [RegExp, string])[] = [
+  [/\b(green card|physical card|card (delivery|production|mailed|in the mail)|adjustment of status)\b/i, "I-485"],
+  [/\b(work permit|ead|employment authorization)\b/i, "I-765"],
+  [/\b(naturalization|citizenship|oath)\b/i, "N-400"],
+];
+
 /**
  * How long each step took, for the forms a question about how things work names. The guides hold no times, and a model
  * asked for them filled the gap from memory ("biometrics typically 3 to 6 weeks"), so the figures come with the guides.
  */
 export async function stepTimesNamed(question: string): Promise<Data[] | null> {
-  const forms = [...new Set([...question.matchAll(/\b([ING])-?(\d{3,4}[A-Z]?)\b/gi)].map((m) => `${m[1]}-${m[2]}`.toUpperCase()))].slice(0, 2);
+  const numbered = [...question.matchAll(/\b([ING])-?(\d{3,4}[A-Z]?)\b/gi)].map((m) => `${m[1]}-${m[2]}`.toUpperCase());
+  const worded = numbered.length ? [] : SAID_WITHOUT_ITS_NUMBER.filter(([said]) => said.test(question)).map(([, form]) => form);
+  const forms = [...new Set([...numbered, ...worded])].slice(0, 2);
   const read = await Promise.all(forms.map((form) => stepTimesOf(form, FAMILY_FORMS.has(form) || FAMILY_WORDS.test(question))));
   const held = read.filter((r) => r !== null);
   return held.length ? held : null;
