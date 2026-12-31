@@ -38,6 +38,7 @@ check(ap.missing_next_step("/page", BEFORE_H1), "a step above the H1 doesn't cou
 check(ap.missing_next_step("/page", IN_SCRIPT), "the mark inside the page's data doesn't count")
 check(ap.missing_next_step("/page", "<h1>Title</h1>"), "a page with no <main> is a finding")
 check(not ap.missing_next_step("/privacy", WITHOUT), "an allowed page passes")
+check(not ap.missing_next_step("/case-search?programs=perm", WITHOUT), "an allowed page passes with a filter in its address")
 check(all(ap.NO_NEXT_STEP.values()), "every allowed page says why")
 
 sys.exit(1 if FAILS else 0)

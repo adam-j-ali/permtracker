@@ -384,8 +384,10 @@ export default async function MethodologyPage() {
         </h1>{" "}
         <h2 id="how-reliable" className={`${CARD_TITLE} mt-4 scroll-mt-24`}>How reliable is this data?</h2>{" "}
         <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-          An agency&apos;s own count is printed as the agency published it, named with its day. Figures from cases people reported
-          aren&apos;t a sample of everyone, since people with a fast or stuck case post more.
+          An agency&apos;s own count is printed as the agency published it, named with its day.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Figures from cases people reported aren&apos;t a sample of everyone, since people with a fast or stuck case post more.
           {backtest?.current.within7Share != null ? (
             <>
               {" "}Our PERM dates are scored against what DOL then did: {formatShareOf(backtest.current.within7Share, 1)} of{" "}
