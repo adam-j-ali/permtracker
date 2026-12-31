@@ -110,6 +110,7 @@ from lib_search_changes import announce_load  # noqa: E402
 from lib_gov_data import SPREADSHEET_NS, column_index, fetch, log, read_shared_strings  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import canonical_soc  # noqa: E402
+from lib_workers import H1B, WORKER_FLOOR, WORKER_TOP, display  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -781,17 +782,6 @@ def write_country_years(db, countries: dict[tuple[str, int], list[int]], fys: li
 
 
 FACETS = ("citizenship", "education", "visa_class", "institution", "major")
-FACET_FLOOR = 10  # history cases an entity needs before its breakdowns are written
-FACET_TOP = 6
-
-
-def display(facet: str, value: str) -> str:
-    """Countries print in upper case in DOL's file; the page reads them in title case."""
-    if facet in ("citizenship",):
-        return " ".join(w.capitalize() if w.isalpha() else w for w in value.lower().split())
-    return value
-
-
 def employer_page_slugs(db) -> set[str]:
     """Every slug an employer page answers to: the published entities and the
     live-only employers. A history row's fallback slug is neither."""
@@ -823,11 +813,11 @@ def build_history_facets(db, occ_slug_by_code: dict[str, str]) -> int:
                 k, v, n = str(r[0]), str(r[1]), int(r[2])
                 k = canonical_soc(k) if kind == "occupation" else k
                 slug = (k if k in pages else None) if kind == "employer" else occ_slug_by_code.get(k)
-                if not slug or totals.get(k, 0) < FACET_FLOOR:
+                if not slug or totals.get(k, 0) < WORKER_FLOOR:
                     continue
                 groups[slug][v] = groups[slug].get(v, 0) + n
             for slug, values in groups.items():
-                ranked = sorted(values.items(), key=lambda kv: (-kv[1], kv[0]))[:FACET_TOP]
+                ranked = sorted(values.items(), key=lambda kv: (-kv[1], kv[0]))[:WORKER_TOP]
                 for pos, (v, n) in enumerate(ranked):
                     out.append((kind, slug, facet, pos, v, display(facet, v), n))
     db.execute("DELETE FROM perm_history_facets")
@@ -1515,14 +1505,16 @@ def build_history_years_wages(db, min_cells: int = WAGE_CELL_FLOOR) -> int:
     years: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0])
     states: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
     wages: dict[tuple[int, str, str], list[float]] = defaultdict(list)
+    h1b: Counter = Counter()
     for a, b in decision_slices(str(first), str(last)) if first and last else []:
-        for status, fy, soc, state, wage in rows_of(db.execute(
-                "SELECT status, fiscal_year, soc_code, state, wage FROM perm_cases_history "
+        for status, fy, soc, state, wage, visa in rows_of(db.execute(
+                "SELECT status, fiscal_year, soc_code, state, wage, visa_class FROM perm_cases_history "
                 "WHERE decision_date >= ? AND decision_date < ?", [a, b])):
             if status not in OUTCOMES or not str(fy or "").isdigit():
                 continue
             year = int(fy)
             years[year][OUTCOMES.index(status)] += 1
+            h1b[year] += visa == H1B
             # A row with no worksite state counts under "", as perm_cases' coverage doc counts it.
             states[str(state or "")][OUTCOMES.index(status)] += 1
             group = SOC_GROUP.match(str(soc or "").strip())
@@ -1546,7 +1538,7 @@ def build_history_years_wages(db, min_cells: int = WAGE_CELL_FLOOR) -> int:
     # The cells a rebuild didn't write go only after every new one is in, so the page never reads an empty table.
     db.execute("DELETE FROM perm_history_wage_cells WHERE built_at < ?", [built])
     doc = {
-        "years": [{"fiscalYear": str(y), "total": sum(c), "certified": c[0], "denied": c[1], "withdrawn": c[2]}
+        "years": [{"fiscalYear": str(y), "total": sum(c), "certified": c[0], "denied": c[1], "withdrawn": c[2], "h1b": h1b[y]}
                   for y, c in sorted(years.items(), reverse=True)],
         "byState": [{"state": s, "total": sum(c), "certified": c[0], "denied": c[1], "withdrawn": c[2]}
                     for s, c in sorted(states.items(), key=lambda kv: (-sum(kv[1]), kv[0]))],

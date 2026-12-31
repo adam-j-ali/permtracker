@@ -155,7 +155,7 @@ def main() -> int:
     ])
     db.conn.commit()
 
-    h.FACET_FLOOR = 1
+    h.WORKER_FLOOR = 1
     rc = run(db, ["--local", FY2010, BROKEN, FY2021, FY2009])
     check(f"a broken year makes the run exit 1 but not stop it (got {rc})", rc == 1)
     years = {(s, fy): (c, d, w) for s, fy, c, d, w in

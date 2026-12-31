@@ -124,6 +124,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [How often does USCIS send an RFE on work visas?](https://permtracker.app/uscis-rfe-rates)
 - [Is the site or its data down?](https://permtracker.app/status)
 - [What timelines have other people reported?](https://permtracker.app/green-card-timelines)
+- [How do I check a USCIS case by its receipt number?](https://permtracker.app/uscis-case-status)
 - [What's happening with my USCIS case?](https://permtracker.app/uscis-case-status)
 - [How many cases were approved in my receipt block today?](https://permtracker.app/uscis-receipt-blocks)
 - [Which receipt block is USCIS processing?](https://permtracker.app/uscis-receipt-blocks)
@@ -133,6 +134,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 
 ### The wage request and PERM
 
+- [Is there premium processing for a PERM?](https://permtracker.app/premium-processing#questions)
 - [What is Form ETA-9089?](https://permtracker.app/guides/what-is-form-eta-9089)
 - [How many days after PERM approval do I have to file the I-140?](https://permtracker.app/guides/eta-9089-expiration-and-i140-deadline)
 - [How long does an employer have to answer a PERM audit?](https://permtracker.app/tools/rfi-deadline)
@@ -164,6 +166,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Is there a sample PERM recruitment report?](https://permtracker.app/guides/perm-recruitment-report-sample#a-sample-report-to-adapt)
 - [Can we file the PERM after the prevailing wage expired?](https://permtracker.app/guides/file-perm-after-prevailing-wage-expires#the-rule)
 - [Did recruitment start in time if my prevailing wage already expired?](https://permtracker.app/guides/file-perm-after-prevailing-wage-expires#check-your-own-case)
+- [What is an ETA case number?](https://permtracker.app/guides/find-your-dol-case-number#what-the-eta-case-number-looks-like)
 - [How does DOL work out the prevailing wage?](https://permtracker.app/guides/how-dol-sets-a-prevailing-wage#where-the-number-comes-from)
 - [What do the four prevailing wage levels mean?](https://permtracker.app/guides/how-dol-sets-a-prevailing-wage#what-the-four-wage-levels-mean)
 - [Does DOL decide PERM cases in the order they were filed?](https://permtracker.app/guides/how-the-perm-queue-works#who-gets-decided-first)
@@ -256,6 +259,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Is there a PERM timeline calculator?](https://permtracker.app/tools/perm-timeline-calculator)
 - [How can I find a case without its number?](https://permtracker.app/case-search)
 - [Can I get an email when my case changes?](https://permtracker.app/perm-case-alerts)
+- [What does analyst review mean on a PERM case?](https://permtracker.app/perm-case-statuses#analyst-review)
 - [What does my DOL case status mean?](https://permtracker.app/perm-case-statuses)
 - [How often is PERM denied?](https://permtracker.app/perm-denial-risk)
 - [What are my PERM deadlines?](https://permtracker.app/tools/perm-deadline-calculator)
@@ -281,11 +285,13 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Where do employers recruit for PERM?](https://permtracker.app/perm-recruitment)
 - [Which cities file the most PERM cases?](https://permtracker.app/perm-cities)
 - [Which industries file the most PERM cases?](https://permtracker.app/perm-industries)
+- [What visa do most PERM workers have?](https://permtracker.app/perm-by-the-numbers#visas)
 - [Which countries do PERM workers come from?](https://permtracker.app/perm-countries)
 - [How many cases did DOL decide today?](https://permtracker.app/perm-queue#today)
 - [How fast is the queue moving?](https://permtracker.app/perm-queue#decisions)
 - [Who is at RFI, audit or appeal?](https://permtracker.app/perm-rfi-audit)
 - [What was filed on a given day?](https://permtracker.app/perm-queue#filings)
+- [Can I check my PERM status at USCIS?](https://permtracker.app/perm-case-status)
 - [Why does DOL's daily PERM count swing so much?](https://permtracker.app/guides/what-dol-decides-in-a-day)
 - [Where are the most PERM jobs?](https://permtracker.app/guides/where-perm-jobs-are)
 
@@ -338,6 +344,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Where does my priority date come from?](https://permtracker.app/guides/read-your-priority-date-history#where-your-priority-date-comes-from)
 - [Has the cutoff for my category moved backwards before?](https://permtracker.app/guides/read-your-priority-date-history#what-the-chart-is-actually-showing)
 - [How many people are ahead of me for a visa number?](https://permtracker.app/tools/i485-queue-position)
+- [Is EB-3 faster than EB-2?](https://permtracker.app/guides/eb2-vs-eb3-perm#where-the-queues-differ)
 - [Should I downgrade from EB-2 to EB-3, or upgrade?](https://permtracker.app/guides/eb2-vs-eb3-perm#downgrading-and-upgrading)
 - [Which chart does USCIS use this month, dates for filing or final action?](https://permtracker.app/visa-bulletin#uscis-chart-h)
 - [What are this month's green card cutoffs for every category?](https://permtracker.app/visa-bulletin/categories)
@@ -468,6 +475,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [My LCA is still in process after seven working days. What does it mean?](https://permtracker.app/guides/how-long-lca-certification-takes#what-a-delay-means)
 - [How do I check an H-1B LCA by its case number?](https://permtracker.app/guides/look-up-an-lca-by-number#look-it-up)
 - [Does my employer have to give me a copy of the LCA?](https://permtracker.app/guides/look-up-an-lca-by-number#where-to-get-the-number-if-you-dont-have-it)
+- [What is an LCA public access file, and what goes in it?](https://permtracker.app/guides/what-an-lca-is#what-a-public-access-file-holds)
 - [What is an LCA?](https://permtracker.app/guides/what-an-lca-is#what-the-employer-is-actually-promising)
 - [Does a certified LCA mean my H-1B is approved?](https://permtracker.app/guides/what-an-lca-is#what-certified-means-and-what-it-doesnt)
 - [Can I extend my H-1B past six years?](https://permtracker.app/guides/h1b-six-year-limit-with-perm-pending)
@@ -619,7 +627,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [H-1B wage sources](https://permtracker.app/lca-wage-sources): Where H-1B prevailing wages come from, by fiscal year: DOL's OES data, private salary surveys (publishers and survey names) or union contracts, and the employers that use surveys most, from DOL's LCA files.
 - [Was my work permit extended?](https://permtracker.app/tools/ead-extension): Whether a work permit was automatically extended by its renewal, and to when: nothing for renewals received on or after October 30, 2025 (8 CFR 274a.13(e)), up to 540 days before that under 274a.13(d).
 - [Find a green card sponsor](https://permtracker.app/sponsor-finder): Employers that file PERM cases for a job, typed in plain words: each employer's filings, approval rate, median offered wage and typical time to a decision for that job and state. The list filters and sorts by any of them, and by industry, cases waiting with DOL now, H-1B transfers and likely cap-exempt status. Each employer links to its full record. A second view lists jobs open now at employers that have filed PERM, by title, state and what the posting says about visa sponsorship, for the employers whose job list can be read.
-- [PERM by the numbers](https://permtracker.app/perm-by-the-numbers): The PERM totals DOL's own case records add up to and DOL doesn't publish, counted from its case status: cases waiting by stage and filing month, holds by employer with the day each began, decisions per day, new filings by week, job and employer, employers new to PERM, RFIs issued per week, wage requests waiting, and every reading of DOL's processing-times page. Under them, every program at a glance: one dated figure for each, in the order a case meets them, each linking its own page: the wage request and PERM waits, the I-140, NIW, I-485 and work permit times, the visa bulletin's EB-2 date, approved petitions waiting for a visa, the busiest field office, the NVC waiting list and consulates, then the H-1B lottery, LCAs, the I-129, H-2B and O-1, work visa interviews, the family I-130, asylum, the immigration courts, TPS, DACA, citizenship, USCIS receipts and people's reported timelines.
+- [PERM by the numbers](https://permtracker.app/perm-by-the-numbers): The PERM totals DOL's own case records add up to and DOL doesn't publish, counted from its case status: cases waiting by stage and filing month, holds by employer with the day each began, decisions per day, new filings by week, job and employer, employers new to PERM, RFIs issued per week, wage requests waiting, and every reading of DOL's processing-times page, and which visa PERM workers held, by fiscal year with the share for H-1B holders. Under them, every program at a glance: one dated figure for each, in the order a case meets them, each linking its own page: the wage request and PERM waits, the I-140, NIW, I-485 and work permit times, the visa bulletin's EB-2 date, approved petitions waiting for a visa, the busiest field office, the NVC waiting list and consulates, then the H-1B lottery, LCAs, the I-129, H-2B and O-1, work visa interviews, the family I-130, asylum, the immigration courts, TPS, DACA, citizenship, USCIS receipts and people's reported timelines.
 - [PERM recruitment](https://permtracker.app/perm-recruitment): Where PERM employers recruit and how long before filing, from DOL's Form 9089 Section H over every decided case filed on the current form: the Sunday ads and the newspapers by state, the additional steps, the notice of filing, and the days from each step to filing.
 - [Layoffs reported on PERM](https://permtracker.app/perm-layoff-disclosures): Each employer's answer to Form 9089's layoff question (Section G, Item 12: a layoff in the job's occupation, in the area, in the six months before filing), from DOL's PERM files: the share of applications saying yes each fiscal year since FY2015, the employers and occupations with the most, how those cases ended against the rest, and every employer that said yes.
 - [OPT and CPT employers](https://permtracker.app/opt-employers): ICE's own top-200 lists of employers of F-1 students on OPT, STEM OPT and CPT, for every year ICE published one, as ICE printed them.

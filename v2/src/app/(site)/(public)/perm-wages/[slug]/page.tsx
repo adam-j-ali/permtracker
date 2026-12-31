@@ -71,6 +71,7 @@ import { WorkerMix } from "@/components/entities/WorkerMix";
 import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
 import { historyYears } from "@/lib/entityMakeup";
 import { historyMakeup, workerFacets } from "@/lib/db/employerHistory";
+import { fiscalSpan, getWorkerVisas } from "@/lib/db/workerVisas";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { aliasTarget, entityFacets, stateFacetCoverage, type FacetRow, type StateFacetCoverage } from "@/lib/db/entityDetail";
 import { canDrawStateMap, mapStates, type MapEra } from "@/lib/stateMap";
@@ -251,7 +252,7 @@ export default async function OccupationPage({
   // no code on file simply has no ladder rather than a wrong one.
   const wageKey = row.code ?? "";
   const socKey = socGroup(row.code);
-  const [stats, dist, near, ladderYears, stateLadders, facets, freshness, workers, h1b, pwdLinks, makeup, coverage, ownTimes, timesDoc] = await Promise.all([
+  const [stats, dist, near, ladderYears, stateLadders, facets, freshness, workers, h1b, pwdLinks, makeup, coverage, ownTimes, timesDoc, visas] = await Promise.all([
     getDisclosureSummary(),
     fieldDistribution(KIND, MIN_DECIDED_FOR_RATE),
     comparables({
@@ -286,6 +287,8 @@ export default async function OccupationPage({
     // key reads). A failure only drops them.
     getEntityTimes(KIND, slug).catch(softFail("perm-wages/[slug]/page.getEntityTimes", null)),
     getTimesDoc().catch(softFail("perm-wages/[slug]/page.getTimesDoc", null)),
+    // Only the years the recent visas cover; a failure shows the older cases alone.
+    getWorkerVisas().catch(softFail("perm-wages/[slug]/page.getWorkerVisas", null)),
     // The two sections about the job itself, read beside the rest.
     codeIntroReads(row.code),
     facetsRead.then((f) => occupationReads(row.code, f.city ?? [])),
@@ -632,7 +635,11 @@ export default async function OccupationPage({
         lead={facets.recruit_lead}
         className="mt-6"
       />{" "}
-      <WorkerMix facets={workers} subject="occupation" />
+      <WorkerMix
+        facets={workers}
+        recent={visas ? { facets, years: fiscalSpan(visas.recent) } : null}
+        subject="occupation"
+      />
       </ChapterFold>
       </Chapter>
 

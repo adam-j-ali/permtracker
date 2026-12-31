@@ -1164,6 +1164,7 @@
   "nvc_waiting_list": "dataset:nvc-waiting-list",
   "onet_reference": "dataset:onet",
   "perm_history": "once: PERM decisions of FY2008 to FY2023, files DOL finished; loaded once",
+  "perm_worker_visas": "dataset:perm-cases",
   "perm_history_years": "once: PERM decisions of FY2008 to FY2023, files DOL finished; loaded once",
   "scorecard_rivals": "site: on the admin page alone, with its own day",
   "server_health": "site: the server's own health report, aged by the off-server watch (watch.quiet)",

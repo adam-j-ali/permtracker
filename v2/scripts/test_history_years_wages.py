@@ -86,11 +86,15 @@ def seed(rows: list[tuple], current: list[str] = ()) -> SqliteDb:
     db.conn.executescript("""
         CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY);
         CREATE TABLE perm_cases_history (case_number TEXT PRIMARY KEY, status TEXT NOT NULL, decision_date TEXT,
-                                         fiscal_year TEXT, soc_code TEXT, state TEXT, wage REAL);
+                                         fiscal_year TEXT, soc_code TEXT, state TEXT, wage REAL,
+                                         visa_class TEXT);
         CREATE INDEX idx_pch_dec ON perm_cases_history(decision_date);
         CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER);
     """)
-    db.conn.executemany("INSERT INTO perm_cases_history VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    db.conn.executemany("INSERT INTO perm_cases_history VALUES (?, ?, ?, ?, ?, ?, ?, NULL)", rows)
+    # Three FY2016 decisions were for H-1B holders; the rest left the visa blank.
+    db.conn.execute("UPDATE perm_cases_history SET visa_class = 'H-1B' WHERE case_number IN "
+                    "('A-15000-00001', 'A-15001-00001', 'A-15900-00001')")
     db.conn.executemany("INSERT INTO perm_cases VALUES (?)", [(c,) for c in current])
     return db
 
@@ -116,7 +120,7 @@ n = iph.build_history_years_wages(db, min_cells=5)
 doc = json.loads(db.conn.execute("SELECT json FROM perm_docs WHERE key = 'perm_history_years'").fetchone()[0])
 years = {y["fiscalYear"]: y for y in doc["years"]}
 check("FY2016 counts 44 certified, 2 denied, 1 withdrawn", years.get("2016") == {
-    "fiscalYear": "2016", "total": 47, "certified": 44, "denied": 2, "withdrawn": 1}, json.dumps(years.get("2016")))
+    "fiscalYear": "2016", "total": 47, "certified": 44, "denied": 2, "withdrawn": 1, "h1b": 3}, json.dumps(years.get("2016")))
 check("a decision perm_cases also holds a later one of still counts, as the list shows it",
       years["2016"]["certified"] == 44)
 check("FY2009 is its own year, newest year first", [y["fiscalYear"] for y in doc["years"]] == ["2016", "2009"],

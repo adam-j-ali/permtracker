@@ -224,7 +224,10 @@ export type FacetKind =
   // Where and when it recruited (Form 9089 Section H; build_entity_detail.py).
   | "newspaper"
   | "recruit_step"
-  | "recruit_lead";
+  | "recruit_lead"
+  // Who was sponsored, on FY2024 decisions on (ten or more): the two DOL's newer form still publishes.
+  | "citizenship"
+  | "visa_class";
 
 export interface FacetRow {
   /** The facet entity's SLUG, or the two-letter code for a state. */

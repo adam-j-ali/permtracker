@@ -87,6 +87,7 @@ import { EmployerYears } from "@/components/entities/EmployerYears";
 import { spansYears } from "@/lib/employerYears";
 import { LcaYears } from "@/components/entities/LcaYears";
 import { WorkerMix } from "@/components/entities/WorkerMix";
+import { fiscalSpan, getWorkerVisas } from "@/lib/db/workerVisas";
 import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { IndustryMix, OccupationMix, PartyMix, PlaceMix, RecruitmentMix } from "@/components/entities/FilingMakeup";
@@ -967,9 +968,11 @@ export default async function EmployerPage({
     ]);
   // Its PERM and wage request waits over the last 12 months, beside everyone's (built nightly, two key reads). A
   // failure only drops them: the figure row then shows the all-years median as before.
-  const [ownTimes, timesDoc] = await Promise.all([
+  const [ownTimes, timesDoc, visas] = await Promise.all([
     getEntityTimes(KIND, canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEntityTimes", null)),
     getTimesDoc().catch(softFail("perm-employers/[slug]/page.getTimesDoc", null)),
+    // Only the years the recent visas cover; a failure shows the older cases alone.
+    getWorkerVisas().catch(softFail("perm-employers/[slug]/page.getWorkerVisas", null)),
   ]);
   const waits = waitLines(KIND, ownTimes, timesDoc);
   const waitsNote = waitNote(waits);
@@ -1114,9 +1117,9 @@ export default async function EmployerPage({
     byName || medianWage != null || facets.occupation || facets.attorney || facets.industry || facets.newspaper ||
       facets.recruit_lead || facets.recruit_step,
   );
-  const hasOlderHistory =
-    historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null || Object.values(workers).some((r) => (r?.length ?? 0) > 0);
-  const hasHistory = spansYears(years) || hasOlderHistory;
+  const hasOlderHistory = historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null;
+  const hasWorkers = Boolean(facets.visa_class) || Object.values(workers).some((r) => (r?.length ?? 0) > 0);
+  const hasHistory = spansYears(years) || hasOlderHistory || hasWorkers;
   // Layoff notices and other agencies' records (WHD, OSHA, SAM.gov, TAA, PPP), and its own answer to DOL's layoff
   // question: one part, only when there's one to show.
   const hasMatched = warn.length > 0 || Boolean(whd) || Boolean(osha) || samRows.length > 0 || taaRows.length > 0 || pppRows.length > 0;
@@ -1550,7 +1553,7 @@ export default async function EmployerPage({
 
       {hasHistory ? (
         <Chapter id="history" title="History">
-          {/* The year chart stays open; the older cases, LCAs, makeup and workers wait behind one line. */}
+          {/* The year chart stays open; the older cases, LCAs and makeup wait behind one line, then who was sponsored. */}
           <EmployerYears
             years={years}
             cases={historyCases}
@@ -1559,15 +1562,15 @@ export default async function EmployerPage({
           />{" "}
           {hasOlderHistory ? (
             <ChapterFold
-              summary="Its older cases, LCAs and workers"
-              hint={makeup ? `What it filed in ${historyYears(makeup)}, and who the workers were` : "Year by year, and who the workers were"}
+              summary="Its older cases and LCAs"
+              hint={makeup ? `What it filed in ${historyYears(makeup)}` : "Year by year"}
             >
               <EmployerYears years={years} cases={historyCases} show="cases" />{" "}
               <LcaYears years={lcaYearRows} className="mt-8" newestPartial={lcaPartial} />{" "}
-              <HistoryMakeup makeup={makeup} subject="employer" />{" "}
-              <WorkerMix facets={workers} subject="employer" />
+              <HistoryMakeup makeup={makeup} subject="employer" />
             </ChapterFold>
-          ) : null}
+          ) : null}{" "}
+          <WorkerMix facets={workers} recent={visas ? { facets, years: fiscalSpan(visas.recent) } : null} subject="employer" />
         </Chapter>
       ) : null}
 
