@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { timelineFrom } from "@/lib/uscis/accountReader";
 import { PASTE_PROBLEM_LINE, type PasteProblem } from "@/lib/uscis/pastedAnswers";
-import { PASTE_SILENT_SAVE, readPaste } from "@/lib/uscis/pastedInput";
+import { readPaste } from "@/lib/uscis/pastedInput";
 
 // Every value is invented; the field names are the ones people's own answers hold. Receipts are from the reserved
 // IOE00000000xx family.
@@ -61,11 +61,11 @@ describe("everything one case answer says", () => {
     expect(JSON.stringify([found, cases])).not.toMatch(/JANE|Jane|EXAMPLE|1990|A123456789|400000000|398000000|aB3|\.pdf|IOE0000000000/);
   });
 
-  it("a save carries only each update's day, form and code, the status, received day and office, each notice's title and day, and whether a request is open", () => {
+  it("a save carries only each update's day, form and code, the day USCIS last updated the case, the status, received day and office, each notice's title and day, and whether a request is open", () => {
     const { reads } = readPaste([{ name: null, text: `${j(CASE)}${j(OFFICE)}${j(DOCS)}${j(TIMES)}` }], TODAY);
     // A documents answer names no receipt, so its letters are shown and never saved to a guessed case; the estimate started another day.
     expect(reads).toEqual([
-      { receipt: R, form: "I-485", status: null, receivedOn: "2025-01-15", office: "NBC", updates: [{ on: "2025-01-15", code: "IAF" }, { on: "2026-06-19", code: "FTA0" }],
+      { receipt: R, form: "I-485", status: null, receivedOn: "2025-01-15", office: "NBC", updates: [{ on: "2025-01-15", code: "IAF" }, { on: "2026-06-19", code: "FTA0" }], stamp: "2026-12-03T12:00:00.000Z",
         notices: [{ on: "2025-08-26", title: "Appointment Scheduled" }],
         evidence: { open: false, dueOn: null } },
     ]);
@@ -73,14 +73,10 @@ describe("everything one case answer says", () => {
 });
 
 describe("the day USCIS last touched a case", () => {
-  const read = (on: boolean) => readPaste([{ name: null, text: j(CASE) }], TODAY, on);
-
-  it("is saved and shared, as a day with no time, only once the policy names it", () => {
-    expect(PASTE_SILENT_SAVE).toBe(false);
-    expect(read(false).reads[0]!.stamp).toBeUndefined();
-    expect(timelineFrom(read(false).cases).accountEvents).toHaveLength(2);
-    expect(read(true).reads[0]!.stamp).toBe("2026-12-03T12:00:00.000Z");
-    expect(timelineFrom(read(true).cases).accountEvents?.at(-1)).toEqual({ on: "2026-12-03", form: "i485", code: null });
+  it("is saved and shared, as a day with no time", () => {
+    const { reads, cases } = readPaste([{ name: null, text: j(CASE) }], TODAY);
+    expect(reads[0]!.stamp).toBe("2026-12-03T12:00:00.000Z");
+    expect(timelineFrom(cases).accountEvents?.at(-1)).toEqual({ on: "2026-12-03", form: "i485", code: null });
   });
 });
 

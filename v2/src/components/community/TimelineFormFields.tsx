@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
-  ACCOUNT_CODES,
   CATEGORIES,
   COUNTRIES,
   DATE_FIELDS,
@@ -61,20 +60,19 @@ import {
   type DateFieldId,
   type TimelineInput,
   formHints,
-  isListedCode,
   CONSULATE_NAMED_AT,
   CONSULATE_OPEN,
   tellsNvcRow,
 } from "@/lib/communityTimeline";
 import { formTimeline, ROW_NAMES_AT, tellsFormOffice } from "@convex/lib/formTimeline";
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
-import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
+import { CodeMeaningLine, CodePick } from "@/components/uscis/CodePick";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { LISTED_SEARCH_TEXT_LIVE } from "@convex/lib/listedSearchText";
 import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
-import { FIELD_BOX } from "@/lib/fieldBox";
+import { FIELD_SELECT } from "@/lib/fieldBox";
 import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 
 /**
@@ -92,8 +90,6 @@ import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 
 export type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => void;
 
-export const selectCls =
-  `mt-1.5 block w-full ${FIELD_BOX}`;
 // Two columns, and a last field left alone in its row spans both, so no row ends half way across. It goes on
 // a box inside a fieldset, never the fieldset: as a grid, Safari kept its title at the wider width once the page narrowed.
 const gridCls = "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>:last-child:nth-child(odd)]:col-span-2";
@@ -130,7 +126,7 @@ export function Pick({
   return (
     <div className={className}>
       <Label htmlFor={id}>{label}</Label>
-      <select id={id} className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className={FIELD_SELECT} value={value} onChange={(e) => onChange(e.target.value)}>
         {empty !== undefined ? <option value="">{empty}</option> : null}
         {options.map((o) => (
           <option key={o.id} value={o.id}>
@@ -190,7 +186,7 @@ function OfficePick({ uid, form, set }: { uid: string; form: TimelineInput; set:
       <Label htmlFor={`${uid}-office`}><KeepWhole>{"USCIS office handling the I-485"}</KeepWhole></Label>
       <select
         id={`${uid}-office`}
-        className={selectCls}
+        className={FIELD_SELECT}
         value={form.fieldOffice ?? ""}
         onChange={(e) => set("fieldOffice", e.target.value || null)}
         aria-describedby={`${uid}-office-hint`}
@@ -215,7 +211,7 @@ export function CenterPick({ uid, form, set }: { uid: string; form: TimelineInpu
       <Label htmlFor={`${uid}-i485-center`}><KeepWhole>{"Service center that took in the I-485"}</KeepWhole></Label>
       <select
         id={`${uid}-i485-center`}
-        className={selectCls}
+        className={FIELD_SELECT}
         value={form.i485Center ?? ""}
         onChange={(e) => set("i485Center", e.target.value || null)}
         aria-describedby={`${uid}-i485-center-hint`}
@@ -236,22 +232,8 @@ export function CenterPick({ uid, form, set }: { uid: string; form: TimelineInpu
 }
 
 type Update = NonNullable<TimelineInput["accountEvents"]>[number];
-const OTHER = "__other";
 let rowSeq = 0;
 const rowId = () => `u${(rowSeq += 1)}`;
-
-/** A chosen or typed code's meaning in a line, with where it comes from; a code we don't have yet says so. */
-function CodeMeaningLine({ code }: { code: string }) {
-  const info = accountCode(code);
-  return (
-    <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
-      <span className="font-mono font-bold text-foreground">{code.trim().toUpperCase()}</span>
-      {": "}
-      {/* An "ours" or "unsaid" short meaning already says so ("(our reading)", "USCIS doesn't say"). */}
-      {keepWhole(info ? (info.source === "uscis" ? `${info.short} (${SOURCE_WORDS.uscis})` : info.short) : NOT_LISTED)}
-    </p>
-  );
-}
 
 /**
  * The dated updates in a person's own USCIS account: each a date, the form it landed on and the code it showed. The
@@ -262,7 +244,6 @@ export function AccountUpdates({ uid, form, set }: { uid: string; form: Timeline
   const events = form.accountEvents ?? [];
   // A stable name for each row, so removing one never hands its "Other" box to the next.
   const [ids, setIds] = useState<string[]>(() => events.map(rowId));
-  const [typing, setTyping] = useState<ReadonlySet<string>>(() => new Set());
   const count = events.length;
   useEffect(() => {
     // A saved timeline loaded after the form drew: one name per row it brought.
@@ -298,8 +279,6 @@ export function AccountUpdates({ uid, form, set }: { uid: string; form: Timeline
       {events.map((e, i) => {
         const id = ids[i] ?? `${uid}-u${i}`;
         const code = e?.code ?? "";
-        const isOther = typing.has(id) || (code !== "" && !isListedCode(code.toUpperCase()));
-        const pick = isOther ? OTHER : code;
         return (
           <Fragment key={id}>
             <fieldset className="border-2 border-border p-3">
@@ -317,49 +296,13 @@ export function AccountUpdates({ uid, form, set }: { uid: string; form: Timeline
                   options={EVENT_FORMS}
                   onChange={(v) => change(i, { form: v || null })}
                 />{" "}
-                <div>
-                  <Label htmlFor={`${uid}-${id}-code`}>Code</Label>
-                  <select
-                    id={`${uid}-${id}-code`}
-                    className={selectCls}
-                    value={pick}
-                    onChange={(ev) => {
-                      const v = ev.target.value;
-                      const next = new Set(typing);
-                      if (v === OTHER) next.add(id);
-                      else next.delete(id);
-                      setTyping(next);
-                      change(i, { code: v === OTHER || v === "" ? null : v });
-                    }}
-                  >
-                    <option value="">No code: a silent update</option>
-                    {ACCOUNT_CODES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                    <option value={OTHER}>Other (type the code)</option>
-                  </select>
-                </div>{" "}
-                {isOther ? (
-                  <div>
-                    <Label htmlFor={`${uid}-${id}-typed`}>Type the code</Label>
-                    <Input
-                      id={`${uid}-${id}-typed`}
-                      value={code}
-                      onChange={(ev) => change(i, { code: ev.target.value.toUpperCase().slice(0, 6) || null })}
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      maxLength={6}
-                      className="mt-1.5 font-mono"
-                      aria-describedby={`${uid}-${id}-typed-hint`}
-                    />
-                    <p id={`${uid}-${id}-typed-hint`} className="mt-1.5 text-sm text-muted-foreground">
-                      2 to 6 letters and digits, starting with a letter. We look at a typed code before it shows.
-                    </p>
-                  </div>
-                ) : null}
+                <CodePick
+                  id={`${uid}-${id}`}
+                  code={code}
+                  onChange={(v) => change(i, { code: v })}
+                 
+                  hint="2 to 6 letters and digits, starting with a letter. We look at a typed code before it shows."
+                />
               </div>{" "}
               {/* The chosen code's meaning, beside it: the one table every page reads (src/lib/uscis/accountCodes.ts). */}
               {code.trim() !== "" ? <CodeMeaningLine code={code} /> : null}{" "}

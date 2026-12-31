@@ -78,6 +78,16 @@ check(view["people"] == 5 and view["updates"] == 5, f"six shared here count five
 check("updates:office:HOU" not in rs.update_summaries(who[:4], TODAY), "under five people, no figure at all")
 
 
+# What an account agreed to count, on a saved case: any form's track, never a row; a form with no track gives nothing.
+sent = [{"id": "c1", "updates": [{"on": "2026-04-01", "form": "N-400"}, {"on": "2026-04-09", "form": "I-485", "code": "FTA0"},
+                                 {"on": "2026-04-11", "form": "I-129"}]}, {"id": "c2"}]
+evs, _ = u.events_of({"app": sent})
+check([(e["key"], e["form"], e["code"]) for e in evs] == [("app:c1", "N-400", None), ("app:c1", "I-485", "FTA0")], f"a saved case's updates: {evs}")
+who, rows = built([record("app", "c1", shows=False, n400_filed="2026-01-05", n400_interview="2026-06-01")], evs[:1])
+check(not rows and who[0]["rows"][0]["next_step"] == "interview" and who[0]["rows"][0]["days_in"] == 86, f"counted on its own track: {who}")
+check([u.form_name(f) for f in ("n400", "I-821D", "i485j", "I485", "O-1")] == ["N-400", "I-821D", "I-485J", "I-485", None], "either spelling")
+
+
 def crowd(n: int, **over) -> tuple[list[dict], list[dict]]:
     """`n` public posts, a day apart in filing so none reads as another's repeat."""
     recs = [record("sheet-a", str(i), i485_receipt=f"2026-01-{i + 1:02d}", biometrics=f"2026-03-{i + 1:02d}",

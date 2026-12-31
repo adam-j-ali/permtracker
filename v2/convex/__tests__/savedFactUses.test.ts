@@ -7,8 +7,8 @@ import { createAuthenticatedContext, createTestContext, setupSchedulerTests } fr
 import { api, internal } from "../_generated/api";
 import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { buildDefaultProfile } from "../lib/userDefaults";
-import { allowsUse, namedIn, SAVED_FACT_USES } from "../lib/savedFactUses";
-import { ASYLUM_USES_VERSION, LATER_DATES_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion, TODO_REMINDERS_VERSION } from "../lib/policyConsent";
+import { allowsUse, COUNTED_USES, namedIn, SAVED_FACT_USES } from "../lib/savedFactUses";
+import { ACCOUNT_UPDATES_VERSION, ASYLUM_USES_VERSION, LATER_DATES_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
@@ -23,7 +23,7 @@ vi.mock("../../src/lib/alertChannels", async (original) => ({
   },
 }));
 /** What an account sees while its cases don't count in the public figures (countedFacts.test.ts). */
-const UNCOUNTED_USES = SAVED_FACT_USES.filter((use) => use !== "permReviews" && use !== "asylumWait");
+const UNCOUNTED_USES = SAVED_FACT_USES.filter((use) => !(COUNTED_USES as readonly string[]).includes(use));
 /** The same, for an account with no firm's page. */
 const PERSON_USES = UNCOUNTED_USES.filter((use) => use !== "firmName");
 const allOpen = () => ((seasonal.on = true), SWITCHES.forEach((s) => vi.stubEnv(s, "on")));
@@ -43,7 +43,7 @@ describe("whether an account allows a new use of its saved facts", () => {
   it("counts a new account as agreeing only once the text naming the uses is on the site", () => {
     const allowed = () => SAVED_FACT_USES.filter((use) => allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use));
     const first = ["opt", "n400", "inquiry", "firmName", "sharedVisa"];
-    const texts = ["SAVED_FACTS_TEXT_LIVE", "ROAD_DAYS_TEXT_LIVE", "CASE_USES_TEXT_LIVE", "ASYLUM_USES_TEXT_LIVE", "ASYLUM_FEE_TEXT_LIVE", "PUBLIC_FIGURES_TEXT_LIVE", "FILING_DAY_TEXT_LIVE", "VISA_ISSUED_TEXT_LIVE", "TRAVEL_BAN_TEXT_LIVE", "INTERVIEWS_AGAIN_TEXT_LIVE", "NVC_SEASONAL_TEXT_LIVE", "PERM_REVIEWS_TEXT_LIVE", "ASYLUM_WAIT_TEXT_LIVE", "TODO_REMINDERS_TEXT_LIVE"];
+    const texts = ["SAVED_FACTS_TEXT_LIVE", "ROAD_DAYS_TEXT_LIVE", "CASE_USES_TEXT_LIVE", "ASYLUM_USES_TEXT_LIVE", "ASYLUM_FEE_TEXT_LIVE", "PUBLIC_FIGURES_TEXT_LIVE", "FILING_DAY_TEXT_LIVE", "VISA_ISSUED_TEXT_LIVE", "TRAVEL_BAN_TEXT_LIVE", "INTERVIEWS_AGAIN_TEXT_LIVE", "NVC_SEASONAL_TEXT_LIVE", "PERM_REVIEWS_TEXT_LIVE", "ASYLUM_WAIT_TEXT_LIVE", "TODO_REMINDERS_TEXT_LIVE", "ACCOUNT_UPDATES_TEXT_LIVE"];
     for (const text of texts) vi.stubEnv(text, "");
     expect(allowed()).toEqual([]);
     // A later text's flag set before an earlier one names nothing: that page isn't the one on the site.
@@ -68,6 +68,7 @@ describe("whether an account allows a new use of its saved facts", () => {
       upTo("seasonalNext"),
       upTo("permReviews"),
       upTo("asylumWait"),
+      upTo("todoReminders"),
       [...SAVED_FACT_USES],
     ]);
   });
@@ -98,7 +99,7 @@ describe("the question inside a feature", () => {
     allOpen();
     const t = createTestContext();
     const me = await createAuthenticatedContext(t, "New");
-    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: TODO_REMINDERS_VERSION }));
+    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: ACCOUNT_UPDATES_VERSION }));
     expect(await me.query(api.savedFactUses.mine, {})).toEqual(PERSON_USES.map((use) => ({ use, on: true, ask: false })));
     await me.mutation(api.savedFactUses.answer, { use: "sharedVisa", yes: false });
     expect((await me.query(api.savedFactUses.mine, {})).find((s) => s.use === "sharedVisa")).toEqual({ use: "sharedVisa", on: false, ask: false });

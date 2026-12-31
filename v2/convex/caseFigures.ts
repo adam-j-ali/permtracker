@@ -8,7 +8,8 @@ import { personKey } from "./lib/caseLabel";
 import { OFFICE_OUTCOMES } from "./lib/caseOutcomes";
 import { asylumReceiptOf, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
 import { ipHash } from "./lib/ipHash";
-import { countedFacts, countsFacts, countsPermReviews, earlierDatesCount, factsOpen } from "./lib/countedFacts";
+import { updateDays } from "./lib/uscisAccountReads";
+import { countedFacts, countsAccountUpdates, countsFacts, countsPermReviews, earlierDatesCount, factsOpen } from "./lib/countedFacts";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 
 /**
@@ -54,6 +55,9 @@ const MAIN_APPLICANTS: ReadonlySet<CaseReceiptField> = new Set<CaseReceiptField>
 const namesSeveral = (c: Doc<"cases">, field: CaseReceiptField): boolean =>
   field === "h2ReceiptNumber" || (field === "i539ReceiptNumber" && !c.h4StatusOnly);
 
+/** The receipts that are this case's alone: never one several people's cases share, nor the main applicant's on a derivative's. */
+const ownReceipts = (c: Doc<"cases">) => receiptsOfCase(c).filter(({ field }) => !namesSeveral(c, field) && !(c.derivative && MAIN_APPLICANTS.has(field)));
+
 /**
  * The numbers that name one case at DOL or USCIS, read here to count it once and never sent on: a PERM number and every full
  * USCIS receipt of its own (a masked one could be anybody's). The DOL case number box is free text, so an office's own "12"
@@ -61,7 +65,7 @@ const namesSeveral = (c: Doc<"cases">, field: CaseReceiptField): boolean =>
  * case has no other. A spouse's or child's case is named by its own filings alone.
  */
 function numbersOf(c: Doc<"cases">): string[] {
-  const receipts = receiptsOfCase(c).filter(({ field }) => !namesSeveral(c, field) && !(c.derivative && MAIN_APPLICANTS.has(field))).map((r) => r.receipt);
+  const receipts = ownReceipts(c).map((r) => r.receipt);
   if (c.derivative) return receipts;
   const claim = asylumReceiptOf(c);
   const dol = [c.eta9089CaseNumber, c.caseNumber, c.pwdCaseNumber].flatMap((n) => (n ? normaliseRecordCaseNumber(n) ?? [] : []));
@@ -96,6 +100,8 @@ export const caseFigureRowV = v.object({
   cardReceivedDate: v.optional(v.string()),
   // Every counted fact, for an account that agreed to the policy naming them (lib/countedFacts.ts); then nothing above.
   facts: v.optional(v.record(v.string(), v.any())),
+  // The updates of the case's own receipts, for an account that agreed to those too (countsAccountUpdates).
+  updates: v.optional(v.array(v.object({ on: v.string(), form: v.string(), code: v.optional(v.string()) }))),
 });
 
 type CaseFigureRow = typeof caseFigureRowV.type;
@@ -104,6 +110,29 @@ type CaseFigureRow = typeof caseFigureRowV.type;
 interface CaseCopy {
   numbers: string[];
   row: CaseFigureRow;
+}
+
+type CountedUpdate = NonNullable<CaseFigureRow["updates"]>[number];
+
+/** What the account holds of its USCIS receipts' updates, by receipt. */
+async function updatesByReceipt(ctx: QueryCtx, userId: Id<"users">): Promise<Map<string, Doc<"uscisAccountReads">>> {
+  const reads = await ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId)).take(READS_CAP);
+  return new Map(reads.map((r) => [r.receipt, r]));
+}
+
+/** The updates on the filings that are this case's own: each one's day, form and code. An asylum case's never count. */
+function updatesOf(c: Doc<"cases">, reads: ReadonlyMap<string, Doc<"uscisAccountReads">>): CountedUpdate[] {
+  if (caseBasisOf(c) === "asylum") return [];
+  return ownReceipts(c).flatMap(({ receipt, form }) => {
+    const read = reads.get(receipt);
+    return read ? updateDays(read).map((u) => ({ on: u.on, form: read.form ?? form, ...(u.code ? { code: u.code } : {}) })) : [];
+  });
+}
+
+/** The updates every copy of one case holds, each once. */
+function updatesTogether(rows: readonly CaseFigureRow[]): Pick<CaseFigureRow, "updates"> {
+  const each = new Map(rows.flatMap((r) => r.updates ?? []).map((u) => [`${u.on}|${u.form}|${u.code ?? ""}`, u]));
+  return each.size > 0 ? { updates: [...each.values()] } : {};
 }
 
 const factsHeld = ({ row }: CaseCopy) => Object.keys(row.facts ?? {}).length;
@@ -116,7 +145,10 @@ function eachCaseOnce(copies: readonly CaseCopy[]): CaseFigureRow[] {
     // One copy can hold both of the numbers two others go by, and then all three are one case.
     const same = [...new Set(copy.numbers.flatMap((n) => caseOf.get(n) ?? []))];
     const fullest = [...same, copy].reduce((a, b) => (factsHeld(b) > factsHeld(a) ? b : a));
-    const joined = { numbers: [...same, copy].flatMap((c) => c.numbers), row: fullest.row };
+    const joined = {
+      numbers: [...same, copy].flatMap((c) => c.numbers),
+      row: { ...fullest.row, ...updatesTogether([...same, copy].map((c) => c.row)) },
+    };
     for (const c of same) cases.delete(c);
     for (const n of joined.numbers) caseOf.set(n, joined);
     cases.add(joined);
@@ -145,10 +177,13 @@ export const exportForMerge = internalQuery({
         .take(CASES_CAP - copies.length);
       if (facts) {
         const reviews = countsPermReviews({ user, profile: p });
+        const reads = countsAccountUpdates({ user, profile: p }) ? await updatesByReceipt(ctx, p.userId) : null;
         for (const c of cases) {
           // The sample isn't anyone's case, and a duplicate would count one case twice.
           const counted = c.isSample || c.duplicateOf !== undefined ? null : countedFacts(c, reviews);
-          if (counted) copies.push({ numbers: numbersOf(c), row: { id: c._id, updatedAt: c.updatedAt, facts: counted } });
+          if (!counted) continue;
+          const updates = reads ? updatesOf(c, reads) : [];
+          copies.push({ numbers: numbersOf(c), row: { id: c._id, updatedAt: c.updatedAt, facts: counted, ...(updates.length > 0 ? { updates } : {}) } });
         }
         if (copies.length >= CASES_CAP) break;
         continue;

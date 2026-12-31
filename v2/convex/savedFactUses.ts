@@ -11,7 +11,7 @@ import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { slotsForPreference } from "./lib/calendarTypes";
 import { countsFacts } from "./lib/countedFacts";
-import { allowsUse, asksUse, namedIn, SAVED_FACT_USES, savedFactUseOpen, savedFactUseValidator, USCIS_APPOINTMENTS, type SavedFactUse } from "./lib/savedFactUses";
+import { allowsUse, asksUse, COUNTED_USES, namedIn, SAVED_FACT_USES, savedFactUseOpen, savedFactUseValidator, USCIS_APPOINTMENTS, type SavedFactUse } from "./lib/savedFactUses";
 import { readUserCases } from "./lib/userCases";
 
 /** The uses that put days on an outside calendar, by the events those days make. */
@@ -34,9 +34,9 @@ export const mine = query({
     const firm = savedFactUseOpen("firmName") && (await accountFirm(ctx, user)) !== null;
     // Days for the public figures, and a person's own beside them, are a choice only for an account whose cases count in
     // them: a no to those stands.
-    const profile = savedFactUseOpen("permReviews") || savedFactUseOpen("asylumWait") ? await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", user._id)).unique() : null;
+    const profile = COUNTED_USES.some(savedFactUseOpen) ? await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", user._id)).unique() : null;
     const counts = countsFacts({ user, profile });
-    const offered = { firmName: firm, permReviews: counts, asylumWait: counts } as Partial<Record<SavedFactUse, boolean>>;
+    const offered = { firmName: firm, ...Object.fromEntries(COUNTED_USES.map((use) => [use, counts])) } as Partial<Record<SavedFactUse, boolean>>;
     return SAVED_FACT_USES.filter((use) => savedFactUseOpen(use) && offered[use] !== false).map((use) => ({ use, on: allowsUse(user, use), ask: asksUse(user, use) }));
   },
 });

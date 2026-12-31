@@ -7,12 +7,16 @@
  * one person when their dates agree (scripts/build_reported_cases.py).
  */
 
+import { receiptsOfCase } from "@convex/lib/caseReceipts";
 import {
   CONSULATE_STEPS_OPEN,
   DATE_FIELDS,
   DETAIL_DATES,
+  eventFormOf,
+  MAX_ACCOUNT_EVENTS,
   NVC_DATES,
   NVC_TIMELINE_OPEN,
+  type AccountEvent,
   type Basis,
   type DateFieldId,
   type DetailDateId,
@@ -30,6 +34,7 @@ import {
   type I140Category,
   petitionFormOf,
 } from "@/lib/perm";
+import { updatesForCase, type SavedReceiptUpdates } from "@/lib/uscis/accountUpdates";
 
 /** The community form's category for each subclass; EB-4 and EB-5 have none there. */
 const FROM_EB: Partial<Record<EbCategory, string>> = {
@@ -128,4 +133,16 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
   };
   const drop = route ? offRoute(route) : new Set<string>();
   return Object.fromEntries(Object.entries(out).filter(([k, v]) => v !== undefined && !drop.has(k))) as TimelineInput;
+}
+
+/** The updates typed in on a case by hand, as a shared timeline records them: only the forms it takes, oldest first. */
+export function typedForTimeline(c: Record<string, unknown>, saved: readonly SavedReceiptUpdates[]): AccountEvent[] {
+  const byField = updatesForCase(c, saved);
+  return receiptsOfCase(c as Record<string, string | undefined>)
+    .flatMap(({ field, form: its }) => {
+      const form = eventFormOf(its);
+      return form ? (byField[field] ?? []).filter((l) => l.typed).map((l) => ({ on: l.on, form, ...(l.code ? { code: l.code } : {}) })) : [];
+    })
+    .sort((a, b) => a.on.localeCompare(b.on))
+    .slice(-MAX_ACCOUNT_EVENTS);
 }
