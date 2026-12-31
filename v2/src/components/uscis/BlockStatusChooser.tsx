@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 
 import { choiceVariants } from "@/components/ui/choice";
@@ -51,6 +51,7 @@ export function BlockStatusChooser({
   noun,
   stepLinks,
   days,
+  below,
 }: {
   block: string;
   asOf: string;
@@ -71,6 +72,8 @@ export function BlockStatusChooser({
   stepLinks?: Readonly<Record<string, string>>;
   /** The approvals each day by form (packApprovalDays), when the block's days can be counted. */
   days?: ApprovalDays | null;
+  /** What sits right under the card, before its key and share line. */
+  below?: ReactNode;
 }) {
   const [picks, setPicks] = useState<string[]>(["all"]);
   const [missing, setMissing] = useState<string[]>([]);
@@ -190,6 +193,7 @@ export function BlockStatusChooser({
           note={noteFor(first.key)}
         />
       )}{" "}
+      {below}{" "}
       <BlockStatusKey mixes={(shown.length ? shown : [first]).map((c) => c.mix)} links={stepLinks} />{" "}
       <ShareLine
         className="mt-5"

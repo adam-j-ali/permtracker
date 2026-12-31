@@ -35,6 +35,9 @@ import { PagedTable } from "@/components/ui/paged-table";
 import { BlockFormBars } from "@/components/uscis/BlockFormBars";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
 import { BlockPremium } from "@/components/uscis/BlockPremium";
+import { PhonePart } from "@/components/ui/phone-part";
+import { ebSplitShown } from "@/lib/uscisEbSplit";
+import { formatDays } from "@/lib/format";
 import { SampleMoves } from "@/components/uscis/SampleMoves";
 import { IntentLink } from "@/components/ui/intent-link";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
@@ -262,6 +265,17 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       stepsIn(reported?.steps ?? [], ...st.groups).some((s) => s.median !== null),
   );
 
+  const finder = (
+    <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
+      <BlockSearch />
+    </div>
+  );
+  // The step most people have reported, for the closed line over their days.
+  const longestReported = reportedStages
+    .flatMap((st) => stepsIn(reported?.steps ?? [], ...st.groups))
+    .filter((st) => st.median !== null)
+    .sort((a, b) => b.n - a.n)[0];
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <CrumbData path={path} name={`USCIS receipt block ${block}`} />
@@ -289,10 +303,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           )}
         </div>
       ) : null}{" "}
-      <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
-        <BlockSearch />
-      </div>
-
+      {mix && mixRows && mix.total > 0 ? null : finder}{" "}
       {mix && mixRows && mix.total > 0 ? (
         <section className="mt-8" aria-labelledby="card-title">
           <h2 id="card-title" className="sr-only">
@@ -310,6 +321,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             estimated={forms.length > 0}
             stepLinks={stepLinks}
             days={daysView.days}
+            below={finder}
           />{" "}
           {online ? (
             <p className="mt-3 text-base">
@@ -346,6 +358,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </div>
       ) : null}
 
+      {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
+      <BlockApprovalDays block={block} {...daysView} />{" "}
       {lead ? (
         <>
           {/* A block counted in full has said both of these in its status card; an estimate's margin needs its own box. */}
@@ -443,16 +457,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 ))}
               />
             </details>
-            {/* The sample's figures above stay open to all. People's reported days sit behind the same ask as the office
-                pages: share or skip. */}
-            {reportedStages.length && reported ? (
-              <div className="mt-8">
-                <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
-                <ShareFirstGate shareHref={shareTimelineHref()}>
-                  <StepsByStage steps={reported.steps} stages={reportedStages} headingLevel={4} shareHref={shareTimelineHref()} />
-                </ShareFirstGate>
-              </div>
-            ) : forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
+            {!reportedStages.length && forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
               <p className="mt-4 max-w-2xl text-base leading-relaxed">
                 {keepWhole("Is your case part of a green card? Share your dates, with no account and no case number, so others can see how long each step took.")}{" "}
                 <IntentLink href={shareTimelineHref()} className="link inline-flex min-h-11 items-center">
@@ -460,16 +465,31 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 </IntentLink>
               </p>
             ) : null}
-          </section>
-
-          {premium ? <BlockPremium block={block} split={premium} /> : null}{" "}
+          </section>{" "}
+          {/* The sample's figures above stay open to all. People's reported days sit behind the same ask as the office
+              pages: share or skip. */}
+          {reportedStages.length && reported ? (
+            <PhonePart shutOn="both" title="How long each step took, as people report it" line={longestReported ? `${longestReported.label}: half done within ${formatDays(longestReported.median!)}` : undefined}>
+              <ShareFirstGate shareHref={shareTimelineHref()}>
+                <StepsByStage steps={reported.steps} stages={reportedStages} headingLevel={3} shareHref={shareTimelineHref()} />
+              </ShareFirstGate>
+            </PhonePart>
+          ) : null}{" "}
+          {premium ? (
+            <PhonePart row shutOn="both" title="Likely premium I-140s" line={`About ${formatInt(premium.fast.n)} of ${formatInt(premium.cases)} (${formatWholeShare(premium.fast.n / premium.cases)})`}>
+              <BlockPremium block={block} split={premium} />
+            </PhonePart>
+          ) : null}{" "}
           {/* Only once the night's split exists: before its first load, "the numbers don't settle it" would be untrue. */}
           {eb && forms.some((f) => f.form === "I-485") ? (
-            <BlockEbSplit
-              block={block}
-              split={eb?.split ?? null}
-              allApproved={forms.find((f) => f.form === "I-485")?.approved.share ?? null}
-            />
+            <PhonePart
+              row
+              shutOn="both"
+              title="Employment-based I-485s"
+              line={ebSplitShown(eb.split) ? `${formatWholeShare(eb.split.approved.share)} approved` : "The receipt numbers don't settle it here"}
+            >
+              <BlockEbSplit block={block} split={eb.split} allApproved={forms.find((f) => f.form === "I-485")?.approved.share ?? null} />
+            </PhonePart>
           ) : null}
         </>
       ) : hasMix && mix ? (
@@ -492,9 +512,6 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
-      {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
-      <BlockApprovalDays block={block} {...daysView} />
-
       {/* The block's answer ends with the lookup's box. Its email follow already sits in the answer above, so the box
           offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the
           road half carries none. */}
@@ -502,7 +519,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       <SilentUpdateLink className="mt-8 max-w-4xl" />
 
       {lead && online ? (
-        <section className="mt-10" aria-label="Where this block sits">
+        <PhonePart shutOn="both" title="Where this block sits" line={`${formatWholeShare(lead.approved.share)} of its ${lead.form} cases are approved`}>
+        <section className="mt-6" aria-label="Where this block sits">
           <FigurePlate
             title={`Where ${block} sits among the blocks`}
             subject={meta ? `Share approved in each block, ${formatAsOf(meta.as_of)}` : "Share approved in each block"}
@@ -511,20 +529,27 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             <BlockApprovalChart series={series} highlight={block} />
           </FigurePlate>
         </section>
+        </PhonePart>
       ) : null}
 
       {hasCases && (besideRows.length > 1 || near.before || near.after) ? (
-        <section className="mt-10" aria-labelledby="near-title">
+        <PhonePart row shutOn="both" title="The blocks either side" line={[near.before, near.after].filter(Boolean).join(" and ") || undefined}>
+        <section className="mt-6" aria-labelledby="near-title">
           <h2 id="near-title" className={SECTION_TITLE}>
             The blocks either side
           </h2>{" "}
           {besideRows.length > 1 ? <BlockNeighbours block={block} rows={besideRows} /> : <NeighbourLinks near={near} />}
         </section>
+        </PhonePart>
       ) : null}
 
       {/* The ranges a tenth of the block and the range ten times as wide (receiptSlices.ts), uncounted here so the block's
           page reads nothing more than it did. */}
-      {hasCases && slice ? <SliceSteps slice={slice} /> : null}
+      {hasCases && slice ? (
+        <PhonePart row shutOn="both" title="Narrower and wider" line="Smaller ranges inside this block, and the one ten times wider">
+          <SliceSteps slice={slice} />
+        </PhonePart>
+      ) : null}
 
       <section className="mt-10 max-w-3xl" aria-label="About these figures">
         <CaveatBox>
