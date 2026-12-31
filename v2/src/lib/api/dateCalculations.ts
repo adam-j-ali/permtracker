@@ -403,7 +403,7 @@ export function calculateDates(calculation: string, get: DateAsk, today = easter
   try {
     worked = c.work(asked((name) => get(name) || packed.get(name) || "", today), today, bulletins);
   } catch (err) {
-    if (err instanceof Unreadable) return bad(err.message);
+    if (err instanceof Unreadable) return { ok: false, status: 400, code: "bad_request", message: err.message, rules: c.rules };
     // Anything else is a fault: recorded by its calculation and kind alone, since its own words could hold a date sent.
     const fault = new Error(`${calculation}: ${err instanceof Error ? err.name : typeof err}`);
     return softFail("api.calculateDates", { ok: false as const, status: 503 as const, code: "unavailable", message: FAILED })(fault);

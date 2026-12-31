@@ -979,6 +979,24 @@ export const UscisPremiumSchema = z
       )
       .describe("Every filing that can have premium processing, or the asked form's."),
     feeSchedule: z.string().describe("The USCIS fee schedule the fees come from."),
+    refundsForMissedClock: z
+      .looseObject({
+        years: z.string().describe("The fiscal years averaged."),
+        forms: z
+          .array(
+            z
+              .looseObject({
+                form: z.string().describe("The form."),
+                refundsAYear: count("Premium fees refunded a year because USCIS missed the period."),
+                requestsAYear: count("Premium requests a year."),
+                refundedShare: share("Refunds over requests"),
+              })
+              .describe("One form."),
+          )
+          .describe("Each form, or the asked one."),
+        source: z.string().describe("The proposed rule that prints them."),
+      })
+      .describe("DHS's own count of fees refunded for a missed clock, from its December 2026 proposed rule."),
     sampleFrom: z.string().nullable().describe("The first day a premium clock in the sample began, as YYYY-MM-DD."),
     sampleTo: z.string().nullable().describe("The day the sample was last worked out, as YYYY-MM-DD."),
     unreadable,

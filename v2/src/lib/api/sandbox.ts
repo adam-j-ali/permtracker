@@ -504,6 +504,7 @@ const SAMPLE_PREMIUM = {
     },
   ],
   feeSchedule: "Sample edition",
+  refundsForMissedClock: { years: "sample years", forms: [{ form: "I-140", refundsAYear: 10, requestsAYear: 1_000, refundedShare: 0.01 }], source: `${SITE}/premium-processing` },
   sampleFrom: "2026-08-01",
   sampleTo: AS_OF,
   unreadable: [],

@@ -9,7 +9,7 @@ import "server-only";
 import { SITE_URL } from "@/lib/constants/site";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { postsNamed } from "@/lib/consular/postNamed";
-import { getStepPlaces } from "@/lib/db/reportedSummary";
+import { getOfficeFamilySummary, getOfficeSummary, getStepPlaces } from "@/lib/db/reportedSummary";
 import { FAMILY_FORMS, placeStepsOf } from "@/lib/formSteps";
 import { captureError } from "@/lib/sentry";
 import { placeName, stepsAt, type PlaceRow, type StepAt } from "@/lib/stepPlaces";
@@ -146,6 +146,9 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
     };
   });
 
+  const interviews = office && (!form || form === "I-485") ? await part("reports of interviews", () => (basis === "family" ? getOfficeFamilySummary : getOfficeSummary)(office.code)) : null;
+  const went = interviews?.interviews;
+
   const parts = { reported, uscisPosted: posted, receiptSample: sample };
   if (!reported && !posted && !sample && unreadable.length) throw new Error(`times at a place: nothing could be read (${unreadable.join(", ")})`);
   const name = office ? theOffice(office) : consulateIn((found as { post: string }).post);
@@ -155,6 +158,7 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
       place: name,
       form,
       ...parts,
+      ...(went ? { greenCardInterviews: { source: REPORTS, over: `${basis}-based green cards approved in the last 12 months`, people: went.answered, withoutInterview: went.waived } } : {}),
       nothingFrom: [
         ...(!reported && !unreadable.includes("people's reports") ? ["people's reports"] : []),
         ...(office && !posted && !unreadable.includes("USCIS's posted times") ? ["USCIS's posted times"] : []),

@@ -160,7 +160,7 @@ import {
 import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
 import { PREMIUM_FORMS, isPremiumForm, premiumBusinessDays } from "@convex/lib/perm/calculators/premiumClock";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
-import { premiumFigures, premiumLead, type PremiumClocksDoc } from "@/lib/premiumSample";
+import { DHS_PREMIUM_REFUNDS, premiumFigures, premiumLead, type PremiumClocksDoc } from "@/lib/premiumSample";
 import { REPORT_KINDS } from "@/lib/reportedCases";
 import type { PlaceSummary, ReportedSummary, SideFigure, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
@@ -1553,6 +1553,13 @@ export async function readUscisPremium(rawForm: string | null): Promise<ReadResu
           };
         }),
         feeSchedule: FEE_SCHEDULE.edition,
+        refundsForMissedClock: {
+          years: DHS_PREMIUM_REFUNDS.years,
+          forms: Object.entries(DHS_PREMIUM_REFUNDS.forms)
+            .filter(([f]) => !form || f === form)
+            .map(([f, { refunds, requests }]) => ({ form: f, refundsAYear: refunds, requestsAYear: requests, refundedShare: share(refunds, requests) })),
+          source: DHS_PREMIUM_REFUNDS.source,
+        },
         sampleFrom: doc?.window_from ?? null,
         sampleTo: doc?.as_of ?? null,
         unreadable,

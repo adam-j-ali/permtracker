@@ -36,4 +36,10 @@ describe("what holds today, written into the turn", () => {
     expect(["what changed that affects my cases", "which of our clients need an extension"].every(asksTheirCases)).toBe(true);
     expect(asksTheirCases("how long does an I-140 take")).toBe(false);
   });
+
+  it("carries the rules a model remembers in an older form: the cap-gap's April 1, and the marriage rule's three years", () => {
+    expect(holdsToday("My OPT ends before October and my employer filed an H-1B cap petition. Can I keep working?", "2026-12-31").join(" ")).toContain("until April 1");
+    expect(holdsToday("How early can I apply for citizenship if I'm married to a US citizen?", "2026-12-31").join(" ")).toContain("must be complete when you file");
+    expect(holdsToday("Which H-1B employers filed most in Texas?", "2026-12-31")).toEqual([]);
+  });
 });

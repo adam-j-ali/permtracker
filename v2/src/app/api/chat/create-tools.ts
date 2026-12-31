@@ -311,6 +311,7 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>, ope
       // Finding nothing is an answer, not a failure: the chat shows it as a plain line.
       if (r.status === 404) return { found: false, message: r.message, ...page, suggestion: 'Tell the person what was not found, and link the page.' };
       // What was sent was wrong (a bad date, an unknown code): waiting fixes nothing.
+      if (r.status === 400 && r.rules) return { missing: r.message, rules: r.rules, ...page, suggestion: 'Asked in general, answer in full from these rules, every condition included. For their own day, ask for what is missing.' };
       if (r.status === 400) return { error: r.message, ...page, suggestion: 'Correct what was sent and call the tool again, or ask them for what is missing.' };
       return { error: r.message, ...page, suggestion: 'Tell the person and try again in a moment.' };
     }

@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 const getStepPlaces = vi.fn();
-vi.mock("@/lib/db/reportedSummary", () => ({ getStepPlaces }));
+const getOfficeSummary = vi.fn();
+vi.mock("@/lib/db/reportedSummary", () => ({ getStepPlaces, getOfficeSummary, getOfficeFamilySummary: getOfficeSummary }));
 const readStepTimes = vi.fn();
 const readUscisProcessingTimes = vi.fn();
 vi.mock("../figureReads", () => ({
@@ -22,6 +23,7 @@ const answer = async (ask: Parameters<typeof readTimesAtPlace>[0]) => {
 };
 
 beforeEach(() => {
+  getOfficeSummary.mockReset().mockResolvedValue({ interviews: { answered: 9, waived: 3 } });
   getStepPlaces.mockReset().mockResolvedValue({
     today: "2026-12-23",
     employment: [

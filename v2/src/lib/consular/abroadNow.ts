@@ -42,7 +42,7 @@ export function abroadNow(question: string, pause: ConsularPause = CONSULAR_PAUS
   const caution = listed ? travelBanCaution({ countryOfBirth: listed.code, consular: true }) : null;
   const refused = SEVENTY_FIVE.countries.find(([name]) => names(name));
   const lines = [
-    pauseActive(pause) ? `${pause.summary} It began ${pause.sinceLabel}, as last checked ${longDate(pause.checked)}. It doesn't reach an I-485 filed inside the US, or a work, student or visitor visa.` : null,
+    pauseActive(pause) ? `${pause.summary} It began ${pause.sinceLabel}, as last checked ${longDate(pause.checked)}. It doesn't reach an I-485 filed inside the US, or a work, student or visitor visa. Only a notice from the National Visa Center or the consulate says an interview is on.` : null,
     caution ? `${caution.listed} It took effect ${longDate(TRAVEL_BAN.effective)}, as last checked ${longDate(TRAVEL_BAN.checked)}.` : null,
     proclamation ? listLine() : null,
     refused || seventyFive
