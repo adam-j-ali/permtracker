@@ -1442,9 +1442,11 @@ KIN = re.compile(r"\b(?:wife|husband|spouse|partner|fianc[eé]e?|mom|mum|dad|mot
                       r"|son|daughter)(?:'s)?\b", re.I)
 
 
-def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool = False) -> dict | None:
+def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool = False,
+              theirs: bool = False) -> dict | None:
     """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'.
-    `partial` also returns the poster's own single step (sound)."""
+    `partial` also returns the poster's own single step (sound); `theirs` says the caller already knows the post is the
+    writer's own (it reports their account updates), so it needs no "my" or "I"."""
     # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
     # owns the step after it, never the one on the line above).
     t = "\n".join(" ".join(line.split()) for line in (text or "").splitlines() if line.strip())
@@ -1606,7 +1608,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
     own = bool(OWN.search(t)) and not ASKING.search(t)
     # A single step may be asked about ("I filed on 3/2, how long?"), so it needs the poster's own words and no relative.
     # Only a DQ day: a bare interview day in such a chat is as often one that was called off.
-    said = FIRST_PERSON.search(t) or kind == "consular" and len(t) <= SHORT_STATEMENT and not _NOT_OWN_DQ.search(t) \
+    said = theirs or FIRST_PERSON.search(t) or kind == "consular" and len(t) <= SHORT_STATEMENT and not _NOT_OWN_DQ.search(t) \
         and {f for f in DATE_KEYS if out.get(f)} == {"nvc_complete"}
     partial = partial and bool(said) and not KIN.search(t)
     own = own or partial

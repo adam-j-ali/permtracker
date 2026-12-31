@@ -63,7 +63,7 @@ DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MONTH = re.compile(r"^\d{4}-\d{2}$")
 CATEGORIES = {"eb1": "EB-1", "eb2": "EB-2", "eb2-niw": "EB-2 NIW", "eb3": "EB-3", "family": "Family"}
 # `shows` is 0 on a report that only counts (a post about one form shared on its own).
-COLUMNS = ("source", "key", "person", "as_of", "shows", *rc.FIELDS, *rc.POST_FORM_FIELDS)
+COLUMNS = ("source", "key", "person", "as_of", "shows", *rc.FIELDS, *rc.POST_FORM_FIELDS, *rc.LIST_FIELDS)
 SALT_FILE = Path.home() / ".config" / "permtracker" / "community-salt"
 
 
@@ -129,7 +129,8 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
         rec["post"] = spec["post"]
     if spec.get("office"):
         rec["office"] = spec["office"]
-    elif ADJUSTMENT_STEPS & fields.keys() and "office" not in fields:
+    elif (ADJUSTMENT_STEPS & fields.keys() or any(u.get("form") == "I-485" for u in fields.get("updates") or [])) \
+            and "office" not in fields:
         # A post in a general chat that names the one field office its case is at ("transferred to Santa Ana FO")
         # counts toward that office. Only for an I-485 step: the office has nothing to do with PERM or the I-140.
         code = offices.office_in_post(row.get("text"))
@@ -343,8 +344,12 @@ def ensure_table(db, table: str = TABLE, columns: tuple[str, ...] = COLUMNS) -> 
 
 def load(db, records: list[dict], force: bool = False) -> int:
     """Store the green card reports (`replace`), without a record that says nothing of a case; how many were stored."""
-    said = (*rc.FIELDS, *rc.OTHER_FORM_DATES)
-    return replace(db, TABLE, COLUMNS, [r for r in records if any(r.get(f) is not None for f in said)], force)
+    said = (*rc.FIELDS, *rc.OTHER_FORM_DATES, *rc.LIST_FIELDS)
+    kept = [r for r in records if any(r.get(f) not in (None, []) for f in said)]
+    # A list is stored as its JSON text, the same text for the same updates, so an unchanged row isn't written again.
+    rows = [{**r, **{k: json.dumps(rc.union_updates(r[k]), separators=(",", ":"), sort_keys=True)
+                     for k in rc.LIST_FIELDS if r.get(k)}} for r in kept]
+    return replace(db, TABLE, COLUMNS, rows, force)
 
 
 def load_asylum(db, records: list[dict], force: bool = False) -> int:

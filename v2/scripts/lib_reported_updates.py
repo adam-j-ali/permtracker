@@ -13,6 +13,7 @@ import datetime as dt
 import json
 import re
 
+import lib_reported_cases as rc
 import lib_reported_steps as steps
 import lib_reported_summary as rs
 from lib_reported_cases import DATE_FIELDS
@@ -28,8 +29,6 @@ CASE_INTS = {"updates_n", "silent_n"}
 SILENT, CODE = "silent", "code"
 
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-#: convex/lib/communityTimeline.ts TYPED_CODE.
-CODE_WORD = re.compile(r"[A-Z][A-Z0-9]{1,5}")
 
 # The form an account update belongs to, and the timeline's filing day it's counted from: a work permit and a travel
 # document are filed with the I-485, so their updates count from its filing.
@@ -65,9 +64,9 @@ def _event(key: str, on: object, form: object, code: object, filed: object, **mo
     """One event, or None when its day, form or code can't be read."""
     day, name = DATE.match(str(on or "")), form_name(form)
     word = str(code).strip().upper() if code else None
-    if not day or not name or (word and not CODE_WORD.fullmatch(word)):
+    if not day or (not name and form is not None) or (word and not rc.UPDATE_CODE.fullmatch(word)):
         return None
-    return {"key": key, "on": day[0], "form": name, "code": word, "filed": filed, **more}
+    return {"key": key, "on": day[0], "form": name, "code": word, "filed": filed, **{k: v for k, v in more.items() if v}}
 
 
 def timeline_events(timelines: list[dict]) -> list[dict] | None:
@@ -97,10 +96,11 @@ def sheet_events(rows: list[dict]) -> list[dict]:
             silent = json.loads(r.get("silent_updates") or "[]")
         except ValueError:
             silent = []
-        out += [_event(key, d, "I-485", None, filed) for d in (silent if isinstance(silent, list) else [])]
+        told = r.get("valid_as_of")
+        out += [_event(key, d, "I-485", None, filed, told=told) for d in (silent if isinstance(silent, list) else [])]
         for column, code, more in (("fta1", "FTA1", {}), ("fta0", "FTA0", {"unnumbered": True})):
             if day := DATE.search(str(r.get(column) or "")):
-                out.append(_event(key, day[0], "I-485", code, filed, **more))
+                out.append(_event(key, day[0], "I-485", code, filed, told=told, **more))
     return [e for e in out if e]
 
 
@@ -113,12 +113,17 @@ def visastats_events(rows: list[dict]) -> list[dict]:
         except ValueError:
             continue
         filed = r.get("priority_date") if (r.get("petition") or "").strip() in rs.SELF_PETITIONS else None
-        out += [_event(f"visastats:{r['row_no']}", d, "I-140", None, filed) for d in (days if isinstance(days, list) else [])]
+        told = r.get("updated") or r.get("created")
+        out += [_event(f"visastats:{r['row_no']}", d, "I-140", None, filed, told=told)
+                for d in (days if isinstance(days, list) else [])]
     return [e for e in out if e]
 
 
 def post_events(rows: list[dict]) -> list[dict]:
-    """What a post lists under `updates`: [{"on", "form", "code"}], stored as a list or as its JSON."""
+    """What a post lists under `updates`: [{"on", "form", "code"}], stored as a list or as its JSON. A person's posts
+    are keyed as the merge keys them, by their first; a form the post didn't say stays None until the case is known
+    (person_rows)."""
+    keys = {(r["source"], r["key"]): rs[0]["key"] for (_s, _p), rs in rc.person_order(rows).items() for r in rs}
     out = []
     for r in rows:
         listed = r.get("updates")
@@ -127,7 +132,8 @@ def post_events(rows: list[dict]) -> list[dict]:
                 listed = json.loads(listed)
             except ValueError:
                 continue
-        out += [_event(f"{r['source']}:{r['key']}", e.get("on"), e.get("form") or "I-485", e.get("code"), None)
+        key = f"{r['source']}:{keys.get((r['source'], r['key']), r['key'])}"
+        out += [_event(key, e.get("on"), e.get("form"), e.get("code"), None, told=r.get("as_of"))
                 for e in (listed if isinstance(listed, list) else []) if isinstance(e, dict)]
     return [e for e in out if e]
 
@@ -176,11 +182,34 @@ def _known_through(case: dict, days: list[dt.date], today: dt.date) -> dt.date:
     return max(d for d in (*given, *days) if d <= today)
 
 
+def _with_forms(case: dict, events: list[dict]) -> list[dict]:
+    """Events with a form each. One a post didn't name is on the case's own form when the case has filed exactly one,
+    and is left out otherwise; a silent one beside a code of that day and form is that code."""
+    filed = [f for f in ("I-485", "I-140", "I-130") if _dated(case, TRACKS[f][0][1])]
+    named = [e if e["form"] else {**e, "form": filed[0]} for e in events if e["form"] or len(filed) == 1]
+    coded = {(e["on"], e["form"]) for e in named if e["code"]}
+    return [e for e in named if e["code"] or (e["on"], e["form"]) not in coded]
+
+
+def _filed(case: dict, e: dict) -> dt.date | None:
+    """The filing day an update counts from: the case's own for its form, else its source's."""
+    return rs._day(case.get(TRACKS[e["form"]][0][1])) or rs._day(e["filed"])
+
+
+def _could_be(case: dict, e: dict, on: dt.date) -> bool:
+    """Whether an update's day is possible: from its case's filing day, never before UPDATES_FROM, to the day it was
+    reported. Any other day is a priority date, a filing day or a typo listed as an update."""
+    first = dt.date.fromisoformat(rc.UPDATES_FROM)
+    told = DATE.match(str(e.get("told") or ""))
+    return on >= max(_filed(case, e) or first, first) and (not told or on.isoformat() <= told[0])
+
+
 def person_rows(case_id: str, case: dict, events: list[dict], today: dt.date, what: dict) -> list[dict]:
     """One person's updates as rows, oldest first: one silent update a day, one row a day for each form and code."""
+    events = _with_forms(case, events)
     seen: dict[tuple, dict] = {}
     for e in sorted(events, key=lambda e: (e["on"], e["form"], e["code"] or "")):
-        if (on := rs._day(e["on"])) and on <= today:
+        if (on := rs._day(e["on"])) and on <= today and _could_be(case, e, on):
             seen.setdefault((on,) if not e["code"] else (on, e["form"], e["code"]), {**e, "day": on})
     updates = sorted(seen.values(), key=lambda e: (e["day"], e["form"], e["code"] or ""))
     if not updates:
@@ -197,7 +226,7 @@ def person_rows(case_id: str, case: dict, events: list[dict], today: dt.date, wh
         coded = [e for e in own if e["code"]]
         for e in own:
             on, nth = e["day"], days.index(e["day"]) + 1
-            filed = rs._day(case.get(track[0][1])) or rs._day(e["filed"])
+            filed = _filed(case, e)
             since = (on - filed).days if filed else None
             stage, step, next_day = None, None, None
             for name, d in dates:  # in track order, so the later step of one day is kept
@@ -235,7 +264,7 @@ def people(cases: list[dict], events: list[dict], today: dt.date) -> list[dict]:
     out = []
     for case in cases:
         own = by_key.get(str(case["id"]))
-        if not own or case["adds_nothing"] or rs.case_basis(case["figures"]) == "asylum" or rs.case_basis(case) == "asylum":
+        if not own or (case["adds_nothing"] and not case.get("lone")) or rs.case_basis(case["figures"]) == "asylum" or rs.case_basis(case) == "asylum":
             continue
         public = [e for e in own if e.get("listed")]
         listed = bool(public) and steps.listed(case)

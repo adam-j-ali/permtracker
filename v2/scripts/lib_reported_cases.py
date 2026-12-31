@@ -136,6 +136,16 @@ STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("held", 
 STEP_NOTES_OPEN = True
 PREMIUM_FIELDS = ("premium", "h1b_premium", "opt_premium", "stem_premium", "i539_premium", "o1_premium")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
+# What a record holds as a list: the account updates a post reports ({"on", "form" or None, "code" or None},
+# lib_post_updates). Never compared between records; a person's posts add to it (union_updates).
+LIST_FIELDS = ("updates",)
+# No account update is older than this. The accounts that show updates and their codes are recent: beyond typed years
+# gone wrong, every update the sheets and VisaStats list is from 2024 on. An account's own answer also lists a case's
+# events back to its filing, so the floor leaves the oldest pending cases their room. An earlier "update" is a priority
+# date, a filing day or a typo.
+UPDATES_FROM = "2019-01-01"
+UPDATE_CODE = re.compile(r"[A-Z][A-Z0-9]{1,5}")  # convex/lib/communityTimeline.ts TYPED_CODE
+UPDATE_FORMS = ("I-485", "I-140", "I-765", "I-131", "I-130", "I-485J")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 # A day shared for one figure and nothing else, "YYYY-MM-DD": the day a timeline's author was told their interview was
 # scheduled (convex/lib/communityTimeline.ts INTERVIEW_SCHEDULED_OPEN), read only by how much notice people get. Never
@@ -242,14 +252,18 @@ def lone_step(case: dict, posted: set[tuple[str, str]]) -> bool:
     if not all((m["source"], m["key"]) in posted for m in case["sources"]):
         return False
     values = case["figures"]
-    return sum(1 for f in MATCH_FIELDS if values.get(f)) < 2 and not any(values.get(f) for f in DECISION_FIELDS)
+    dated = sum(1 for f in MATCH_FIELDS if values.get(f))
+    # An account update is a second dated fact beside a step ("filed in May, silent update in November").
+    if dated and case.get("updated"):
+        dated += 1
+    return dated < 2 and not any(values.get(f) for f in DECISION_FIELDS)
 
 
 def rank(source: str) -> int:
     return SOURCE_RANK.get(source, SHEET_RANK)
 
 
-KNOWN_FIELDS = frozenset((*FIELDS, *FIGURE_FIELDS, *META_FIELDS))
+KNOWN_FIELDS = frozenset((*FIELDS, *FIGURE_FIELDS, *META_FIELDS, *LIST_FIELDS))
 DATED_FIELDS = frozenset((*DATE_FIELDS, *STATUS_FORM_DATES, *OTHER_FORM_DATES))
 #: Every field that takes one of a few words, with them.
 ALLOWED: dict[str, Collection] = {
@@ -262,6 +276,40 @@ ALLOWED: dict[str, Collection] = {
     # The build stores it as 1 or 0, so anything else would stop the whole build, every source with it.
     "visa_available": (True, False),
 }
+
+
+def _check_updates(v) -> None:
+    if not isinstance(v, list):
+        raise ValueError(f"updates must be a list, got {type(v).__name__}")
+    for u in v:
+        form, code = u.get("form"), u.get("code")
+        if set(u) - {"on", "form", "code"} or not DAY_RE.match(str(u.get("on"))) or form not in (None, *UPDATE_FORMS) \
+                or code is not None and not UPDATE_CODE.fullmatch(str(code)):
+            raise ValueError("updates must each hold a day, a form or none, and a code or none")
+        dt.date.fromisoformat(u["on"])
+
+
+def union_updates(updates: list[dict]) -> list[dict]:
+    """Updates from one or many posts as one list: each day, form and code once, a silent one dropped beside a code of
+    that day and form, a form that's unsaid dropped beside the same one that names it."""
+    seen = {(u["on"], u.get("form"), u.get("code")) for u in updates}
+    out = []
+    for on, form, code in sorted(seen, key=lambda k: (k[0], k[1] or "", k[2] or "")):
+        if code is None and any(d == on and c and (f == form or form is None) for d, f, c in seen):
+            continue
+        if form is None and any(d == on and c == code and f for d, f, c in seen):
+            continue
+        out.append({"on": on, "form": form, "code": code})
+    return out
+
+
+def person_order(records: list[dict]) -> dict[tuple[str, str], list[dict]]:
+    """Each (source, person)'s records, oldest first: the first one's key is the person's in the merge."""
+    groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for r in records:
+        if r.get("person"):
+            groups[(r["source"], r["person"])].append(r)
+    return {k: sorted(rs, key=lambda r: (r.get("as_of") or "", r["key"])) for k, rs in groups.items()}
 
 
 def check_record(r: dict) -> None:
@@ -282,6 +330,8 @@ def check_record(r: dict) -> None:
                 raise ValueError(f"{f} must be YYYY-MM-DD or YYYY-MM, got {v!r}")
             if DAY_RE.match(v):
                 dt.date.fromisoformat(v)  # a 31st of February raises
+        elif f == "updates":
+            _check_updates(v)
         elif f in ALLOWED and v not in ALLOWED[f]:
             raise ValueError(f"{f} must be one of {ALLOWED[f]}, got {v!r}")
     told = r.get("interview_told")
@@ -400,15 +450,8 @@ def adds_to(r: dict, case: dict) -> bool:
 
 def fold_people(records: list[dict]) -> list[dict]:
     """One record per person per source: the newer record wins each field, and a changed value is noted."""
-    out: list[dict] = []
-    groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    for r in records:
-        if r.get("person"):
-            groups[(r["source"], r["person"])].append(r)
-        else:
-            out.append({**r, "conflicts": []})
-    for (_source, _person), rs in groups.items():
-        rs = sorted(rs, key=lambda r: (r.get("as_of") or "", r["key"]))
+    out = [{**r, "conflicts": []} for r in records if not r.get("person")]
+    for rs in person_order(records).values():
         folded: dict = {**rs[0], "conflicts": []}
         for r in rs[1:]:
             for f in FIELDS:
@@ -422,6 +465,8 @@ def fold_people(records: list[dict]) -> list[dict]:
                 folded[f] = v
             folded["as_of"] = r.get("as_of") or folded.get("as_of")
             folded["checked"] = folded.get("checked") or r.get("checked")
+        if listed := [u for r in rs for u in r.get("updates") or []]:
+            folded["updates"] = union_updates(listed)
         folded["key"] = rs[0]["key"]  # the first record's key: the case keeps its id as the person posts again
         out.append(folded)
     return out
@@ -559,6 +604,7 @@ def merge(records: list[dict]) -> list[dict]:
                         # on this site from the report itself.
                         "sources": sorted({m["source"] for m in c["members"]})},
             "checked": any(m.get("checked") and m.get("shows", True) for m in c["members"]),
+            **({"updated": True} if any(m.get("updates") for m in c["members"]) else {}),
             "shows": any(m.get("shows", True) for m in c["members"]),
             "conflicts": [x for m in c["members"] for x in m.get("conflicts", [])],
             # The newest "as of" a shown member gives: when the case was last brought up to date.
