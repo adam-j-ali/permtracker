@@ -9,7 +9,9 @@ import {
   TagIcon,
 } from "@phosphor-icons/react/ssr";
 
-import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
+import { AfterPermRoad } from "@/components/home/AfterPermRoad";
+import { readTrend } from "@/lib/figureTrend";
 import { FormPicture, type FormPictureKey } from "@/components/board/step/FormPicture";
 import { loadBandCards } from "@/components/home/EverythingBand";
 import { RoadBoard } from "@/components/home/RoadBoard";
@@ -79,6 +81,10 @@ export default async function AfterPermPage() {
     })),
   };
   const cards = await loadBandCards(STOPS, "after-perm.stops");
+  // The next step's time leads the page, so the board under it holds the steps after that one.
+  const next = cards.find((c) => c.key === "i140")?.h;
+  const later = cards.filter((c) => c.key !== "i140");
+  const moved = next?.trend ? readTrend(next.trend) : null;
   const fork = AFTER_PERM_STEPS.filter((s) => s.id === "i485" || s.id === "consulate");
   const before = AFTER_PERM_STEPS.filter((s) => s.n < 6);
   const after = AFTER_PERM_STEPS.filter((s) => s.n > 6);
@@ -86,38 +92,48 @@ export default async function AfterPermPage() {
   return (
     <div className="pb-16 sm:pb-24">
       <JsonLdScript schema={itemList} />
-      {/* The receipt first, on squared paper: what people come here with is a USCIS update (Dec 2 2026). */}
-      <section
-        aria-labelledby="after-perm-h"
-        className="border-b-2 border-border bg-tint"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgb(20 20 20 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(20 20 20 / 0.06) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      >
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-12 [&>*]:min-w-0">
-          <div>
-            <PagePicture name="after" />{" "}
-            <h1 id="after-perm-h" className={`max-w-3xl ${PAGE_TITLE}`}>
-              USCIS and visas: what your receipt says, and what comes next
-            </h1>{" "}
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              PERM is certified. Here&apos;s what a USCIS update means, and the steps left: the{" "}
-              <KeepWhole>I-140</KeepWhole>, the visa bulletin, then the <KeepWhole>I-485</KeepWhole> or a consulate.
-            </p>
-          </div>{" "}
-          {/* The receipt check is the page's answer to "what does my update mean?": the first-screen check counts it. */}
-          <div className="object bg-card p-5 sm:p-6" data-answer="">
-            <h2 className={CARD_TITLE}>Check a USCIS receipt</h2>{" "}
-            <p className="mt-2 text-base leading-relaxed">
-              The last status our sample saw for it, how the cases filed near it are moving, and an email when it
-              changes.
-            </p>{" "}
-            <UscisReceiptForm className="mt-4" />
+      <div className="mx-auto w-full max-w-7xl px-4 pt-10 sm:px-6 sm:pt-12">
+        <header>
+          <PagePicture name="after" />{" "}
+          <h1 id="after-perm-h" className={`max-w-3xl ${PAGE_TITLE}`}>
+            USCIS and visas: what your receipt says, and what comes next
+          </h1>{" "}
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            PERM is certified. Here&apos;s what a USCIS update means, and the steps left: the{" "}
+            <KeepWhole>I-140</KeepWhole>, the visa bulletin, then the <KeepWhole>I-485</KeepWhole> or a consulate.
+          </p>
+        </header>{" "}
+        {/* The answer and its one picture: what's next, how long it takes now, and the road left. */}
+        <section aria-labelledby="next-h" className="object mt-6 p-4 sm:p-6" data-answer="">
+          <h2 id="next-h" className="text-base font-semibold text-soft">
+            Next: your employer files the <KeepWhole>I-140</KeepWhole>
+          </h2>{" "}
+          {next ? (
+            <>
+              <p className="mt-1 font-heading text-5xl font-bold leading-none sm:text-6xl">{next.value}</p>{" "}
+              <p className="mt-2 max-w-2xl text-lg leading-snug">
+                <KeepWhole>{next.note ?? next.label}</KeepWhole>
+              </p>{" "}
+              {moved ? <p className="mt-1 text-base font-semibold">{moved.text}</p> : null}{" "}
+              <IntentLink href={next.href} className="link inline-flex min-h-11 items-center font-bold">
+                <KeepWhole>Each kind of I-140, and how it moved</KeepWhole>
+              </IntentLink>
+            </>
+          ) : null}{" "}
+          <div className="mt-4">
+            <AfterPermRoad />
           </div>
+        </section>{" "}
+        {/* The one next step: what people come here with is a USCIS update. */}
+        <div className="object mt-4 max-w-2xl bg-card p-5 sm:p-6">
+          <h2 className={CARD_TITLE}>Check a USCIS receipt</h2>{" "}
+          <p className="mt-2 text-base leading-relaxed">
+            The last status our sample saw for it, how the cases filed near it are moving, and an email when it
+            changes.
+          </p>{" "}
+          <UscisReceiptForm className="mt-4" />
         </div>
-      </section>{" "}
+      </div>{" "}
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
         <section aria-labelledby="update" className="mt-12 scroll-mt-24">
           <h2 id="update" className={SECTION_TITLE}>
@@ -148,7 +164,7 @@ export default async function AfterPermPage() {
             })}
           </ul>
         </section>{" "}
-        {cards.length > 0 ? (
+        {later.length > 0 ? (
           <section aria-labelledby="road-h" className="mt-16 scroll-mt-24">
             <h2 id="road-h" className={SECTION_TITLE}>
               The road after PERM, step by step
@@ -156,26 +172,30 @@ export default async function AfterPermPage() {
             <p className="mt-2 max-w-2xl text-base text-soft">
               Each step with the answer to its biggest question, from the agencies&apos; own figures. Tap one for the rest.
             </p>{" "}
-            <RoadBoard cards={cards} className="mt-6" />
+            <RoadBoard cards={later} className="mt-6" />
           </section>
         ) : null}{" "}
-        {before.map((step) => (
-          <StepBand key={step.id} step={step} />
-        ))}{" "}
-        {/* The fork: one of two ways to the card, side by side. */}
-        <section aria-labelledby="fork-h" className="mt-16 border-t-2 border-border pt-10">
-          <h2 id="fork-h" className={`flex items-center gap-3 ${SECTION_TITLE}`}>
-            <StepNumber n={6} /> <span>One of two ways to the card</span>
-          </h2>{" "}
-          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-            {fork.map((step) => (
-              <ForkSide key={step.id} step={step} />
-            ))}
-          </div>
-        </section>{" "}
-        {after.map((step) => (
-          <StepBand key={step.id} step={step} />
-        ))}
+        <div className="mt-12">
+          {before.map((step, i) => (
+            <PhonePart key={step.id} title={`Step ${step.n}: ${step.name}`} line={step.short} shutOn="both" row={i > 0}>
+              <StepBand step={step} />
+            </PhonePart>
+          ))}{" "}
+          {/* The fork: one of two ways to the card, side by side. */}
+          <PhonePart title="Step 6: one of two ways to the card" line="The I-485 inside the US, or a consulate abroad." shutOn="both" row>
+            <h2 className="sr-only">One of two ways to the card</h2>{" "}
+            <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+              {fork.map((step) => (
+                <ForkSide key={step.id} step={step} />
+              ))}
+            </div>
+          </PhonePart>{" "}
+          {after.map((step) => (
+            <PhonePart key={step.id} title={`Step ${step.n}: ${step.name}`} line={step.short} shutOn="both" row>
+              <StepBand step={step} />
+            </PhonePart>
+          ))}
+        </div>{" "}
         {/* The shared end of a data page: an email or a free account. */}
         <StageClosingBox stage="i140" source="data-page-end" className="mt-16 max-w-5xl" />
       </div>
@@ -195,23 +215,10 @@ function TrackerLink({ form }: { form: string }) {
   ) : null;
 }
 
-function StepNumber({ n }: { n: number }) {
-  return (
-    <span aria-hidden="true" className="inline-grid size-10 shrink-0 place-items-center border-2 border-foreground bg-foreground font-mono text-lg font-bold text-background">
-      {n}
-    </span>
-  );
-}
-
 /** A step's pages as cards, data pages first, calculators marked. */
 function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; cols?: string }) {
   const pages = stepPages(step.group);
   return (
-    <PhoneFold
-      phoneOnly
-      className="self-start"
-      title={<span className="font-heading text-base font-bold">{`Its ${pages.length} ${pages.length === 1 ? "page" : "pages"}`}</span>}
-    >
     <ul className={`grid grid-cols-1 content-start gap-3 ${cols} [&>*]:min-w-0`}>
       {pages.map((p) => {
         const line = pageLine(p);
@@ -235,25 +242,20 @@ function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; col
         );
       })}
     </ul>
-    </PhoneFold>
   );
 }
 
-/** One step: its number and name, what happens, the agency's own form where it has one, and its pages. */
+/** One step: what happens, the agency's own form where it has one, and its pages. */
 function StepBand({ step }: { step: AfterPermStep }) {
   const form = STEP_FORM[step.id];
   return (
-    <section id={step.id} aria-labelledby={`${step.id}-h`} className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
+    <section id={step.id} aria-labelledby={`${step.id}-h`} className="mt-4 scroll-mt-24">
+      <h2 id={`${step.id}-h`} className="sr-only">
+        <KeepWhole>{step.name}</KeepWhole>
+      </h2>{" "}
       <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
         <div>
-          <h2 id={`${step.id}-h`} className={`flex items-center gap-3 ${SECTION_TITLE}`}>
-            <StepNumber n={step.n} />{" "}
-            <span>
-              <span className="sr-only">Step {step.n}: </span>
-              <KeepWhole>{step.name}</KeepWhole>
-            </span>
-          </h2>{" "}
-          <p className="mt-3 max-w-md text-lg leading-relaxed">{keepWhole(step.lede)}</p>{" "}
+          <p className="max-w-md text-lg leading-relaxed">{keepWhole(step.lede)}</p>{" "}
           {form ? (
             <div className="mt-6">
               <FormPicture form={form} title={form === "card" ? "The card itself" : `The ${form} form`} />{" "}

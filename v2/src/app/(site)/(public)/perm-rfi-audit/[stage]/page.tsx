@@ -26,9 +26,12 @@ import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
+import { ArrowRightIcon, CalendarCheckIcon, ClockCountdownIcon, ScalesIcon, SignpostIcon } from "@phosphor-icons/react/ssr";
+
 import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { IndexHeader, type IndexFigure } from "@/components/data/IndexHeader";
+import { IndexHeader } from "@/components/data/IndexHeader";
+import { Card } from "@/components/uscis/OfficeQuestions";
 import { PageBasics } from "@/components/data/PageBasics";
 import { PageSection } from "@/components/data/PageSection";
 import { STAGE_FEED_MAX } from "@/app/api/stage-cases/limits";
@@ -43,7 +46,8 @@ import { MoveBar, MoveKey } from "@/components/rfi/StepByStep";
 import { StageWaitChart, StageWeekBars } from "@/components/rfi/StageWaitCharts";
 import { StageMonths } from "@/components/rfi/StageMonths";
 import { reviewStages, stageFromSlug, stageInSentence, stageMeta, stageTitle, startsAtDenial } from "@/components/rfi/stageMeta";
-import { CARD_TITLE, metadataTitle } from "@/lib/pageTitle";
+import { CARD_TITLE, SECTION_TITLE, metadataTitle } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -219,7 +223,6 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   const weeks = weeklyExits(exits, today, 12);
   // An appeal comes long after the filing, so how old the case was when it ended is the length a reader can use.
   const [aged, ...agedBy] = meta.group === "appeal" ? exitAges(exits) : [];
-  const newestExit = exits[0]?.leftOn ?? null;
 
   // How many of the arrivals our check followed had left by the furthest day enough of them have been followed to.
   const curve = stats?.since ? stats.durations?.find((d) => d.stage.toUpperCase() === status)?.curve ?? [] : [];
@@ -235,7 +238,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   const ended = cases === 0 ? monthly : 0;
 
   const asOfText = asOf ? formatAsOf(asOf) : null;
-  // What each part a phone keeps closed says under its heading.
+  // What each closed part says under its heading.
   const busiestWeek = Math.max(0, ...weeks.map((w) => w.total));
   const topMonth = [...cohorts].sort((a, b) => (b.stages[status] ?? 0) - (a.stages[status] ?? 0))[0];
   const topMonthName = topMonth ? formatMonth(topMonth.month) : null;
@@ -256,27 +259,47 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
     </>
   );
 
-  const figures: IndexFigure[] = [
-    { kind: "measured", label: "Waiting now", value: formatInt(cases), note: asOfText ? `as of ${asOfText}` : undefined },
-    {
-      kind: "measured",
-      label: "Waited so far, typically",
-      value: summary.median !== null ? formatDays(summary.median) : "Not yet",
-      note:
-        summary.median !== null
-          ? `${formatInt(summary.known)} with a start on record; the longest ${formatDays(summary.longest ?? 0)}`
-          : "no case here has a start on record yet",
-    },
-    {
-      kind: "measured",
-      label: "Left since Aug 30",
-      value: formatInt(exits.length),
-      note: newestExit ? `the newest on ${formatAsOf(newestExit)}` : "none seen yet",
-    },
-  ];
-
   const guide = GUIDE[status];
   const end = IS_IT_THE_END[status];
+  const cards = [
+    entry?.deadline ? (
+      <Card key="deadline" tint="bg-soft-wait" icon={<CalendarCheckIcon weight="duotone" />} q="Is there a deadline?">
+        <p>{keepWhole(entry.deadline)}</p>
+      </Card>
+    ) : null,
+    entry?.next ? (
+      <Card key="next" tint="bg-soft-info" icon={<ArrowRightIcon weight="duotone" />} q="What happens next?">
+        <p>{keepWhole(entry.next)}</p>
+      </Card>
+    ) : null,
+    !stay && watched && watched.eligible > 0 ? (
+      <Card key="long" tint="bg-soft-purple" icon={<ClockCountdownIcon weight="duotone" />} q="How long does it last?" href="#answered-cases" more="The cases that left">
+        <p>{`Of ${formatInt(watched.eligible)} cases that arrived and have been followed ${watched.days} days, ${formatInt(watched.left)} had left by then.`}</p>
+        {isTimedStage(status) ? <p>Once half have left, this page shows that time on its own.</p> : null}
+      </Card>
+    ) : null,
+    end ? (
+      <Card key="end" tint="bg-soft-good" icon={<ScalesIcon weight="duotone" />} q="Is it the end of the case?">
+        <p>{keepWhole(end.text)}</p>{" "}
+        <p className="flex flex-wrap gap-x-4 font-mono text-sm">
+          {end.sources.map((source) => (
+            <a key={source.label} href={source.href} className="link inline-flex min-h-11 items-center text-foreground" rel="noopener noreferrer" target="_blank">
+              {keepWhole(source.label)}{" "}
+            </a>
+          ))}
+        </p>
+      </Card>
+    ) : null,
+    standing ? (
+      <Card key="after" tint="bg-tint" icon={<SignpostIcon weight="duotone" />} q={WHAT_HAPPENS_AFTER[status]!}>
+        <div id="after" className="scroll-mt-24">
+          <p className="mb-2">{`Where the ${formatInt(standing.total)} cases at this step since August 30, 2026 stand today.`}</p>{" "}
+          <MoveBar rows={standing.rows} label={`${meta.label}: ${standing.rows.map((x) => `${formatInt(x.n)} ${x.label.toLowerCase()}`).join(", ")}`} />{" "}
+          <MoveKey rows={standing.rows} />
+        </div>
+      </Card>
+    ) : null,
+  ].filter(Boolean);
   const datasetSchema = {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -314,58 +337,43 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           title={`PERM ${stageInSentence(status)}`}
           lede={lede}
           ledeAnswers
-          figures={listing === "list" ? figures : []}
           aside={
-            <>
-              {entry?.deadline ? (
-                <p className="border-l-4 border-[var(--data-warn)] bg-tint px-4 py-3 text-base">
-                  <b className="font-bold">Deadline.</b> {entry.deadline}
-                </p>
-              ) : null}{" "}
-              {standing ? (
-                <div id="after" className="mt-4 scroll-mt-24">
-                  <h2 className={CARD_TITLE}>{WHAT_HAPPENS_AFTER[status]}</h2>{" "}
-                  <p className="mb-2 mt-1 text-base leading-relaxed">
-                    Where the {formatInt(standing.total)} cases at this step since August 30, 2026 stand today.
-                  </p>{" "}
-                  <MoveBar
-                    rows={standing.rows}
-                    label={`${meta.label}: ${standing.rows.map((x) => `${formatInt(x.n)} ${x.label.toLowerCase()}`).join(", ")}`}
-                  />{" "}
-                  <MoveKey rows={standing.rows} />
-                </div>
-              ) : null}{" "}
-              {end ? (
-                <div className="mt-4">
-                  <h2 className={CARD_TITLE}>Is it the end of the case?</h2>{" "}
-                  <p className="mt-1 text-base leading-relaxed">{keepWhole(end.text)}</p>{" "}
-                  <p className="mt-1 flex flex-wrap gap-x-4 font-mono text-sm">
-                    {end.sources.map((source) => (
-                      <a key={source.label} href={source.href} className="link inline-flex min-h-11 items-center" rel="noopener noreferrer" target="_blank">
-                        {keepWhole(source.label)}{" "}
-                      </a>
-                    ))}
-                  </p>
-                </div>
-              ) : null}
-            </>
+            listing === "list" ? (
+              <div id="how-long" className="object scroll-mt-24 p-4 sm:p-6">
+                <p className="font-heading text-6xl font-bold leading-none tabular-nums sm:text-7xl">{formatInt(cases)}</p>{" "}
+                <p className="mt-2 text-lg leading-snug">
+                  waiting here now{asOfText ? `, as of ${asOfText}` : ""}.{" "}
+                  {`${formatInt(exits.length)} left it since August 30, 2026.`}
+                </p>{" "}
+                <h2 className={cn(CARD_TITLE, "mt-6")}>How long they&apos;ve waited so far</h2>{" "}
+                <div className="mt-3">
+                  <StageWaitChart
+                    buckets={bands.buckets}
+                    unknown={bands.unknown}
+                    appeal={appeal}
+                    label={`PERM cases at ${stageInSentence(status)} by how long they've waited so far`}
+                  />
+                </div>{" "}
+                {isRecon ? (
+                  <div className="mt-6 max-w-3xl">
+                    <ReconsiderationNow part="dol" />
+                  </div>
+                ) : null}
+              </div>
+            ) : undefined
           }
         />{" "}
-        {/* The answer as one line for a chat, its day and this page typed out. */}
-        {asOf && asOfText && (ended || cases > 0) ? (
-          <ShareLine
-            className="mt-4"
-            quiet
-            line={ended
-              ? `${asOfText}: ${formatInt(ended)} PERM ${ended === 1 ? "case has" : "cases have"} ended at ${stageInSentence(status)}. permtracker.app/perm-rfi-audit/${stage}`
-              : `${asOfText}: ${formatInt(cases)} PERM ${cases === 1 ? "case is" : "cases are"} at ${stageInSentence(status)}. permtracker.app/perm-rfi-audit/${stage}`}
-            day={asOf}
-            event="answer_line_shared"
-          />
-        ) : null}
-
         {/* The reader's own case, under the answer and before the list. */}
         <StageClosingBox stage="perm" source="perm-rfi-audit-stage" className="mt-8 max-w-5xl" />
+
+        {cards.length > 0 ? (
+          <section aria-labelledby="asks-h" className="mt-10">
+            <h2 id="asks-h" className={SECTION_TITLE}>
+              What people ask next
+            </h2>{" "}
+            <ul className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">{cards}</ul>
+          </section>
+        ) : null}{" "}
 
         {listing === "list" ? (
           <section aria-label={`The cases at ${stageInSentence(status)}`} className="mt-10">
@@ -374,7 +382,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               tabs={[
                 {
                   id: "waiting-now",
-                  label: `Waiting now (${formatInt(cases)})`,
+                  label: "Waiting now",
                   panel: (
                     <div className="mt-5">
                       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -403,7 +411,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 },
                 {
                   id: "answered-cases",
-                  label: `Left since Aug 30 (${formatInt(exits.length)})`,
+                  label: "Left since Aug 30",
                   panel: (
                     <div className="mt-5">
                       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -427,11 +435,11 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             <p className="mt-4 text-sm text-muted-foreground">
               Download{" "}
               <a href={`/api/stage-cases?stage=${encodeURIComponent(stage)}&format=csv`} className="link">
-                the {formatInt(cases)} waiting
+                the waiting cases
               </a>{" "}
               or{" "}
               <a href={`/api/stage-cases?stage=${encodeURIComponent(stage)}&kind=answered&format=csv`} className="link">
-                the {formatInt(exits.length)} that left
+                the ones that left
               </a>{" "}
               as CSV, or{" "}
               <Link href={caseSearchHref({ stage })} className="link">
@@ -452,78 +460,29 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           </section>
         )}
 
-        {listing === "list" ? (
-          <PageSection
-            id="how-long"
-            title="How long cases have waited here"
-            lede={
-              <>
-                {bands.known === 1
-                  ? "The 1 case waiting now with a start on record, by how long it's waited so far"
-                  : `The ${formatInt(bands.known)} cases waiting now with a start on record, by how long they've waited so far`}
-                {asOfText ? `, as of ${asOfText}` : ""}.
-              </>
-            }
-          >
-            <StageWaitChart
-              buckets={bands.buckets}
-              unknown={bands.unknown}
-              appeal={appeal}
-              label={`PERM cases at ${stageInSentence(status)} by how long they've waited so far`}
-            />{" "}
-            {stay ? (
-              <p className="mt-6 max-w-3xl text-base leading-relaxed">
-                <b className="font-bold">
-                  {stayShare(stay)} of the cases that arrive here leave within {formatDays(stay.p50)}.
-                </b>{" "}
-                It&apos;s from the {formatInt(stay.eligible)} cases our check saw arrive and has followed at least that long.
-                {watched && watched.days > stay.p50 && stay.share < 0.9
-                  ? ` By ${formatDays(watched.days)}, ${formatInt(watched.left)} of the ${formatInt(watched.eligible)} followed that long had left.`
-                  : ""}
-              </p>
-            ) : watched && watched.eligible > 0 ? (
-              <p className="mt-6 max-w-3xl text-base leading-relaxed">
-                <b className="font-bold">
-                  Of the {formatInt(watched.eligible)} cases our check saw arrive and has followed for at least{" "}
-                  {watched.days} days, {formatInt(watched.left)} had left by then.
-                </b>
-                {isTimedStage(status)
-                  ? " A typical time for the whole step can only be printed once half of them have left, and this page will show it on its own then."
-                  : ""}
-              </p>
-            ) : null}{" "}
-            {isRecon ? (
-              <div className="mt-6 max-w-3xl">
-                <ReconsiderationNow part="dol" />
-              </div>
-            ) : null}
-          </PageSection>
-        ) : null}
-
         {listing === "list" && aged ? (
           <PageSection
             id="how-old"
             foldOnPhone
-            foldLine={`Median age on leaving: ${formatDays(aged.median)}.`}
+            foldOnWide
+            foldLine={`Half were filed more than ${formatDays(aged.median)} before they left.`}
             title="How old cases were when they left"
             lede={
               <>
-                {formatInt(aged.n)} cases left this step since August 30, 2026. The typical one had been filed{" "}
-                {formatDays(aged.median)} before.
+                {formatInt(aged.n)} cases left this step since August 30, 2026.
               </>
             }
           >
             <ul className="grid max-w-3xl gap-3 text-base leading-relaxed">
               <li>
-                <b className="font-bold">All {formatInt(aged.n)}:</b> the middle half left {formatInt(aged.low)} to {formatInt(aged.high)} days
-                after filing.
+                <b className="font-bold">All {formatInt(aged.n)}:</b> most left {formatInt(aged.low)} to {formatInt(aged.high)} days after filing.
               </li>{" "}
               {agedBy.map((a) => (
                 <Fragment key={a.to}>
                   {" "}
                   <li>
-                    <b className="font-bold">{keepWhole(moveLabel(a.to ?? ""))}:</b> {formatInt(a.n)} cases, typically {formatInt(a.median)} days
-                    after filing.
+                    <b className="font-bold">{keepWhole(moveLabel(a.to ?? ""))}:</b> {formatInt(a.n)} cases, half within {formatDays(a.median)}
+                    of filing.
                   </li>
                 </Fragment>
               ))}
@@ -539,6 +498,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <PageSection
             id="each-week"
             foldOnPhone
+            foldOnWide
             foldLine={`Busiest recent week: ${formatInt(busiestWeek)} ${busiestWeek === 1 ? "case" : "cases"} moved on.`}
             title="Cases leaving this step each week"
             lede="How many left each week since our check began, and where they went."
@@ -551,6 +511,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <PageSection
             id="where-next"
             foldOnPhone
+            foldOnWide
             foldLine={topMove ? `${topMove.label}: ${formatInt(topMove.n)} of ${formatInt(moves.total)} moves.` : undefined}
             title="Where cases go from here"
             lede={`All ${formatInt(moves.total)} moves out of this step our check has seen since August 30, 2026.`}
@@ -575,6 +536,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <PageSection
             id="filing-months"
             foldOnPhone
+            foldOnWide
             foldLine={topMonth && topMonthName ? `Most were filed in ${topMonthName}: ${formatInt(topMonth.stages[status] ?? 0)}.` : undefined}
             title="Which filing months these come from"
             lede={
@@ -588,12 +550,11 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         ) : null}
 
         {entry ? (
-          <PageSection id="what-it-means" title="What this status means">
+          <PageSection id="what-it-means" title="What this status means" foldOnPhone foldOnWide foldLine={`DOL prints it as ${status}.`}>
             <FactRows
               className="max-w-3xl"
               rows={[
                 { label: "Now", body: keepWhole(entry.what) },
-                ...(entry.next ? [{ label: "What comes next", body: entry.next }] : []),
                 { label: "DOL prints it as", body: <span className="font-mono font-bold text-foreground">{status}</span> },
               ]}
             />
@@ -616,6 +577,19 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               moves,
               posted: posted ? { month: posted.last.month, asOf: posted.last.asOf, droppedAsOf: posted.droppedAsOf } : null,
             })}
+          />
+        ) : null}
+
+        {/* The answer as one line for a chat, its day and this page typed out. */}
+        {asOf && asOfText && (ended || cases > 0) ? (
+          <ShareLine
+            className="mt-4"
+            quiet
+            line={ended
+              ? `${asOfText}: ${formatInt(ended)} PERM ${ended === 1 ? "case has" : "cases have"} ended at ${stageInSentence(status)}. permtracker.app/perm-rfi-audit/${stage}`
+              : `${asOfText}: ${formatInt(cases)} PERM ${cases === 1 ? "case is" : "cases are"} at ${stageInSentence(status)}. permtracker.app/perm-rfi-audit/${stage}`}
+            day={asOf}
+            event="answer_line_shared"
           />
         ) : null}
 
