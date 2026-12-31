@@ -43,6 +43,7 @@ from lib_withheld import matcher_for  # noqa: E402
 from lib_recruitment import LEAD_BANDS, STEP_LABEL, case_papers, lead_band, step_starts, steps_of  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import canonical_soc  # noqa: E402
+from lib_workers import H1B, WORKER_FIELDS, WORKER_FLOOR, display  # noqa: E402
 from lib_db import (  # noqa: E402
     ET, Database, add_missing_columns, cell, dicts_of, et_date, insert_rows, record_run, rows_of,
     stamp_freshness, write_doc,
@@ -65,6 +66,9 @@ FACET_ROWS = {"state": 56}
 # draw a state map only when it says so, because until the first such build a facet holds six states at most.
 # Removed before the table is emptied and written back once the rows are checked. src/lib/db/entityDetail.ts reads it.
 FACETS_DOC = "entity_facets"
+# perm_docs[WORKER_VISAS_DOC]: decisions by fiscal year with those for H-1B holders, and the newest year's visas
+# (src/lib/db/workerVisas.ts). The older years' are in perm_docs['perm_history_years'] (ingest_perm_history.py).
+WORKER_VISAS_DOC = "perm_worker_visas"
 CHUNK = 400
 
 
@@ -917,7 +921,7 @@ def build_pending(db: Database, maps) -> list[dict]:
 def read_cases(db: Database, cache: str | None):
     cols = ["employer_name", "attorney_name", "soc_code", "soc_title", "status", "state",
             "naics", "worksite_city", "received_date", "paper1", "paper2", "job_order_start",
-            "ad1", "ad2", "recr_steps"]
+            "ad1", "ad2", "recr_steps", "citizenship", "visa_class", "fiscal_year"]
     if cache:
         with open(cache) as f:
             for line in f:
@@ -977,7 +981,8 @@ def industry_label(code: str) -> str:
     return title if owner == code else f"{title} (Census group {owner})"
 
 
-def build_facets(db: Database, maps, cache) -> list[list]:
+def build_facets(db: Database, maps, cache, visas: dict[str, Counter] | None = None) -> list[list]:
+    """The facet rows, and into `visas` each fiscal year's decisions by visa held."""
     emp, att, occ = maps["employer"], maps["attorney"], maps["occupation"]
     city_votes: dict[str, Counter] = defaultdict(Counter)
     # (kind, slug, facet) -> label-key -> [n, certified, denied, display label]
@@ -1016,6 +1021,9 @@ def build_facets(db: Database, maps, cache) -> list[list]:
         if ck:
             city_votes[ck][raw_city] += 1
         naics = normalize_naics(r.get("naics"))
+        worker = {field: str(r.get(field) or "") for field in WORKER_FIELDS}
+        if visas is not None and r.get("fiscal_year"):
+            visas.setdefault(str(r["fiscal_year"]), Counter())[worker["visa_class"]] += 1
 
         # The occupation facet's key is the occupation's slug, not its SOC
         # code: it is a link target, and /perm-wages/[slug] is keyed on the
@@ -1031,6 +1039,8 @@ def build_facets(db: Database, maps, cache) -> list[list]:
                 add("employer", e[0], "city", ck, ck, cert, den)
             if naics:
                 add("employer", e[0], "industry", naics, naics, cert, den)
+            for field, value in worker.items():
+                add("employer", e[0], field, value, display(field, value), cert, den)
         if a and a[1] >= FACET_FLOOR:
             if e:
                 add("attorney", a[0], "employer", e[0], r["employer_name"], cert, den)
@@ -1064,11 +1074,16 @@ def build_facets(db: Database, maps, cache) -> list[list]:
                 add("occupation", o[0], "attorney", a[0], r["attorney_name"], cert, den)
             if ck:
                 add("occupation", o[0], "city", ck, ck, cert, den)
+            for field, value in worker.items():
+                add("occupation", o[0], field, value, display(field, value), cert, den)
     log(f"  {n:,} cases -> {len(acc):,} (entity, facet) groups")
     labels = city_labels(city_votes)
 
     out: list[list] = []
     for (kind, slug, facet), bucket in acc.items():
+        # Every case is in one visa and one country, so a bucket's counts add to the entity's recent decisions.
+        if facet in WORKER_FIELDS and sum(row[0] for row in bucket.values()) < WORKER_FLOOR:
+            continue
         # Ties broken on the key so a rebuild cannot reshuffle a page's
         # "top occupations" list without the underlying counts changing.
         ranked = sorted(bucket.items(), key=lambda kv: (-kv[1][0], kv[0]))[:FACET_ROWS.get(facet, TOP_N)]
@@ -1187,7 +1202,8 @@ def main() -> int:
     log("PENDING")
     pending = build_pending(db, maps)
     log("FACETS")
-    facets = build_facets(db, maps, args.cache)
+    visas: dict[str, Counter] = {}
+    facets = build_facets(db, maps, args.cache, visas)
 
     if args.dry_run:
         log("\nDRY RUN - nothing written")
@@ -1236,6 +1252,7 @@ def main() -> int:
         log(f"  {'ok ' if orphan == 0 else 'FATAL'} {table:22s} {orphan} orphan rows")
     if ok:
         write_facets_doc(db)
+        write_visas_doc(db, visas)
     return 0 if ok else 1
 
 
@@ -1244,6 +1261,20 @@ def write_facets_doc(db: Database) -> None:
     write_doc(db, FACETS_DOC, {"states": "all", "stateRows": FACET_ROWS["state"]})
     log(f"  perm_docs['{FACETS_DOC}']: every state kept, up to {FACET_ROWS['state']} rows")
 
+
+
+def write_visas_doc(db: Database, visas: dict[str, Counter]) -> None:
+    """perm_docs[WORKER_VISAS_DOC] from each fiscal year's visa counts."""
+    if not visas:
+        return
+    newest = max(visas)
+    kinds = sorted(visas[newest].items(), key=lambda kv: (-kv[1], kv[0]))
+    write_doc(db, WORKER_VISAS_DOC, {
+        "years": [{"fiscalYear": fy, "total": sum(c.values()), "h1b": c[H1B]} for fy, c in sorted(visas.items())],
+        "newest": {"fiscalYear": newest, "total": sum(visas[newest].values()),
+                   "kinds": [{"label": display("visa_class", v), "n": n} for v, n in kinds]},
+    })
+    log(f"  perm_docs['{WORKER_VISAS_DOC}']: FY{min(visas)} to FY{newest}")
 
 
 # ---------------------------------------------------------------------------

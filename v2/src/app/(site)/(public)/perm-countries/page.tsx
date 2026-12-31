@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { GroupIndexPage, groupIndexMetadata } from "@/components/groups/GroupPages";
 import { CitedBy } from "@/components/press/CitedBy";
@@ -11,5 +12,19 @@ export const revalidate = 86400;
 export const metadata: Metadata = withSocialCard(groupIndexMetadata("country"), "perm-countries");
 
 export default function Page() {
-  return <GroupIndexPage kind="country" cited={<CitedBy path="/perm-countries" />} />;
+  return (
+    <GroupIndexPage
+      kind="country"
+      cited={
+        <>
+          <p className="mt-3 text-base">
+            <Link href="/perm-by-the-numbers#visas" className="link inline-flex min-h-11 items-center">
+              Which visa PERM workers held
+            </Link>
+          </p>{" "}
+          <CitedBy path="/perm-countries" />
+        </>
+      }
+    />
+  );
 }

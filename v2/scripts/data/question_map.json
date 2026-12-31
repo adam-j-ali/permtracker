@@ -538,6 +538,7 @@
     { "id": "detention", "step": "any", "question": "How many people is ICE holding in detention?", "page": "/ice-detention", "asks": ["ice detention", "ice + holding|detained|detention + how many"] },
     { "id": "cities", "step": "perm", "question": "Which cities file the most PERM cases?", "page": "/perm-cities", "asks": ["city|cities + most|approval rate + perm|sponsor|sponsorship"] },
     { "id": "industries", "step": "perm", "question": "Which industries file the most PERM cases?", "page": "/perm-industries", "asks": ["industry|industries + most|approval rate + perm|sponsor|sponsorship"] },
+    { "id": "worker-visas", "step": "perm", "question": "What visa do most PERM workers have?", "page": "/perm-by-the-numbers#visas", "asks": ["visa|visa class + most|common + perm", "perm + h1b + share|how many|percent|percentage", "what visa + perm workers"] },
     { "id": "countries", "step": "perm", "question": "Which countries do PERM workers come from?", "page": "/perm-countries", "asks": ["perm + country|countries|citizenship|nationality + most|come from|approval rate"] },
     { "id": "nvc-list", "step": "consulate", "question": "How many people are on the NVC waiting list?", "page": "/nvc-waiting-list", "asks": ["how many + nvc|national visa center + waiting list"] },
     { "id": "issued-abroad", "step": "consulate", "question": "How many immigrant visas are issued abroad each month?", "page": "/visa-issuances", "asks": ["immigrant visas|immigrant visa + issued|issuances|issuance"] },

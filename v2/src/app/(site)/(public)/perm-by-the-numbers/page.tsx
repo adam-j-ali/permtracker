@@ -72,6 +72,8 @@ import { packFilingMonths } from "@/lib/filingMonthsPack";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
+import { WorkerVisaTile } from "@/components/numbers/WorkerVisaTile";
+import { getWorkerVisas } from "@/lib/db/workerVisas";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-case-status", "live-recent", "review-stages", "decisions-observed", "pwd-status", "processing-times", "visa-bulletin"] as const;
@@ -150,7 +152,7 @@ function weekColumns(weeks: readonly WeekCount[], noun: string, unitOne: string)
 export default async function PermByTheNumbersPage() {
   // Every other program's figure, read beside the board's own reads.
   const glanceOf = getProgramGlance();
-  const [census, observed, coverage, stages, { filings, newEmployers }, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits, filingMonths] =
+  const [census, observed, coverage, stages, { filings, newEmployers }, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits, filingMonths, visas] =
     await Promise.all([
       getBacklogCensus(),
       getObservedDays(),
@@ -172,6 +174,7 @@ export default async function PermByTheNumbersPage() {
       getWaitBySize(),
       // Only the month picker reads these; without them the page stands on its 30 days.
       getFilingMonths().catch(softFail("perm-by-the-numbers/page.getFilingMonths", [])),
+      getWorkerVisas().catch(softFail("perm-by-the-numbers/page.getWorkerVisas", null)),
     ]);
   // PERM wage requests alone, the same count /pwd-cases and the homepage show.
   const pwd = permScope(pwdAll);
@@ -476,6 +479,8 @@ export default async function PermByTheNumbersPage() {
             <BarRows rows={employerRows} label={`PERM cases by employer, the last ${RECENT_DAYS} days`} />
           </Tile>
         ) : null}{" "}
+
+        {visas ? <WorkerVisaTile visas={visas} className="md:col-span-2 lg:col-span-12" /> : null}{" "}
 
         {newEmployers.employers > 0 ? (
           <Tile

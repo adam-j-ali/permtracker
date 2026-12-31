@@ -177,7 +177,39 @@ def facets_check() -> None:
           len([r for r in out3 if r[0] == "occupation" and r[2] == "state"]) == 8)
     cities3 = [r for r in out3 if r[0] == "employer" and r[2] == "city"]
     check(f"the other facets stay at their top six ({len(cities3)} cities)", len(cities3) == 6)
-    from build_entity_detail import FACET_ROWS, FACETS_DOC, TOP_N, write_facets_doc
+    from build_entity_detail import (FACET_ROWS, FACETS_DOC, TOP_N, WORKER_VISAS_DOC, write_facets_doc,
+                                     write_visas_doc)
+    from collections import Counter
+
+    # Who was sponsored (FY2024 on): written from ten decisions, a blank visa said as "Not stated" and never dropped,
+    # NOT IN USA as "Living abroad", and the visas counted by fiscal year.
+    def worker(visa, fy):
+        return {"employer_name": "ACME INC", "status": "certified", "state": "VA", "soc_code": "15-1252.00",
+                "soc_title": "Software Developers", "citizenship": "INDIA", "visa_class": visa, "fiscal_year": fy}
+
+    def facets_of(n_h1b):
+        rows4 = ([worker("H-1B", "2025")] * n_h1b + [worker(None, "2025")] * 2
+                 + [worker("NOT IN USA", "2026")])
+        cache4 = pathlib.Path(tempfile.mkdtemp()) / "cases.ndjson"
+        cache4.write_text("".join(json.dumps(r) + "\n" for r in rows4))
+        years: dict[str, Counter] = {}
+        out4 = build_facets(None, maps, str(cache4), years)
+        return {(r[0], r[2], r[5]): r[6] for r in out4 if r[2] in ("citizenship", "visa_class")}, years
+
+    got4, years4 = facets_of(7)
+    check("ten decisions write the visas, blanks and Living abroad among them",
+          [got4.get(("employer", "visa_class", v)) for v in ("H-1B", "Not stated", "Living abroad")] == [7, 2, 1])
+    check("and the country, title cased", got4.get(("employer", "citizenship", "India")) == 10)
+    check("the occupation page too", got4.get(("occupation", "visa_class", "H-1B")) == 7)
+    check("nine decisions write nothing", facets_of(6)[0] == {})
+    db4 = SqliteTurso()
+    db4.conn.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    write_visas_doc(db4, years4)
+    visas = json.loads(db4.conn.execute("SELECT json FROM perm_docs WHERE key = ?", [WORKER_VISAS_DOC]).fetchone()[0])
+    check("each fiscal year with its H-1B decisions, and the newest year's visas",
+          visas["years"] == [{"fiscalYear": "2025", "total": 9, "h1b": 7}, {"fiscalYear": "2026", "total": 1, "h1b": 0}]
+          and visas["newest"] == {"fiscalYear": "2026", "total": 1,
+                                  "kinds": [{"label": "Living abroad", "n": 1}]})
     check("the state facet's ceiling holds the 50 states, DC and five territories, above the top six",
           FACET_ROWS.get("state") == 56 and TOP_N == 6)
 
