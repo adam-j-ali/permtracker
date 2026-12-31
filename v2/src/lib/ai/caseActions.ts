@@ -70,6 +70,7 @@ import { recruitmentMethodProblems } from '@/lib/forms/case-form-schema';
 import { readDolRecord } from '@/lib/db/dolRecord';
 import { dolCarriedFields, workVisaCaseFor } from '@/lib/dolCarried';
 import { SETTING_WORDS, settingValue } from './settingWords';
+import { editRequests, requestsReplaced } from './requestEdits';
 import {
   badId,
   caseLabel,
@@ -571,9 +572,18 @@ export function buildCaseUpdate(
     if (changed) args.additionalRecruitmentMethods = list;
   }
 
+  // Requests taken off, and answered days taken back, first: a wrong one can go as the right one is added.
+  if (params.removeRequests?.length || params.clearRequestAnswers?.length) {
+    const edit = editRequests(current, params.removeRequests ?? [], params.clearRequestAnswers ?? [], caseBasisOf(current), petitionFormOf(current));
+    if ('ask' in edit) return ask(edit.ask);
+    const { changes: lines, ...lists } = edit;
+    Object.assign(args, lists);
+    changes.push(...lines);
+  }
+
   // RFI: set the open one's due day, answer it, then add a new one. One open RFI at a time.
   if (params.addRfi || params.rfiResponseDueDate || params.rfiResponseSubmittedDate) {
-    const list = (current.rfiEntries ?? []).map((e) => ({ ...e }));
+    const list = ((args.rfiEntries ?? current.rfiEntries ?? []) as NonNullable<CaseDoc['rfiEntries']>).map((e) => ({ ...e }));
     if (params.rfiResponseDueDate) {
       const open = list.filter((e) => !e.responseSubmittedDate).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
       if (!open) return ask('This case has no open RFI to set a due date on.');
@@ -591,29 +601,31 @@ export function buildCaseUpdate(
       changes.push(`RFI received ${day(open.receivedDate)}: answered ${day(params.rfiResponseSubmittedDate)}`);
     }
     if (params.addRfi) {
-      // One its form's decision ended doesn't stand in the way (openRequests.ts).
-      const stillOpen = dolRequestsLeft(current, list).find((e) => !e.responseSubmittedDate);
+      // One its form's decision ended doesn't stand in the way (openRequests.ts), nor does adding an answered one.
+      const stillOpen = params.addRfi.answeredDate ? undefined : dolRequestsLeft(current, list).find((e) => !e.responseSubmittedDate);
       if (stillOpen) {
         return ask(`This case already has an open RFI, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfiResponseSubmittedDate) before adding another.`);
       }
       const due = params.addRfi.responseDueDate ?? calculateRFIDueDate(params.addRfi.receivedDate);
       if (due <= params.addRfi.receivedDate) return ask("The RFI's due date has to be after the day it was received.");
+      if (params.addRfi.answeredDate && params.addRfi.answeredDate < params.addRfi.receivedDate) return ask('The RFI response date is before the RFI was received.');
       list.push({
         id: newEntryId('rfi'),
         receivedDate: params.addRfi.receivedDate,
         responseDueDate: due,
         ...(params.addRfi.title ? { title: params.addRfi.title } : {}),
         ...(params.addRfi.description ? { description: params.addRfi.description } : {}),
+        ...(params.addRfi.answeredDate ? { responseSubmittedDate: params.addRfi.answeredDate } : {}),
         createdAt: now,
       });
-      changes.push(`Add RFI received ${day(params.addRfi.receivedDate)}, response due ${day(due)}${lateNote(params.addRfi.receivedDate, due)}`);
+      changes.push(`Add RFI received ${day(params.addRfi.receivedDate)}, response due ${day(due)}${params.addRfi.answeredDate ? `, answered ${day(params.addRfi.answeredDate)}` : ''}${lateNote(params.addRfi.receivedDate, due)}`);
     }
     args.rfiEntries = list;
   }
 
   // RFE: the same, with the due date from the USCIS notice.
   if (params.addRfe || params.rfeResponseSubmittedDate) {
-    const list = (current.rfeEntries ?? []).map((e) => ({ ...e }));
+    const list = ((args.rfeEntries ?? current.rfeEntries ?? []) as NonNullable<CaseDoc['rfeEntries']>).map((e) => ({ ...e }));
     // Each request belongs to its form: one naming none is the I-140's (convex/lib/perm/rfeForms.ts).
     // A green card case's forms, or an H-1B's or H-2's petition: a request on any other form isn't this case's.
     // On a case whose kind is the person's own business, the green card's forms alone, so no answer names its filing.
@@ -634,21 +646,23 @@ export function buildCaseUpdate(
     }
     if (params.addRfe) {
       const form: RfeEntryForm = params.rfeForm ?? own[0]!;
-      const stillOpen = requestsLeft(current, openOn(form))[0];
+      const stillOpen = params.addRfe.answeredDate ? undefined : requestsLeft(current, openOn(form))[0];
       if (stillOpen) {
         return ask(`This case already has an open ${form} RFE, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfeResponseSubmittedDate) before adding another.`);
       }
       if (params.addRfe.responseDueDate < params.addRfe.receivedDate) return ask('The RFE due date is before it was received.');
+      if (params.addRfe.answeredDate && params.addRfe.answeredDate < params.addRfe.receivedDate) return ask('The RFE response date is before the RFE was received.');
       list.push({
         id: newEntryId('rfe'),
         receivedDate: params.addRfe.receivedDate,
         responseDueDate: params.addRfe.responseDueDate,
         ...(params.addRfe.title ? { title: params.addRfe.title } : {}),
         ...(params.addRfe.description ? { description: params.addRfe.description } : {}),
+        ...(params.addRfe.answeredDate ? { responseSubmittedDate: params.addRfe.answeredDate } : {}),
         ...(form === 'I-140' ? {} : { form }),
         createdAt: now,
       });
-      changes.push(`Add RFE received ${day(params.addRfe.receivedDate)}, response due ${day(params.addRfe.responseDueDate)}`);
+      changes.push(`Add RFE received ${day(params.addRfe.receivedDate)}, response due ${day(params.addRfe.responseDueDate)}${params.addRfe.answeredDate ? `, answered ${day(params.addRfe.answeredDate)}` : ''}`);
     }
     args.rfeEntries = list;
   }
@@ -815,6 +829,12 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
     changes,
     caseId: current._id,
     caseUpdatedAt: current.updatedAt,
+    // A request taken off takes its deadline with it, so it asks even in auto mode.
+    ...(params.removeRequests?.length
+      ? { warning: 'A removed request takes its deadline and reminders with it.', permissionType: 'destructive' as const }
+      : params.clearRequestAnswers?.length
+        ? { warning: 'An open request brings its deadline and reminders back.', permissionType: 'destructive' as const }
+        : {}),
   };
 }
 
@@ -854,8 +874,10 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
   const stage = shownStage(after, petitionFormOf(after));
   const stageMoved = before ? before.caseStatus !== after.caseStatus || before.progressStatus !== after.progressStatus : false;
   const label = caseLabel(after);
+  const replaced = before ? requestsReplaced(before, after, caseBasisOf(after), petitionFormOf(after)) : [];
   const message =
     `${notSaved.length === 0 ? 'Saved' : 'Partly saved'} on ${label}. ` +
+    (replaced.length ? `${replaced.join('; ')}. ` : '') +
     (saved.length ? `${saved.join('; ')}. ` : '') +
     (stage ? `Stage ${stageMoved ? 'now' : 'still'}: ${stage}${after.progressStatusOverride ? ' (set by hand)' : ''}.` : '').trim() +
     (notSaved.length ? ` Not saved: ${notSaved.join('; ')}.` : '');
@@ -869,6 +891,7 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
       notSaved,
       ...(stage ? { stage } : {}),
       stageSetByHand: Boolean(after.progressStatusOverride),
+      ...(replaced.length ? { replaced } : {}),
       message,
     },
     summary: message,

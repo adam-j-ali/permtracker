@@ -34,6 +34,7 @@ import {
 } from '../caseActions';
 import { CreateCaseInputSchema, UpdateCaseInputSchema, type UpdateCaseInput } from '../tools';
 import { requiresConfirmation } from '../tool-permissions';
+import { extractActiveDeadlines } from '@convex/lib/perm/deadlines';
 
 const ID = 'k577zsgc2hqkypgjp070hhnh458g4dyg';
 
@@ -576,7 +577,7 @@ describe('a change keeps the form’s rules', () => {
     const prepared = await prepareCreateCase(sent, 'token');
     expect(prepared).toMatchObject({ kind: 'plan', args: { i140ApprovalDate: '2026-06-01', eta9089DenialDate: '2026-03-01' } });
     const taken = new Set(Object.keys(CreateCaseInputSchema.shape));
-    const changeOnly = ['caseId', 'stageFollowsDates', 'addRecruitmentMethods', 'removeRecruitmentMethods', 'addRfi', 'rfiResponseDueDate', 'rfiResponseSubmittedDate', 'addRfe', 'rfeResponseSubmittedDate', 'rfeForm', 'addNote', 'noteChanges', 'clearFields'];
+    const changeOnly = ['caseId', 'stageFollowsDates', 'addRecruitmentMethods', 'removeRecruitmentMethods', 'addRfi', 'rfiResponseDueDate', 'rfiResponseSubmittedDate', 'addRfe', 'rfeResponseSubmittedDate', 'rfeForm', 'addNote', 'noteChanges', 'clearFields', 'removeRequests', 'clearRequestAnswers'];
     expect(Object.keys(UpdateCaseInputSchema.shape).filter((k) => !taken.has(k) && !changeOnly.includes(k))).toEqual([]);
   });
 
@@ -603,5 +604,62 @@ describe('a change keeps the form’s rules', () => {
     for (const tool of ['deleteNotification', 'deleteJobDescriptionTemplate', 'updateJobDescriptionTemplate']) {
       expect(requiresConfirmation(tool, 'auto')).toBe(true);
     }
+  });
+});
+
+describe('taking a request off a case', () => {
+  const first = { id: 'rfe_a', receivedDate: '2026-03-02', responseDueDate: '2026-05-29', responseSubmittedDate: '2026-04-10', title: 'Ability to pay', createdAt: 1 };
+  const second = { id: 'rfe_b', receivedDate: '2026-06-01', responseDueDate: '2026-08-28', createdAt: 2 };
+  const withRequests = (extra: Partial<Doc<'cases'>> = {}) =>
+    caseDoc({ caseStatus: 'i140', progressStatus: 'rfi_rfe', i140FilingDate: '2026-02-02', rfeEntries: [first, second], ...extra } as never);
+  const built = (p: Partial<UpdateCaseInput>, c = withRequests()) => buildCaseUpdate(params(p), c);
+
+  it('removes the one received that day and keeps the other, saying what goes', () => {
+    const out = built({ removeRequests: [{ type: 'RFE', receivedDate: '2026-06-01' }] });
+    if ('kind' in out) throw new Error('expected a change');
+    expect(out.args.rfeEntries).toEqual([first]);
+    expect(out.changes[0]).toContain('June 1, 2026');
+    expect(out.changes[0]).toContain('August 28, 2026');
+  });
+
+  it('asks about one that is not there', () => {
+    const out = built({ removeRequests: [{ type: 'RFE', receivedDate: '2026-07-01' }] });
+    expect('kind' in out && out.response.message).toContain('shows no RFE received July 1, 2026');
+  });
+
+  it('takes its deadline with it', () => {
+    const out = built({ removeRequests: [{ type: 'RFE', receivedDate: '2026-06-01' }] });
+    if ('kind' in out) throw new Error('expected a change');
+    const due = (entries: unknown) =>
+      extractActiveDeadlines({ ...withRequests(), rfeEntries: entries } as never, '2026-06-02').filter((d) => d.date === '2026-08-28');
+    expect(due(withRequests().rfeEntries)).toHaveLength(1);
+    expect(due(out.args.rfeEntries)).toHaveLength(0);
+  });
+
+  it('takes back an answered day, and can add an answered one', () => {
+    const out = built({ clearRequestAnswers: [{ type: 'RFE', receivedDate: '2026-03-02' }] });
+    if ('kind' in out) throw new Error('expected a change');
+    expect((out.args.rfeEntries as { responseSubmittedDate?: string }[])[0]).not.toHaveProperty('responseSubmittedDate');
+    const back = buildCaseUpdate(
+      params({ addRfe: { receivedDate: '2026-01-05', responseDueDate: '2026-04-01', answeredDate: '2026-02-01' } }),
+      withRequests(),
+    );
+    if ('kind' in back) throw new Error('expected a change');
+    expect(back.args.rfeEntries).toHaveLength(3);
+  });
+
+  it('leaves a request on the person\'s own filing alone, and never says it is not there', () => {
+    const theirs = { id: 'rfe_c', receivedDate: '2026-06-01', responseDueDate: '2026-08-28', form: 'N-400' as const, createdAt: 3 };
+    const own = caseDoc({ caseBasis: 'n400', rfeEntries: [theirs] } as never);
+    const out = built({ removeRequests: [{ type: 'RFE', receivedDate: '2026-06-01' }] }, own);
+    expect('kind' in out && out.response.message).toContain('nothing here says when one is');
+  });
+
+  it('shows its card even in auto mode', async () => {
+    fetchQuery.mockImplementation(async (fn: unknown) =>
+      is(fn, api.cases.get) ? withRequests() : { valid: true, errors: [], caseStatus: 'i140', progressStatus: 'filed', stageFollowsDates: true },
+    );
+    const out = await prepareUpdateCase(params({ removeRequests: [{ type: 'RFE', receivedDate: '2026-06-01' }] }), 't');
+    expect(out).toMatchObject({ kind: 'plan', permissionType: 'destructive' });
   });
 });
