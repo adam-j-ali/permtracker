@@ -510,13 +510,14 @@ def check_words_and_indexes() -> None:
     check("the LCAs' words table too", lca_hit, 2)
     code, out = run(db, "--indexes")
     check("--indexes again is a no-op that fills nothing", (code, "filled" in out), (0, False))
-    # An external-content table reads its rows from the index itself; what it indexed is in its docsize table.
-    in_text = {r[0] for r in ix.execute("SELECT s.program FROM case_search_text_docsize d JOIN case_search s "
-                                       "ON s.rowid = d.id")}
+    # An external-content table reads its rows from the index itself; what it indexed is in its words.
+    ix.execute("CREATE VIRTUAL TABLE temp.held USING fts5vocab(main, case_search_text, instance)")
+    in_text = {r[0] for r in ix.execute("SELECT s.program FROM (SELECT DISTINCT doc FROM temp.held) d JOIN case_search s "
+                                       "ON s.rowid = d.doc")}
     with_words = ix.execute("SELECT count(*) FROM case_search WHERE employer IS NOT NULL OR job_title IS NOT NULL "
                            "OR firm IS NOT NULL").fetchone()[0]
     check("a receipt or a report, with no words, never enters the words table",
-          (ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0], "uscis" in in_text,
+          (ix.execute("SELECT count(DISTINCT doc) FROM temp.held").fetchone()[0], "uscis" in in_text,
            "report" in in_text, "perm" in in_text), (with_words, False, False, True))
     m.execute("INSERT INTO uscis_sample_cases (receipt, grp, status, form, checked_on, since_on) VALUES "
               "('TST0000000009', 'waiting', 'Case Was Received', 'I-765', '2026-11-30', '2026-11-30')")
@@ -524,7 +525,7 @@ def check_words_and_indexes() -> None:
     run(db, "--cases", "TST0000000009")
     check("a receipt written after the triggers exist goes to its own table, never the words table",
           (("uscis", "TST0000000009") in rows(ix, "uscis_receipts"), ("uscis", "TST0000000009") in rows(ix, "case_search"),
-           ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, False, with_words))
+           ix.execute("SELECT count(DISTINCT doc) FROM temp.held").fetchone()[0]), (True, False, with_words))
     m.execute("DELETE FROM uscis_sample_cases WHERE receipt = 'TST0000000002'")
     m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
     m.execute("DELETE FROM seasonal_case_status WHERE case_number = 'H-400-25300-000007'")
@@ -564,12 +565,16 @@ def check_words_and_indexes() -> None:
     with ix:
         ix.execute("DROP INDEX uscis_receipts_moved")
         ix.execute("CREATE INDEX uscis_receipts_moved ON uscis_receipts_packed (moved, number) WHERE moved IS NOT NULL")
-    pages = "SELECT name, rootpage FROM sqlite_master WHERE type = 'index' AND name IN ('uscis_receipts_grp', 'case_search_sort_wage')"
-    before = sorted(ix.execute(pages).fetchall())
+    # Watched as they run: an index made again can land on the page it had, so its place proves nothing.
+    ran: list[str] = []
+    ix.set_trace_callback(ran.append)
     run(db, "--indexes")
+    ix.set_trace_callback(None)
     now = dict(ix.execute("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL"))
     check("an index whose columns changed is made again", now["uscis_receipts_moved"], stored["uscis_receipts_moved"])
-    check("and the others are left alone", sorted(ix.execute(pages).fetchall()), before)
+    # The one dropped above is missing, so it's built; the moves' three are written "if not exists" and do nothing.
+    made = [sql.split(" ON ")[0].split()[-1] for sql in ran if sql.startswith("CREATE INDEX")]
+    check("and no other is made again", [n for n in made if "_moves_" not in n], ["case_search_prog_wage", "uscis_receipts_moved"])
     # Dec 8 2026, live: a search filtered to one DOL status ("status = ?" beside its programs) counted by reading every
     # row, 20 s each, and queued the searches behind it. Its own covering index counts it from the index alone.
     for what, sql in (
@@ -704,6 +709,8 @@ def check_words_hold_the_employer_page() -> None:
     cols = [r[1] for r in ix.execute("PRAGMA table_info(case_search_text)")]
     check("an older words table is rebuilt with the employer page's address", (code, cols),
           (0, ["employer", "job_title", "firm", "employer_slug"]))
+    made = ix.execute("SELECT sql FROM sqlite_master WHERE name = 'case_search_text'").fetchone()[0]
+    check("and keeps only which rows hold a word", bci.TEXT_KEEPS in made, True)
     with ix:
         ix.execute("UPDATE case_search SET employer = 'JP MORGAN CHASE & CO', employer_slug = 'jpmorgan-chase-co' "
                    "WHERE case_number = 'G-100-26001-000004'")

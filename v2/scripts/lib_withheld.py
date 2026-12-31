@@ -773,8 +773,6 @@ def mask_keys(e: Entry) -> set[str]:
 # every row the masker's rule takes: a spelling only the rule knows is a row counted and never shown.
 INDEX_TABLES = ("case_search", "lca_search")
 INDEX_COLUMNS = {"employer": ("employer", "employer_slug"), "firm": ("firm", "firm_slug")}
-# The words table's columns that print each kind (TEXT_COLUMNS in build_case_index.py; a firm's slug isn't one).
-WORD_COLUMNS = {"employer": "employer employer_slug", "firm": "firm"}
 # The most rows one words-table read hands back, and values one slug range: past either, the read is left out and
 # counted ("too common to read this way").
 WORD_ROWS = 50_000
@@ -786,13 +784,16 @@ WIDEN_ROUNDS = 4
 
 def _term(w: str) -> str:
     # A short word can be initials the key ran together: "jq" prints as "J. Q." too.
-    return f'("{w}" OR "{" ".join(w)}")' if 2 <= len(w) <= 4 and w.isalpha() else f'"{w}"'
+    apart = " AND ".join(f'"{c}"' for c in w)
+    return f'("{w}" OR ({apart}))' if 2 <= len(w) <= 4 and w.isalpha() else f'"{w}"'
 
 
 def words_queries(e: Entry) -> list[str]:
     """The words-table searches (FTS5) that find every row printing a spelling the rule takes for the entry: each key's
     words ("&" prints none), or a word starting with a key's first word (two words printed as one). The second leaves
-    the starting words out, for a first word too common to read that way."""
+    the starting words out, for a first word too common to read that way. The words table keeps which rows hold a word
+    and not its column or place (TEXT_KEEPS in build_case_index.py), so a search finds more rows than print the entry:
+    the rule takes the names among them (widened)."""
     words: set[str] = set()
     starts: set[str] = set()
     for k in mask_keys(e):
@@ -801,10 +802,9 @@ def words_queries(e: Entry) -> list[str]:
             words.add("(" + " AND ".join(_term(w) for w in ws) + ")")
         if len(k.split()[0]) >= 3:
             starts.add(f'"{k.split()[0]}" *')
-    cols = "{" + WORD_COLUMNS[e.kind] + "}"
     out: list[str] = []
     for parts in (sorted(words | starts), sorted(words)):
-        query = f"{cols} : ({' OR '.join(parts)})" if parts else ""
+        query = " OR ".join(parts)
         if query and query not in out:
             out.append(query)
     return out

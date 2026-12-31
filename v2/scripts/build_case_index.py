@@ -202,10 +202,32 @@ _HAS_WORDS = ("{r}.employer IS NOT NULL OR {r}.job_title IS NOT NULL OR {r}.firm
 TEXT_COLUMNS = ("employer", "job_title", "firm", "employer_slug")
 
 
+# What the words table keeps of a match: the row, and nothing of where in it the word stood. Every search asks for whole
+# rows by single words (src/lib/search/plan.ts wordQuery), and with positions and lengths kept too the table was five
+# times the size: a common word read 10 MB from the disk, 2.3 s, and 0.3 s once in memory (Dec 30 2026, live). Without
+# them a phrase or a column filter is an error, never a wrong answer.
+TEXT_KEEPS = "detail=none, columnsize=0"
+
+
 def text_table_ddl(table: str, name: str | None = None) -> str:
     """The words table itself: FTS5 over the index's own rows (TEXT_COLUMNS), so nothing is stored twice."""
     return (f"CREATE VIRTUAL TABLE IF NOT EXISTS {name or table + '_text'} USING fts5({', '.join(TEXT_COLUMNS)}, "
-            f"content='{table}', content_rowid='rowid')")
+            f"content='{table}', content_rowid='rowid', {TEXT_KEEPS})")
+
+
+def made_with(db, name: str, table: str) -> str | None:
+    """The statement an index or a table was made with, null when there's none. `table` is written into the read, so it
+    goes to the database holding it (table_exists): asked by the name alone it went to the main one, which has none of
+    these, and every index was made again on every run (Dec 30 2026: over an hour of the server's disk)."""
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+    have = query_rows(db, f"SELECT sql FROM sqlite_master WHERE name = ? AND tbl_name = '{table}'", [name])
+    return have[0][0] if have else None
+
+
+def text_is_current(db, table: str) -> bool:
+    """Whether the words table holds TEXT_COLUMNS and keeps what TEXT_KEEPS says."""
+    have = [r[1] for r in query_rows(db, f"PRAGMA table_info({table}_text)")]
+    return list(have) == list(TEXT_COLUMNS) and TEXT_KEEPS in (made_with(db, f"{table}_text", f"{table}_text") or "")
 
 
 def text_trigger_ddl(table: str) -> list[str]:
@@ -232,8 +254,8 @@ def text_ddl(table: str) -> list[str]:
 
 
 def rebuild_text(db, table: str, log=print) -> None:
-    """An older words table (fewer columns than TEXT_COLUMNS) replaced in one transaction: the new one built and
-    filled beside it, the old one and its triggers dropped, the new one renamed into its place with new triggers. A
+    """An older words table (text_is_current) replaced in one transaction: the new one built and filled beside it, the
+    old one and its triggers dropped, the new one renamed into its place, joined into one piece and given new triggers. A
     search reads the old one until the swap; a writer waits for it (the catch-up's next run reads two hours again)."""
     t0 = time.time()
     t, nxt = f"{table}_text", f"{table}_text_next"
@@ -246,6 +268,7 @@ def rebuild_text(db, table: str, log=print) -> None:
         *(stmt(f"DROP TRIGGER IF EXISTS {table}_{k}") for k in ("ai", "ad", "au")),
         stmt(f"DROP TABLE {t}"),
         stmt(f"ALTER TABLE {nxt} RENAME TO {t}"),
+        stmt(f"INSERT INTO {t}({t}) VALUES ('optimize')"),
         *(stmt(sql) for sql in text_trigger_ddl(table)),
     ], per_request=20, one_commit=True)
     log(f"  {time.time() - t0:7.2f} s  {t} rebuilt with {', '.join(TEXT_COLUMNS)} and swapped in")
@@ -1039,8 +1062,7 @@ def make_index(db, sql: str) -> None:
     """Make an index, or make it again in one commit when its columns have changed since: a reader has the old one until
     the new one is whole."""
     name = index_name(sql)
-    have = query_rows(db, "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?", [name])
-    if have and have[0][0] == sql.replace(" IF NOT EXISTS", "", 1):
+    if made_with(db, name, sql.split(" ON ", 1)[1].split(" (", 1)[0]) == sql.replace(" IF NOT EXISTS", "", 1):
         return
     run_stmts(db, [stmt(f"DROP INDEX IF EXISTS {name}"), stmt(sql)], one_commit=True)
 
@@ -1073,10 +1095,8 @@ def build_indexes(db, log=print) -> None:
         log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
     for table in (MAIN_TABLE, LCA_TABLE):
         had_text = table_exists(db, f"{table}_text")
-        if had_text:
-            have = [r[1] for r in query_rows(db, f"PRAGMA table_info({table}_text)")]
-            if list(have) != list(TEXT_COLUMNS):
-                rebuild_text(db, table, log)
+        if had_text and not text_is_current(db, table):
+            rebuild_text(db, table, log)
         for sql in index_ddl(table) + text_ddl(table):
             make(sql)
         for name in RETIRED_INDEXES:

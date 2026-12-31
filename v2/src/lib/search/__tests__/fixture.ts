@@ -100,7 +100,7 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     db.exec(`CREATE INDEX ${t}_soc_grp_decided ON ${t} (soc_group, status_group, decided_on) WHERE soc_group IS NOT NULL`);
     // The two a date's range is read through (plan.ts throughDate).
     for (const d of ["filed", "decided"]) db.exec(`CREATE INDEX ${t}_walk_${d} ON ${t} (${d}_on, case_number, program, status_group, state, soc_group, visa_class)`);
-    db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}')`);
+    db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}', detail=none, columnsize=0)`);
   }
   // The receipts, with their counts kept by the builder's own triggers.
   for (const sql of receiptsSchema.tables) db.exec(sql);

@@ -145,8 +145,9 @@ def request_sqls(requests: list[dict]) -> Iterator[str]:
 _TABLE_REF = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)\b(?!\s*\()", re.I)
 # A name the statement defines for itself: `WITH f AS (` or `, f AS (`.
 _CTE_NAME = re.compile(r"(?:\bWITH(?:\s+RECURSIVE)?|,)\s*([A-Za-z_]\w*)\s+AS\s*(?:NOT\s+)?(?:MATERIALIZED\s*)?\(", re.I)
-# Words that can follow those four and aren't tables (`ON CONFLICT DO UPDATE SET`, a trigger's `AFTER UPDATE ON`).
-_NOT_TABLES = {"set", "select", "values", "where", "default", "or", "ignore", "replace", "on", "of"}
+# Words that can follow those four and aren't tables (`ON CONFLICT DO UPDATE SET`, a trigger's `AFTER UPDATE ON`), and
+# the list of its own tables every database keeps.
+_NOT_TABLES = {"set", "select", "values", "where", "default", "or", "ignore", "replace", "on", "of", "sqlite_master"}
 _warned_joins: set[str] = set()
 
 
