@@ -1922,6 +1922,18 @@ export default function PrivacyPage() {
                 update you saved from a case&apos;s USCIS account)
               </li>{" "}
               <li>
+                The cases of a team you work on as a colleague, the ones your case list shows you, when you ask about
+                cases
+              </li>{" "}
+              <li>
+                Cases a firm or another account shares with you, as their shared case page shows them: who shares each,
+                its stage and DOL&apos;s status, the firm&apos;s dates and its case and receipt numbers
+              </li>{" "}
+              <li>
+                What you follow by email (case, receipt and block numbers, filing months, employers and the rest), with
+                the newest status we hold, when you ask about it
+              </li>{" "}
+              <li>
                 Your settings and the job descriptions you&apos;ve saved, when you ask the assistant about them or to
                 change them
               </li>{" "}

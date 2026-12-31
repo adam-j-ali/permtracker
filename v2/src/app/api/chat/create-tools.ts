@@ -110,7 +110,12 @@ import {
   WhichUscisFormInputSchema,
   MyRoadInputSchema,
   MY_ROAD_DESCRIPTION,
+  SharedCasesInputSchema,
+  SHARED_CASES_DESCRIPTION,
+  MyAlertsInputSchema,
+  MY_ALERTS_DESCRIPTION,
 } from '@/lib/ai/tools';
+import { readMyAlerts, readSharedCases } from '@/lib/ai/ownReads';
 import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
@@ -589,6 +594,20 @@ export function createTools(
     execute: async (params: z.infer<S>, { toolCallId }: ToolExecutionOptions) => {
       chatDebug(`[Chat API] ${toolName} called with:`, truncateForLog(params));
       return proposeOrRun(toolName, params, toolCallId);
+    },
+  });
+
+  /** A read of the person's own that takes no input: a failure is said, never read as "none". */
+  const ownRead = (toolName: 'sharedCases' | 'myAlerts', description: string, read: () => Promise<Record<string, unknown>>) => ({
+    description,
+    inputSchema: toolName === 'sharedCases' ? SharedCasesInputSchema : MyAlertsInputSchema,
+    execute: async (): Promise<Record<string, unknown>> => {
+      try {
+        return await read();
+      } catch (error) {
+        captureError(error);
+        return buildToolError(toolName, error);
+      }
     },
   });
 
@@ -1073,6 +1092,9 @@ AUTONOMOUS: No confirmation needed.`,
         }
       : {}),
 
+    sharedCases: ownRead('sharedCases', SHARED_CASES_DESCRIPTION, () => readSharedCases(token)),
+    myAlerts: ownRead('myAlerts', MY_ALERTS_DESCRIPTION, () => readMyAlerts(token)),
+
     navigate: {
       description: NAVIGATE_DESCRIPTION,
       inputSchema: NavigateInputSchema,
@@ -1332,7 +1354,7 @@ function selectRelevantTools(
   said = '',
 ): Record<string, Tool> {
   // Core tools — always included. The public records are read-only and answer on any page.
-  const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', 'timesAtPlace', ...Object.values(PUBLIC_RECORD_TOOLS)];
+  const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', 'sharedCases', 'myAlerts', 'timesAtPlace', ...Object.values(PUBLIC_RECORD_TOOLS)];
 
   // CRUD tools — included when actions are enabled
   const crudNames = ['openCaseForm', 'createCase', 'updateCase', 'archiveCase', 'reopenCase', 'deleteCase'];

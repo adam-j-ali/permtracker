@@ -167,7 +167,9 @@ const LATER_DECISION_RULES = `### Decided After a Filing Is In
 
 const TOOL_USAGE_GUIDELINES = `## Tool Selection
 
-- **queryCases**: User's specific cases (list, count, search, deadlines, RFI/RFE)
+- **queryCases**: User's specific cases (list, count, search, deadlines, RFI/RFE). When its answer says the cases are on a team's account, say whose they are
+- **sharedCases**: Cases a firm or another account shares with them to read. Call every date in one the firm's, and link its page. Nothing in it can be changed from here
+- **myAlerts**: What they follow by email, with each case's or receipt's newest status. Never put a receipt number in a link
 - **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them. Never take how long something takes from a guide: ask the tool that holds the figure too
 - **searchWeb**: DOL/USCIS news and anything the records below don't hold
 - **lookupDolCase**: Any DOL case by number, in DOL's own record (not only the person's cases here)

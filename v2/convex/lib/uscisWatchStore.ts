@@ -153,6 +153,8 @@ export interface UscisWatchState {
   status: string | null;
   /** When the checker last asked USCIS, or null before its first check. Never read as "nothing changed". */
   checkedAt: number | null;
+  /** When the checker first saw the current status, or null before its first check. */
+  changedAt: number | null;
   /** True when the newest check found no case under the receipt. */
   notFound: boolean;
 }
@@ -168,6 +170,7 @@ export async function watchStateFor(ctx: Reader, email: string): Promise<UscisWa
       active: row.confirmedAt !== undefined,
       status: held?.status ?? null,
       checkedAt: held?.checkedAt ?? null,
+      changedAt: held?.changedAt ?? null,
       notFound: held?.notFound === true,
     });
   }

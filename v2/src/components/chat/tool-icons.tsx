@@ -56,6 +56,8 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   calculateDate: CalendarIcon,
   whichUscisForm: BookOpenIcon,
   myRoad: PathIcon,
+  sharedCases: UsersThreeIcon,
+  myAlerts: BellIcon,
 
   // Case CRUD tools
   openCaseForm: PencilIcon,
@@ -227,6 +229,8 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   calculateDate: 'Working out the date...',
   whichUscisForm: 'Finding the form...',
   myRoad: 'Reading your home page...',
+  sharedCases: 'Reading the cases shared with you...',
+  myAlerts: 'Reading what you follow...',
 
   // Case CRUD tools
   openCaseForm: 'Opening the case form...',

@@ -84,6 +84,10 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   // The waiting side's own home page (read-only)
   myRoad: 'autonomous',
 
+  // The person's own, read-only: cases shared with them and what they follow
+  sharedCases: 'autonomous',
+  myAlerts: 'autonomous',
+
   // Navigation tools (non-destructive)
   navigate: 'autonomous',
   viewCase: 'autonomous',

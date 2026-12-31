@@ -107,6 +107,15 @@ export function summarizeToolResult(tool: string, result?: string): string {
         return parsed.asOf ? `From ${parsed.source ? String(parsed.source).split(',')[0] : 'the record'}, ${parsed.asOf}` : 'Read';
       }
 
+      case 'sharedCases':
+        return typeof parsed.error === 'string' ? truncate(parsed.error, 60) : `${parsed.count} shared case${parsed.count === 1 ? '' : 's'}`;
+
+      case 'myAlerts': {
+        if (typeof parsed.error === 'string') return truncate(parsed.error, 60);
+        const n = Array.isArray(parsed.follows) ? parsed.follows.length : 0;
+        return `${n} follow${n === 1 ? '' : 's'}`;
+      }
+
       case 'masterSearch': {
         if (typeof parsed.error === 'string') return truncate(parsed.error, 60);
         if (Array.isArray(parsed.lists)) return 'Found where to look';

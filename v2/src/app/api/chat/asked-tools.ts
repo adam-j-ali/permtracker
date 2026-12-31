@@ -39,11 +39,12 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
     ["calculateDate"],
   ],
   [/\b(which|what) (?:uscis )?form\b|\bform (?:do|should|to)\b/i, ["whichUscisForm"]],
+  [/\b(follow\w*|watch\w*|track\w*|alerts?|subscri\w*|notif\w*|updates?|chang\w*|news)\b/i, ["myAlerts"]],
   [/\b(bulletin|priority date|alerts?|e?mail me|let me know|tell me when)\b/i, ["setBulletinAlert"]],
 ];
 
 /** Public reads whose own words are long, or that few questions need: they come with the words that ask for them alone. */
-export const BROUGHT_BY_WORDS: ReadonlySet<string> = new Set(["calculateDate", "whichUscisForm"]);
+export const BROUGHT_BY_WORDS: ReadonlySet<string> = new Set(["calculateDate", "whichUscisForm", "myAlerts"]);
 
 /**
  * The two forms that hold every date and number a case has: as large as all the other tools together. They come with
