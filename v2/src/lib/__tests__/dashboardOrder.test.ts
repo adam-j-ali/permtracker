@@ -37,7 +37,7 @@ describe("dashboardOrder", () => {
     expect(waiting).not.toContain("onboarding");
     // The waiting side's home draws the cases shared with the person itself.
     expect([...waiting].filter((p) => p !== "home").sort()).toEqual(
-      [...managing].filter((p) => !["deadlines", "decisions", "team", "shared", "summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
+      [...managing].filter((p) => !["deadlines", "decisions", "uscisUpdates", "team", "shared", "summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
     );
     expect(new Set(waiting).size).toBe(waiting.length);
   });
