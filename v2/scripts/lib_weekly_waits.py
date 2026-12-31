@@ -299,6 +299,7 @@ class WeeklyWaits:
             if not own:
                 widths[span[1]] += n
         held: list[list] = []
+        broke = ""
         q = max(published) if published else None
         while q in published:
             pairs = quarters.get(q) or []
@@ -306,13 +307,16 @@ class WeeklyWaits:
             weighted = median(pairs) if pairs else None
             ours = (len(pairs), None if weighted is None else weighted / MONTH_DAYS)
             if not passes(ours, published[q]):
+                broke = (f": in FY{q[0]} Q{q[1]} ours are {ours[0]:,} approvals against {published[q][0] or 0:,}, "
+                         f"{'no' if ours[1] is None else round(ours[1], 1)} months against {published[q][1] or 'none'}")
                 break
             if abs(weighted - raw) > max(1, WEIGHT_MOVES * raw):
+                broke = f": in FY{q[0]} Q{q[1]} weighting moves the days from {raw} to {weighted}"
                 break
             held.append([q[0], q[1], len(pairs), published[q][0], round(ours[1], 1), published[q][1]])
             q = before(q)
         if len(held) < QUARTERS:
-            return f"USCIS's published quarters bear out {len(held)} of the newest {QUARTERS}"
+            return f"USCIS's published quarters bear out {len(held)} of the newest {QUARTERS}{broke}"
         start = quarter_start(held[-1][0], held[-1][1]).toordinal()
         rows = []
         for monday in sorted(weeks):
