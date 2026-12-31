@@ -377,9 +377,12 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
         </SectionFold>
       </section>{" "}
 
-      <section aria-labelledby={`${ids.form}-steps`}>
+      <section id="if-it-runs-late" className="scroll-mt-24" aria-labelledby={`${ids.form}-steps`}>
         <h2 id={`${ids.form}-steps`} className={SECTION_TITLE}>If it runs late: the steps, in order</h2>{" "}
-        <p className="mt-2 max-w-3xl text-base text-muted-foreground">Each step has its own wait before the next one opens.</p>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+          Waiting longer than other people at your field office doesn&apos;t open these steps by itself: your case inquiry date does,
+          and the boxes above work yours out.
+        </p>{" "}
         <ol className="mt-4 space-y-4">
           <Step n={1} title="Ask USCIS" now={canAsk}>
             Once you&apos;re past the date above, send a case inquiry through{" "}

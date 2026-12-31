@@ -54,6 +54,12 @@ export const WAIT_SOURCES = {
     updated: "2026-12-18",
     read: "2026-12-23",
   },
+  delivery: {
+    name: "How to Track Delivery of USCIS-Issued Notices and Documents",
+    href: "https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-your-notice-or-secure-identity-document-or-card",
+    updated: "2026-12-09",
+    read: "2026-12-31",
+  },
   premium: {
     name: "How Do I Request Premium Processing?",
     href: "https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing",
@@ -147,6 +153,17 @@ const TRAVEL_DOCUMENT_EXPIRING: WaitAnswer = {
   source: "travelDocuments",
 };
 
+const TRAVEL_DOCUMENT_NOT_ARRIVED: WaitAnswer = {
+  id: "travel-document-not-arrived",
+  question: "My advance parole is approved. Where's the document?",
+  answer:
+    'It comes by mail, usually with no tracking: for advance parole documents given to people in the US, USCIS says "We ' +
+    'generally use standard USPS mail". If it hasn\'t come, look for a copy in your USCIS online account. If there\'s none ' +
+    "there either, send USCIS a case inquiry with your receipt number. Filed with a work permit, the two can come on one card instead.",
+  quote: "We generally use standard USPS mail",
+  source: "delivery",
+};
+
 const I485J_AND_I485: WaitAnswer = {
   id: "i485j-and-i485",
   question: "Does the I-485J get a decision of its own?",
@@ -189,7 +206,7 @@ const PAROLE_TRAVEL: WaitAnswer = {
 const BY_FORM: Readonly<Record<string, readonly WaitAnswer[]>> = {
   "I-140": [I140_PREMIUM],
   "I-765": [H4_EAD, WORK_PERMIT_AND_I485, SPOUSE_WORK_PERMIT_FIRST],
-  "I-131": [TRAVEL_DOCUMENT_EXPIRING, TRAVEL_DOCUMENT_AND_I485, PAROLE_TRAVEL],
+  "I-131": [TRAVEL_DOCUMENT_NOT_ARRIVED, TRAVEL_DOCUMENT_EXPIRING, TRAVEL_DOCUMENT_AND_I485, PAROLE_TRAVEL],
   "I-821": [PAROLE_TRAVEL],
   "I-821D": [PAROLE_TRAVEL],
   "I-485": [I485J_AND_I485],
@@ -203,7 +220,7 @@ export function waitSection(form: string): { title: string; label: string; lede:
     return { title: "How fast premium processing is", label: "Premium processing", lede: "What USCIS promises when you pay for premium processing, in its own words." };
   }
   if (form === "I-131") {
-    return { title: "Before you travel", label: "Before you travel", lede: "When the document runs out, what it waits for, and what leaving can mean, in USCIS's own words." };
+    return { title: "Before you travel", label: "Before you travel", lede: "Where the document is, when it runs out, what it waits for and what leaving can mean, from USCIS's own pages." };
   }
   return { title: "What waits for what", label: "What waits for what", lede: "Two filings at once, and whether one holds up the other, in USCIS's own words." };
 }
