@@ -154,9 +154,8 @@ import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
 import { accountUpdates, bulletin, courts, forModel, processingTimes, timesAtPlace } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
-import { withoutCourtDetails } from '@convex/lib/courtHearings';
-import { withoutFirmDetails } from '@convex/lib/firmDetails';
-import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
+import { caseForAssistant } from '@convex/lib/caseForAssistant';
+import { EMPLOYER_KEPT_FIELDS } from '@convex/lib/perm/recruitment/employerKept';
 import { annotateCaseQuery, annotateRequestSearch, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
 import {
   buildConfirmationResponse,
@@ -780,8 +779,9 @@ AUTONOMOUS: No confirmation needed.`,
                 { id: pageContext.currentCaseId as Id<'cases'> },
                 { token }
               );
-              // Never the immigration court or its hearings: they're kept for the reminders and the calendar alone.
-              result.currentCaseData = caseData ? withoutPersonalOnlyDetails(withoutCourtDetails(withoutFirmDetails(caseData))) : caseData;
+              const shown = caseData ? caseForAssistant(caseData) : caseData;
+              if (shown && side === 'waiting') for (const field of EMPLOYER_KEPT_FIELDS) delete shown[field];
+              result.currentCaseData = shown;
             } catch (e) {
               console.error('[Chat API] Error fetching current case data:', e);
               captureError(e);
