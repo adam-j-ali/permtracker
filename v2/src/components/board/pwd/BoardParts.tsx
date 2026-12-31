@@ -1,5 +1,5 @@
 import { IntentLink } from "@/components/ui/intent-link";
-import { CalendarCheckIcon, CheckCircleIcon, FileTextIcon, HourglassMediumIcon, TimerIcon } from "@phosphor-icons/react/ssr";
+import { CalendarCheckIcon, CheckCircleIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
@@ -13,8 +13,7 @@ import { monthDay } from "@convex/lib/months";
 
 /**
  * The wage request board's strip of figures (/pwd-cases): where DOL is in the line, what it decided today so far with
- * the time of the read and the last whole day, what's still waiting, how long the requests it just decided waited,
- * and what DOL's published files hold. The PERM board's strip in shape (src/components/board/perm/BoardParts.tsx).
+ * the time of the read and the last whole day, and what's still waiting. The PERM board's strip in shape (src/components/board/perm/BoardParts.tsx).
  * Server component.
  */
 
@@ -26,10 +25,6 @@ export interface PwdNowStripProps {
   now: number;
   /** PERM wage requests still waiting, and their picture. */
   waiting: { n: number; note: string; trend?: FigureTrend; split?: { parts: readonly SplitPart[]; label: string } } | null;
-  /** How long the requests DOL decided on its last working day waited: "about 4 months" and that day. */
-  wait: { headline: string; on: string } | null;
-  /** DOL's published files: the determinations they hold and the day they run through. */
-  file: { rows: number; through: string | null } | null;
   /**
    * The step page's strip: the last whole day gets its own figure, set beside the same weekday a week before. Null
    * when that day isn't on record; left out, the last whole day stays a line under today's figure.
@@ -41,7 +36,7 @@ export interface PwdNowStripProps {
 
 const ICON = "text-primary-text";
 
-export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBefore, recent }: PwdNowStripProps) {
+export function PwdNowStrip({ working, reading, now, waiting, weekBefore, recent }: PwdNowStripProps) {
   const ownLast = weekBefore !== undefined;
   const closed = reading ? closedLine(reading.day, reading.today?.counts.decided ?? 0, now) : null;
   const last =
@@ -111,28 +106,6 @@ export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBe
           value={formatInt(waiting.n)}
           visual={waiting.split ? <SplitBar parts={waiting.split.parts} label={waiting.split.label} /> : undefined}
           note={waiting.note}
-        />
-      ) : null}{" "}
-      {wait ? (
-        <Figure
-          kind="measured"
-          label={`Requests decided ${monthDay(wait.on) ?? wait.on} waited`}
-          icon={<TimerIcon weight="bold" className={ICON} />}
-          value={wait.headline.replace(/^about /, "")}
-          note={
-            <IntentLink href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
-              How long wage requests take
-            </IntentLink>
-          }
-        />
-      ) : null}{" "}
-      {file ? (
-        <Figure
-          kind="measured"
-          label="Decided, with the wage set"
-          icon={<FileTextIcon weight="bold" className={ICON} />}
-          value={formatInt(file.rows)}
-          note={file.through ? `In DOL's published files, through ${file.through}` : "In DOL's published files"}
         />
       ) : null}
     </FigureRow>

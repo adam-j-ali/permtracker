@@ -49,8 +49,7 @@ import { longDate, monthDay } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { GuidesFor } from "@/components/content/GuidesFor";
-import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The wage request board (U1 stage 4, Dec 2026): one page for where DOL is in the PERM wage request line, what it
@@ -211,9 +210,10 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
         </>
       }
       now={
-        // Where DOL is, today so far with the read's time, the last whole day against the same weekday a week before,
-        // what's still waiting, the wait, and DOL's files: DOL's line in lime, the colour that marks it on the bars.
-        <section aria-label="Wage requests at DOL in six figures">
+        // Where DOL is, today so far with the read's time, the last whole day against the same weekday a week before, and
+        // what's still waiting. The wait is the answer at the top of the page, so it isn't said again here. DOL's line in
+        // lime, the colour that marks it on the bars.
+        <section aria-label="Wage requests at DOL in four figures">
           <PwdNowStrip
             now={now}
             reading={reading}
@@ -233,9 +233,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                     },
                     // No link on the lime card: a link's colour on lime falls under the contrast floor. The wait tool is a
                     // next step under the months.
-                    note: `${formatShareOf(line.decidedShare, 1)} of that day's ${formatInt(line.filed)} PERM requests have left DOL's line, our check of ${longDate(line.asOf)}.${
-                      dol.frontier ? ` DOL's own figure${dol.asOf ? ` of ${longDate(dol.asOf) ?? dol.asOf}` : ""}: ${dol.frontier}.` : ""
-                    }`,
+                    note: `${formatShareOf(line.decidedShare, 1)} of the ${formatInt(line.filed)} filed that day are out of DOL's line.`,
                   }
                 : dol.frontier
                   ? { kind: "official", value: dol.frontier, note: dol.asOf ? `DOL's own table, as of ${longDate(dol.asOf) ?? dol.asOf}` : "DOL's own table" }
@@ -247,39 +245,33 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                     n: summary.pending,
                     trend: backlogTrend(pwdBoard?.flow),
                     note: summary.otherFormsPending
-                      ? `PERM wage requests, from DOL's case-status service. H-1B, H-1B1 and E-3 ones: ${formatInt(summary.otherFormsPending)} more, counted apart`
-                      : "From DOL's case-status service",
+                      ? `PERM wage requests. H-1B, H-1B1 and E-3 ones: ${formatInt(summary.otherFormsPending)} more, counted apart`
+                      : "PERM wage requests",
                     ...(split ? { split } : {}),
                   }
                 : null
             }
-            wait={wait}
-            file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
-          />{" "}
-          <p className="mt-3 text-base text-soft">DOL&apos;s National Prevailing Wage Center decides wage requests.</p>{" "}
-          {/* Under the search and the figures: the page opens on finding a request. */}
-          <SkipTheWait from="pwd" wait={heads.pwd?.wait ? `about ${heads.pwd.wait.value}` : undefined} />
+          />
         </section>
       }
       pick={
-        // A phone keeps the date controls and their figures under one handle; the charts below stay open.
-        <PhonePart title="Choose your own dates" className="mt-12">
+        // The picked period drawn right under its controls, so a pick is seen where it's made.
+        <PhonePart
+          title="Look up any day, week or month"
+          line={reading?.last ? `${formatInt(reading.last.counts.decided)} decided on ${monthDay(reading.last.day)}.` : undefined}
+          className="mt-12"
+        >
           <SearchParamsBoundary>
-            <StepPickPanel
-              scheme={PWD_STEP}
-              records={records}
-              today={stepToday}
-            />
-          </SearchParamsBoundary>
+            <StepPickPanel scheme={PWD_STEP} records={records} today={stepToday} />
+          </SearchParamsBoundary>{" "}
+          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} beside />
         </PhonePart>
       }
       pictures={
         <>
-          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} fold="all" />{" "}
-
           {/* A phone's month board above already answers for the reader's month, so the whole record opens from its line. */}
-          <PhonePart title="Every filing month" line={line ? `${formatShareOf(line.decidedShare, 1)} of requests filed ${longDate(line.day)} have left DOL's line.` : "Every month decided and still waiting."} className="mt-12 sm:mt-0">
-            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <PhonePart title="Every filing month" line={line ? `${formatShareOf(line.decidedShare, 1)} of requests filed ${longDate(line.day)} have left DOL's line.` : "Every month decided and still waiting."} shutOn="both" className="mt-3 sm:mt-12">
+            <div className="[&>section>h2]:sr-only [&>section]:mt-4">
               <PwdMonthsSection
                 bars={bars}
                 months={monthDays}
@@ -312,7 +304,6 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           <SectionNext
             label="Next steps for a filing month"
             steps={[
-              { href: "#month-alert", label: "Email me when DOL reaches my month" },
               { href: "/perm-case-alerts", label: "Email me the day my request is decided" },
               { href: "/tools/pwd-calculator", label: "Estimate when mine will be decided" },
             ]}
@@ -341,12 +332,12 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           />
           </PhonePart>{" "}
 
-          <section className="mt-12 max-w-3xl max-sm:mt-3" aria-labelledby="your-wage-h">
-            <PhonePart title="What wage will your job get?" line="DOL sets one of four levels for the job's occupation and area.">
-            <h2 id="your-wage-h" className={cn(CARD_TITLE, "max-sm:sr-only")}>
+          <section className="mt-3 sm:mt-1" aria-labelledby="your-wage-h">
+            <PhonePart title="What wage will your job get?" line="DOL sets one of four levels for the job's occupation and area." row shutOn="both">
+            <h2 id="your-wage-h" className="sr-only">
               What wage will your job get?
             </h2>{" "}
-            <p className="mt-2 text-base leading-relaxed">
+            <p className="mt-2 max-w-3xl text-base leading-relaxed">
               DOL sets one of four levels for the job&apos;s occupation and area.{" "}
               <IntentLink href="/tools/wage-levels" className="link font-bold">
                 See the four wages and the level your job will likely get
@@ -370,6 +361,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
               { href: "/perm-queue", label: "The step after: where the PERM backlog stands" },
             ]}
           />{" "}
+          <SkipTheWait from="pwd" wait={heads.pwd?.wait ? `about ${heads.pwd.wait.value}` : undefined} />{" "}
           {where ? null : (
             <div className="mt-8">
               <ShareButtons title="Prevailing wage requests at DOL" url="/pwd-cases" />
@@ -388,12 +380,16 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                 The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of, from our check of
                 DOL&apos;s case status. Today&apos;s count is the requests our check saw leave the line
                 since 7 AM Eastern, when DOL&apos;s working day starts, and the wait is how long the requests DOL decided
-                on its last working day had waited from filing.
+                on its last working day had waited from filing. DOL&apos;s National Prevailing Wage Center decides wage
+                requests.
               </p>{" "}
-              <p>
-                The decided count is DOL&apos;s own published files, which carry the wage DOL set on every decided request
-                through the last published quarter.
-              </p>
+              {disclosure ? (
+                <p>
+                  {`DOL's own published files hold ${formatInt(disclosure.rows)} decided requests with the wage DOL set on each${
+                    longDate(disclosure.latestDecision) ? `, through ${longDate(disclosure.latestDecision)}` : ""
+                  }.`}
+                </p>
+              ) : null}
             </div>
           </div>{" "}
           <div>
