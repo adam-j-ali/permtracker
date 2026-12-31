@@ -2680,6 +2680,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:201907_US_Visa_Waiting_Area_on_Fengxian_Road.jpg",
     "alt": "A sign at the US visa waiting area in Shanghai asking people to show their DS-160 confirmation page and appointment letter"
   },
+  "guides/how-to-reach-a-person-at-uscis": {
+    "photo": {
+      "file": "how-to-reach-a-person-at-uscis.jpg",
+      "focus": [
+        0.35,
+        0.45
+      ]
+    },
+    "credit": "Photo: Panelxf / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Telephone_Headset.jpg",
+    "alt": "A person in a telephone headset at a desk with a telephone and a notepad"
+  },
   "guides/uscis-hold-by-country": {
     "photo": {
       "file": "uscis-hold-by-country.jpg",

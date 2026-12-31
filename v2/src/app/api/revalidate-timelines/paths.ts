@@ -5,8 +5,8 @@ import { openForms } from "@convex/lib/formTimeline";
  * Every page that reads the shared timelines' board (`communityTimelines.board`). A sibling module: a route file
  * may export only handlers. An office's own page reads `communityTimelines.office` and is refreshed by its code.
  */
-// The embed other sites carry draws the same board.
-export const TIMELINE_PAGES: readonly string[] = ["/green-card-timelines", "/embed/reported-timelines"];
+// The embed other sites carry draws the same board, and one guide prints what its contacts led to.
+export const TIMELINE_PAGES: readonly string[] = ["/green-card-timelines", "/embed/reported-timelines", "/guides/how-to-reach-a-person-at-uscis"];
 
 /**
  * The other pages that read the merged list of reported cases (`src/lib/db/communityReports.ts`), refreshed with the
