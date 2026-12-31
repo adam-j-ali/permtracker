@@ -125,6 +125,9 @@ describe("the Convex sections", () => {
     // An alert a spent pool held back is still owed and goes on a later run; a code it held back never goes.
     expect(email!.lines.join("\n")).toMatch(/caseAlert was spent on 2026-09-28; 3 alerts waited for a later run/);
     expect(email!.lines.join("\n")).toMatch(/authMail turned away 1 on 2026-09-28 \(they got no email\)/);
+    // A budget that turned somebody away did its job: a line, never the colour.
+    const [, budget] = convexSections(facts({ refusals: [{ day: "2026-09-28", pool: "authMail", count: 1 }] }), { sent: 3, bounced: 0, complained: 0 }, NOW);
+    expect(budget!.status).toBe("ok");
   });
 
   it("reports a queued day as information, and a queue left waiting half a day as a warning", () => {
@@ -229,7 +232,7 @@ describe("law firms waiting for review", () => {
       NOW,
     );
     const firms = sections.find((s) => s.key === "firms")!;
-    expect(firms.status).toBe("warn");
+    expect(firms.status).toBe("ok");
     expect(firms.summary).toBe("1 claim and 1 profile change waiting, the oldest for 2 days");
     expect(firms.lines).toContain("Doe Law Group: a claim to check by hand, waiting 2 days");
     expect(firms.lines).toContain("Smith Immigration PLLC: profile changes, waiting 5 hours");
@@ -255,7 +258,7 @@ describe("timelines waiting for the owner", () => {
       },
     });
     const section = convexSections(f, { sent: 1, bounced: 0, complained: 0 }, NOW).find((s) => s.key === "timelines")!;
-    expect(section.status).toBe("warn");
+    expect(section.status).toBe("ok");
     expect(section.summary).toBe("2 new and 1 changed after you approved it, the oldest for 2 days");
     expect(section.lines).toEqual(["Approve or decline them at https://permtracker.app/admin#timelines"]);
   });
@@ -281,7 +284,7 @@ describe("reviews waiting for the owner", () => {
     // Act
     const reviews = convexSections(f, { sent: 1, bounced: 0, complained: 0 }, NOW).find((s) => s.key === "reviews")!;
     // Assert
-    expect(reviews.status).toBe("warn");
+    expect(reviews.status).toBe("ok");
     expect(reviews.summary).toBe("2 waiting, the oldest for 3 days");
     expect(reviews.lines).toEqual([
       "A rating tapped in an alert email (stars only), 5 of 5, waiting 3 days",
@@ -359,13 +362,14 @@ describe("API keys and webhooks", () => {
     expect(sections[2]!.key).toBe("errors");
   });
 
-  it("asks for a look at a paused endpoint, a failed delivery or deliveries held back", () => {
-    const s = convexSections(facts({ developers: developers({ paused: 1, held: 7, failedSince: 2, pending: 3 }) }), RESEND_SEND_ONLY, NOW).find(
-      (x) => x.key === "developers",
-    )!;
-    expect(s.status).toBe("warn");
-    expect(s.lines).toContain("Webhooks: 12 watches, 2 failed in 24 h, 3 waiting");
-    expect(s.lines).toContain("1 endpoint paused after a day of failures, holding 7 deliveries");
+  it("keeps one endpoint's failures as lines, and asks for a look only when nothing gets through", () => {
+    const section = (over: Parameters<typeof developers>[0]) =>
+      convexSections(facts({ developers: developers(over) }), RESEND_SEND_ONLY, NOW).find((x) => x.key === "developers")!;
+    const one = section({ paused: 1, held: 7, failedSince: 2, pending: 3 });
+    expect(one.status).toBe("ok");
+    expect(one.lines).toContain("Webhooks: 12 watches, 2 failed in 24 h, 3 waiting");
+    expect(one.lines).toContain("1 endpoint paused after a day of failures, holding 7 deliveries");
+    expect(section({ failedSince: 9, deliveredSince: 0 }).status).toBe("warn");
   });
 });
 
@@ -395,17 +399,20 @@ describe("browser notifications and Telegram", () => {
     ]);
   });
 
-  it("asks for a look at a failed send, or a run that stopped with messages still owed", () => {
-    const s = convexSections(
-      facts({
-        channels: [
-          { day: "2026-09-28", channel: "push", sent: 1, failed: 2, closed: 0, held: 0 },
-          { day: "2026-09-28", channel: "telegram", sent: 0, failed: 0, closed: 0, held: 3 },
-        ],
-      }),
-      RESEND_SEND_ONLY,
-      NOW,
-    ).find((x) => x.key === "channels")!;
+  it("asks for a look at a failed send; a run that stopped with messages owed is a line", () => {
+    const section = (failed: number) =>
+      convexSections(
+        facts({
+          channels: [
+            { day: "2026-09-28", channel: "push", sent: 1, failed, closed: 0, held: 0 },
+            { day: "2026-09-28", channel: "telegram", sent: 0, failed: 0, closed: 0, held: 3 },
+          ],
+        }),
+        RESEND_SEND_ONLY,
+        NOW,
+      ).find((x) => x.key === "channels")!;
+    expect(section(0).status).toBe("ok");
+    const s = section(2);
     expect(s.status).toBe("warn");
     expect(s.lines).toContain("Browser notifications: 1 sent, 2 failed, 0 closed by the browser");
     expect(s.lines).toContain(
