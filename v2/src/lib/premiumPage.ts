@@ -66,6 +66,10 @@ export const PREMIUM_PAGE_FAQS: readonly { q: string; a: string }[] = [
     a: "No. The regulation lists the I-129, the I-140, and some I-539s and I-765s. The I-485 and the work permit filed with it aren't on it.",
   },
   {
+    q: "Is there premium processing for a PERM?",
+    a: "No. Premium processing is USCIS's service for its own forms (8 CFR 106.4). A PERM is DOL's, and DOL offers no paid way to a faster answer. Once DOL certifies it, the I-140 that follows can go premium.",
+  },
+  {
     q: "Do weekends count?",
     a: "No. Only days the federal government is open count, so weekends, federal holidays and days offices close for weather are left out. " + CLOSED_BY_ORDER_LINE,
   },

@@ -148,6 +148,10 @@ const FAQS = [
     a: "Here, for PERM, prevailing wage requests, LCAs, H-2A, H-2B and CW-1: type the case number in the box at the top. Without one, search by employer, just under the box. DOL's own case status search is at flag.dol.gov.",
   },
   {
+    q: "Can I check my PERM status at USCIS?",
+    a: "No. A PERM is a Department of Labor case, so USCIS has nothing on it until the employer files the I-140, after DOL certifies the PERM. Type the DOL case number in the box at the top. Once the I-140 is filed, its USCIS receipt number shows that step.",
+  },
+  {
     q: "Is this DOL's official status?",
     a: "It's DOL's own status for the case, shown with the date it's from. A newly decided case can show at DOL first. DOL is the authority for any single case.",
   },
