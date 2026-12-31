@@ -44,7 +44,7 @@ export function StatusFinder({ kinds, rows }: { kinds: readonly FinderKind[]; ro
   return (
     <div className="object p-5 sm:p-8">
       <Label htmlFor={id} className="font-heading text-2xl font-bold">What does your status say?</Label>{" "}
-      <input id={id} type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Card was mailed" autoComplete="off" className={`mt-3 block w-full ${FIELD_BOX}`} />{" "}
+      <input maxLength={100} id={id} type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Card was mailed" autoComplete="off" className={`mt-3 block w-full ${FIELD_BOX}`} />{" "}
       <div aria-live="polite">
         {typed.trim() && found.length === 0 ? (
           <p className="mt-4 text-base">No wording matches. Try one word, like approved or interview.</p>
