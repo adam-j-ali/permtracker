@@ -66,6 +66,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/perm-by-the-numbers": ["perm statistics", "perm statistics 2026", "perm analytics"],
   "/perm-case-alerts": ["notify me when perm approved", "email me when my perm changes"],
   "/perm-case-status": [
+    "eta case number",
     "case tracker", "check my case status", "my case status", "case lookup", "dol case status", "dol status", "dol tracking",
     "dol case search", "perm filing status", "perm tracker", "permtracker", "perm track", "perm status",
     "perm tracking", "perm case tracker", "has my perm been approved", "perm application status", "perm processing status",
@@ -73,7 +74,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
     "perm live status", "perm update status", "perm approval status", "perm application tracker", "perm update tracker",
     "department of labor case number search", "dol case tracker", "perm checker", "perm check",
   ],
-  "/perm-case-statuses": ["what does analyst review mean", "perm certified expired meaning"],
+  "/perm-case-statuses": ["perm certified expired meaning"],
   "/perm-cases": ["perm case search", "search all perm cases", "perm database", "all perm cases"],
   "/perm-cities": ["perm filings by city", "perm jobs by city"],
   "/perm-countries": ["perm by country", "perm by country of citizenship"],
