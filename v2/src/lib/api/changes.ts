@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.47.0",
+    date: "2026-12-31",
+    changes: [
+      "A law firm's filingsLast12Months is now null: DOL names a firm only once it publishes a decided case, so its filings of the last year can't be counted.",
+      "Law firms carry decidedInNewest12Months: the cases DOL decided in the 12 months to the newest day its published files hold.",
+    ],
+  },
+  {
     version: "1.46.0",
     date: "2026-12-31",
     changes: ["/cases now carries notes: what a filter only DOL's quarterly files can answer leaves out, with the day they run through."],
