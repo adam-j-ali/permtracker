@@ -42,7 +42,7 @@ vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSampleCenters: asyn
 // The office's figures over every source, the shared timelines among them (the hourly build's summary, D7).
 const getOfficeSummary = vi.fn(async () => null as PlaceSummary | null);
 const getOfficeFamilySummary = vi.fn(async () => null as PlaceSummary | null);
-vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary, getOfficeFamilySummary, getCenterSummaries: async () => null, placeHeld: async () => undefined }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary, getOfficeFamilySummary, readUpdates: async () => null, getCenterSummaries: async () => null, placeHeld: async () => undefined }));
 
 const { default: UscisOfficePage, generateStaticParams, generateMetadata } = await import("../page");
 
@@ -142,15 +142,13 @@ const reportedCase = (n: number, transferDate: string, approvalDate: string | nu
   visaAvailable: approvalDate ? null : true, status: "H1B", asOf: "2026-11-17", maybeRepeats,
 });
 
-/** The line under the heading, marked as the page's answer. */
-const lead = (container: HTMLElement) => (container.querySelector("header [data-answer]")?.textContent ?? "").replace(/\s+/g, " ").trim();
-/** The first screen's figure cards a reader sees (the picked group's), in order: each card's label and its value. */
-const cards = (container: HTMLElement | Document) =>
-  [...container.querySelectorAll("#how-long [data-source-kind]")].filter((c) => !c.closest("[hidden]")).map((c) => ({
-    kind: c.getAttribute("data-source-kind"),
-    label: c.querySelector("p")?.textContent?.trim(),
-    value: c.querySelectorAll("p")[1]?.textContent?.trim(),
-  }));
+const words = (node: Element | null | undefined) => (node?.textContent ?? "").replace(/\s+/g, " ").trim();
+/** What a reader sees marked as the page's answer: the picked group's. */
+const lead = (root: ParentNode) => words([...root.querySelectorAll("#how-long [data-answer]")].find((n) => !n.closest("[hidden]")));
+/** The office's own newest quarter in one sentence, under the wait. */
+const quarterLine = (root: ParentNode) => words([...root.querySelectorAll("#how-long p")].find((n) => words(n).startsWith("I-485 processing time at")));
+/** The big figure over that answer. */
+const figure = (root: ParentNode) => words([...root.querySelectorAll("#how-long .object p.font-heading")].find((n) => !n.closest("[hidden]")));
 /** True when the node sits inside a fold that starts shut. */
 const folded = (node: Element | null | undefined) => !!node?.closest("details:not([open])");
 /** The element whose own text holds `words`, found anywhere in the page. */
@@ -163,24 +161,18 @@ const step = (id: string, label: string, median: number | null, n = 12, windowDa
 });
 
 describe("a USCIS office's page", () => {
-  it("answers first with the office's own quarter, in 25 words at most, then USCIS's posted time with its posting's day", async () => {
+  it("answers first with the wait, in 25 words at most, with the posting's day and whose time it is, then the office's own quarter", async () => {
     const { container, text } = await page("hartford-connecticut");
     expect(container.querySelector("h1")?.textContent).toBe("I-485 processing time at the Hartford field office");
-    expect(lead(container)).toBe(
+    expect(figure(container)).toBe("Up to 9.5 months");
+    expect(lead(container)).toBe("USCIS decides 8 in 10 within 9.5 months.");
+    expect(text).toContain("USCIS's posted time, October 19, 2026, one for every field office together.");
+    expect(quarterLine(container)).toBe(
       "I-485 processing time at the Hartford field office, Apr to Jun 2026: 266 employment-based approved (down from 460), 2,699 waiting (up from 1,874).",
     );
-    expect(text).toContain("USCIS posts 9.5 months for employment-based I-485s at every field office, as of October 19, 2026.");
-    expect(lead(container).split(/\s+/).length).toBeLessThanOrEqual(25);
-    expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, employment-based", value: "9.5 months" }]);
-    expect(text).toContain("For every field office together, in USCIS's October 19, 2026 posting.");
-    // The office's own counts lead the first screen, with their day, in the quarter's ledger.
-    const ledger = container.querySelector("#this-quarter [data-answer]")!;
-    expect(ledger.textContent).toContain("2,699");
-    expect(ledger.textContent).toContain("employment-based I-485s pending here");
-    expect(ledger.textContent).toContain("through Jun 30 2026");
   });
 
-  it("puts this office's own posted time and people's interview and green card figures on the first screen, USCIS's first", async () => {
+  it("joins what people had with what USCIS posts, says who's still waiting, and gives each group its own", async () => {
     getPostedHistory.mockResolvedValueOnce([
       ["2025-10-20", 17],
       ["2026-10-19", 14.5],
@@ -192,34 +184,28 @@ describe("a USCIS office's page", () => {
       steps: [
         step("i485-bio", "I-485 filed to biometrics", 30),
         step("i485-interview", "I-485 filed to interview", 210, 9, 183),
-        step("i485-gc", "I-485 filed to green card", 295),
+        { ...step("i485-gc", "I-485 filed to green card", 183), open: 8, openLonger: 7 },
         step("office-gc", "Move to a field office to green card", null),
         step("interview-gc", "Interview to green card", 20, 7),
       ],
     });
     const { container, text } = await page("hartford-connecticut");
-    expect(text).toContain(
-      "USCIS posts 9.5 months for employment-based I-485s at every field office and 14.5 months for family-based ones here, as of October 19, 2026.",
-    );
-    // More employment-based cases are pending here, so the page opens on them: the family-based card waits in its group.
-    expect(cards(container)).toEqual([
-      { kind: "official", label: "Posted time, employment-based", value: "9.5 months" },
-      // To the green card, then to the interview and on from it; a step without a figure isn't a card.
-      { kind: "community", label: "I-485 filed to green card", value: "295 days" },
-      { kind: "community", label: "I-485 filed to interview", value: "210 days" },
-      { kind: "community", label: "Interview to green card", value: "20 days" },
-    ]);
+    expect(figure(container)).toBe("6 to 9.5 months");
+    expect(lead(container)).toBe("Half of the people who posted their dates had their green card in about 6 months. USCIS decides 8 in 10 within 9.5 months.");
+    expect(lead(container).split(" ").length).toBeLessThanOrEqual(25);
+    expect(text).toContain("The 6 months counts only the 12 who got it. 8 more people are still waiting, or haven't posted that they finished.");
     fireEvent.click(getByRole(container, "radio", { name: "Family-based I-485" }));
-    expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, family-based, Hartford", value: "14.5 months" }]);
-    expect(text).toContain("17 months on October 20, 2025");
-    expect(text).toContain("The median of 9 people here, in the last 6 months.");
+    expect(figure(container)).toBe("Up to 14.5 months");
+    expect(text).toContain("USCIS's posted time, October 19, 2026, for this office.");
+    expect(text).toContain("USCIS's time here was 17 months a year ago");
   });
 
-  it("answers with USCIS's posted time, then what people report, where the newest file doesn't list the office, and with its counts at a center", async () => {
+  it("answers with what people report where USCIS posts nothing, and with its counts at a center", async () => {
     getUscisPosted.mockResolvedValueOnce(null);
     getOfficeSummary.mockResolvedValueOnce({ today: "2026-11-25", cases: 30, steps: [step("i485-gc", "I-485 filed to green card", 295)] });
     const anchorage = await page("anchorage-alaska");
-    expect(lead(anchorage.container)).toBe("People whose I-485 was here report a median of 295 days from filing to the green card, in the last 12 months.");
+    expect(figure(anchorage.container)).toBe("About 9.5 months");
+    expect(lead(anchorage.container)).toBe("Half of the people who posted their dates had their green card in about 9.5 months.");
     const nbc = await page("national-benefits-center");
     expect(lead(nbc.container)).toBe(
       "I-485 processing time at the National Benefits Center, Apr to Jun 2026: 9,500 employment-based approved (up from 9,000), 61,000 waiting (up from 60,000).",
@@ -230,7 +216,7 @@ describe("a USCIS office's page", () => {
   it("never prints a withheld count as a number in the first sentence", async () => {
     getI485OfficeQuarters.mockResolvedValueOnce([quarter(2026, 3, "2026-06-30", [row("HAR", "Hartford", "Connecticut", [null, null, null, 0])])]);
     const { container } = await page("hartford-connecticut");
-    expect(lead(container)).toBe("I-485 processing time at the Hartford field office, Apr to Jun 2026: 1 to 9 employment-based approved, 0 waiting.");
+    expect(quarterLine(container)).toBe("I-485 processing time at the Hartford field office, Apr to Jun 2026: 1 to 9 employment-based approved, 0 waiting.");
   });
 
   it("says a center USCIS's file only lists as deciding cases holds none, once, and never ranks or paces a pile of zero", async () => {
@@ -248,6 +234,7 @@ describe("a USCIS office's page", () => {
     expect(lead(container).split(/\s+/).length).toBeLessThanOrEqual(25);
     expect(text).toContain("USCIS's file lists no I-485 as received by or waiting at this center in any of these quarters, only the ones it decided.");
     expect(text).not.toMatch(/0\.0 quarters|largest pile|cases were waiting here|held 0/);
+    expect(container.querySelector("#pace-employment")).toBeNull();
   });
 
   it("keeps every method, caveat and explainer word for word in a fold under what it explains, shut to start", async () => {
@@ -255,23 +242,21 @@ describe("a USCIS office's page", () => {
     const { container } = await page("hartford-connecticut");
     for (const words of [
       "That's the time within which it decided 8 cases in 10. It posts no separate time for Hartford.",
-      "This compares how busy offices are. It doesn't tell you how long any one case will take.",
+      "That says how busy it is, never how long one case will take.",
       "Pending means still waiting on the last day of that quarter.",
-      "Source: USCIS's quarterly count, as of June 30, 2026.",
-      "These are green card cases filed through a relative, such as a husband, wife or parent who's a US citizen or holds a green card.",      "Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few.",
+      "Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few.",
       "It doesn't publish a wait per office.",
-      "USCIS doesn't publish how long one office takes, so this part comes from people whose I-485 was here.",
     ]) {
       const el = holding(container, words);
       expect(el, words).toBeDefined();
       expect(folded(el), words).toBe(true);
     }
     // The heading of what can't be told stays in the outline, on its fold.
-    expect(container.querySelector("details#limits summary h2")?.textContent).toBe("What these numbers can't tell you");
+    expect(container.querySelector("#limits h2")?.textContent).toBe("What these numbers can't tell you");
+    expect(folded(container.querySelector("#limits"))).toBe(true);
     expect(folded(container.querySelector('a[href^="https://www.uscis.gov/about-us/find-a-uscis-office"]'))).toBe(true);
-    // The figures themselves stay open.
-    expect(folded(container.querySelector("#quarters table"))).toBe(false);
-    expect(folded(container.querySelector("#how-long [data-source-kind]"))).toBe(false);
+    // The answer, the pace and the quarters to look through stay open.
+    for (const open of ["#how-long [data-answer]", "#pace-employment", "#this-quarter"]) expect(folded(container.querySelector(open)), open).toBe(false);
   });
 
   it("lists its quarters newest first, and says where its pile stands among field offices", async () => {
@@ -279,8 +264,7 @@ describe("a USCIS office's page", () => {
     const firstCells = [...container.querySelectorAll("#quarters tbody tr")].map((tr) => tr.querySelector("th")?.firstChild?.textContent?.trim());
     expect(firstCells).toEqual(["Apr to Jun 2026", "Jan to Mar 2026"]);
     // 2,699 pending against 266 + 18 decisions; Boston holds more, so Hartford is 2nd of the 2 field offices.
-    expect(text).toContain("This office decided 284 cases in its latest quarter. At that pace, it would need about 9.5 quarters, or about 2.4 years, to get through every case it has waiting. That's the 2nd largest pile of 2 field offices.");
-    expect(text).toContain("It doesn't tell you how long any one case will take.");
+    expect(text).toContain("This office decided 284 of them in its latest quarter. At that pace it would need about 2.4 years to get through every case it has waiting, the 2nd largest pile of 2 field offices. That says how busy it is, never how long one case will take.");
     expect(text).toContain("Pending means still waiting on the last day of that quarter.");
   });
 
@@ -292,17 +276,17 @@ describe("a USCIS office's page", () => {
     getOfficeSummary.mockResolvedValueOnce({ today: "2026-11-25", cases: 30, steps: [gc] });
     getOfficeFamilySummary.mockResolvedValueOnce({ today: "2026-11-25", cases: 12, steps: [gc] });
     const { container } = await page("hartford-connecticut");
-    const heads = [...container.querySelectorAll("h2,h3,h4")].map((h) => h.textContent?.trim().toLowerCase());
+    const heads = [...container.querySelectorAll("h2,h3,h4")].filter((h) => !h.closest("[hidden]")).map((h) => h.textContent?.trim().toLowerCase());
+    // A heading a group's own switch hides is never beside its twin.
     expect(heads.filter((h, i) => heads.indexOf(h) !== i)).toEqual([]);
   });
 
   it("gives family-based I-485s their own figures, pace, place and table", async () => {
     const { container, text } = await page("hartford-connecticut");
-    expect(text).toContain("Family-based I-485s here");
     expect(getByRole(container, "radio", { name: "Family-based I-485" })).toBeTruthy();
     // 1,200 pending against 280 + 20 decisions; Boston's 100 is smaller, so Hartford's pile is the largest of the 2.
     expect(text).toContain(
-      "This office decided 300 family-based cases in its latest quarter. At that pace, it would need about 4.0 quarters, or about 1 year, to get through every family-based case it has waiting. That's the largest family-based pile of 2 field offices.",
+      "This office decided 300 of them in its latest quarter. At that pace it would need about 1 year to get through every case it has waiting, the largest pile of 2 field offices.",
     );
     // The counts a phone has no columns for sit under the quarter; the row's own cells hold them on a wide screen.
     const rows = [...container.querySelectorAll("#family-quarters tbody tr")];
@@ -344,9 +328,8 @@ describe("a USCIS office's page", () => {
       "The one time USCIS posts for Hartford alone is for family-based I-485s: 14.5 months, as of its October 19, 2026 posting, down from 17 months in its October 20, 2025 posting. Of the 3 offices it posts that time for, one posts a shorter one.",
     );
     expect(text).toContain("Family-based, Hartford");
-    expect(text).toContain(
-      "While an I-485 waits, USCIS posts 12 months for a work permit based on it (I-765, category (c)(9), at the National Benefits Center) and 26.5 months for advance parole (I-131, at Service Center Operations (SCOPS)), as of its October 19, 2026 posting.",
-    );
+    expect(text).toContain("USCIS: 8 in 10 work permits 12 months");
+    expect(text).toContain("USCIS: 8 in 10 travel documents 26.5 months");
   });
 
   it("says nothing of an office's own time when USCIS posts none for it", async () => {
@@ -358,7 +341,7 @@ describe("a USCIS office's page", () => {
     const { container } = await page("hartford-connecticut");
     expect(container.querySelectorAll("tbody td").length).toBeGreaterThan(0);
     const boston = await page("boston-massachusetts");
-    const newestRow = boston.container.querySelector("tbody tr");
+    const newestRow = boston.container.querySelector("#quarters tbody tr");
     expect(newestRow?.textContent).toContain("withheld");
     // With the denials withheld there's no pace to divide by, so no "quarters of work" is claimed.
     expect(boston.text).not.toContain("quarters of work");
@@ -375,18 +358,14 @@ describe("a USCIS office's page", () => {
     expect(dataset.spatialCoverage.name).toBe("Hartford, Connecticut");
   });
 
-  it("asks the backend for this office's shared timelines by USCIS's code, and links to them from the top", async () => {
+  it("asks the backend for this office's shared timelines by USCIS's code, and invites the first", async () => {
     const { container, text } = await page("hartford-connecticut");
     expect(queryStatic.mock.calls[0]![1]).toEqual({ office: "HAR" });
-    const link = container.querySelector('a[href="#timelines"]')!;
-    expect(link.textContent).toBe("Timelines people shared from here");
-    // Right under the answer, before any section.
-    expect(link.compareDocumentPosition(container.querySelector("#quarters")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(container.querySelector("#timelines h2")?.textContent).toBe("Timelines people shared from the Hartford office");
+    expect(container.querySelector("#timelines")).not.toBeNull();
     expect(text).toContain("Nobody has shared a timeline from the Hartford office yet.");
   });
 
-  it("puts people's own timelines under USCIS's figures, and answers the wait question from every source as theirs", async () => {
+  it("keeps people's own timelines apart from USCIS's figures, and answers the wait question from every source as theirs", async () => {
     queryStatic.mockResolvedValue(sharedView(5));
     const gc: StepFigure = {
       id: "i485-gc", label: "I-485 filed to green card", group: "i485", verified: false, n: 12, windowDays: 365,
@@ -397,8 +376,6 @@ describe("a USCIS office's page", () => {
     const section = container.querySelector("#timelines")!;
     expect(section.textContent).toContain("5 timelines");
     expect(section.querySelectorAll("tbody tr")).toHaveLength(5);
-    // USCIS's own quarters come first on the page.
-    expect(container.querySelector("#quarters")!.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const faq = [...container.querySelectorAll('script[type="application/ld+json"]')].map((n) => n.textContent ?? "").find((t) => t.includes("FAQPage"))!;
     expect(faq).toContain("How long did people at the Hartford field office wait for their I-485?");
     expect(faq).toContain("The 12 people who reported a finished I-485 at the Hartford field office");
@@ -423,7 +400,7 @@ describe("a USCIS office's page", () => {
     expect(text).toContain("The shared timelines can't be read right now.");
     expect(text).not.toContain("Nobody has shared");
     expect(text).toContain("9.5 months for employment-based I-485s");
-    expect(text).toContain("2,699 employment-based I-485s pending here");
+    expect(text).toContain("2,699 waiting");
   });
 
   it("says where a case is held only in USCIS's own words: a transfer notice, and the notice that names the office", async () => {
@@ -467,7 +444,6 @@ describe("a USCIS office's page", () => {
     expect(folded(holding(container, "Reported in the San Fernando Filers sheet and Reddit."))).toBe(true);
     expect(folded(holding(container, "Nothing here is checked"))).toBe(true);
     expect(text).toContain("counted once when three of its dates match");
-    expect(text).toContain("4 cases people reported here");
     const cells = [...container.querySelectorAll("#reported-cases tbody tr")].map((r) => r.lastElementChild?.textContent?.trim());
     expect(cells).toContain("San Fernando Filers, Reddit");
     expect(cells).toContain("Reddit (may repeat another case)");
@@ -574,10 +550,10 @@ describe("a USCIS office's page", () => {
       // Hartford holds 2,699 employment-based cases and 1,200 family-based ones in USCIS's newest quarter.
       const doc = await served("hartford-connecticut");
       expect(radios(doc)).toEqual(["Employment-based I-485 (picked)", "Family-based I-485", "Citizenship (N-400)"]);
-      expect(cards(doc)).toEqual([{ kind: "official", label: "Posted time, employment-based", value: "9.5 months" }]);
+      expect(figure(doc)).toBe("Up to 9.5 months");
       expect(hidden(doc.querySelector("#quarters"))).toBe(false);
       expect(hidden(doc.querySelector("#family"))).toBe(true);
-      expect(doc.querySelector("#family")?.textContent).toContain("1,200");
+      expect(doc.querySelector("#family-quarters")?.textContent).toContain("1,200");
     });
 
     it("serves the family-based figures first where more people here are in that group", async () => {
@@ -592,7 +568,7 @@ describe("a USCIS office's page", () => {
       getPostedHistory.mockResolvedValueOnce([["2026-10-19", 14.5]]);
       const doc = await served("hartford-connecticut");
       expect(radios(doc)).toEqual(["Employment-based I-485", "Family-based I-485 (picked)", "Citizenship (N-400)"]);
-      expect(cards(doc)).toEqual([{ kind: "official", label: "Posted time, family-based, Hartford", value: "14.5 months" }]);
+      expect(figure(doc)).toBe("Up to 14.5 months");
       expect(hidden(doc.querySelector("#family"))).toBe(false);
       expect(hidden(doc.querySelector("#quarters"))).toBe(true);
     });
@@ -603,14 +579,14 @@ describe("a USCIS office's page", () => {
       window.history.replaceState(null, "", "/i485-by-field-office/hartford-connecticut?group=citizenship");
       const { container } = await page("hartford-connecticut");
       expect(radios(container)).toEqual(["Employment-based I-485", "Family-based I-485", "Citizenship (N-400) (picked)"]);
-      expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, N-400, Hartford", value: "7.5 months" }]);
+      expect(figure(container)).toBe("Up to 7.5 months");
       expect(hidden(container.querySelector("#quarters"))).toBe(true);
       expect(hidden(container.querySelector("#timelines"))).toBe(true);
 
       fireEvent.click(getByRole(container, "radio", { name: "Family-based I-485" }));
       expect(new URLSearchParams(window.location.search).get("group")).toBe("family");
       expect(window.location.pathname).toBe("/i485-by-field-office/hartford-connecticut");
-      expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, family-based, Hartford", value: "14.5 months" }]);
+      expect(figure(container)).toBe("Up to 14.5 months");
       expect(hidden(container.querySelector("#family"))).toBe(false);
       expect(hidden(container.querySelector("#timelines"))).toBe(false);
     });
