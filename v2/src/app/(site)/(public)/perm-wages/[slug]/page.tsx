@@ -51,7 +51,6 @@ import {
   approvalCard,
   entityStanding,
   volumeCard,
-  EntityWaits,
   waitNote,
 } from "@/components/entities/EntityPageParts";
 import { getEntityTimes, getTimesDoc } from "@/lib/db/entityTimes";
@@ -65,7 +64,10 @@ import {
 import { getDisclosureSummary, getFreshness } from "@/lib/db/publicData";
 import { getLadderByYear, getOccupationStateLadders } from "@/lib/db/wages";
 import { JobStates } from "@/components/entities/JobStates";
+import { JobAsks } from "@/components/wages/JobAsks";
+import { PayAnswer } from "@/components/wages/PayAnswer";
 import { PayYearViews } from "@/components/wages/PayViews";
+import { isComplete } from "@/lib/wageLadder";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PartyMix, PlaceMix, RecruitmentMix } from "@/components/entities/FilingMakeup";
 import { FilingsSearch } from "@/components/entities/FilingsSearch";
@@ -296,6 +298,7 @@ export default async function OccupationPage({
     facetsRead.then((f) => occupationReads(row.code, f.city ?? [])),
   ]);
   const waits = waitLines(KIND, ownTimes, timesDoc);
+  const newestPay = ladderYears.filter(isComplete).at(-1);
   const waitsNote = waitNote(waits);
 
   const baselineDenialPct = stats?.risk?.baseline.denialRate ?? FALLBACK_BASELINE_DENIAL_PCT;
@@ -368,9 +371,9 @@ export default async function OccupationPage({
   const hasWhere = showMap || stateLadders.length >= 2 || Boolean(facets.state || facets.city);
 
   const chapters: ChapterItem[] = [
-    ...(row.code ? [{ id: "code", label: "The code" }] : []),
     { id: "pay", label: "What it pays" },
     ...(hasWhere ? [{ id: "where", label: "Where" }] : []),
+    ...(row.code ? [{ id: "code", label: "The code" }] : []),
     { id: "who", label: "Who files it" },
     ...(makeup ? [{ id: "history", label: "History" }] : []),
     { id: "the-job", label: "The job" },
@@ -448,9 +451,11 @@ export default async function OccupationPage({
               unit="filings"
               className="mb-6"
             />{" "}
-            {/* Three figures: what it pays, how many, how they were decided. The certified and denied counts are
-                the approval figure's note; its median days is drawn in "What it pays", among every occupation's. */}
-            <section aria-label="Its record in three figures">
+            {/* The answer: what most offers paid, drawn. A job with no complete year keeps its three figures. */}
+            {newestPay ? (
+              <PayAnswer year={newestPay} everyone={ladder?.p50 ?? null} pooled={row.medianAnnualWage} />
+            ) : (
+              <section aria-label="Its record in three figures">
         <EntityStatCards
           cards={[
             {
@@ -462,51 +467,28 @@ export default async function OccupationPage({
             approvalCard(reliability, baselineDenialPct, row),
           ]}
         />
-            </section>{" "}
-            {/* How long its cases take: the PERM wait and the wage request's over the last 12 months, against
-                everyone's, right under the three figures. */}
-            <EntityWaits waits={waits} kind="job" className="mt-6" />
+              </section>
+            )}
           </>
         }
       />
 
+      <JobAsks
+        years={ladderYears}
+        states={stateLadders}
+        perm={waits.perm}
+        pwd={waits.pwd}
+        record={{ total: row.total, certified: row.certified, denied: row.denied }}
+        period={CURRENT_PERIOD}
+      />{" "}
       <ChapterNav items={chapters} className="mt-10" />
       <OpenOnHash />
-
-      {row.code && code ? (
-        <CodeIntro code={row.code} shown={code} name={row.title === UNUSABLE_TITLE ? null : name} url={`${SITE_URL}${BASE}/${row.slug}`} />
-      ) : null}
 
       <Chapter
         id="pay"
         title="What it pays"
-        dek="Where its typical offer sits among every occupation, then what its certified offers paid year by year."
+        dek="What its certified offers paid, year by year."
       >
-      <FieldPositionPlate
-        singular="occupation"
-        plural="occupations"
-        dist={dist}
-        standing={standing}
-        medianDays={row.medianDays}
-        lead="Each bar counts occupations at that value. PERM runs two labor markets through one process, which is why the wage axis shows two humps."
-        outOfCohortNote={`This occupation has ${formatInt(reliability.decided)} decided cases, so its wage and its typical days are marked but left unranked.`}
-        first={
-          <FieldPosition
-            population={dist.wages}
-            value={row.medianAnnualWage}
-            subjectInPopulation={wageInCohort}
-            valueLabel={
-              row.medianAnnualWage == null ? "—" : formatDollars(row.medianAnnualWage)
-            }
-            measure="Typical offered wage"
-            betterWhen="higher"
-            aheadVerb="above"
-            format={(n) => `$${Math.round(n / 1000)}k`}
-            note={`typical figure over ${formatInt(row.total)} filings, too few decided to rank`}
-          />
-        }
-      />
-
       {/* The wage percentiles. A single median is the figure that brings
           people to this page and it is also the one that misleads them: it
           says nothing about how wide the range is, and an offer can sit two
@@ -551,6 +533,10 @@ export default async function OccupationPage({
             }
           />
         </Chapter>
+      ) : null}
+
+      {row.code && code ? (
+        <CodeIntro code={row.code} shown={code} name={row.title === UNUSABLE_TITLE ? null : name} url={`${SITE_URL}${BASE}/${row.slug}`} />
       ) : null}
 
       {/* Who is on the other side of these wages. The ladders above answer
@@ -665,7 +651,38 @@ export default async function OccupationPage({
       </ChapterFold>
       </Chapter>
 
-      <Chapter id="compare" title="Against other jobs" foldOnPhone>
+      <Chapter
+        id="compare"
+        title="Against other jobs"
+        foldOnPhone
+        foldOnWide
+        foldLine={`Number ${formatInt(row.rank)} of ${formatInt(kindTotal)} jobs by filings${row.medianAnnualWage != null ? ", and where its pay falls among them" : ""}`}
+      >
+      <FieldPositionPlate
+        singular="occupation"
+        plural="occupations"
+        dist={dist}
+        standing={standing}
+        medianDays={row.medianDays}
+        lead="Each bar counts occupations at that value. PERM runs two labor markets through one process, which is why the wage axis shows two humps."
+        outOfCohortNote={`This occupation has ${formatInt(reliability.decided)} decided cases, so its wage and its typical days are marked but left unranked.`}
+        first={
+          <FieldPosition
+            population={dist.wages}
+            value={row.medianAnnualWage}
+            subjectInPopulation={wageInCohort}
+            valueLabel={
+              row.medianAnnualWage == null ? "—" : formatDollars(row.medianAnnualWage)
+            }
+            measure="Typical offered wage"
+            betterWhen="higher"
+            aheadVerb="above"
+            format={(n) => `$${Math.round(n / 1000)}k`}
+            note={`typical figure over ${formatInt(row.total)} filings, too few decided to rank`}
+          />
+        }
+      />
+
       <RankLadder
         rank={row.rank}
         kindTotal={kindTotal}
@@ -839,42 +856,6 @@ export default async function OccupationPage({
         className="mt-8"
       />
 
-      <section className="mt-10 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-        <div >
-          <h3 className="font-heading text-lg font-bold">Weighing an offer?</h3>{" "}
-          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            Compare it against this typical wage, then check the{" "}
-            <Link
-              href="/perm-by-state"
-              className="link"
-            >
-              state map
-            </Link>
-            , where the same occupation&apos;s typical wages swing hard by worksite.
-          </p>
-        </div>
-        <div >
-          <h3 className="font-heading text-lg font-bold">Setting one?</h3>{" "}
-          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            All {kindTotal > 0 ? formatInt(kindTotal) : ""} occupations sort together
-            on the{" "}
-            <Link
-              href={BASE}
-              className="link"
-            >
-              wages page
-            </Link>
-            , and{" "}
-            <Link
-              href="/perm-denial-risk"
-              className="link"
-            >
-              denial rates
-            </Link>{" "}
-            show how outcome moves with the offered wage.
-          </p>
-        </div>
-      </section>
       </Chapter>
       <UnpublishedFilingsNote subject="occupation" />{" "}
       <DataProvenance datasets={["perm-cases", "entities", "onet", "bls-oews", "bls-projections", "oflc-wage-levels"]} />

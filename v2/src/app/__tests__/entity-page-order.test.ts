@@ -151,15 +151,15 @@ describe("the law firm page", () => {
 describe("the job page", () => {
   const src = read("src/app/(site)/(public)/perm-wages/[slug]/page.tsx");
 
-  it("opens on the name and the offer box, then three figures: what it pays, how many, how decided", () => {
-    expect(increasing(positions(src, ["<ProfileHeader", "Weighing an offer for this job?", "<EntityStatCards"]))).toBe(true);
-    const figures = block(src, "<EntityStatCards", "/>\n            </section>");
+  it("opens on the name and the offer box, then what most offers paid, then what people ask", () => {
+    expect(increasing(positions(src, ["<ProfileHeader", "Weighing an offer for this job?", "<PayAnswer", "<JobAsks", 'id="pay"']))).toBe(true);
+    // A job with no complete year of pay keeps its three figures.
+    const figures = block(src, "<EntityStatCards", "/>\n              </section>");
     expect(figures).toContain('k: "Typical wage, every filing"');
     expect(figures).toMatch(/volumeCard\("Filings"/);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
-    expect(src).toContain('aria-label="Its record in three figures"');
-    // Its median days is still drawn, among every occupation's, in What it pays.
-    expect(block(src, '<Chapter\n        id="pay"', "</Chapter>")).toMatch(/medianDays=\{row\.medianDays\}/);
+    // Its place among every job, its days included, sits with the other jobs.
+    expect(block(src, 'id="compare"', "</Chapter>")).toMatch(/medianDays=\{row\.medianDays\}/);
   });
 
   it("draws where it's filed right after What it pays, with each state's median offer where a ladder exists", () => {
