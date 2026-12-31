@@ -1107,6 +1107,29 @@ describe("showing the firm what the client's USCIS account says", () => {
     expect((await links(t))[0]!.accountReceipts).toBeUndefined();
   });
 
+  it("lists a firm's last update only while the client shows it, and never another account's, an ended link's or a deleted case's", async () => {
+    const { t, owner, other, client, linkId, caseId, show } = await withReads();
+    const last = () => owner.query(api.firmUpdates.lastUpdatesForFirm, {});
+    // Nothing of the client's account until they show it.
+    expect(await last()).toEqual([]);
+    await show([ON_CASE]);
+    expect(await last()).toEqual([{ caseId, lastOn: "2026-09-01", silent: true, week: expect.any(Number), month: expect.any(Number), from: "client", savedOn: null }]);
+    expect(await other.query(api.firmUpdates.lastUpdatesForFirm, {})).toEqual([]);
+    // An asylum case is still the firm's own case.
+    await t.run((ctx) => ctx.db.patch("cases", caseId, { caseBasis: "asylum" }));
+    expect(await last()).toHaveLength(1);
+    // What the firm saved itself shows with no client at all.
+    await show([]);
+    await t.run((ctx) => ctx.db.insert("uscisAccountReads", { userId: owner.userId, receipt: ON_CASE, updates: [{ on: "2026-10-02", code: "FTA0" }], firstReadAt: 1, readAt: 1 }));
+    expect(await last()).toMatchObject([{ lastOn: "2026-10-02", silent: false, from: "firm" }]);
+    await show([ON_CASE]);
+    expect(await last()).toMatchObject([{ lastOn: "2026-10-02", from: "both", savedOn: "2026-10-02" }]);
+    await client.mutation(api.clientCaseLinks.leave, { linkId });
+    expect(await last()).toMatchObject([{ from: "firm" }]);
+    await t.run((ctx) => ctx.db.patch("cases", caseId, { deletedAt: 1 }));
+    expect(await last()).toEqual([]);
+  });
+
   it("is the client's choice alone, and no other account reads either side", async () => {
     const { owner, other, linkId, caseId, show, forFirm } = await withReads();
     for (const who of [owner, other]) {

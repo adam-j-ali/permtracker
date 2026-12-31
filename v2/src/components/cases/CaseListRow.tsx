@@ -12,6 +12,7 @@
  * @module components/cases/CaseListRow
  */
 
+import { LastUpdateText } from "./LastUpdateText";
 import { memo } from "react";
 import Link from "next/link";
 import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
@@ -24,6 +25,7 @@ import { VisaStatusChip } from "@/components/consular/VisaStatusParts";
 import { readerToday } from "@/lib/readerToday";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { caseStageVisual } from "@/components/status/caseStageVisual";
+import { StageStripe } from "@/components/status/StageStripe";
 import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
@@ -43,11 +45,16 @@ export interface CaseListRowProps {
   selectionMode?: boolean;
   /** The extra dates the person picked to see on every row. */
   columns?: readonly ListColumn[];
+  /** Whether the list shows the last USCIS update column (some row has one). */
+  showUpdate?: boolean;
   onDeleteRequest?: (caseId: string, caseName: string) => void;
   onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
 
 const NO_COLUMNS: readonly ListColumn[] = [];
+
+/** The deadline's place when the row has columns at xl: one width, so every row's columns start at the same place. */
+const DEADLINE_WIDTH = "xl:w-92";
 
 export const CaseListRow = memo(function CaseListRow({
   caseData: c,
@@ -55,6 +62,7 @@ export const CaseListRow = memo(function CaseListRow({
   onSelect,
   selectionMode = false,
   columns = NO_COLUMNS,
+  showUpdate = false,
   onDeleteRequest,
   onArchiveRequest,
 }: CaseListRowProps) {
@@ -63,6 +71,7 @@ export const CaseListRow = memo(function CaseListRow({
   const stage = caseStageVisual(c);
   const isClosed = c.caseStatus === "closed";
   const open = !isClosed && c.nextDeadline;
+  const hasColumns = columns.length > 0 || showUpdate;
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
   const title = c.ownTitle ?? caseTitle(c);
   const who = personThenJob(c).filter(Boolean).join(", ");
@@ -80,7 +89,7 @@ export const CaseListRow = memo(function CaseListRow({
       className={cn(
         "relative flex min-h-16 items-center gap-x-3 gap-y-2 border-b border-border py-3 pl-5 pr-4 transition-colors hover:bg-accent max-sm:flex-wrap",
         // The picked dates take a line of their own until the row is wide enough for columns.
-        columns.length > 0 && "max-xl:flex-wrap",
+        hasColumns && "max-xl:flex-wrap",
         isSelected && "bg-tint",
       )}
     >
@@ -92,8 +101,7 @@ export const CaseListRow = memo(function CaseListRow({
           aria-label={`Select ${title}`}
         />
       ) : null}
-      {/* The stage's colour down the row's edge, as on the folder tabs. */}
-      <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1.5", stage?.fill ?? "bg-muted")} />
+      <StageStripe fill={stage?.fill} />
       <div className="min-w-0 flex-1 max-sm:basis-0">
         {/* The name alone is masked for screen sharing: the chips beside it say nothing about the client. They wrap
             under the name when the row is narrow, so a phone never cuts the name to make room for them. */}
@@ -127,13 +135,13 @@ export const CaseListRow = memo(function CaseListRow({
           {keepWhole(stage?.label)}
         </p>
       </div>
-      {columns.length > 0 ? (
-        <dl className="order-last flex basis-full flex-wrap gap-x-6 gap-y-1 text-sm xl:order-none xl:shrink-0 xl:basis-auto xl:flex-nowrap xl:gap-4 xl:text-right">
+      {hasColumns ? (
+        <dl className="order-last flex basis-full flex-wrap gap-x-6 gap-y-1 text-sm xl:order-none xl:shrink-0 xl:basis-auto xl:flex-nowrap xl:gap-4">
           {LIST_COLUMNS.filter(({ id }) => columns.includes(id)).map(({ id, label }) => {
             const day = c.dates[id];
             // A case without the date keeps the column's width, so the ones around it line up, and says nothing.
             return day ? (
-              <div key={id} className="flex gap-2 xl:block xl:w-28">
+              <div key={id} className="flex gap-2 xl:block xl:w-28 xl:text-right">
                 <dt className="text-muted-foreground">{keepWhole(label)}</dt>{" "}
                 <dd className="font-mono">{formatDeadlineDate(day)}</dd>
               </div>
@@ -141,11 +149,16 @@ export const CaseListRow = memo(function CaseListRow({
               <div key={id} aria-hidden="true" className="hidden xl:block xl:w-28" />
             );
           })}
+          {showUpdate ? <LastUpdateCell update={c.uscisUpdate} /> : null}
         </dl>
+      ) : null}
+      {hasColumns && !(open && c.nextDeadline) ? (
+        // A case without a deadline keeps the deadline's place at xl, so the columns before it start where the others' do.
+        <div aria-hidden="true" className={cn("hidden shrink-0 xl:block", DEADLINE_WIDTH)} />
       ) : null}
       {open && c.nextDeadline ? (
         // On a phone the deadline takes the line under the name, so neither cuts the other short.
-        <div className="flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between">
+        <div className={cn("flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between", hasColumns && ["xl:justify-end", DEADLINE_WIDTH])}>
           <p className="min-w-0 max-w-56 sm:text-right" title={c.nextDeadlineLabel}>
             <span className="block truncate font-semibold">{c.nextDeadlineLabel}</span>{" "}
             <span className="block font-mono text-soft">{formatDeadlineDate(c.nextDeadline)}</span>
@@ -182,3 +195,16 @@ export const CaseListRow = memo(function CaseListRow({
     </div>
   );
 });
+
+/** The last USCIS update on a case: its day, silent in blue, and whose account showed it when the firm didn't save it. */
+function LastUpdateCell({ update }: { update: CaseCardData["uscisUpdate"] }) {
+  if (!update?.lastOn) return <div aria-hidden="true" className="hidden xl:block xl:w-40" />;
+  return (
+    <div className="flex gap-2 xl:block xl:w-40 xl:whitespace-nowrap">
+      <dt className="text-muted-foreground">Last USCIS update</dt>{" "}
+      <dd>
+        <LastUpdateText update={{ ...update, lastOn: update.lastOn }} />
+      </dd>
+    </div>
+  );
+}

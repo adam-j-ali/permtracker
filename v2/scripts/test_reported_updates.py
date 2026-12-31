@@ -168,5 +168,14 @@ check(all(c in r for r in built([a], [event("sheet-a:1", "2026-03-01")])[1] for 
 stages = {name for track in u.TRACKS.values() for name, _ in track}
 check(stages == set(st._WORDS["updateStages"]), f"every stage has its words for the search: {stages ^ set(st._WORDS['updateStages'])}")
 
+# Between two steps: of the people whose cases went through a stage, those who noted an update in it, and how many each.
+recs, evs = crowd(8, interview="2026-06-01", as_of="2026-12-01")
+who, _ = built(recs, evs[:6] + [event(f"sheet-a:{i}", f"2026-05-{i + 1:02d}") for i in range(6)])
+who += built([record("sheet-b", "x", i485_receipt="2025-03-01", biometrics="2025-04-01", as_of="2026-12-01")],
+             [event("sheet-b:x", "2025-05-01")])[0]
+view = rs.update_summaries(who, TODAY)["updates:all"]
+check([s for s in view["between"] if s["stage"] == "biometrics"] == [{"stage": "biometrics", "of": 6, "had": 6, "median": 2}],
+      f"between biometrics and the next step, a stage still open left out: {view['between']}")
+
 if FAILED:
     sys.exit(f"{len(FAILED)} failed")

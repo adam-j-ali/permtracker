@@ -82,7 +82,9 @@ import { GoalAsk, useSkips } from "@/components/cases/GoalAsk";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
-import { receiptThing, savedForCase, type SavedByField, type UpdateDoors } from "@/lib/uscis/accountUpdates";
+import { receiptThing, savedForCase, updatesForCase, type SavedByField, type UpdateDoors } from "@/lib/uscis/accountUpdates";
+import { updatesPoint, type UpdatesPoint } from "@/lib/uscis/updatesPoint";
+import { PeopleHere } from "@/components/updates/PeopleHere";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
 import { TypeUpdateButton } from "@/components/uscis/TypeUpdateButton";
 import { filedWithOf } from "@/lib/i485FiledWith";
@@ -206,6 +208,7 @@ export function MyCaseDetails({
   // The updates saved from the person's own USCIS account, each under the receipt on this case that holds it.
   const accountUpdates = useAccountUpdates();
   const saved = savedForCase(caseData, accountUpdates.receipts);
+  const atPoint = accountUpdates.loaded ? updatesPoint(caseData, updatesForCase(caseData, accountUpdates.receipts), today) : null;
   // Our checks' own view of each receipt on the case, read after the page: its month and its timeline.
   const held = caseData.isSample === true ? [] : receiptsOfCase(caseData as Record<string, string | undefined>);
   const { data: samples } = useReceiptFigures(String(caseId), held.map((r) => r.receipt).join(","));
@@ -306,6 +309,7 @@ export function MyCaseDetails({
                 inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)}
                 asksInquiry={caseData.isSample !== true && askStep === s.key}
                 saved={saved}
+                point={s.key === at ? atPoint : null}
                 samples={samples}
                 // The sample's numbers are never the person's: nothing is offered to add to them.
                 doors={caseData.isSample === true ? null : accountUpdates.doors}
@@ -742,6 +746,7 @@ function RoadStep({
   asksInquiry = false,
   lineCard = false,
   saved = {},
+  point = null,
   samples = null,
   doors = null,
   answered = false,
@@ -757,6 +762,8 @@ function RoadStep({
   today: string;
   /** What was saved from the person's own USCIS account, by the receipt field on this case that holds each. */
   saved?: SavedByField;
+  /** The case set beside people at the same point, on the step the road is at. */
+  point?: UpdatesPoint | null;
   /** Our checks' figures for the case's receipts (useReceiptFigures). */
   samples?: MyReceiptsPayload | null;
   /** The ways in open to add them; null where nothing is offered. */
@@ -930,6 +937,7 @@ function RoadStep({
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
         {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures?.[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} receipt={r.number} place={`${caseId}:${r.field}`} /> : null))}{" "}
         {offer && doors ? <AddAccountUpdates caseId={caseId} receipts={receipts} doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
+        {point ? <PeopleHere point={point} /> : null}{" "}
         {receipts.some((r) => r.lines.length > 0) && caseData?.caseBasis !== "asylum" ? <SavedFactAsk uses={["accountUpdates"]} className="mt-3" /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}

@@ -22,6 +22,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { casePathFor } from "@/lib/notificationPath";
 import { handleOperationError } from "@/lib/errors";
 import { ArrowRightIcon, CheckIcon, CircleNotchIcon, XIcon } from "@phosphor-icons/react";
 
@@ -59,6 +60,8 @@ interface Notification {
   _creationTime: number;
   userId: Id<"users">;
   caseId?: Id<"cases">;
+  /** Where on the case's page it points, when not its top. */
+  opensAt?: "updates";
   type: NotificationType;
   title: string;
   message: string;
@@ -103,7 +106,7 @@ function NotificationItem({
 }: {
   notification: Notification;
   onMarkRead: (id: Id<"notifications">) => void;
-  onNavigate: (caseId?: Id<"cases">) => void;
+  onNavigate: (notification: Notification) => void;
   onDelete: (id: Id<"notifications">) => void;
 }) {
   const IconComponent = NOTIFICATION_ICONS[notification.type];
@@ -116,7 +119,7 @@ function NotificationItem({
     }
     if (isGoodNews(notification, Date.now())) goodNewsSeen();
     // Navigate to case if exists
-    onNavigate(notification.caseId);
+    onNavigate(notification);
   };
 
   const caseLine = noticeCaseLine(notification.caseInfo);
@@ -329,9 +332,9 @@ export default function NotificationDropdown() {
     }
   };
 
-  const handleNavigate = (caseId?: Id<"cases">) => {
+  const handleNavigate = ({ caseId, opensAt }: Notification) => {
     if (caseId) {
-      pushWithProgress(router, `/cases/${caseId}`);
+      pushWithProgress(router, casePathFor({ caseId, opensAt }));
     }
   };
 

@@ -51,6 +51,22 @@ export function savedForCase(c: Record<string, unknown>, saved: readonly SavedRe
   return out;
 }
 
+/** What was saved, with what a client shows the firm added to it: one line for one thing that happened on one day. */
+export function withShown(
+  saved: readonly SavedReceiptUpdates[],
+  shown: readonly { receipt: string; account: { updates: readonly { on: string; meaning: string; silent: boolean }[] } }[],
+): readonly SavedReceiptUpdates[] {
+  const byReceipt = new Map(saved.map((s) => [s.receipt, s] as const));
+  for (const { receipt, account } of shown) {
+    const held = byReceipt.get(receipt);
+    const lines = held?.lines ?? [];
+    const known = new Set(lines.map((l) => `${l.on}|${l.meaning}`));
+    const added = account.updates.filter((u) => !known.has(`${u.on}|${u.meaning}`)).map((u) => ({ ...u, code: null }));
+    byReceipt.set(receipt, { ...held, receipt, lines: [...lines, ...added] });
+  }
+  return [...byReceipt.values()];
+}
+
 /** A case's saved account updates by the receipt field that holds each. */
 export function updatesForCase(c: Record<string, unknown>, saved: readonly SavedReceiptUpdates[]): UpdatesByField {
   const out: UpdatesByField = {};

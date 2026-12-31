@@ -5,6 +5,7 @@ export type DashboardPart =
   | "home"
   | "deadlines"
   | "decisions"
+  | "uscisUpdates"
   | "team"
   | "countAsk"
   | "receipts"
@@ -14,7 +15,7 @@ export type DashboardPart =
   | "summary"
   | "activity";
 
-const MANAGING: readonly DashboardPart[] = ["deadlines", "decisions", "team", "countAsk", "shared", "onboarding", "summary", "activity", "receipts", "watches"];
+const MANAGING: readonly DashboardPart[] = ["deadlines", "decisions", "uscisUpdates", "team", "countAsk", "shared", "onboarding", "summary", "activity", "receipts", "watches"];
 // The case manager's stage-count tiles and recent activity are built for many cases; the green card home already says
 // where the person is, what's next, their dates and their alerts, so the waiting side has neither, nor the deadline board.
 // No Getting started list either: an empty home starts with the one thing to do, the box for a case number.

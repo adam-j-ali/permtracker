@@ -62,6 +62,8 @@ export interface UpdateFigures {
   byMonth: { month: number; of: number; had: number }[];
   next: NextCame[];
   stages: { stage: UpdateStage; updates: number }[];
+  /** For each stage cases have gone through: of the people who did, how many noted an update while in it, and the middle count. */
+  between: { stage: UpdateStage; of: number; had: number; median: number | null }[];
   /** Updates in each `days`-day span before an approval, oldest first; the last span ends the day before it. */
   before: { people: number; days: number; updates: number[] } | null;
   /** Of `of` updates, the share an approval came after within `days` days. */
@@ -108,6 +110,11 @@ export function parseUpdateFigures(body: string | null): UpdateFigures | null {
     stages: asRows(d.stages).flatMap((r) =>
       typeof r.stage === "string" && isNumber(r.updates) ? [{ stage: r.stage as UpdateStage, updates: r.updates }] : [],
     ),
+    between: asRows(d.between).flatMap((r) =>
+      typeof r.stage === "string" && isNumber(r.of) && isNumber(r.had) && r.of > 0
+        ? [{ stage: r.stage as UpdateStage, of: r.of, had: r.had, median: numberOrNull(r.median) }]
+        : [],
+    ),
     before:
       before && isNumber(before.people) && isNumber(before.days) && Array.isArray(before.updates) && before.updates.every(isNumber)
         ? { people: before.people, days: before.days, updates: before.updates }
@@ -147,6 +154,88 @@ export function parseUpdatesAsk(params: { get: (name: string) => string | null }
   if (center) return { center };
   if (form) return { form };
   return kind ? { code: kind } : "all";
+}
+
+/** A group of fewer people than this says too little about one person's own case. */
+export const NEAREST_PEOPLE = 20;
+
+/** Where somebody's own case sits: its field office, its category and the form the updates are on. */
+export interface UpdatesAt {
+  office?: string;
+  category?: string;
+  form?: string;
+}
+
+/** A case's category as the stored groups spell it; an NIW and an EB-3 other worker have groups of their own. */
+export function updateCategory(ebCategory: string | null | undefined): string | undefined {
+  if (!ebCategory) return undefined;
+  const special: Record<string, string> = { "EB-2-NIW": "eb2-niw", "EB-3-other": "eb3-ew", "EB-3-professional": "eb3", "EB-3-skilled": "eb3" };
+  return special[ebCategory] ?? (/^EB-\d[A-C]?$/.test(ebCategory) ? ebCategory.replace("-", "").toLowerCase() : undefined);
+}
+
+/** The groups a case belongs to, the closest first: its office with its category, its office, its category, its form, everyone. */
+export function nearestGroups({ office, category, form }: UpdatesAt): UpdatesGroup[] {
+  return [
+    ...(office && category ? [{ office, category }] : []),
+    ...(office ? [{ office }] : []),
+    ...(category ? [{ category }] : []),
+    ...(form ? [{ form }] : []),
+    "all" as const,
+  ];
+}
+
+export interface NearestUpdates {
+  group: UpdatesGroup;
+  figures: UpdateFigures;
+}
+
+/** The closest group with NEAREST_PEOPLE or more, read one at a time and stopping there; null when none has. */
+export async function nearestUpdates(at: UpdatesAt, read: (group: UpdatesGroup) => Promise<UpdateFigures | null>): Promise<NearestUpdates | null> {
+  for (const group of nearestGroups(at)) {
+    const figures = await read(group);
+    if (figures && figures.people >= NEAREST_PEOPLE) return { group, figures };
+  }
+  return null;
+}
+
+/** The case an address describes (`?nearest=1&office=&category=&form=`), or null when a value isn't one this can be. */
+export function parseNearestAsk(params: { get: (name: string) => string | null }): UpdatesAt | null {
+  const at: UpdatesAt = {};
+  for (const name of ["office", "category", "form"] as const) {
+    const value = params.get(name);
+    if (!value) continue;
+    if (!ASKED[name]!.test(value)) return null;
+    at[name] = value;
+  }
+  return at;
+}
+
+export const nearestQuery = (at: UpdatesAt): string => new URLSearchParams({ nearest: "1", ...at }).toString();
+
+/** The newest month-since-filing row a case `days` days in has reached, as the build counts months. */
+export function monthReached(byMonth: UpdateFigures["byMonth"], days: number): UpdateFigures["byMonth"][number] | null {
+  return byMonth.filter((r) => Math.round((r.month * 365) / 12) <= days).at(-1) ?? null;
+}
+
+/** The words that open a sentence about the stretch after each stage; an approval ends the case, so it has none. */
+const AFTER_STAGE: Record<Exclude<UpdateStage, "approved">, string> = {
+  filed: "After filing",
+  biometrics: "After biometrics",
+  transfer: "After the move to a field office",
+  rfe: "After an RFE",
+  "rfe-answered": "After an RFE answer",
+  interview: "After the interview",
+  ead: "After the work permit",
+};
+
+/** What people saw between one step and the next, for the stages a case has reached, in the order a case goes. */
+export function betweenWords(between: UpdateFigures["between"], reached: ReadonlySet<UpdateStage>): { stage: UpdateStage; words: string }[] {
+  return (Object.keys(AFTER_STAGE) as (keyof typeof AFTER_STAGE)[]).flatMap((stage) => {
+    const got = reached.has(stage) ? between.find((b) => b.stage === stage) : undefined;
+    if (!got) return [];
+    const each = got.median === null ? "" : `, ${got.median} each`;
+    return [{ stage, words: `${AFTER_STAGE[stage]} and before the next step, ${Math.round((got.had / got.of) * 10)} in 10 noted an update${each}.` }];
+  });
 }
 
 /** A group's pick as address words; "" for everyone. */

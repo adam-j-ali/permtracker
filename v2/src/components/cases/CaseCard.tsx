@@ -10,6 +10,7 @@
  * In selection mode the card selects instead.
  */
 
+import { LastUpdateText } from "./LastUpdateText";
 import { memo } from "react";
 import Link from "next/link";
 import { BookmarkSimpleIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
@@ -170,6 +171,12 @@ export const CaseCard = memo(function CaseCard({
         {/* Only an exception wears an ink edge (an open RFI or RFE, a duplicate, an audit or a denial from DOL); the
             case's ordinary course (its progress, a DOL status in line) keeps its colour with no box, so a folder that
             needs something stands out from a row of folders that don't. */}
+        {c.uscisUpdate?.lastOn ? (
+          <p className="text-sm">
+            <span className="text-muted-foreground">Last USCIS update</span>{" "}
+            <LastUpdateText update={{ ...c.uscisUpdate, lastOn: c.uscisUpdate.lastOn }} />
+          </p>
+        ) : null}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {c.holder ? <WhoHasIt id={c.holder} /> : null}
           {c.groups ? <GroupChips groups={c.groups} /> : null}

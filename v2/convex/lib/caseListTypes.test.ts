@@ -175,6 +175,7 @@ describe("Const Arrays", () => {
       "pwdFiled",
       "etaFiled",
       "i140Filed",
+      "uscisUpdate",
       "custom", // Added for drag-drop custom ordering
       "favorites", // Added for favorites-first sorting
     ]);
