@@ -104,7 +104,7 @@ describe("createLookups", () => {
       expect(a.view.rows).toContainEqual({ label: "USCIS says", value: "Case Was Received" });
       expect(a.view.rows).toContainEqual({ label: "At this status since", value: "Jun 2, 2026" });
       expect(a.view.rows.map((r) => r.label)).toContain("I-485 in IOE00000");
-      expect(a.view.asOf).toBe("Last checked by our sample on Nov 28, 2026");
+      expect(a.view.asOf).toBe("Last checked by us on Nov 28, 2026");
       expect(a.view.links[0]).toEqual({ href: "https://permtracker.app/uscis-case-status?receipt=IOE0000000012", text: "See this receipt's page" });
     });
 

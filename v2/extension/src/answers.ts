@@ -186,9 +186,9 @@ export function blockView(b: BlockData, meta: Meta): View {
     kicker: "USCIS receipt block",
     title: b.block,
     rows: blockRows(b),
-    notice: { text: "Shares from our sample of the cases in this block, each with a margin on its page.", tone: "plain" },
+    notice: { text: "Shares from the cases we checked in this block, each with a margin on its page.", tone: "plain" },
     links: [{ href: meta.url, text: `See how block ${b.block} is moving` }],
-    asOf: asOfWords(meta.asOf, "Our sample"),
+    asOf: asOfWords(meta.asOf, "Our checks"),
   };
 }
 
@@ -229,8 +229,8 @@ export function receiptView(
     links.push(blockLink(block));
   }
   const said = opts.signIn
-    ? "The receipt page shows this number's last status in our sample, or sign in to see it here."
-    : "The receipt page shows this number's last status in our sample.";
+    ? "The receipt page shows the last status we saw for this number, or sign in to see it here."
+    : "The receipt page shows the last status we saw for this number.";
   return {
     kicker: "USCIS receipt",
     title: r.receipt,
@@ -239,7 +239,7 @@ export function receiptView(
       ? { text: opts.notice, tone: "caution" }
       : { text: block ? `${said} Below, how cases in its block are moving.` : said, tone: "plain" },
     links,
-    ...(block ? { asOf: asOfWords(block.meta.asOf, "Our sample") } : {}),
+    ...(block ? { asOf: asOfWords(block.meta.asOf, "Our checks") } : {}),
     watch: { kind: "receipt", number: r.receipt },
   };
 }
@@ -299,8 +299,8 @@ export function typedReceiptView(r: DecodedReceipt, t: TypedReceiptData, block: 
       ...base,
       status: { text: t.seen.word, tint: t.seen.tint },
       rows,
-      notice: { text: "USCIS may have shown this status before our sample first saw it. USCIS's own page has today's.", tone: "plain" },
-      asOf: asOf(`Last checked by our sample on ${shortDate(t.seen.checked) ?? t.seen.checked}`),
+      notice: { text: "USCIS may have shown this status before we first saw it. USCIS's own page has today's.", tone: "plain" },
+      asOf: asOf(`Last checked by us on ${shortDate(t.seen.checked) ?? t.seen.checked}`),
     };
   }
 
@@ -311,14 +311,14 @@ export function typedReceiptView(r: DecodedReceipt, t: TypedReceiptData, block: 
     rows: [...numberRows(r), ...(block ? inBlock(block) : [])],
     notice: queued
       ? {
-          text: "We haven't checked this number yet. It's in our queue now, ahead of the rest of our sample, and its status usually shows within about 20 minutes. Look it up here again then.",
+          text: "We haven't checked this number yet. It's in our queue now, ahead of the rest of the receipts we check, and its status usually shows within about 20 minutes. Look it up here again then.",
           tone: "plain",
         }
       : {
           text: "We haven't checked this number yet, and our list of numbers to check is full for today. Look it up again tomorrow to add it.",
           tone: "caution",
         },
-    ...(block || left ? { asOf: asOf(block ? asOfWords(block.meta.asOf, "Our sample") : null) } : {}),
+    ...(block || left ? { asOf: asOf(block ? asOfWords(block.meta.asOf, "Our checks") : null) } : {}),
   };
 }
 

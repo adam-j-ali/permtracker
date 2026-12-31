@@ -342,7 +342,7 @@ function receiptLine(r: { form: string; receipt: string }, saved: SavedReceipt |
   const parts: string[] = [];
   if (seen) parts.push(`${seen.status}, since ${shortDate(seen.since) ?? seen.since}; checked ${shortDate(seen.checked) ?? seen.checked}`);
   // The same popup lists what their own account showed further down, so this line never reads as if nothing is known.
-  else parts.push(account ? `Your USCIS account showed: ${account}` : "Not in our sample yet");
+  else parts.push(account ? `Your USCIS account showed: ${account}` : "Not checked by us yet");
   if (saved?.month) {
     parts.push(
       `Received ${monthLabel(saved.month.month)}: ${formatShare(saved.month.approved)} of that month's ${saved.form ?? r.form} cases approved, ${formatShare(saved.month.waiting)} waiting`,

@@ -113,7 +113,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 109,
     llms: "data",
     about:
-      "Type a receipt number or block, an IOE number or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC), to see how cases filed near it are moving: the share of each IOE block's sampled cases USCIS shows as approved, per form, with a 95% margin, the newest block where approvals appear, and each service center block's cases checked so far by status. It opens with the receipt month USCIS has reached for each form and counts the receipts USCIS issues a day. Each block's page has a card for one form at a time (every case's status as one bar with its counts and, in a block checked whole, how many were approved today, yesterday and on each day before, made to screenshot), the blocks either side, when its cases were received, and the receipt numbers checked with the last status seen for each (that list is kept out of search engines). From a large sample of USCIS receipts. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday. A block can be asked for a whole check, and a fully checked one for a new check a week later.",
+      "Type a receipt number or block, an IOE number or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC), to see how cases filed near it are moving: the share of each IOE block's cases we checked USCIS shows as approved, per form, with a 95% margin, the newest block where approvals appear, and each service center block's cases checked so far by status. It opens with the receipt month USCIS has reached for each form and counts the receipts USCIS issues a day. Each block's page has a card for one form at a time (every case's status as one bar with its counts and, in a block checked whole, how many were approved today, yesterday and on each day before, made to screenshot), the blocks either side, when its cases were received, and the receipt numbers checked with the last status seen for each (that list is kept out of search engines). From the USCIS receipts we check. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday. A block can be asked for a whole check, and a fully checked one for a new check a week later.",
   },
   {
     path: "/uscis-case-status",
@@ -121,7 +121,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-status",
     llms: "data",
     about:
-      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our large sample of USCIS receipts saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert writes when its status changes, usually within the hour. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
+      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status we saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert writes when its status changes, usually within the hour. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
   },
   {
     path: "/after-perm",
@@ -129,7 +129,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "after-perm",
     llms: "data",
     about:
-      "The hub for the steps after PERM. It opens with what a USCIS update means: a receipt's last status in our sample, a silent update or an account code like FTA0, how the cases filed near a receipt are moving, and what each USCIS status means. Then each step in order, with its pages and calculators: the I-140, the visa bulletin, the I-485 with its work permit and travel document and the field offices, the consulate, and the dates after the green card.",
+      "The hub for the steps after PERM. It opens with what a USCIS update means: a receipt's last status we saw, a silent update or an account code like FTA0, how the cases filed near a receipt are moving, and what each USCIS status means. Then each step in order, with its pages and calculators: the I-140, the visa bulletin, the I-485 with its work permit and travel document and the field offices, the consulate, and the dates after the green card.",
   },
   {
     path: "/today",
@@ -226,7 +226,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-employers",
     llms: "data",
     about:
-      "Every company that filed a PERM case, ranked by volume, with approval rate and median processing days. Each employer's page answers what people search about it. Does it sponsor green cards (its PERM filings) or H-1B visas (its LCAs and USCIS approvals)? What does it pay sponsored workers? How long do its PERM cases take, and are any on hold? Every answer comes from DOL's and USCIS's own files, and these are past filings: whether it sponsors someone now depends on the job and the employer. Each page also adds the federal records matched to it by name: DOL debarments, WARN layoff notices, Wage and Hour cases and OSHA inspections.",
+      "Every company that filed a PERM case, ranked by volume, with approval rate and typical processing days. Each employer's page answers what people search about it. Does it sponsor green cards (its PERM filings) or H-1B visas (its LCAs and USCIS approvals)? What does it pay sponsored workers? How long do its PERM cases take, and are any on hold? Every answer comes from DOL's and USCIS's own files, and these are past filings: whether it sponsors someone now depends on the job and the employer. Each page also adds the federal records matched to it by name: DOL debarments, WARN layoff notices, Wage and Hour cases and OSHA inspections.",
   },
   {
     path: "/perm-employers/browse",
@@ -242,7 +242,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 99,
     card: "perm-attorneys",
     llms: "data",
-    about: "Every law firm filing PERM cases, with volume, approval rate and median processing days.",
+    about: "Every law firm filing PERM cases, with volume, approval rate and typical processing days.",
   },
   {
     path: "/perm-attorneys/browse",
@@ -353,7 +353,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "h1b-employers",
     llms: "data",
     about:
-      "The 100 busiest H-1B employers each fiscal year, nationally and in each state, ranked two ways: certified LCAs from DOL's disclosure files (by worksite, and the page names the first year held) and approvals from USCIS's H-1B Employer Data Hub (FY2009 on, by the petitioner's address), with positions, median yearly wage and each employer's full record.",
+      "The 100 busiest H-1B employers each fiscal year, nationally and in each state, ranked two ways: certified LCAs from DOL's disclosure files (by worksite, and the page names the first year held) and approvals from USCIS's H-1B Employer Data Hub (FY2009 on, by the petitioner's address), with positions, typical yearly wage and each employer's full record.",
   },
   {
     path: "/perm-case-alerts",
@@ -377,7 +377,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "law-firm-rankings",
     llms: "data",
     about:
-      "The 100 busiest immigration law firms in each fiscal year whose DOL files name the firm, nationally and in each state: PERM decisions with the certified share and median days to certify, and certified H-1B LCAs with positions, each counted where the job is. It ranks firms only and names no individual attorney. It shows volume and outcomes and gives no rating.",
+      "The 100 busiest immigration law firms in each fiscal year whose DOL files name the firm, nationally and in each state: PERM decisions with the certified share and typical days to certify, and certified H-1B LCAs with positions, each counted where the job is. It ranks firms only and names no individual attorney. It shows volume and outcomes and gives no rating.",
   },
   {
     path: "/policy-changes",
@@ -395,7 +395,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     known: true,
     llms: "data",
     about:
-      "Two to four PERM sponsors side by side from DOL's own files: filings, certification and denial counts with their interval, median days, median wage, what's pending now, and the occupations and states each files for.",
+      "Two to four PERM sponsors side by side from DOL's own files: filings, certification and denial counts with their interval, typical days, typical wage, what's pending now, and the occupations and states each files for.",
   },
   {
     path: "/tools/compare-my-offer",
@@ -403,7 +403,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "compare-my-offer",
     llms: "data",
     about:
-      "Where an offered salary sits among certified H-1B LCAs and PERM offers for the same occupation and state, as a percentile. The offer is placed in the browser and never sent to the site.",
+      "Where an offered salary sits among certified H-1B LCAs and PERM offers for the same occupation and state, as a rank out of 100. The offer is placed in the browser and never sent to the site.",
   },
   {
     path: "/perm-case-statuses",
@@ -490,7 +490,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "estimate-scorecard",
     llms: "data",
     about:
-      "How close the decision-date estimates land: a backtest that rebuilds DOL's queue on a past day and grades thousands of real decisions, a random sample of pending cases recorded before the outcome and graded after, and the hand-recorded worked examples. Never edited.",
+      "How close the decision-date estimates land: a backtest that rebuilds DOL's queue on a past day and grades thousands of real decisions, a random pick of pending cases recorded before the outcome and graded after, and the hand-recorded worked examples. Never edited.",
   },
   {
     path: "/glossary",
@@ -661,7 +661,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 74,
     llms: "data",
     about:
-      "Employers that file PERM cases for a job, typed in plain words: each employer's filings, approval rate, median offered wage and typical time to a decision for that job and state. The list filters and sorts by any of them, and by industry, cases waiting with DOL now, H-1B transfers and likely cap-exempt status. Each employer links to its full record. A second view lists jobs open now at employers that have filed PERM, by title, state and what the posting says about visa sponsorship, for the employers whose job list can be read.",
+      "Employers that file PERM cases for a job, typed in plain words: each employer's filings, approval rate, typical offered wage and typical time to a decision for that job and state. The list filters and sorts by any of them, and by industry, cases waiting with DOL now, H-1B transfers and likely cap-exempt status. Each employer links to its full record. A second view lists jobs open now at employers that have filed PERM, by title, state and what the posting says about visa sponsorship, for the employers whose job list can be read.",
   },
   {
     path: "/perm-by-the-numbers",
@@ -706,7 +706,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-inquiry",
     llms: "data",
     about:
-      "When will USCIS decide my case? From a form, an office and a receipt date: a likely answer for the people still waiting (an N-400 field office's own counts, or the months ahead at USCIS's newest pace), the day half of such cases were decided by (USCIS's quarterly median), the day eight in ten were (its posted processing time), and the day USCIS will take a case inquiry (its 93% rule, or six months where it posts no time). Then the steps after: an e-Request, a congressional inquiry, the CIS Ombudsman and mandamus, with a note for a congressional office drafted in the browser.",
+      "When will USCIS decide my case? From a form, an office and a receipt date: a likely answer for the people still waiting (an N-400 field office's own counts, or the months ahead at USCIS's newest pace), the day half of such cases were decided by (USCIS's quarterly typical time), the day eight in ten were (its posted processing time), and the day USCIS will take a case inquiry (its 93% rule, or six months where it posts no time). Then the steps after: an e-Request, a congressional inquiry, the CIS Ombudsman and mandamus, with a note for a congressional office drafted in the browser.",
   },
   {
     path: "/tools/job-change-check",
@@ -730,7 +730,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "bright-outlook-jobs",
     llms: "data",
     about:
-      "O*NET's Bright Outlook occupations (projected to grow 5% or more from 2025 to 2035, to have 75,000 or more openings, or new and emerging), each with BLS's projected growth, openings and median pay, the PERM cases DOL decided under its code and its certified H-1B LCAs.",
+      "O*NET's Bright Outlook occupations (projected to grow 5% or more from 2025 to 2035, to have 75,000 or more openings, or new and emerging), each with BLS's projected growth, openings and typical pay, the PERM cases DOL decided under its code and its certified H-1B LCAs.",
   },
   {
     path: "/soc-codes",
@@ -825,7 +825,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "immigration-courts",
     llms: "data",
     about:
-      "Cases waiting in the US immigration courts and at each court, what each decided a fiscal year, the median wait from the court receiving a case to a decision, how the decisions ended (ordered removed, protection granted, relief granted, voluntary departure, terminated or dismissed), the share decided in absentia and the share with a representative, and asylum applications decided and granted, worked out from the Justice Department's monthly EOIR case file. A page for each court at /immigration-courts/<court>. Court totals only: no judge, person or case is named.",
+      "Cases waiting in the US immigration courts and at each court, what each decided a fiscal year, the typical wait from the court receiving a case to a decision, how the decisions ended (ordered removed, protection granted, relief granted, voluntary departure, terminated or dismissed), the share decided in absentia and the share with a representative, and asylum applications decided and granted, worked out from the Justice Department's monthly EOIR case file. A page for each court at /immigration-courts/<court>. Court totals only: no judge, person or case is named.",
   },
   {
     path: "/immigration-courts/explore",
@@ -893,7 +893,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 135,
     llms: "data",
     about:
-      "How long an appeal to the Board of Immigration Appeals (BIA) takes, from the Justice Department's monthly EOIR case file: the share of appeals decided within 90 days, 180 days and a year, for people detained and not detained and for the person's appeals and the government's, with appeals still waiting counted as waiting; how many of the appeals filed in each quarter are decided so far; how many are waiting, by kind and by the year they were filed; appeals filed and decided each fiscal year; and how they end (the judge's decision stands, sent back to the judge, withdrawn). It also covers bond appeals, motions to reopen and appeals of denied family visa petitions such as the I-130. The median of the decided appeals leaves out the ones still waiting, so it understates the wait. Totals only: no person or case is named.",
+      "How long an appeal to the Board of Immigration Appeals (BIA) takes, from the Justice Department's monthly EOIR case file: the share of appeals decided within 90 days, 180 days and a year, for people detained and not detained and for the person's appeals and the government's, with appeals still waiting counted as waiting; how many of the appeals filed in each quarter are decided so far; how many are waiting, by kind and by the year they were filed; appeals filed and decided each fiscal year; and how they end (the judge's decision stands, sent back to the judge, withdrawn). It also covers bond appeals, motions to reopen and appeals of denied family visa petitions such as the I-130. The typical time of the decided appeals leaves out the ones still waiting, so it understates the wait. Totals only: no person or case is named.",
   },
   {
     path: "/uscis-decisions",
@@ -901,14 +901,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-decisions",
     llms: "data",
     about:
-      `Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the ${andWords(MONTH_FORMS)} at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed. Where a posted processing time has run out, the page also answers whether USCIS processing times are accurate: the time posted when each month was filed beside how many of that month have a decision now.`,
+      `Every case the site's checks saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the ${andWords(MONTH_FORMS)} at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed. Where a posted processing time has run out, the page also answers whether USCIS processing times are accurate: the time posted when each month was filed beside how many of that month have a decision now.`,
   },
   {
     path: "/uscis-first-in-first-out",
     sitemap: 139,
     llms: "data",
     about:
-      "Whether USCIS decides cases in the order they were filed, answered by form and filing month: of the cases the site's sample saw still waiting when the last four weeks began, how many were approved in them and how many ended another way, for every month with at least 100 waiting. It covers the I-485, I-130, N-400, I-140, I-765, I-131, I-751 and other forms with at least 200 approvals in the span, sets the filing months moving fastest beside the same months a year earlier, and lists what can hold an older case. A record of what happened to each group, never a forecast for one case.",
+      "Whether USCIS decides cases in the order they were filed, answered by form and filing month: of the cases the site's checks saw still waiting when the last four weeks began, how many were approved in them and how many ended another way, for every month with at least 100 waiting. It covers the I-485, I-130, N-400, I-140, I-765, I-131, I-751 and other forms with at least 200 approvals in the span, sets the filing months moving fastest beside the same months a year earlier, and lists what can hold an older case. A record of what happened to each group, never a forecast for one case.",
   },
   {
     path: "/h1b-lottery-odds",
@@ -924,7 +924,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-cities",
     llms: "data",
     about:
-      "Every worksite city with 20 or more PERM decisions since FY2016 (DOL's closed-year and current files), with the approval rate, the median certified wage, decisions by year, and the employers, occupations, industries and countries of citizenship behind them. One page per city.",
+      "Every worksite city with 20 or more PERM decisions since FY2016 (DOL's closed-year and current files), with the approval rate, the typical certified wage, decisions by year, and the employers, occupations, industries and countries of citizenship behind them. One page per city.",
   },
   {
     path: "/perm-industries",
@@ -932,7 +932,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-industries",
     llms: "data",
     about:
-      "Every industry by the NAICS code the employer entered on the form, with 20 or more PERM decisions since FY2016, titled from the Census Bureau's NAICS lists: approval rate, median wage, top sponsors, jobs, cities and countries of citizenship. One page per six-digit code.",
+      "Every industry by the NAICS code the employer entered on the form, with 20 or more PERM decisions since FY2016, titled from the Census Bureau's NAICS lists: approval rate, typical wage, top sponsors, jobs, cities and countries of citizenship. One page per six-digit code.",
   },
   {
     path: "/perm-countries",
@@ -1140,7 +1140,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 125,
     llms: "data",
     about:
-      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed. From USCIS's quarterly reports, how many people have DACA, by where they were born and where they live, and how many renewals and first requests were approved and denied each fiscal year. From our own large sample of USCIS receipts, which filing months each week's approvals came from, how many of the requests received any week since July 2025 are approved and how long they took, and the median wait of each week's approvals. It gives no predicted date.",
+      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D typical time; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed. From USCIS's quarterly reports, how many people have DACA, by where they were born and where they live, and how many renewals and first requests were approved and denied each fiscal year. From the USCIS receipts we check, which filing months each week's approvals came from, how many of the requests received any week since July 2025 are approved and how long they took, and the typical wait of each week's approvals. It gives no predicted date.",
   },
   {
     path: "/visa-wait-times",
@@ -1170,7 +1170,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One case status tracker per USCIS form",
     about:
-      `A tracker for each of the ${TRACKER_FORMS.join(", ")} at /uscis-case-status/<form> (I-765 is the work permit or EAD, I-485 the green card application, N-400 citizenship, I-821D DACA): the receipt box, the form's usual road from its receipt as our sample watched it move, with what to do at each step, how the sample's cases of that form have ended as counts, and this week's approvals where counted.`,
+      `A tracker for each of the ${TRACKER_FORMS.join(", ")} at /uscis-case-status/<form> (I-765 is the work permit or EAD, I-485 the green card application, N-400 citizenship, I-821D DACA): the receipt box, the form's usual road from its receipt as we watched it move, with what to do at each step, how the cases of that form we checked have ended as counts, and this week's approvals where counted.`,
   },
   {
     path: "/uscis-processing-times",
@@ -1178,14 +1178,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-processing-times",
     llms: "data",
     about:
-      "The median months USCIS took to decide every form last quarter, from its quarterly performance workbook, beside receipts, completions and pending, and the historical medians back to FY2016. A different number from USCIS's processing-times page, and both are shown. DACA is Form I-821D there. Its pending count, and its work permit's, include first-time requests USCIS accepts but doesn't process.",
+      "The typical months USCIS took to decide every form last quarter, from its quarterly performance workbook, beside receipts, completions and pending, and the historical typical times back to FY2016. A different number from USCIS's processing-times page, and both are shown. DACA is Form I-821D there. Its pending count, and its work permit's, include first-time requests USCIS accepts but doesn't process.",
   },
   {
     path: "/uscis-processing-times/i-485",
     llms: "data",
     family: "One page per USCIS form",
     about:
-      `A page for each of the ${FORM_PAGES.filter((f) => !f.postedOnly).map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them. For the ${FORM_PAGES.filter((f) => f.postedOnly).map((f) => f.form).join(", ")}, which have no row of their own in USCIS's quarterly workbook, the time USCIS posts for each office, with the day it posted it. On the ${PREMIUM_FORMS.join(", ")} pages, premium processing in our USCIS case status sample: how many business days a premium case usually takes to be decided, how often USCIS met the premium clock (an approval counted apart from a request for evidence) and how often it missed, with DHS's own count of fees refunded for missing it. From USCIS's own quarterly reports: the I-918, I-914 and I-360 pages give U visa, T visa, VAWA and juvenile (SIJ) petitions approved and denied each fiscal year, and how long juvenile ones have waited; the I-526 and I-526E pages give EB-5 petitions received by month, category and country of birth; the I-601, I-212 and I-612 pages give waiver applications approved and denied each quarter.`,
+      `A page for each of the ${FORM_PAGES.filter((f) => !f.postedOnly).map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's typical months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 typical times where it published them. For the ${FORM_PAGES.filter((f) => f.postedOnly).map((f) => f.form).join(", ")}, which have no row of their own in USCIS's quarterly workbook, the time USCIS posts for each office, with the day it posted it. On the ${PREMIUM_FORMS.join(", ")} pages, premium processing on the USCIS case statuses we check: how many business days a premium case usually takes to be decided, how often USCIS met the premium clock (an approval counted apart from a request for evidence) and how often it missed, with DHS's own count of fees refunded for missing it. From USCIS's own quarterly reports: the I-918, I-914 and I-360 pages give U visa, T visa, VAWA and juvenile (SIJ) petitions approved and denied each fiscal year, and how long juvenile ones have waited; the I-526 and I-526E pages give EB-5 petitions received by month, category and country of birth; the I-601, I-212 and I-612 pages give waiver applications approved and denied each quarter.`,
   },
   {
     path: "/i485-by-field-office",
