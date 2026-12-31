@@ -158,7 +158,8 @@ describe("the wiring", () => {
     // answers as an unknown one, and a withheld entity's row is never listed (the read drops it).
     const records = read("src/lib/db/records.ts");
     expect(records.match(/const \{ ask, text \} = asNobody\(set, typed, typedText\);/g)?.length).toBe(3);
-    expect(records).toMatch(/isWithheldQuery\(kind, v\) \? nobody\(v\) : v/);
+    // A whole value typed in quotes is read without them first, or a withheld name in quotes would get through.
+    expect(records).toMatch(/isWithheldQuery\(kind, unquoted\(v\) \?\? v\) \? nobody\(v\) : v/);
     expect(records).toMatch(/heldReader\(\{[^}]*withheld: "drop" \}\)/);
     // Words that match a withheld entity without naming it whole: its rows are left out of every statement the view
     // runs (rows, totals, groups, the file), from the same settings the masker reads, and a firm's employers one by one.
