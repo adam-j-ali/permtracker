@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import ShareButtons from "@/components/content/ShareButtons";
@@ -92,9 +93,9 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
           <p className="mt-3 text-base">
             {FORM_PAGES.filter((p) => forms.includes(p.form)).map((p) => (
               <Fragment key={p.slug}>
-                <Link href={`/uscis-processing-times/${p.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
+                <IntentLink href={`/uscis-processing-times/${p.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
                   <KeepWhole>{`${p.form} times`}</KeepWhole>
-                </Link>{" "}
+                </IntentLink>{" "}
               </Fragment>
             ))}
           </p>{" "}
@@ -107,9 +108,9 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
         <span className="text-muted-foreground">Other places: </span>
         {POSTED_PLACES.filter((o) => o.code !== place.code).map((o) => (
           <Fragment key={o.code}>
-            <Link href={`${INDEX}/${o.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
+            <IntentLink href={`${INDEX}/${o.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
               {o.name}
-            </Link>{" "}
+            </IntentLink>{" "}
           </Fragment>
         ))}
         <Link href={INDEX} className="link mr-4 inline-flex min-h-11 items-center font-bold">

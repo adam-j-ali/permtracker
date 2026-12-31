@@ -18,6 +18,7 @@ import { getEveryPostReports, getReportedSummary, getSincePause, stepHeld } from
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -155,9 +156,9 @@ export default async function ConsularPostsPage() {
             return {
               key: p.key,
               label: (
-                <Link href={`/consular-posts/${p.slug}`} className="link">
+                <IntentLink href={`/consular-posts/${p.slug}`} className="link">
                   {p.name}
-                </Link>
+                </IntentLink>
               ),
               sub: `${interviewsClosed(p.slug) ? "Not holding interviews now. " : ""}Scheduling cases complete in ${p.now?.[cat].printed}${yearly}`,
               value: n,

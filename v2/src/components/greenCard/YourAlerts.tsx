@@ -2,6 +2,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, BellIcon, DeviceMobileIcon, EnvelopeSimpleIcon, TelegramLogoIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
@@ -176,9 +177,9 @@ export function RoadAlerts({ cases }: { cases: readonly { _id: string; caseBasis
           { href: "/policy-changes", text: "An email when a policy changes" },
         ].map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="link inline-flex min-h-11 items-center gap-1">
+            <IntentLink href={l.href} className="link inline-flex min-h-11 items-center gap-1">
               <KeepWhole>{l.text}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>

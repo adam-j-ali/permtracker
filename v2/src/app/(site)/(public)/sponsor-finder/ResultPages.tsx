@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { choiceVariants } from "@/components/ui/choice";
@@ -50,9 +51,9 @@ export function ResultPages({
         <span className="text-sm text-muted-foreground">Rows per page</span>{" "}
         {PER_STEPS.map((n) => (
           <Fragment key={n}>
-            <Link href={sizeHref(n)} aria-current={n === size ? "true" : undefined} aria-label={`${n} rows per page`} className={choiceVariants({ on: n === size })}>
+            <IntentLink href={sizeHref(n)} aria-current={n === size ? "true" : undefined} aria-label={`${n} rows per page`} className={choiceVariants({ on: n === size })}>
               {n}
-            </Link>{" "}
+            </IntentLink>{" "}
           </Fragment>
         ))}
       </nav>

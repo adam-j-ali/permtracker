@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -33,9 +34,9 @@ export async function CodeTitles({ code, className }: { code: string | null | un
     key: t.key,
     label:
       t.keyFilings >= pageMin ? (
-        <Link href={`/soc-codes/${titleSlug(t.key)}`} className="link py-3 sm:py-0">
+        <IntentLink href={`/soc-codes/${titleSlug(t.key)}`} className="link py-3 sm:py-0">
           {keepWhole(t.title)}
-        </Link>
+        </IntentLink>
       ) : (
         t.title
       ),
@@ -87,9 +88,9 @@ export async function CodeTitles({ code, className }: { code: string | null | un
           <span className="font-semibold">Before 2018</span> this job was filed under{" "}
           {preds.map((p, i) => (
             <Fragment key={p.code}>
-              <Link href={`/soc-codes?q=${p.code}`} className="link">
+              <IntentLink href={`/soc-codes?q=${p.code}`} className="link">
                 {p.code} {keepWhole(p.title)}
-              </Link>
+              </IntentLink>
               {i < preds.length - 2 ? ", " : i === preds.length - 2 ? " and " : "."}{" "}
             </Fragment>
           ))}

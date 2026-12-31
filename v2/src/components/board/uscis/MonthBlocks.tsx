@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Fragment, useState } from "react";
 
@@ -109,12 +110,12 @@ export function MonthBlocks({ packed, form, months, initial, monthHref }: MonthB
               <Fragment key={b.block}>
                 {" "}
                 <li>
-                  <Link href={`/uscis-receipt-blocks/${b.block}#form=${form}`} className="blk-row">
+                  <IntentLink href={`/uscis-receipt-blocks/${b.block}#form=${form}`} className="blk-row">
                     {b.block}{" "}
                     <KeepWhole className="blk-meta">
                       {b.parts ? `${formatInt(b.total)} ${form}s, ${b.total ? formatShareOf(b.parts.approved, b.total) : "0%"} approved` : "Only sampled"}
                     </KeepWhole>
-                  </Link>
+                  </IntentLink>
                 </li>
               </Fragment>
             ))}

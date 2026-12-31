@@ -7,6 +7,7 @@ import { StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { queryStatic } from "@/lib/convexStatic";
 
 import { isOtherForm, openForms } from "@convex/lib/formTimeline";
@@ -573,9 +574,9 @@ export default async function GreenCardTimelinesPage() {
                     {offices.map((o, i) => (
                       <span key={o.href}>
                         {i > 0 ? ", " : ""}
-                        <Link href={o.href} className="link font-bold">
+                        <IntentLink href={o.href} className="link font-bold">
                           {o.name}
-                        </Link>{" "}
+                        </IntentLink>{" "}
                         ({o.shared.toLocaleString("en-US")})
                       </span>
                     ))}

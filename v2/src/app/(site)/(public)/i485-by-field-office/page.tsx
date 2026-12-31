@@ -22,6 +22,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { withSocialCard } from "@/lib/socialCard";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -364,9 +365,9 @@ export default async function I485ByFieldOfficePage() {
               {POSTED_PLACES.map((o, i) => (
                 <span key={o.code}>
                   {i > 0 ? ", " : ""}
-                  <Link href={`/i485-by-field-office/${o.slug}`} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={`/i485-by-field-office/${o.slug}`} className="link inline-flex min-h-11 items-center">
                     {o.name}
-                  </Link>
+                  </IntentLink>
                 </span>
               ))}
               .
@@ -542,7 +543,7 @@ export default async function I485ByFieldOfficePage() {
                             <tr key={o.code} className="border-b border-border max-sm:[&>td]:align-top">
                               <th scope="row" className="py-1.5 pr-3 font-semibold max-sm:align-top">
                                 {href ? (
-                                  <Link href={href} className="link inline-flex min-h-11 items-center">{`${o.office}, ${o.state}`}</Link>
+                                  <IntentLink href={href} className="link inline-flex min-h-11 items-center">{`${o.office}, ${o.state}`}</IntentLink>
                                 ) : (
                                   `${o.office}, ${o.state}`
                                 )}{" "}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -55,7 +56,7 @@ function placeBars(rows: readonly I140PlaceRow[], kind: I140PlaceKind): BarRow[]
       return {
         key: p.place,
         href,
-        label: href ? <Link href={href} className="link">{name}</Link> : name,
+        label: href ? <IntentLink href={href} className="link">{name}</IntentLink> : name,
         sub: [
           a ? `${formatInt(a.total)} approved in ${i140YearName(newest, i140Quarters(rows, newest, "approved", kind))}` : "",
           b && earlier !== undefined ? `${formatInt(b.total)} received in FY${earlier}` : "",

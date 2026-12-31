@@ -23,6 +23,7 @@ import { StageClosingBox } from "@/components/tools/StageNextStep";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { FactRows } from "@/components/data/FactRows";
@@ -628,12 +629,12 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 <Fragment key={s.status}>
                   {" "}
                   <li>
-                    <Link href={`/perm-rfi-audit/${s.slug}`} className={buttonVariants({ variant: "outline", size: "default" })}>
+                    <IntentLink href={`/perm-rfi-audit/${s.slug}`} className={buttonVariants({ variant: "outline", size: "default" })}>
                       {keepWhole(stageMeta(s.status).label)}
                       <span className="font-mono text-sm font-normal tabular-nums text-muted-foreground">
                         {formatInt(stages.find((x) => x.status === s.status)?.cases ?? 0)}
                       </span>
-                    </Link>
+                    </IntentLink>
                   </li>
                 </Fragment>
               ))}

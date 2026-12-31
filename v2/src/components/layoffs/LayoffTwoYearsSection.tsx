@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { LayoffTwoYearsTable } from "@/components/layoffs/LayoffTwoYearsTable";
@@ -45,9 +46,9 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
             rows={states.map((a) => ({
               key: a.key,
               label: (
-                <Link href={areaAddress(a.key)} className="link">
+                <IntentLink href={areaAddress(a.key)} className="link">
                   {warnStateName(a.label)}
-                </Link>
+                </IntentLink>
               ),
               sub: `${formatInt(a.within)} of ${formatInt(a.applications)} applications`,
               value: a.within / a.applications,

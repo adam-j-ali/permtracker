@@ -4,6 +4,7 @@ import { isTodoLabel } from "@convex/lib/todos";
 import { isAskLabel } from "@convex/lib/clientAsks";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
 
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
@@ -105,9 +106,9 @@ function EstimateCard({ cases, w, step, first, today }: CaseWindow & { first: bo
         <ul className="mt-2">
           {cases.map(({ id, href, of }) => (
             <li key={id}>
-              <Link href={href} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold" {...(of?.named ? { "data-private": true } : {})}>
+              <IntentLink href={href} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold" {...(of?.named ? { "data-private": true } : {})}>
                 <FolderOpenIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" /> <KeepWhole>{of?.title ?? "Open the case"}</KeepWhole>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

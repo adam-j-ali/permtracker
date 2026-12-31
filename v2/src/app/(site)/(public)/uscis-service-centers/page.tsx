@@ -6,6 +6,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import ShareButtons from "@/components/content/ShareButtons";
@@ -180,9 +181,9 @@ export default async function ServiceCentersPage() {
           rows={rows.map((r) => (
             <tr key={r.center.code} className="border-t-2 border-border">
               <th scope="row" className={`${cell} font-normal`}>
-                <Link href={centerHref(r.center.code)!} className="link inline-flex min-h-11 items-center font-bold">
+                <IntentLink href={centerHref(r.center.code)!} className="link inline-flex min-h-11 items-center font-bold">
                   <KeepWhole>{shortCenterName(r.center.name)}</KeepWhole>
-                </Link>{" "}
+                </IntentLink>{" "}
                 <span className="block font-mono text-sm">{r.letters}</span>{" "}
                 {r.waiting ? (
                   <span className="mt-1 block text-sm text-muted-foreground sm:hidden">{keepWhole(`I-140s still waiting in our checks: ${r.waiting}.`)}</span>

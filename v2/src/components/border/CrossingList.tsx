@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ListFilter } from "@/components/search/ListFilter";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -60,9 +60,9 @@ export function CrossingList({ rows }: { rows: readonly CrossingRow[] }) {
           rows={found.map((r) => (
             <tr key={r.href} className="border-b border-border align-top">
               <th scope="row" className="py-1 pr-3 font-normal">
-                <Link href={r.href} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
+                <IntentLink href={r.href} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
                   {r.name}
-                </Link>{" "}
+                </IntentLink>{" "}
                 <span className="block pb-2 text-sm text-muted-foreground">{r.place}</span>{" "}
               </th>
               <td className="py-3 pr-3 tabular-nums">{inCell(r.car)}</td>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { BuildingsIcon, FilesIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
@@ -434,9 +435,9 @@ export async function FirmRankingsPage({ state }: { state: string }) {
                           {US_STATE_NAMES[code]}
                         </span>
                       ) : (
-                        <Link href={`${FIRM_RANKS_PATH}/${stateSlug(code)}`} className={choiceVariants()}>
+                        <IntentLink href={`${FIRM_RANKS_PATH}/${stateSlug(code)}`} className={choiceVariants()}>
                           {US_STATE_NAMES[code]}
-                        </Link>
+                        </IntentLink>
                       )}{" "}
                     </li>
                   </Fragment>

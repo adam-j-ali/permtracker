@@ -3,7 +3,7 @@ import { MoreText } from "@/components/data/MoreText";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { FinePrint } from "@/components/data/FinePrint";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, ArrowsClockwiseIcon, StampIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -144,9 +144,9 @@ export default async function PremiumProcessingPage() {
               <p className="text-base">{keepWhole(r.fromPrerequisites ? "Once USCIS has everything it needs to decide, which can be after the I-907 arrives." : "The day USCIS receives the I-907 and its fee.")}</p>
             </details>{" "}
             <p className="mt-auto pt-3">
-              <Link href={r.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+              <IntentLink href={r.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
                 {keepWhole(r.link)} <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-              </Link>
+              </IntentLink>
             </p>
           </li>
         ))}
@@ -249,9 +249,9 @@ export default async function PremiumProcessingPage() {
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {NEXT.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+              <IntentLink href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
                 <KeepWhole>{l.label}</KeepWhole>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

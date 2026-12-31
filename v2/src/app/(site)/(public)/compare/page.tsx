@@ -17,6 +17,7 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { TrackerFinder } from "@/components/compare/TrackerFinder";
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -91,9 +92,9 @@ function FitTable({ trackers }: { trackers: readonly Tracker[] }) {
                 {t.slug === PERM_TRACKER.slug ? (
                   <span className="inline-flex min-h-11 items-center">{t.name}</span>
                 ) : (
-                  <Link href={`/compare/${t.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={`/compare/${t.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center">
                     {t.name}
-                  </Link>
+                  </IntentLink>
                 )}{" "}
                 <FoldedFigures
                   className="pb-2"

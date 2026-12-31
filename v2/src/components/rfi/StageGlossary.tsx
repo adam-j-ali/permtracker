@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { formatAsOf } from "@/lib/dolFormat";
@@ -329,9 +329,9 @@ export function StageGlossary({
                 <p>{keepWhole(e.what)}</p>{" "}
                 {e.status && counts?.[e.status] && stageListHref(e.status) ? (
                   <p>
-                    <Link href={stageListHref(e.status)!} className="link inline-flex min-h-11 items-center">
+                    <IntentLink href={stageListHref(e.status)!} className="link inline-flex min-h-11 items-center">
                       List the cases at this stage
-                    </Link>
+                    </IntentLink>
                   </p>
                 ) : null}{" "}
                 {e.deadline ? (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NextTool } from "@/components/tools/NextTool";
 import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { SectionNext } from "@/components/board/perm/BoardParts";
@@ -195,9 +196,9 @@ export default function UscisFilingFeesPage() {
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {NEXT.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+              <IntentLink href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
                 <KeepWhole>{l.label}</KeepWhole>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

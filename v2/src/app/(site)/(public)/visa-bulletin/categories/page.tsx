@@ -10,6 +10,7 @@ import { CutoffMove } from "@/components/bulletin/CutoffMove";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -121,7 +122,7 @@ export default async function BulletinCategoriesPage() {
                       return (
                         <td key={country} data-col={country} className="px-2 py-1 align-top">
                           {fa ? (
-                            <Link
+                            <IntentLink
                               href={`/visa-bulletin/categories/${lineSlug(cat, country)}`}
                               className={`block min-h-[44px] px-2 py-2 sm:max-xl:px-0.5 ${STATE_FILL[fa.latest.kind] ?? "hover:bg-sage"}`}
                             >
@@ -133,7 +134,7 @@ export default async function BulletinCategoriesPage() {
                               {dff ? (
                                 <span className="block text-sm text-muted-foreground tabular-nums">filing {cutoffLabel(dff.latest)}</span>
                               ) : null}
-                            </Link>
+                            </IntentLink>
                           ) : (
                             <span className="block px-2 py-2 text-muted-foreground">not listed</span>
                           )}{" "}
@@ -203,12 +204,12 @@ export default async function BulletinCategoriesPage() {
                     <Fragment key={country}>
                       {" "}
                       <li className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border">
-                        <Link
+                        <IntentLink
                           href={`/visa-bulletin/categories/${lineSlug(cat, country)}`}
                           className="link inline-flex min-h-[44px] items-center"
                         >
                           {keepWhole(`${LINE_CATEGORY_SHORT[cat]} ${LINE_COUNTRY_SHORT[country]}`)}
-                        </Link>{" "}
+                        </IntentLink>{" "}
                         {fa && board ? (
                           <span className="inline-flex flex-wrap items-center gap-x-2 tabular-nums">
                             <CutoffMove cell={fa} lastMonth={board.lastMonth} /> {cutoffLabel(fa.latest)}
@@ -247,9 +248,9 @@ export default async function BulletinCategoriesPage() {
                       <Fragment key={country}>
                         {" "}
                         <li className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border">
-                          <Link href={`/visa-bulletin/categories/${lineSlug(cat, country)}`} className="link inline-flex min-h-[44px] items-center">
+                          <IntentLink href={`/visa-bulletin/categories/${lineSlug(cat, country)}`} className="link inline-flex min-h-[44px] items-center">
                             {`${LINE_CATEGORY_SHORT[cat] ?? cat} ${LINE_COUNTRY_SHORT[country]}`}
-                          </Link>{" "}
+                          </IntentLink>{" "}
                           <span className="inline-flex flex-wrap items-center gap-x-2 tabular-nums">
                             <CutoffMove cell={fa} lastMonth={family.lastMonth} /> {cutoffLabel(fa.latest)}
                           </span>

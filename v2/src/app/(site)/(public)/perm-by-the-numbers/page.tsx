@@ -3,6 +3,7 @@ import { searchOn } from "@/lib/search/switch";
 import { getPermLine } from "@/lib/db/permLine";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import dynamic from "next/dynamic";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -261,9 +262,9 @@ export default async function PermByTheNumbersPage() {
   const holdRows: BarRow[] = held.map((r) => ({
     key: r.slug ?? r.name,
     label: r.slug ? (
-      <Link href={entityHref("employer", r.slug)} className="link">
+      <IntentLink href={entityHref("employer", r.slug)} className="link">
         {r.name}
-      </Link>
+      </IntentLink>
     ) : (
       r.name
     ),
@@ -286,9 +287,9 @@ export default async function PermByTheNumbersPage() {
   const employerRows: BarRow[] = filings.employers.map((e) => ({
     key: e.slug ?? e.label,
     label: e.slug ? (
-      <Link href={entityHref("employer", e.slug)} className="link">
+      <IntentLink href={entityHref("employer", e.slug)} className="link">
         {keepWhole(e.label)}
-      </Link>
+      </IntentLink>
     ) : (
       e.label
     ),
@@ -507,9 +508,9 @@ export default async function PermByTheNumbersPage() {
                   <li className="flex min-h-[44px] items-baseline justify-between gap-3 border-t border-border py-2">
                     {e.slug ? (
                       // the link fills its 44px row, so the whole row is the tap target
-                      <Link href={entityHref("employer", e.slug)} className="link -my-2 block min-w-0 truncate py-2.5">
+                      <IntentLink href={entityHref("employer", e.slug)} className="link -my-2 block min-w-0 truncate py-2.5">
                         {keepWhole(e.label)}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       <span className="min-w-0 truncate">{keepWhole(e.label)}</span>
                     )}{" "}

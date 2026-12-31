@@ -5,6 +5,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { BarRowsSearch } from "@/components/data/BarRowsSearch";
@@ -96,7 +97,7 @@ export default async function AirportWaitsPage() {
       key: a.code,
       href: airportHref(a.code),
       find: `${a.code} ${a.city} ${a.state} ${a.words}`,
-      label: <Link href={airportHref(a.code)} className="link">{airportNamed(a)}</Link>,
+      label: <IntentLink href={airportHref(a.code)} className="link">{airportNamed(a)}</IntentLink>,
       sub: [us !== null ? `US citizens ${waitWords(us)}` : null, r ? `${formatInt(r.sums.nonPax)} non-US passengers` : null]
         .filter(Boolean)
         .join(", "),

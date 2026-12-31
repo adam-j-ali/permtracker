@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { RecentSearchesField } from "@/components/search/RecentSearches";
@@ -64,9 +64,9 @@ export function CenterFormsTable({ rows, label, beside = false }: { rows: readon
             <tr key={r.key} className="border-t-2 border-border">
               <th scope="row" className={`${cell} pl-2.5 font-normal`}>
                 {r.formHref ? (
-                  <Link href={r.formHref} className="link inline-flex min-h-11 items-center font-mono font-bold">
+                  <IntentLink href={r.formHref} className="link inline-flex min-h-11 items-center font-mono font-bold">
                     <KeepWhole>{r.form}</KeepWhole>
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className="font-mono font-bold">
                     <KeepWhole>{r.form}</KeepWhole>

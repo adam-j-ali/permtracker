@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
@@ -119,9 +119,9 @@ export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; init
               {s.watch}
             </p>
           </div>{" "}
-          <Link href={s.href} className="link mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold">
+          <IntentLink href={s.href} className="link mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold">
             {s.linkLabel} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
-          </Link>
+          </IntentLink>
         </section>
       ))}
     </div>

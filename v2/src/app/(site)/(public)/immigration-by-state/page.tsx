@@ -4,7 +4,7 @@
  * EOIR's case file lists in it. A state is found by its name, its postal code or an office that serves it.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { BarRowsSearch } from "@/components/data/BarRowsSearch";
@@ -91,7 +91,7 @@ export default async function ImmigrationByStatePage() {
           rows={states.map((s) => ({
             key: s.code,
             href: s.href,
-            label: <Link href={s.href} className="link">{s.name}</Link>,
+            label: <IntentLink href={s.href} className="link">{s.name}</IntentLink>,
             sub: s.courtWords ?? undefined,
             value: s.offices.length,
             text: s.officeWords,
@@ -102,9 +102,9 @@ export default async function ImmigrationByStatePage() {
           <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-1 [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-4">
             {states.map((s) => (
               <li key={s.code}>
-                <Link href={s.href} className="link flex min-h-11 flex-col justify-center py-1 font-semibold">
+                <IntentLink href={s.href} className="link flex min-h-11 flex-col justify-center py-1 font-semibold">
                   {s.name}
-                </Link>{" "}
+                </IntentLink>{" "}
                 <span className="block text-sm text-muted-foreground">
                   {s.courtWords ? `${s.officeWords}, ${s.courtWords}` : s.officeWords}
                 </span>{" "}

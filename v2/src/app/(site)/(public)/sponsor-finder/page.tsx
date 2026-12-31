@@ -4,6 +4,7 @@ import { OpenJobsView } from "./OpenJobsView";
 import { ResultPages } from "./ResultPages";
 import { FinderViews, SponsorFinderFrame, SponsorFinderHead } from "./SponsorFinderShell";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { shortDate } from "@convex/lib/months";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -164,13 +165,13 @@ function Choices({ f, list }: { f: FinderFilters; list: { slug: string; name: st
   return (
     <span className="flex flex-wrap gap-2">
       {list.map((s) => (
-        <Link
+        <IntentLink
           key={s.slug}
           href={finderHref({ ...f, job: s.slug }, 1)}
           className="link inline-flex min-h-[44px] items-center border-2 border-border px-3"
         >
           {s.name}{" "}
-        </Link>
+        </IntentLink>
       ))}
     </span>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -85,9 +86,9 @@ export function ReportedOverview({
           <ul id="reported-offices" className="mt-1 text-base">
             {offices.map((o) => (
               <li key={o.office}>
-                <Link href={o.href} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={o.href} className="link inline-flex min-h-11 items-center">
                   {`${o.name}: ${formatInt(o.cases)} ${o.cases === 1 ? "case" : "cases"}`}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>{" "}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components/tools/FilterableStatTable";
@@ -81,9 +82,9 @@ function WorkPostsNamed({ posts }: { posts: readonly PostSummary[] }) {
       <span>{`For work, student and visitor visas${named?.country ? ` in ${named.country}` : ""}:`}</span>{" "}
       {others.map((page) => (
         <span key={page}>
-          <Link href={postHref(page)} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={postHref(page)} className="link inline-flex min-h-11 items-center font-bold">
             {postNameFromSlug(page)}
-          </Link>{" "}
+          </IntentLink>{" "}
         </span>
       ))}
     </p>

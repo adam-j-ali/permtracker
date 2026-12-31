@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -55,9 +55,9 @@ export function NewestMonthByPost({ posts, byMonth, className }: { posts: readon
         rows={rows.map((r) => (
           <tr key={r.slug} className="border-b border-border">
             <th scope="row" className="pr-3 text-left font-semibold">
-              <Link href={`/consular-posts/${r.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={`/consular-posts/${r.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center">
                 {r.name}
-              </Link>{" "}
+              </IntentLink>{" "}
             </th>
             <td className="pr-3 text-right tabular-nums">{formatInt(r.employment)}{" "}</td>
             <td className="text-right tabular-nums">{formatInt(r.all)}{" "}</td>

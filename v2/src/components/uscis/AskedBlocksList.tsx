@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { Button } from "@/components/ui/button";
 import { ASKED_PREFIX, standingWords, type Standing } from "@/components/uscis/blockCheck";
@@ -96,9 +96,9 @@ export function AskedBlocksList() {
             <li key={block} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold">
-                  <Link href={`/uscis-receipt-blocks/${block}`} className="link font-mono">
+                  <IntentLink href={`/uscis-receipt-blocks/${block}`} className="link font-mono">
                     {block}
-                  </Link>
+                  </IntentLink>
                   {day ? ` asked ${day}` : ""}
                 </p>{" "}
                 <p className="text-sm text-muted-foreground">{s ? standingWords(s) || "Waiting to join the line." : "Reading where it stands…"}</p>

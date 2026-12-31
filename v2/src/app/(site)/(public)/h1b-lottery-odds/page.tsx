@@ -10,6 +10,7 @@ import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
@@ -448,7 +449,7 @@ export default function H1bLotteryOddsPage() {
                 {r.links.map((l) => (
                   <li key={l.href}>
                     {l.href.startsWith("/") ? (
-                      <Link href={l.href} className="link inline-flex min-h-11 items-center font-semibold"><KeepWhole>{l.label}</KeepWhole></Link>
+                      <IntentLink href={l.href} className="link inline-flex min-h-11 items-center font-semibold"><KeepWhole>{l.label}</KeepWhole></IntentLink>
                     ) : (
                       <a href={l.href} className="link inline-flex min-h-11 items-center font-semibold" rel="noopener" target="_blank">
                         <KeepWhole>{l.label}</KeepWhole>

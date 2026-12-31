@@ -6,6 +6,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { FilesIcon, HourglassMediumIcon, LockKeyIcon, UserIcon } from "@phosphor-icons/react/ssr";
 
 import { AppealsByQuarter } from "@/components/courts/AppealsByQuarter";
@@ -362,12 +363,12 @@ export default async function ImmigrationAppealsPage() {
                     {[...doc.series].reverse().map((s) => (
                       <li key={s.fy} className="flex flex-wrap items-center gap-x-4">
                         <span className="font-bold tabular-nums">{`FY${s.fy} `}</span>{" "}
-                        <Link href={inSearch({ fy_filed: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
+                        <IntentLink href={inSearch({ fy_filed: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
                           {`${formatInt(s.filed)} filed`}
-                        </Link>{" "}
-                        <Link href={inSearch({ fy_decided: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
+                        </IntentLink>{" "}
+                        <IntentLink href={inSearch({ fy_decided: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
                           {`${formatInt(s.decided)} decided`}
-                        </Link>{" "}
+                        </IntentLink>{" "}
                       </li>
                     ))}
                   </ul>

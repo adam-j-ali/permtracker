@@ -6,6 +6,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Fragment } from "react";
 import { ChartPieSliceIcon, CurrencyDollarIcon, HashIcon } from "@phosphor-icons/react/ssr";
@@ -286,9 +287,9 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
           O*NET also lists {keepWhole(a.title)} under{" "}
           {onetOnly.slice(0, 6).map((c, i, all) => (
             <Fragment key={c.soc}>
-              <Link href={codeHref(c.soc, c.slug)} className="link">
+              <IntentLink href={codeHref(c.soc, c.slug)} className="link">
                 <span className="whitespace-nowrap">{c.soc}</span> {c.codeTitle}
-              </Link>
+              </IntentLink>
               {i < all.length - 1 ? ", " : "."}{" "}
             </Fragment>
           ))}

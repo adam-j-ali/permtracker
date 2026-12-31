@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -31,9 +31,9 @@ export function LayoffYearEmployers({ byYear, newest }: { byYear: LayoffDoc["top
             {byYear[fy]!.map((r) => (
               <li key={r.slug ?? r.name} className="border-b border-border py-1">
                 {r.slug ? (
-                  <Link href={entityHref("employer", r.slug)} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={entityHref("employer", r.slug)} className="link inline-flex min-h-11 items-center">
                     {keepWhole(r.name)}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className="inline-block py-2">{keepWhole(r.name)}</span>
                 )}{" "}

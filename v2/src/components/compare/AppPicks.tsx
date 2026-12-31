@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { SiteImage } from "@/components/ui/site-image";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -20,9 +20,9 @@ export function AppPicks({ rows, picks, ownHref }: { rows: readonly AppRow[]; pi
               <SiteImage src={r.shot.src} width={960} height={540} alt={r.shot.alt} sizes="(min-width: 1024px) 280px, 50vw" loading="eager" className="block aspect-video h-auto w-full border-b-2 border-foreground object-cover object-left-top" />
             ) : null}{" "}
             <div className="flex grow flex-col gap-1 p-3 sm:p-4">
-              <Link href={ours ? ownHref : `/compare/${r.slug}`} prefetch={false} className="font-heading text-lg font-bold leading-tight underline decoration-2 underline-offset-4 after:absolute after:inset-0 group-hover:decoration-4 sm:text-xl">
+              <IntentLink href={ours ? ownHref : `/compare/${r.slug}`} prefetch={false} className="font-heading text-lg font-bold leading-tight underline decoration-2 underline-offset-4 after:absolute after:inset-0 group-hover:decoration-4 sm:text-xl">
                 {r.name}
-              </Link>{" "}
+              </IntentLink>{" "}
               <p className="text-sm leading-snug sm:text-base">{keepWhole(p.why)}</p>{" "}
               <p className="mt-auto pt-2 text-sm font-semibold text-soft">{r.price}{" "}</p>
             </div>

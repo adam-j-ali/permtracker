@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -23,9 +23,9 @@ export function StepRows({ rows, className }: { rows: readonly StepRow[]; classN
           <dd className="font-semibold">{keepWhole(r.note)}</dd>{" "}
           {r.number ? (
             <dd>
-              <Link href={r.number.href} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
+              <IntentLink href={r.number.href} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
                 {r.number.text}
-              </Link>
+              </IntentLink>
             </dd>
           ) : null}
         </div>

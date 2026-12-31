@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { CaretRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
@@ -191,9 +191,9 @@ function WaitingChecklist() {
             <StepFace label={item.label} description={item.description} complete clickable={false} />
           </div>
         ) : (
-          <Link key={item.id} href={item.href} className={cn(ROW, "hover:bg-muted")}>
+          <IntentLink key={item.id} href={item.href} className={cn(ROW, "hover:bg-muted")}>
             <StepFace label={item.label} description={item.description} complete={false} clickable />
-          </Link>
+          </IntentLink>
         ),
       )}
     </ChecklistFrame>

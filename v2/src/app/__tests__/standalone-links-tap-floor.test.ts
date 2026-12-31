@@ -25,7 +25,7 @@ describe("a link alone on its line has the phone tap floor", () => {
   it.each([
     ["a job's name in a company's list of jobs", "components/entities/FilingMakeup.tsx", 'href={entityHref("occupation", r.key)}'],
     ["an employer's name on the H-1B ranking", "components/h1b/H1bEmployerRanks.tsx", 'href={entityHref("employer", r.slug)}'],
-    ["a milestone's link on the About page", "app/(site)/(public)/about/page.tsx", "<Link href={m.href}"],
+    ["a milestone's link on the About page", "app/(site)/(public)/about/page.tsx", "<IntentLink href={m.href}"],
     ["a status name on the RFI page", "components/rfi/StageCensus.tsx", "href={`/perm-rfi-audit/${stageSlug(stage.status)}`}"],
   ])("%s", (_what, path, anchor) => {
     const cls = linkClassAfter(read(path), anchor);

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { BuildingsIcon, SealCheckIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
 
@@ -305,9 +306,9 @@ export default async function Page() {
                 rows={doc.jobs.map((j, i) => ({
                   key: j.code,
                   label: j.slug ? (
-                    <Link href={entityHref("occupation", j.slug)} className="link py-3 sm:py-0">
+                    <IntentLink href={entityHref("occupation", j.slug)} className="link py-3 sm:py-0">
                       {keepWhole(j.title)}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     j.title
                   ),

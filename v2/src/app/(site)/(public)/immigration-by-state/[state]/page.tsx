@@ -8,6 +8,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -202,7 +203,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
       return {
         key: r.office.code,
         href,
-        label: href ? <Link href={href} className="link">{r.office.name}</Link> : r.office.name,
+        label: href ? <IntentLink href={href} className="link">{r.office.name}</IntentLink> : r.office.name,
         sub: r.office.in === code ? undefined : `In ${US_STATE_NAMES[r.office.in] ?? r.office.in}`,
         value: r.n400,
         text: monthsPhrase(r.n400!),
@@ -217,7 +218,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   const courtRows: BarRow[] = (courts ?? []).map((c) => ({
     key: c.code,
     href: courtHref(c),
-    label: <Link href={courtHref(c)} className="link">{c.title}</Link>,
+    label: <IntentLink href={courtHref(c)} className="link">{c.title}</IntentLink>,
     sub: c.median_days === null ? undefined : `Median ${formatDays(c.median_days)} from the court receiving a case to its decision`,
     value: c.pending,
     text: formatInt(c.pending),
@@ -349,14 +350,14 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
               ) : null}{" "}
               <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
                 {officeHref(r.office.code) ? (
-                  <Link href={officeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
+                  <IntentLink href={officeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
                     <KeepWhole>I-485 at this office</KeepWhole>
-                  </Link>
+                  </IntentLink>
                 ) : null}{" "}
                 {n400OfficeHref(r.office.code) ? (
-                  <Link href={n400OfficeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
+                  <IntentLink href={n400OfficeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
                     <KeepWhole>N-400 at this office</KeepWhole>
-                  </Link>
+                  </IntentLink>
                 ) : null}
               </p>{" "}
             </li>
@@ -476,9 +477,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                         <ul>
                           {profile.topEmployers.slice(0, LEADERS).map((e) => (
                             <li key={e.key}>
-                              <Link href={entityHref("employer", e.key)} className="link inline-flex min-h-11 items-center">
+                              <IntentLink href={entityHref("employer", e.key)} className="link inline-flex min-h-11 items-center">
                                 {e.label}
-                              </Link>{" "}
+                              </IntentLink>{" "}
                               {`${formatInt(e.count)} filings`}{" "}
                             </li>
                           ))}
@@ -498,9 +499,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                             return (
                               <li key={o.key}>
                                 {slug ? (
-                                  <Link href={entityHref("occupation", slug)} className="link inline-flex min-h-11 items-center">
+                                  <IntentLink href={entityHref("occupation", slug)} className="link inline-flex min-h-11 items-center">
                                     {o.label}
-                                  </Link>
+                                  </IntentLink>
                                 ) : (
                                   <span>{o.label}</span>
                                 )}{" "}

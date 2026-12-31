@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { sentenceCase } from "@/components/greenCard/sentenceCase";
@@ -52,9 +53,9 @@ export function TodayCard({ numbers, doNow, whose }: Pick<GreenCardHomeData, "nu
           <ul className="mt-1 space-y-1">
             {changed.map((n) => (
               <li key={n.key}>
-                <Link href={n.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
+                <IntentLink href={n.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
                   <KeepWhole>{`${n.form}: ${sentenceCase(n.status!)}${n.since ? `, since ${formatAsOf(n.since) ?? n.since}` : ""}`}</KeepWhole>
-                </Link>{" "}
+                </IntentLink>{" "}
                 {n.whose ? (
                   <span className="block text-sm text-muted-foreground" data-private={n.whose.named ? true : undefined}>
                     <KeepWhole>{forCase(n.whose)}</KeepWhole>

@@ -5,7 +5,7 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -300,9 +300,9 @@ export default async function N400ByFieldOfficePage() {
             ["/immigration-by-state", "Offices and courts that serve your state"],
           ].map(([href, words]) => (
             <li key={href}>
-              <Link href={href!} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={href!} className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{words!}</KeepWhole>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

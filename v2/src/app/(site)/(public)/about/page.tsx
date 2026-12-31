@@ -22,6 +22,7 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import {
   ArrowDownIcon,
@@ -304,9 +305,9 @@ export default async function AboutPage() {
                 <div key={`${f.href} ${f.label}`} className="border-b-2 border-r-2 border-foreground bg-card p-3 [&:last-child:nth-child(odd)]:col-span-2 @lg:[&:last-child:nth-child(odd)]:col-span-1">
                   <dt className="font-heading text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">{f.value.toLocaleString("en-US")}</dt>{" "}
                   <dd className="mt-1 text-base leading-snug">
-                    <Link href={f.href} className="link inline-flex min-h-11 items-center sm:min-h-0">
+                    <IntentLink href={f.href} className="link inline-flex min-h-11 items-center sm:min-h-0">
                       {keepWhole(f.label)}
-                    </Link>
+                    </IntentLink>
                   </dd>
                 </div>
               ))}
@@ -370,9 +371,9 @@ export default async function AboutPage() {
                 {h.links.map((l) => (
                   <Fragment key={l.href}>
                     <li>
-                      <Link href={l.href} className={buttonVariants({ variant: "outline" })}>
+                      <IntentLink href={l.href} className={buttonVariants({ variant: "outline" })}>
                         {keepWhole(l.label)} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
-                      </Link>
+                      </IntentLink>
                     </li>{" "}
                   </Fragment>
                 ))}
@@ -397,9 +398,9 @@ export default async function AboutPage() {
                 <ul className="pb-2 sm:mt-2 sm:pb-0">
                   {group.pages.map((p) => (
                     <li key={p.href}>
-                      <Link href={p.href} className={`${LINK} flex min-h-11 items-center py-1.5 leading-snug`}>
+                      <IntentLink href={p.href} className={`${LINK} flex min-h-11 items-center py-1.5 leading-snug`}>
                         {keepWhole(p.name)}
-                      </Link>{" "}
+                      </IntentLink>{" "}
                     </li>
                   ))}
                 </ul>
@@ -464,12 +465,12 @@ export default async function AboutPage() {
             {PAGES.map((pg) => (
               <Fragment key={pg.href}>
                 <li>
-                  <Link
+                  <IntentLink
                     href={pg.href}
                     className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-auto min-h-11 w-full justify-between whitespace-normal py-2 text-left")}
                   >
                     {keepWhole(pg.label)} <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" weight="bold" />
-                  </Link>
+                  </IntentLink>
                 </li>{" "}
               </Fragment>
             ))}
@@ -510,9 +511,9 @@ export default async function AboutPage() {
                 <span className="mt-1 block text-base leading-snug">
                   {m.href ? (
                     // A milestone's link stands alone on its lines, so on a phone it gets the tap floor.
-                    <Link href={m.href} className={`${LINK} max-sm:inline-flex max-sm:min-h-11 max-sm:items-center`}>
+                    <IntentLink href={m.href} className={`${LINK} max-sm:inline-flex max-sm:min-h-11 max-sm:items-center`}>
                       {keepWhole(m.what)}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     keepWhole(m.what)
                   )}

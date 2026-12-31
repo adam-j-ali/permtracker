@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CheckCircleIcon, DesktopIcon, DeviceMobileIcon, InfoIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -72,9 +73,9 @@ function Body({
         <ul className="mt-3 flex flex-wrap gap-x-6">
           {DEVICES.map((d) => (
             <li key={d.id}>
-              <Link href={stepsHref(d.id)} className="link inline-flex min-h-11 items-center font-bold">
+              <IntentLink href={stepsHref(d.id)} className="link inline-flex min-h-11 items-center font-bold">
                 {d.name}
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

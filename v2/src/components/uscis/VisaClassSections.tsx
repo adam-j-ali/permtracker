@@ -5,6 +5,7 @@
  */
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -114,9 +115,9 @@ export async function VisasIssued({ def }: { def: VisaClassPageDef }) {
     return {
       key: r.postKey,
       label: (
-        <Link href={`/consular-posts/${slug}`} className="link">
+        <IntentLink href={`/consular-posts/${slug}`} className="link">
           {r.post}
-        </Link>
+        </IntentLink>
       ),
       sub: wait ? `Next ${wait.label} interview: ${waitWords(wait.cell)}` : undefined,
       value: r.n,

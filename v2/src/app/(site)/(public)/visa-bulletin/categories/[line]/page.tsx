@@ -19,6 +19,7 @@ import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -498,12 +499,12 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <ul className="mt-2 flex flex-wrap gap-2">
           {sameCategory.map((c) => (
             <li key={c}>
-              <Link
+              <IntentLink
                 href={`/visa-bulletin/categories/${lineSlug(category, c)}`}
                 className={buttonVariants({ variant: "outline", size: "default" })}
               >
                 {cat} {LINE_COUNTRY_SHORT[c]}
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>{" "}
@@ -511,12 +512,12 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <ul className="mt-2 flex flex-wrap gap-2">
           {sameCountry.map((c) => (
             <li key={c}>
-              <Link
+              <IntentLink
                 href={`/visa-bulletin/categories/${lineSlug(c, country)}`}
                 className={buttonVariants({ variant: "outline", size: "default" })}
               >
                 {LINE_CATEGORY_SHORT[c]}
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

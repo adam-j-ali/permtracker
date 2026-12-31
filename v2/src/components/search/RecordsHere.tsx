@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
@@ -122,7 +122,7 @@ export function RecordsHere({
             const to = searchRows(set, { ...filters, ...s.filters });
             return (
               <li key={s.label}>
-                <Link
+                <IntentLink
                   href={to}
                   prefetch={false}
                   onClick={(e) => {
@@ -133,7 +133,7 @@ export function RecordsHere({
                   className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-sm hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {keepWhole(s.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             );
           })}

@@ -7,6 +7,7 @@ import { NextTool } from "@/components/tools/NextTool";
 import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HandHeartIcon, ScalesIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
 
@@ -335,9 +336,9 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           {colleagues.map((x) => (
             <li key={x.slug}>
               {" "}
-              <Link href={judgeHref(x)} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={judgeHref(x)} className="link inline-flex min-h-11 items-center">
                 {`Judge ${x.display}: ${formatInt(x.decisions)} decisions`}
-              </Link>
+              </IntentLink>
             </li>
           ))}{" "}
           <li>

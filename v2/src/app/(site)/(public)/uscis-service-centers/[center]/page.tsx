@@ -7,6 +7,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 
@@ -313,9 +314,9 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
         <span className="text-muted-foreground">Other centers: </span>
         {CENTERS.filter((c) => c.code !== center.code).map((c) => (
           <Fragment key={c.code}>
-            <Link href={`${SERVICE_CENTERS_PATH}/${c.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
+            <IntentLink href={`${SERVICE_CENTERS_PATH}/${c.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
               {c.name}
-            </Link>{" "}
+            </IntentLink>{" "}
           </Fragment>
         ))}
         <Link href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">

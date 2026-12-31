@@ -32,6 +32,7 @@ import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { BulletinMonthStrip } from "@/components/data/BulletinMonthStrip";
@@ -396,13 +397,13 @@ export default async function VisaBulletinPage() {
         {[
           { href: "/tools/i485-queue-position", name: "Your place in the green card line", note: "Your priority date against this bulletin and every one before it, and everyone in your line ahead of it." },
         ].map((l) => (
-          <Link key={l.href} href={l.href} className="object group flex min-h-11 items-start justify-between gap-3 p-4 hover:bg-tint">
+          <IntentLink key={l.href} href={l.href} className="object group flex min-h-11 items-start justify-between gap-3 p-4 hover:bg-tint">
             <span className="min-w-0">
               <span className="block font-heading text-base font-bold group-hover:underline">{l.name}</span>{" "}
               <span className="mt-1 block text-sm text-soft">{l.note}</span>
             </span>{" "}
             <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
-          </Link>
+          </IntentLink>
         ))}
       </nav>{" "}
       {/* Signed in, the lines on the reader's own saved cases, each opening the green card line page on its line and

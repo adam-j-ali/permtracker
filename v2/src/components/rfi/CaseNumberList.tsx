@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 /**
  * Every case number at a stage, each linking its lookup, drawn from one packed string: the links are in the server's
@@ -13,9 +13,9 @@ export function CaseNumberList({ numbers, className }: { numbers: string; classN
       {numbers.split(" ").map((n, i) => (
         <Fragment key={n}>
           {i > 0 ? ", " : ""}
-          <Link href={`/perm-case-status?case=${encodeURIComponent(n)}`} className="link">
+          <IntentLink href={`/perm-case-status?case=${encodeURIComponent(n)}`} className="link">
             {n}
-          </Link>
+          </IntentLink>
         </Fragment>
       ))}
     </p>

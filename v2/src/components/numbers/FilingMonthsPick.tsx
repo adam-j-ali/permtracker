@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -48,9 +48,9 @@ export function FilingMonthsPick({ data }: { data: PackedFilingMonths }) {
                         {list.rows.map((r) => (
                           <li key={r.key} className="flex items-center justify-between gap-3 border-b border-border py-1">
                             {r.href ? (
-                              <Link href={r.href} className="link inline-flex min-h-11 items-center">
+                              <IntentLink href={r.href} className="link inline-flex min-h-11 items-center">
                                 {keepWhole(r.label)}
-                              </Link>
+                              </IntentLink>
                             ) : (
                               <span className="py-2">{keepWhole(r.label)}</span>
                             )}{" "}

@@ -24,6 +24,7 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { CsvLink } from "@/components/ui/csv-link";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { TimerIcon } from "@phosphor-icons/react/ssr";
 
@@ -441,9 +442,9 @@ export default async function UscisReceiptBlocksPage() {
                             {page ? (
                               <>
                                 {" "}
-                                <Link href={`/uscis-processing-times/${page.slug}`} className="link -my-3 inline-flex min-h-11 items-center">
+                                <IntentLink href={`/uscis-processing-times/${page.slug}`} className="link -my-3 inline-flex min-h-11 items-center">
                                   {keepWhole(`USCIS's own ${v.form} times`)}
-                                </Link>
+                                </IntentLink>
                               </>
                             ) : null}
                           </>

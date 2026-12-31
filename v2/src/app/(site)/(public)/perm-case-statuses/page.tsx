@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
 import { ArrowDownIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
@@ -483,9 +484,9 @@ export default async function PermCaseStatusesPage() {
                       <PermStatusMore status={m.status} queue={queue} />{" "}
                       {stagePage && permCount(m.status) ? (
                         <p className="mt-2 text-sm">
-                          <Link href={stagePage} className="link inline-flex min-h-11 items-center">
+                          <IntentLink href={stagePage} className="link inline-flex min-h-11 items-center">
                             List the cases at this stage
-                          </Link>
+                          </IntentLink>
                         </p>
                       ) : null}{" "}
                       {m.deadline ? (

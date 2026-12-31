@@ -10,7 +10,7 @@
 
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { ListMagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 
@@ -118,9 +118,9 @@ export default async function SocCodesPage() {
             <Fragment key={c.soc}>
               {i === 0 ? "" : i === commonest.length - 1 ? " and " : ", "}
               {c.titles.join(" or ")} is{" "}
-              <Link href={codeHref(c.soc, codes?.codes.get(c.soc)?.slug ?? null)} className="link font-mono font-semibold whitespace-nowrap">
+              <IntentLink href={codeHref(c.soc, codes?.codes.get(c.soc)?.slug ?? null)} className="link font-mono font-semibold whitespace-nowrap">
                 {c.soc}
-              </Link>
+              </IntentLink>
             </Fragment>
           ))}
           . The code is the one most filings for that title carry in DOL&apos;s files{codes ? ` ${spanText(codes.spans)}` : ""}.
@@ -132,7 +132,7 @@ export default async function SocCodesPage() {
           <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
             {top.map((p, i) => (
               <li key={p.slug} className={i >= 10 ? "hidden bg-card sm:block" : "bg-card"}>
-                <Link href={`/soc-codes/${p.slug}`} className="flex min-h-[44px] flex-col gap-0.5 p-4 hover:bg-sage">
+                <IntentLink href={`/soc-codes/${p.slug}`} className="flex min-h-[44px] flex-col gap-0.5 p-4 hover:bg-sage">
                   <span className="font-heading text-lg font-bold leading-snug">{keepWhole(p.title)}</span>{" "}
                   <span className="text-sm text-soft">
                     {p.topSoc ? (
@@ -142,7 +142,7 @@ export default async function SocCodesPage() {
                       </>
                     ) : null}
                   </span>
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>
@@ -187,11 +187,11 @@ export default async function SocCodesPage() {
                 <ul id={`codes-${g.major}`} className="grid grid-cols-1 gap-x-6 border-t-2 border-border/40 px-5 py-3 sm:grid-cols-2 sm:px-6">
                   {g.codes.map((c) => (
                     <li key={c.soc}>
-                      <Link href={codeHref(c.soc, c.slug)} className="link inline-flex min-h-11 items-center">
+                      <IntentLink href={codeHref(c.soc, c.slug)} className="link inline-flex min-h-11 items-center">
                         <span>
                           <span className="whitespace-nowrap font-mono text-sm">{c.soc}</span> {keepWhole(c.title)}
                         </span>
-                      </Link>{" "}
+                      </IntentLink>{" "}
                     </li>
                   ))}
                 </ul>{" "}

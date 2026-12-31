@@ -3,6 +3,7 @@ import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -218,9 +219,9 @@ export default async function LcaWageSourcesPage() {
                   {" "}
                   <li className="flex flex-wrap items-baseline gap-x-3 py-2 text-base">
                     {e.slug ? (
-                      <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0 flex-1`}>
+                      <IntentLink href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0 flex-1`}>
                         {e.name}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       <span className="min-w-0 flex-1">{e.name}</span>
                     )}{" "}

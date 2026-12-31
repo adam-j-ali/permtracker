@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, type ReactNode } from "react";
 import {
   HourglassMediumIcon,
@@ -325,9 +325,9 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
           {next.map((l) => (
             <Fragment key={l.href}>
               <li>
-                <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                <IntentLink href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
                   {keepWhole(l.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             </Fragment>
           ))}

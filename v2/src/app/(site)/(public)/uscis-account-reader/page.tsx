@@ -1,6 +1,7 @@
 import { SilentUpdateLine } from "@/components/uscis/SilentUpdateLine";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { FinePrint } from "@/components/data/FinePrint";
@@ -268,9 +269,9 @@ export default async function UscisAccountReaderPage() {
           ].map((l) => (
             <Fragment key={l.href}>
               <li>
-                <Link href={l.href} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={l.href} className="link inline-flex min-h-11 items-center">
                   {keepWhole(l.label)}
-                </Link>
+                </IntentLink>
               </li>{" "}
             </Fragment>
           ))}

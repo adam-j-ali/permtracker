@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import * as React from "react";
 import { MONTH_ABBR, monthAbbrWords } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
@@ -47,7 +47,7 @@ function YearRow({ year, held, newest, earliest }: { year: string; held: Set<str
                   // Not out yet, or before the archive begins: no cell to read.
                   <span aria-hidden="true" className="block min-h-11" />
                 ) : held.has(ym) ? (
-                  <Link
+                  <IntentLink
                     href={`/visa-bulletin/${ym}`}
                     aria-current={current ? "page" : undefined}
                     // One short class (globals.css): about 240 cells, each in the HTML and again in the page's payload.
@@ -57,7 +57,7 @@ function YearRow({ year, held, newest, earliest }: { year: string; held: Set<str
                     {/* The year is in the row's label for the eye; a crawler and a
                         screen reader get it in the link itself. */}
                     <span className="sr-only">{` ${year}`}</span>
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span
                     title={`${monthAbbrWords(ym)}: not held`}

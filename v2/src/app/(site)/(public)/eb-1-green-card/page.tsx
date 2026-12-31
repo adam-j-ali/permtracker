@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
@@ -276,9 +276,9 @@ export default async function Eb1Page() {
           {NEXT.map((l) => (
             <Fragment key={l.href}>
               <li>
-                <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                <IntentLink href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
                   {keepWhole(l.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             </Fragment>
           ))}

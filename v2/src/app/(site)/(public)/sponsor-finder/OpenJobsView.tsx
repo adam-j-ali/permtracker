@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
@@ -154,9 +155,9 @@ function SaysChoices({ f, found }: { f: OpenJobsFilters; found: OpenJobs }) {
       <div className="mt-1.5 flex flex-wrap gap-2">
         {([null, ...SAYS] as const).map((s) => (
           <Fragment key={s ?? "any"}>
-            <Link href={openJobsHref({ ...f, says: s }, 1)} aria-current={f.says === s ? "true" : undefined} className={choiceVariants({ on: f.says === s })}>
+            <IntentLink href={openJobsHref({ ...f, says: s }, 1)} aria-current={f.says === s ? "true" : undefined} className={choiceVariants({ on: f.says === s })}>
               {s ? CHOICES[s] : "Any"} {formatInt(s ? found.bySays[s] : all)}
-            </Link>{" "}
+            </IntentLink>{" "}
           </Fragment>
         ))}
       </div>

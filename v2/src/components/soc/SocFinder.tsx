@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { CircleNotchIcon } from "@phosphor-icons/react";
 
@@ -219,11 +220,11 @@ function Results({ found, onPick }: { found: Found; onPick: (name: string) => vo
           <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
             {found.codes.map((c) => (
               <li key={c.soc}>
-                <Link href={codeHref(c.soc, c.slug)} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={codeHref(c.soc, c.slug)} className="link inline-flex min-h-11 items-center">
                   <span>
                     <span className="whitespace-nowrap font-mono">{c.soc}</span>&nbsp;{keepWhole(c.title)}
                   </span>
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>
@@ -262,11 +263,11 @@ function TitleResult({ title }: { title: TitleAnswer }) {
           {filed.map((c) => (
             <li key={c.soc} className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-end gap-x-4 [&>*]:min-w-0">
               <div className="min-w-0">
-                <Link href={codeHref(c.soc, c.slug)} className="link inline-flex min-h-11 items-center text-base font-semibold">
+                <IntentLink href={codeHref(c.soc, c.slug)} className="link inline-flex min-h-11 items-center text-base font-semibold">
                   <span>
                     <span className="whitespace-nowrap font-mono">{c.soc}</span>&nbsp;{c.codeTitle}
                   </span>
-                </Link>{" "}
+                </IntentLink>{" "}
                 {c.becameCodes.length ? (
                   <p className="text-sm text-soft">
                     A 2010 code. BLS replaced it in 2018 with {c.becameCodes.join(" and ")}.
@@ -287,9 +288,9 @@ function TitleResult({ title }: { title: TitleAnswer }) {
           {filed.length ? "O*NET also lists it under " : "O*NET lists it under "}
           {onetOnly.slice(0, 4).map((c, i) => (
             <Fragment key={c.soc}>
-              <Link href={codeHref(c.soc, c.slug)} className="link">
+              <IntentLink href={codeHref(c.soc, c.slug)} className="link">
                 {c.soc} {c.codeTitle}
-              </Link>
+              </IntentLink>
               {i < Math.min(onetOnly.length, 4) - 1 ? ", " : "."}{" "}
             </Fragment>
           ))}
@@ -333,11 +334,11 @@ function CodeResult({ code }: { code: CodeAnswer }) {
           <ul className="mt-1 space-y-1">
             {code.became.map((b) => (
               <li key={b.soc}>
-                <Link href={codeHref(b.soc, b.slug)} className="link inline-flex min-h-11 items-center font-semibold">
+                <IntentLink href={codeHref(b.soc, b.slug)} className="link inline-flex min-h-11 items-center font-semibold">
                   <span>
                     <span className="whitespace-nowrap font-mono">{b.soc}</span>&nbsp;{keepWhole(b.title)}
                   </span>
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>

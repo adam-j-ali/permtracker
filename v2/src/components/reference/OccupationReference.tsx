@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { cache } from "react";
 import { PagedTable } from "@/components/ui/paged-table";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
@@ -390,9 +391,9 @@ export async function OccupationReference({
                 return (
                   <span key={r.code}>
                     {slug ? (
-                      <Link href={entityHref("occupation", slug)} className="link">
+                      <IntentLink href={entityHref("occupation", slug)} className="link">
                         {keepWhole(r.title)}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       r.title
                     )}

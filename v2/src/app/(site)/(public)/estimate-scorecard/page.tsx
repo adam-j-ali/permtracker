@@ -4,6 +4,7 @@ import { ROW_LINK } from "@/components/entities/caseRows";
 import { Figure } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowsInLineHorizontalIcon,
   CalendarCheckIcon,
@@ -409,9 +410,9 @@ export default async function EstimateScorecardPage() {
                 rows={sample.recent.map((r) => (
                       <tr translate="no" key={`${r.caseNumber}-${r.recordedOn}`} className="border-b border-border/40 max-sm:[&>td]:align-top">
                         <td className="py-2 pr-3 font-mono text-sm">
-                          <Link href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className={ROW_LINK}>
+                          <IntentLink href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className={ROW_LINK}>
                             {r.caseNumber}
-                          </Link>{" "}
+                          </IntentLink>{" "}
                           <FoldedFigures
                             wrap
                             className="font-sans"
@@ -560,9 +561,9 @@ export default async function EstimateScorecardPage() {
         <ul id="ungraded-list" className="mt-4 grid max-w-3xl grid-cols-1 gap-3 [&>*]:min-w-0">
           {UNGRADED_LIST.map((u) => (
             <li key={u.href} className="border-2 border-border bg-card p-4">
-              <Link href={u.href} className="link font-bold inline-flex min-h-11 items-center sm:min-h-0">
+              <IntentLink href={u.href} className="link font-bold inline-flex min-h-11 items-center sm:min-h-0">
                 {keepWhole(u.name)}
-              </Link>{" "}
+              </IntentLink>{" "}
               <p className="mt-1 text-base text-soft">{keepWhole(u.why)}</p>
             </li>
           ))}
@@ -612,9 +613,9 @@ export default async function EstimateScorecardPage() {
                   <tr key={p.caseNumber} className="border-b border-border/40 align-top">
                     <td className="py-3 pr-3 tabular-nums max-sm:hidden">{p.recorded}{" "}</td>
                     <td className="py-3 pr-3 font-mono text-sm">
-                      <Link href={`/perm-case-status?case=${p.caseNumber}`} className={ROW_LINK}>
+                      <IntentLink href={`/perm-case-status?case=${p.caseNumber}`} className={ROW_LINK}>
                         {p.caseNumber}
-                      </Link>
+                      </IntentLink>
                       <FoldedFigures
                         wrap
                         className="font-sans"

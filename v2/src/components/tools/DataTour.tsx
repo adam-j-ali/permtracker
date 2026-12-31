@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { ListPages } from "@/components/ui/list-pages";
@@ -175,14 +175,14 @@ function PageLinks({ group, ink }: { group: DataGroup; ink: boolean }) {
         <Fragment key={p.href}>
           {" "}
           <li className={cn("border-b-2", rule)}>
-            <Link href={p.href} className="group flex min-h-11 items-center gap-2 py-2 text-base font-bold leading-snug">
+            <IntentLink href={p.href} className="group flex min-h-11 items-center gap-2 py-2 text-base font-bold leading-snug">
               <span className="min-w-0 group-hover:underline">{keepWhole(p.name)}</span>{" "}
               <ArrowRightIcon
                 aria-hidden="true"
                 weight="bold"
                 className={cn("ml-auto size-4 shrink-0", ink ? "text-primary-on-ink dark:text-primary-text" : "text-primary-text")}
               />
-            </Link>
+            </IntentLink>
           </li>
         </Fragment>
       ))}

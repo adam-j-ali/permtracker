@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useMemo } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -164,12 +164,12 @@ export function WarnOverview({ groups, tableHoldsAll, thisMonth, search = false 
                   data-tip={`${s.name}\n${formatInt(s.notices)} ${s.notices === 1 ? "notice" : "notices"}\n${formatInt(s.employees)} employees`}
                   className={cn("grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_4.5rem] items-center gap-3 [&>*]:min-w-0", i >= PHONE_SPONSORS && "max-sm:hidden")}
                 >
-                  <Link
+                  <IntentLink
                     href={entityHref("employer", s.slug)}
                     className="link block break-words py-3 text-sm leading-5 sm:py-0"
                   >
                     {s.name}
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   <span aria-hidden="true" className="block h-5">
                     <span
                       className="block h-full border-input bg-data-warn-ink border"

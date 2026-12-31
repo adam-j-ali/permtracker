@@ -1,6 +1,6 @@
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -105,9 +105,9 @@ function ProgramBlock({ p, first, last }: { p: WhdBoardProgram; first: number; l
               <span className="font-heading text-lg font-bold tabular-nums">{money(r.backWages)}</span>{" "}
               <span className="text-base">
                 {r.slug ? (
-                  <Link href={entityHref("employer", r.slug)} className="link font-bold">
+                  <IntentLink href={entityHref("employer", r.slug)} className="link font-bold">
                     {r.name}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className="font-bold">{r.name}</span>
                 )}

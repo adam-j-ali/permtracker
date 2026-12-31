@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { formatInt } from "@/lib/format";
@@ -22,10 +22,10 @@ export function MovedBlockList({ id, rows }: { id: string; rows: readonly MovedB
       {rows.map(([block, moves, lead, total, counts]) => (
         <li key={block} className="flex flex-col gap-1">
           {" "}
-          <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row flex-1">
+          <IntentLink href={`/uscis-receipt-blocks/${block}`} className="blk-row flex-1">
             {block}{" "}
             <span className="blk-meta">{`${formatInt(moves)} changed, ${lead}`}</span>
-          </Link>{" "}
+          </IntentLink>{" "}
           <BlockMixBar mix={mixFromCounts(total, counts)} label={`${block}: the ${formatInt(moves)} cases that changed status`} size="sm" />
         </li>
       ))}

@@ -27,6 +27,7 @@ import { CrumbData } from "@/components/seo/CrumbData";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { HourglassMediumIcon, UsersIcon } from "@phosphor-icons/react/ssr";
@@ -1009,9 +1010,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             {neighbours.map((o, i) => (
               <span key={o.code}>
                 {i > 0 ? ", " : ""}
-                <Link href={`${INDEX}/${o.slug}`} className="link">
+                <IntentLink href={`${INDEX}/${o.slug}`} className="link">
                   {o.name}
-                </Link>
+                </IntentLink>
               </span>
             ))}
           </p>

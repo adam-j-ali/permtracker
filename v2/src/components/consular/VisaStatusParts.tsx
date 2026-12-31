@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowRightIcon,
   ArrowsLeftRightIcon,
@@ -115,9 +115,9 @@ export function VisaStatusMeaning({ status, kind }: { status: VisaStatusKey; kin
       </p>{" "}
       {(MORE[status] ?? []).map((more) => (
         <p key={more.href} className="!mt-1">
-          <Link href={more.href} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+          <IntentLink href={more.href} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
             {keepWhole(more.label)} <ArrowRightIcon weight="bold" aria-hidden="true" className="size-4 shrink-0" />
-          </Link>
+          </IntentLink>
         </p>
       ))}
     </>

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -19,10 +19,10 @@ export function BlockLinkList({ id, rows, metaRight = false }: { id: string; row
       {rows.map(([block, meta]) => (
         <li key={block}>
           {" "}
-          <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row">
+          <IntentLink href={`/uscis-receipt-blocks/${block}`} className="blk-row">
             {block}{" "}
             <KeepWhole className={metaRight ? "blk-meta-r" : "blk-meta"}>{meta}</KeepWhole>
-          </Link>
+          </IntentLink>
         </li>
       ))}
     </ul>

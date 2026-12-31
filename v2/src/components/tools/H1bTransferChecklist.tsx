@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BuildingsIcon, UserIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -113,9 +113,9 @@ export function H1bTransferChecklist() {
                 <div className="max-w-3xl max-lg:pb-3">
                   <p className="mt-1">{keepWhole(s.text)}</p>{" "}
                   {s.more ? (
-                    <Link href={s.more.href} className="link inline-flex min-h-11 items-center font-bold">
+                    <IntentLink href={s.more.href} className="link inline-flex min-h-11 items-center font-bold">
                       {keepWhole(s.more.label)}
-                    </Link>
+                    </IntentLink>
                   ) : null}{" "}
                   <p className="mt-1 text-sm text-muted-foreground">
                     {"Source: "}
