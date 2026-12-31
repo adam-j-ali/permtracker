@@ -76,6 +76,8 @@ const LIB_ALLOWED: Record<string, number> = {
   "src/lib/api/route.ts": 1,
   "src/lib/auth/authGate.ts": 1,
   "src/lib/quietPush.ts": 1,
+  // Shortens the life of a page that already took its fallback; it reads nothing.
+  "src/lib/softRead.ts": 1,
   "src/lib/uscis/torchClient.ts": 2,
 };
 

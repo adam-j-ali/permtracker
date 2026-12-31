@@ -19,7 +19,7 @@ import type { ChecklistItemId, OnboardingCaseInfo, OnboardingContextValue, Onboa
 import { tourPhasesFor } from "@/lib/onboarding/constants";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, sideOf, sideWithPick, type Side } from "@/lib/audience";
 import { clearSignupSide, readSignupSide } from "@/lib/onboarding/signupSide";
-import { retryBriefly } from "@/lib/onboarding/retryBriefly";
+import { retryBriefly } from "@/lib/retryBriefly";
 import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 import { SideSwitched } from "./SideSwitched";
 

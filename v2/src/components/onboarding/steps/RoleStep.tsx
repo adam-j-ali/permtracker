@@ -12,7 +12,7 @@ import type { BoldPictureName } from "@/lib/boldPictures";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { handleOperationError } from "@/lib/errors";
-import { retryBriefly } from "@/lib/onboarding/retryBriefly";
+import { retryBriefly } from "@/lib/retryBriefly";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, type Side } from "@/lib/audience";
 import { WaitingSetup } from "./WaitingSetup";
 import { SwitchSide } from "../SwitchSide";

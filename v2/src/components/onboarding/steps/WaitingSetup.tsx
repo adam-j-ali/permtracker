@@ -24,7 +24,7 @@ import { carriedNumberNoun, cleanCarriedNumber, forgetCarriedNumber, forgetCarri
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { caseRoadView, roadNameOf, stepAt, stepInSentence } from "@/lib/caseRoadView";
 import { handleOperationError } from "@/lib/errors";
-import { retryBriefly } from "@/lib/onboarding/retryBriefly";
+import { retryBriefly } from "@/lib/retryBriefly";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import type { MyRoadAsk } from "@/lib/myCase/road";

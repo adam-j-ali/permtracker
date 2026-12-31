@@ -4,6 +4,11 @@ import { ConvexHttpClient } from "convex/browser";
 import { getFunctionName, type FunctionArgs, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { unstable_cache } from "next/cache";
 
+import { retryBriefly } from "@/lib/retryBriefly";
+
+/** The wait before a request the network dropped is sent once more. */
+const NETWORK_RETRY_MS = 300;
+
 /**
  * A Convex query for a page that is prerendered and revalidated on a window.
  *
@@ -33,7 +38,8 @@ export async function queryStatic<Q extends FunctionReference<"query">>(
   const read = unstable_cache(
     async () => {
       const client = new ConvexHttpClient(url, {
-        fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+        // Only a request that never got an answer is sent again; an answer that is an error isn't.
+        fetch: (input, init) => retryBriefly(() => fetch(input, { ...init, cache: "no-store" }), [NETWORK_RETRY_MS]),
       });
       return client.query(query, args);
     },

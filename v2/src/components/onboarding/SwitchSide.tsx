@@ -6,7 +6,7 @@ import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { MANAGING_ROLE, OWN_CASE_ROLE, type Side } from "@/lib/audience";
 import { handleOperationError } from "@/lib/errors";
-import { retryBriefly } from "@/lib/onboarding/retryBriefly";
+import { retryBriefly } from "@/lib/retryBriefly";
 
 /** What each side's first screen offers: one tap to the other side, for a way in that guessed wrong. */
 const OTHER: Record<Side, { to: Side; says: string }> = {

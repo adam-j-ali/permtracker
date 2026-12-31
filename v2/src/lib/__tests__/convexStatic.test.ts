@@ -71,6 +71,14 @@ describe("queryStatic", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("sends a request the network dropped once more, and no more than once", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed")).mockResolvedValueOnce(ok(3));
+    await expect(queryStatic(query, {}, 86400)).resolves.toBe(3);
+    fetchMock.mockReset().mockRejectedValue(new TypeError("fetch failed"));
+    await expect(queryStatic(query, { slug: "z" }, 86400)).rejects.toThrow("fetch failed");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps a good read for the page's window, keyed by the function and its arguments", async () => {
     fetchMock.mockImplementation(async () => ok(7));
     await queryStatic(query, { slug: "a" }, 21600);
