@@ -11,6 +11,7 @@ vi.mock("server-only", () => ({}));
 // Async server parts of their own: a test's synchronous render would wait on them for ever.
 vi.mock("@/components/updates/UpdatesHere", () => ({ UpdatesHere: () => null }));
 vi.mock("@/components/uscis/SilentUpdateLink", () => ({ SilentUpdateLink: () => null }));
+vi.mock("@/components/uscis/SilentUpdatesLine", () => ({ SilentUpdatesLine: () => null }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
@@ -409,7 +410,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     const section = container.querySelector("section#median")!;
     expect(section.querySelector("#workload")).not.toBeNull();
     const line = section.querySelector("summary")!.textContent ?? "";
-    expect(line).toContain("Median");
+    expect(line).toContain("Half were decided within");
     expect(line).toContain("waiting at the end of");
   });
 

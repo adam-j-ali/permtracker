@@ -16,12 +16,10 @@ export function QuarterFigures({
   quarters,
   at,
   form,
-  medianLabel,
 }: {
   quarters: readonly PackedQuarter[];
   at: string;
   form: string;
-  medianLabel: string | null;
 }) {
   const { picked: q, before, yearAgo } = quarterCompare(quarters, at);
   if (!q) return null;
@@ -79,7 +77,7 @@ export function QuarterFigures({
         <Figure
           kind="official"
           tone="ink"
-          label={`Median${medianLabel ? `, ${medianLabel}` : ""}`}
+          label="Half were done within"
           icon={<HourglassMediumIcon weight="bold" />}
           value={monthsPhrase(q.median)}
           trend={quarterMoved(q.median, before?.median ?? null, before?.label ?? "", "bad", "months")}

@@ -20,7 +20,7 @@ import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { cn } from "@/lib/utils";
 
 /** One question: its short answer large, a picture of it, and where it's told in full. */
-function Card({ icon, q, figure, children, tint, href, more }: { icon: ReactNode; q: string; figure?: string; children: ReactNode; tint: string; href?: string; more?: string }) {
+export function Card({ icon, q, figure, children, tint, href, more }: { icon: ReactNode; q: string; figure?: string; children: ReactNode; tint: string; href?: string; more?: string }) {
   return (
     <li className={cn("@container flex flex-col p-5 sm:p-6", tint)}>
       <h3 className={cn(CARD_TITLE, "flex items-start gap-2.5")}>

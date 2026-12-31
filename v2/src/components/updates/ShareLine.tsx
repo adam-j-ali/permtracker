@@ -47,6 +47,7 @@ export function ShareLine({
   event = "daily_line_shared",
   quiet = false,
   apps = true,
+  bare = false,
   picture,
   className,
 }: {
@@ -58,6 +59,8 @@ export function ShareLine({
   quiet?: boolean;
   /** False where the page's own share row sits right under the line: the same three apps are never offered twice. */
   apps?: boolean;
+  /** The buttons alone, where the page's own answer above already says the line. */
+  bare?: boolean;
   /** The same facts as a square picture to share: a lazily loaded part, mounted only once it's asked for. */
   picture?: ReactNode;
   className?: string;
@@ -82,8 +85,8 @@ export function ShareLine({
   return (
     <div className={className}>
       {/* A form's number in the line (I-485, I-765) never splits at its hyphen; the copied text stays the plain line. */}
-      <p className="max-w-3xl border-l-4 border-foreground bg-tint px-4 py-3 text-base leading-relaxed text-foreground">{keepWhole(line)}</p>{" "}
-      <div className="mt-3 flex flex-wrap gap-2">
+      {bare ? null : <p className="max-w-3xl border-l-4 border-foreground bg-tint px-4 py-3 text-base leading-relaxed text-foreground">{keepWhole(line)}</p>}{" "}
+      <div className={cn("flex flex-wrap gap-2", bare ? null : "mt-3")}>
         {canShare ? (
           <button type="button" onClick={share} className={buttonVariants({ variant: quiet ? "outline" : "default", size: "default" })}>
             <ShareNetworkIcon size={16} weight="bold" aria-hidden="true" /> Share this
