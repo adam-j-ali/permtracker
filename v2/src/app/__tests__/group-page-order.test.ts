@@ -6,8 +6,8 @@ import { closesWithShellBox } from "@/lib/stageLinks";
 
 /**
  * The order of a city's, an industry's and a country's page (one template, components/groups): the employer page's
- * pattern. The name and its answer line, the case box first on a phone, three figures, then who files here and for
- * what, the years, and the rest folded; the frame around it draws the one closing case box. Nothing a reader used was removed: the fourth
+ * pattern. The name and its answer line, the case box first on a phone, three figures, then the years drawn, who
+ * files here and for what, and the rest folded; the frame around it draws the one closing case box. Nothing a reader used was removed: the fourth
  * figure (the span of years) is the decisions' note and the answer line, and the long lists fold.
  * The page is an async server component over several reads, so its order is held here in the source.
  */
@@ -43,14 +43,14 @@ describe("a city's, an industry's or a country's page", () => {
     expect(VIEW).not.toMatch(/bg-sage p-4 border-2/);
   });
 
-  it("runs who files, the years, then the rest folded, and leaves the closing box to the frame", () => {
+  it("runs the years, who files, then the rest folded, and leaves the closing box to the frame", () => {
     const src = detailPage();
     expect(increasing(positions(src, ["<ProfileHeader", "<GroupView", "<CityReference", 'summary="Its H-1B record"', "<DataProvenance"]))).toBe(true);
     // One box near the top, none of its own at the end.
     expect(src.match(/<CaseNextStep/g)).toHaveLength(1);
     expect(closesWithShellBox("/perm-cities/new-york-ny")).toBe(true);
     const view = VIEW.slice(VIEW.indexOf("export function GroupView("));
-    expect(increasing(positions(view, ['<Chapter id="who"', '<Chapter id="years"', '<ChapterFold summary="More of the record"']))).toBe(true);
+    expect(increasing(positions(view, ['<Chapter id="years"', '<Chapter id="who"', '<ChapterFold summary="More of the record"']))).toBe(true);
   });
 
   it("keeps the sponsors and the jobs open, and folds every other list", () => {

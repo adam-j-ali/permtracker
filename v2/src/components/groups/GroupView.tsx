@@ -239,20 +239,6 @@ export function GroupView({
 
   return (
     <>
-      {lead.length > 0 ? (
-        <Chapter id="who" title="Who files here, and for what" dek="The sponsors and the jobs with the most decisions.">
-          {d.byYear ? (
-            <SearchParamsBoundary>
-              <WhoByYear years={packGroupYears(d.byYear)} showStates={kind !== "city"}>
-                <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">{lead}</div>
-              </WhoByYear>
-            </SearchParamsBoundary>
-          ) : (
-            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">{lead}</div>
-          )}
-        </Chapter>
-      ) : null}
-
       {years.length > 1 ? (
         <Chapter id="years" title="Year by year">
           <YearBars
@@ -266,6 +252,20 @@ export function GroupView({
               <FiscalYearsPick years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
             )}
           </SearchParamsBoundary>
+        </Chapter>
+      ) : null}
+
+      {lead.length > 0 ? (
+        <Chapter id="who" title="Who files here, and for what" dek="The sponsors and the jobs with the most decisions.">
+          {d.byYear ? (
+            <SearchParamsBoundary>
+              <WhoByYear years={packGroupYears(d.byYear)} showStates={kind !== "city"}>
+                <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">{lead}</div>
+              </WhoByYear>
+            </SearchParamsBoundary>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">{lead}</div>
+          )}
         </Chapter>
       ) : null}
 
