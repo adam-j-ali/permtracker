@@ -19,7 +19,8 @@ export function NextUp({
   action,
   deadline,
   petitionForm,
-  main = (content) => <div className="next-up-main max-[359px]:flex-wrap">{content}</div>,
+  // Unpressed, a caret points the way a shut one does (.fold-caret).
+  main = (content) => <div className="next-up-main max-[359px]:flex-wrap [&_.fold-caret]:-rotate-90">{content}</div>,
   children,
 }: {
   action: NextAction;
