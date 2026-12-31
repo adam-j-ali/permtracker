@@ -58,10 +58,11 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** The dates the line is drawn from before the reader types their own; every other date on it comes from the rules. */
 const EXAMPLE = { pwdDate: "2026-01-15", firstRecruitment: "2026-02-01", lastRecruitment: "2026-03-01" };
 
-/** The deadlines as one dated line: from the wage determination to the last date, each one between ticked and named. */
+/** The deadlines as one dated line: from the wage determination to the day the filing window closes (the last date
+ *  until recruitment gives one), each one between ticked and named. A date past the close is in the list below. */
 function DeadlineLine({ pwdDate, rows }: { pwdDate: string; rows: PermDeadlines["rows"] }) {
-  const end = rows[rows.length - 1]!;
-  const marks: RulerMark[] = rows.slice(0, -1).map((r) => ({ at: r.date, label: r.short, tone: r.short === "File from" ? "good" : "ink" }));
+  const end = rows.find((r) => r.short === "Window closes") ?? rows[rows.length - 1]!;
+  const marks: RulerMark[] = rows.filter((r) => r !== end).map((r) => ({ at: r.date, label: r.short, tone: r.short === "File from" ? "good" : "ink" }));
   return (
     <DateRuler className="mt-4" from={pwdDate} to={end.date} fromLabel="Wage decided" toLabel={end.short} marks={marks} emptyHint="No dates to draw" />
   );

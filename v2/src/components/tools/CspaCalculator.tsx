@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
 import { FIELD_BOX } from "@/lib/fieldBox";
-import { longDayOf } from "@convex/lib/months";
+import { longDayOf, shortDayOf } from "@convex/lib/months";
 
 /** The Label component's look, for the rows that are a group rather than one field. */
 const LABEL = "block text-sm font-semibold leading-none";
@@ -260,7 +260,7 @@ export function CspaCalculator({
         ) : (
           <>
             <p className="text-base leading-relaxed text-soft">
-              <KeepWhole>{`For example: a child born ${longDayOf(EXAMPLE.birth)}, whose parent's I-140 was filed ${longDayOf(EXAMPLE.filed)} and approved ${longDayOf(EXAMPLE.approved)}, with a visa available from ${longDayOf(example.counted!.availableFrom)}. Enter your dates and this becomes yours.`}</KeepWhole>
+              <KeepWhole>{`For example: born ${shortDayOf(EXAMPLE.birth)}, the parent's I-140 filed ${shortDayOf(EXAMPLE.filed)} and approved ${shortDayOf(EXAMPLE.approved)}, a visa from ${shortDayOf(example.counted!.availableFrom)}. Enter your dates and this becomes yours.`}</KeepWhole>
             </p>{" "}
             <p className={cn("mt-3 flex items-center gap-3 border-2 border-border p-4 font-heading text-2xl font-bold", TONE.good.box)}>
               <CheckCircleIcon size={28} weight="bold" className="shrink-0" aria-hidden="true" />{" "}
