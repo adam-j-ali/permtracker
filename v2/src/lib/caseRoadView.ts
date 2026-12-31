@@ -464,3 +464,7 @@ export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string,
   }
   return {};
 }
+
+/** Whether DOL still has the case: a wage request, recruitment or a PERM that's under way. */
+export const isAtDol = (steps: readonly { id: string; state: string }[]): boolean =>
+  steps.some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");

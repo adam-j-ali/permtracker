@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { BulletinLine } from "@/lib/bulletinLineHistory";
 import { dataFetch } from "@/lib/net/dataFetch";
-import { lineKeyOf, withVisaCurrent, type ChartMonth, type LineReading } from "@/lib/visaAvailability";
+import { useSeededValues } from "@/components/app/FirstReads";
+import { lineKeyOf, lineReadKey, withVisaCurrent, type ChartMonth, type LineReading } from "@/lib/visaAvailability";
 import { easternDay } from "@convex/lib/time";
 
 /**
@@ -15,10 +16,19 @@ import { easternDay } from "@convex/lib/time";
  */
 export function useVisaCurrent(cases: readonly object[] | null | undefined): <T extends object>(c: T) => T {
   const keys = [...new Set((cases ?? []).map((c) => lineKeyOf(c)).filter((k): k is string => k !== null))].sort().join(",");
-  const [read, setRead] = useState<Readonly<Record<string, LineReading>>>({});
+  // A line the server already read (lib/firstReads.ts) is on the case from the first draw, and isn't asked again.
+  const seeded = useSeededValues();
+  const [read, setRead] = useState<Readonly<Record<string, LineReading>>>(() =>
+    Object.fromEntries(
+      keys.split(",").flatMap((key) => {
+        const reading = seeded[lineReadKey(key)] as LineReading | undefined;
+        return reading ? [[key, reading]] : [];
+      }),
+    ),
+  );
   // Today, Eastern, read once on mount: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
-  const asked = useRef(new Set<string>());
+  const asked = useRef(new Set<string>(Object.keys(read)));
   const mounted = useRef(true);
 
   useEffect(() => {

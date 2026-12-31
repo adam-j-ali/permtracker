@@ -11,7 +11,7 @@ import Link from "next/link";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, BookmarkSimpleIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, PrinterIcon, TrashIcon } from "@phosphor-icons/react";
-import { caseRoadView } from "@/lib/caseRoadView";
+import { caseRoadView, isAtDol } from "@/lib/caseRoadView";
 import { CaseHeader, caseHeading } from "@/components/cases/detail/CaseHeader";
 import { CaseNameEditor } from "@/components/cases/detail/CaseNameEditor";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -495,7 +495,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // What the calendar switch does next, in the menu's words.
   const calendarWords = checkingCalendar ? "Checking your calendar" : !isGoogleConnected ? "Connect Google Calendar" : caseData.calendarSyncEnabled ? "Stop syncing to Google Calendar" : "Sync to Google Calendar";
   // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
-  const atDol = caseRoadView(caseData as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");
+  const atDol = isAtDol(caseRoadView(caseData as never));
   const { title: caseTitleText } = caseHeading(caseData, mine);
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isSample = caseData.isSample;

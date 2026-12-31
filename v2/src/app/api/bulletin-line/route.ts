@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { categoriesIn } from "@/lib/db/bulletin";
-import { getFamilyBulletinSeries, getVisaBulletinSeries } from "@/lib/db/publicData";
+import { readBulletinLine } from "@/lib/db/bulletinReading";
 import type { CountryKey } from "@/lib/perm";
 
-import { LINE_COUNTRIES, lineOf, type LineChartSet } from "@/lib/bulletinLineHistory";
-import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
+import { LINE_COUNTRIES, type LineChartSet } from "@/lib/bulletinLineHistory";
 
 /**
  * GET /api/bulletin-line?set=employment&category=EB2&country=india
@@ -30,23 +28,19 @@ export async function GET(req: Request) {
       { status: 400 },
     );
   }
-  let series;
+  let reading;
   try {
-    series = set === "family" ? await getFamilyBulletinSeries() : await getVisaBulletinSeries();
+    reading = await readBulletinLine(set, category, country);
   } catch (e) {
     console.error("[bulletin-line] read failed", e);
     return NextResponse.json({ ok: false, message: "The bulletin archive couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
-  const held = categoriesIn(series);
-  if (!held.includes(category)) {
+  const { held, ...body } = reading;
+  if (!body.line) {
     return NextResponse.json({ ok: false, message: `The archive holds no ${category} line. It holds ${held.join(", ")}.` }, { status: 404 });
   }
-  // The chart USCIS accepts for an I-485 this month, from its own notice (never fatal: null when it can't be read).
-  const months = await getUscisChartMonths();
-  const uscisCharts = months?.map((m) => ({ month: m.month, chart: set === "family" ? m.family : m.employment })) ?? null;
   return NextResponse.json(
-    // `uscisChart` is the newest month alone, for a tab opened before every month was sent.
-    { ok: true, line: lineOf(set, category, country, series), uscisChart: uscisCharts?.[0] ?? null, uscisCharts },
+    { ok: true, ...body },
     // A new bulletin lands once a month; an hour behind it is the most a reader sees.
     { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
   );

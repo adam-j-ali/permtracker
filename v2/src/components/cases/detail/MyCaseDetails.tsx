@@ -17,7 +17,7 @@ import { useUnsavedEdit } from "./UnsavedEdits";
 import { holdsI539, I539_LABELS, I539_RECEIPT_FIELD, I539_RFE_DAYS, I539_RFE_MAIL_DAYS, i539Decided, i539Filed, type I539Facts, type I539Field } from "@convex/lib/i539";
 import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadlines";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
-import { caseRoadView, datedByEstimate, isH4StatusOnly, OWN_ROAD_ESTIMATED_STEPS, roadStepLines, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
+import { caseRoadView, isH4StatusOnly, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import type { GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
@@ -38,7 +38,7 @@ import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { I485_PERMIT_FORMS, PendingFormShares } from "./FormShares";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
-import { StepAnswerCard, StepAnswerRoom } from "./StepAnswerCard";
+import { datedAnswer, StepAnswerCard, StepAnswerRoom } from "./StepAnswerCard";
 import { StepEmail } from "./StepEmail";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { AfterVisaNote } from "./AfterVisaNote";
@@ -97,14 +97,13 @@ import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { tileId, type MyCaseField } from "@/lib/myCase/fields";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
-import { END, myCaseRoad, stepStarted, waitingSince, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
+import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
 import { i140PremiumCounts } from "@/lib/perm";
 import { guidePageOf, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
 import { caseBasisOf, greenCardPathOf, PERSONAL_ONLY_BASES, hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { useRoadEstimate } from "@/components/cases/useRoadWindow";
-import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { afterVisa } from "@/lib/afterVisa";
 import { awaitsInterview, finishesAbroad } from "@/lib/nvcOwnDay";
 import { asylumClock } from "@/lib/asylumClock";
@@ -219,9 +218,7 @@ export function MyCaseDetails({
   // When the step they're at is likely decided: the cases list's and the timeline's own estimate. The DOL card draws
   // the PERM's and the wage request's (answer), so the card here draws every other step's.
   const { window: estimate, figures, pending } = useRoadEstimate(roadData);
-  const dated = estimate && estimate.step !== "perm" && estimate.step !== "pwd" ? estimate : null;
-  const datedStep = dated ? road.steps.find((s) => s.state === "now" && s.key === WINDOW_STEP[dated.step]) : undefined;
-  const datedLine = dated && datedStep ? roadStepLines(figures, roadData, (d) => longDate(d) ?? d, today)[dated.step] : undefined;
+  const answered = datedAnswer(roadData, road.steps, estimate, figures, today);
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
   // Several steps can be under way at once: the one the road is at (stepAt) is where the case is, the others are in progress.
   const at = stepAt(road.steps.map((x) => ({ id: x.key, state: x.state })))?.id ?? null;
@@ -248,15 +245,8 @@ export function MyCaseDetails({
         {milestone ? <MilestoneCard m={milestone} onClose={close} headingAs="h3" /> : null}{" "}
         <ToDoNow deadlines={deadlines} today={today} />{" "}
         {answer}{" "}
-        {dated && datedStep && datedLine ? (
-          <StepAnswerCard
-            caseData={roadData}
-            step={{ id: dated.step, name: datedByEstimate(roadData, dated.step) ?? datedStep.title }}
-            window={dated}
-            line={datedLine}
-            started={waitingSince(road.steps, dated.step)}
-            today={today}
-          />
+        {answered ? (
+          <StepAnswerCard caseData={roadData} today={today} {...answered.card} />
         ) : pending ? (
           <StepAnswerRoom />
         ) : null}{" "}
@@ -303,7 +293,7 @@ export function MyCaseDetails({
                 samples={samples}
                 // The sample's numbers are never the person's: nothing is offered to add to them.
                 doors={caseData.isSample === true ? null : accountUpdates.doors}
-                answered={!!datedLine && s.key === datedStep?.key}
+                answered={s.key === answered?.key}
                 today={today}
               />
             ))}

@@ -17,7 +17,12 @@ import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { easternDay } from "@/lib/time";
 import { readStepFigures } from "@/lib/db/stepFigures";
 import { stepFiguresRequest } from "@/lib/stepFiguresRequest";
-import { homeStepAsk, stepFiguresKey } from "@/lib/greenCard/stepAsk";
+import { homeStepAsk, stepAskQuery, stepFiguresKey } from "@/lib/greenCard/stepAsk";
+import { readBulletinLine } from "@/lib/db/bulletinReading";
+import { needsStepFigures } from "@/lib/caseRoadView";
+import { lineKeyOf, lineReadKey } from "@/lib/visaAvailability";
+import type { LineChartSet } from "@/lib/bulletinLineHistory";
+import type { CountryKey } from "@/lib/perm";
 import { firstReadKey, type FirstReads } from "@/lib/firstReadKey";
 import { sideOf, type Side } from "@/lib/audience";
 import { DRAWN, type Shape } from "@/lib/firstReadFields";
@@ -25,7 +30,7 @@ import { softFail } from "@/lib/softRead";
 
 /** Past this the page is left to the browser's own queries, so a slow read never holds the page back. */
 const DEADLINE_MS = 800;
-/** The step figures the waiting home waits for get their own, shorter wait. */
+/** The public figures beside a waiting person's own reads get their own, shorter wait. */
 const STEP_DEADLINE_MS = 400;
 /** A longer answer (a firm with hundreds of cases) would weigh the document more than it saves: the browser asks. */
 export const MOST_CHARS = 40_000;
@@ -75,8 +80,8 @@ export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>, 
       return [firstReadKey(name, args[name]), cut(shape, value)] as const;
     });
     const reads = Object.fromEntries(kept.filter(([, v]) => (JSON.stringify(v)?.length ?? 0) <= MOST_CHARS));
-    const steps = side === "waiting" && answers.has(getFunctionName(api.cases.list)) ? await waitingStepFigures(answers) : null;
-    return { owner, day: easternDay(), values: { ...reads, ...steps } };
+    const figures = side === "waiting" ? await Promise.all([homeFigures(answers), caseFigures(answers)]) : [];
+    return { owner, day: easternDay(), values: Object.assign(reads, ...figures) };
   } catch (error) {
     unstable_rethrow(error);
     console.error("[first reads]", error instanceof Error ? error.message : error);
@@ -84,20 +89,45 @@ export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>, 
   }
 }
 
-/**
- * The figures the waiting home dates its pending steps with (/api/step-estimates's own read), when its cases or its
- * receipts wait on one, under the key useStepFigures looks for. Empty past the deadline: the browser asks.
- */
-async function waitingStepFigures(answers: ReadonlyMap<string, unknown>): Promise<Record<string, unknown>> {
+/** A public figure read beside a person's own: one that fails or runs long costs itself alone, and the browser asks. */
+async function beside(key: string, read: () => Promise<object | null>): Promise<Record<string, unknown>> {
+  const value = await Promise.race([
+    read().catch(softFail("first-reads.figures", null)),
+    new Promise<null>((resolve) => setTimeout(resolve, STEP_DEADLINE_MS, null)),
+  ]);
+  return value ? { [key]: value } : {};
+}
+
+/** /api/step-estimates's own read for the request a page sends (useStepFigures), under the key it looks for. */
+function stepFigures(query: string): Promise<Record<string, unknown>> {
+  const [office, basis, form, visa] = ["office", "basis", "form", "class"].map((name) => new URLSearchParams(query).get(name));
+  return beside(stepFiguresKey(query), () => readStepFigures(stepFiguresRequest({ office, basis, form, class: visa })));
+}
+
+/** The figures the waiting home dates its pending steps with, when its cases or its receipts wait on one. */
+async function homeFigures(answers: ReadonlyMap<string, unknown>): Promise<Record<string, unknown>> {
+  if (!answers.has(getFunctionName(api.cases.list))) return {};
   const cases = answers.get(getFunctionName(api.cases.list)) as Parameters<typeof homeStepAsk>[0];
   const list = answers.get(getFunctionName(api.caseReceipts.mine)) as { receipts: { form: string }[] } | null | undefined;
   const ask = homeStepAsk(cases?.filter((c) => !hasNoGreenCard(c)), list?.receipts.map((r) => r.form) ?? []);
-  if (!ask.timed) return {};
-  const params = new URLSearchParams(ask.query);
-  const figures = await Promise.race([
-    // A read that fails costs these figures alone, never the person's own first reads.
-    readStepFigures(stepFiguresRequest({ office: params.get("office"), basis: params.get("basis"), form: null, class: null })).catch(softFail("first-reads.steps", null)),
-    new Promise<null>((resolve) => setTimeout(resolve, STEP_DEADLINE_MS, null)),
+  return ask.timed ? stepFigures(ask.query) : {};
+}
+
+/** A case page's own: the figures its estimate is dated with, and the visa bulletin line the case stands in. */
+async function caseFigures(answers: ReadonlyMap<string, unknown>): Promise<Record<string, unknown>> {
+  const c = answers.get(getFunctionName(api.cases.get)) as (Record<string, unknown> & { isSample?: boolean }) | null | undefined;
+  if (!c || c.isSample) return {};
+  const line = lineKeyOf(c);
+  const [set, category, country] = (line ?? "").split("|");
+  const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice : null;
+  const read = await Promise.all([
+    needsStepFigures(c) ? stepFigures(stepAskQuery(office, c.caseBasis ?? null, c as Parameters<typeof stepAskQuery>[2])) : {},
+    line
+      ? beside(lineReadKey(line), async () => {
+          const { held: _held, ...reading } = await readBulletinLine(set as LineChartSet, category!, country as CountryKey);
+          return reading.line ? reading : null;
+        })
+      : {},
   ]);
-  return figures ? { [stepFiguresKey(ask.query)]: figures } : {};
+  return Object.assign({}, ...read);
 }
