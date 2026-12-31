@@ -60,6 +60,8 @@ describe("USCIS's posted time with ours beside it", () => {
     readTimesAtPlace.mockResolvedValue(ok({ place: "Nebraska Service Center" }));
     const r = await processingTimes({ form: "I-140", office: "NSC" });
     expect(r.ok && r.data.place).toBe("Nebraska Service Center");
+    // Texas goes by TSC in people's reports and SSC on USCIS's list.
+    expect((await processingTimes({ form: "I-140", office: "TSC" })).ok).toBe(true);
     const field = await processingTimes({ form: "I-140", office: "SFR" });
     expect(field.ok).toBe(false);
   });

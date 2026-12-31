@@ -19,6 +19,7 @@ import { GRAINS } from "@/lib/search/periods";
 import { PROGRAMS, STATUS_GROUPS } from "@/lib/search/query";
 import { groupable, HINT, recordSet, type RecordSet } from "@/lib/search/records";
 import { RECORD_SETS } from "@/lib/search/recordSets";
+import { timeDateOf } from "@/lib/search/recordTime";
 
 /** Rows one answer hands the model: enough to name the first few, small enough to leave it room for the reply. */
 const ROWS = 10;
@@ -298,6 +299,32 @@ export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { lis
 
 const UNREAD = "The search couldn't be read just now.";
 
+type SearchRoute = (request: Request) => Promise<Response>;
+const NEWEST_KEPT_MS = 60 * 60_000;
+const newestKept = new Map<string, { at: number; newest: string | null }>();
+
+/**
+ * The newest day or month a list holds, so "last month" of a table its publisher has let fall behind is answered with
+ * the month it stops at. Null for a list with no date, and for one read a few values of something else at a time (a
+ * letter): a list read by its own date opens on its newest.
+ */
+async function newestIn(set: RecordSet, get: SearchRoute): Promise<string | null> {
+  const time = timeDateOf(set, {});
+  if (!time || (set.bound && set.bound.field !== time.field.key)) return null;
+  const kept = newestKept.get(set.key);
+  if (kept && Date.now() - kept.at < NEWEST_KEPT_MS) return kept.newest;
+  const params = searchAddress(set, new URLSearchParams({ sort: `${time.field.key}-desc` }), []);
+  params.set("view", "records");
+  params.set("per", "1");
+  const res = await get(new Request(`${SITE_URL}/api/search?${params}`));
+  if (!res.ok) return null;
+  const { rows } = (await res.json()) as { rows?: { values?: Record<string, unknown> }[] };
+  const value = rows?.[0]?.values?.[time.field.key];
+  const newest = typeof value === "string" || typeof value === "number" ? String(value) : null;
+  newestKept.set(set.key, { at: Date.now(), newest });
+  return newest;
+}
+
 /** `ip` is the visitor's address, which the route counts these reads against, with the searches they make on the site. */
 export async function masterSearch(ask: MasterSearchInput, ip: string | null): Promise<Record<string, unknown>> {
   const known = ask.list ? (CASES.some((c) => c.key === ask.list) || recordSet(ask.list) ? ask.list : null) : null;
@@ -324,8 +351,11 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
   if (said.some((s) => s.includes("left out")))
     return { error: "Not answered: a filter wasn't understood, and without it the figure would cover more than was asked.", why: said, fields: describe(known, CHOICES_AFTER_A_MISS), suggestion: "Correct the filter and ask again." };
   const answer = rounded(answerOf(known === "courts" && Array.isArray(body.rows) ? { ...body, rows: await namedCourtRows(body.rows) } : body, counted));
+  const set = recordSet(known);
+  const newest = set ? await newestIn(set, GET) : null;
   return {
-    source: recordSet(known)?.source ?? "PERM Tracker's search",
+    source: set?.source ?? "PERM Tracker's search",
+    ...(newest ? { newestThisRecordHolds: newest } : {}),
     ...answer,
     ...(said.length ? { note: said.join(". ") } : {}),
     ...(counted && !ask.by && !ask.period && !ask.compare ? { rows: "The numbers themselves are on the page." } : {}),

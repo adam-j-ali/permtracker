@@ -43,6 +43,13 @@ describe("the assistant's search of every record", () => {
     expect(asked[0]!.headers.get("x-real-ip")).toBe("203.0.113.7");
   });
 
+  it("says the newest month a record holds, so a table that fell behind isn't read as last month", async () => {
+    answer = { total: 1, rows: [{ values: { month: "2026-02", place: "Mumbai" } }] };
+    expect(await masterSearch({ list: "iv-issued", filters: "place=Mumbai&month=2026-11" }, null)).toMatchObject({ newestThisRecordHolds: "2026-02" });
+    // The second read is the record's own newest row, whatever the person filtered by.
+    expect(asked[1]!.url).not.toContain("Mumbai");
+  });
+
   it("stops at the 1,000th row", () => {
     expect(MasterSearchInputSchema.safeParse({ list: "perm", page: 101 }).success).toBe(false);
   });

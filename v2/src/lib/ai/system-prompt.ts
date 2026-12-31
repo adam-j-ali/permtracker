@@ -16,6 +16,8 @@ import {
   USCIS_MAIL_DAYS,
 } from '@/lib/perm';
 import { LATER_DECISIONS_OPEN } from '@convex/lib/laterDecisions';
+import { fiscalYearOf } from '@convex/lib/months';
+import { easternDay } from '@convex/lib/time';
 import { REVOKED_APPEAL_DAYS } from '@convex/lib/perm/calculators/deniedPetition';
 import { MOTION_DAYS } from '@convex/lib/perm/calculators/motionDeadline';
 import { RECRUITMENT_STEPS, stepInSentence } from '@convex/lib/perm/recruitment/steps';
@@ -195,7 +197,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **timesAtPlace**: How long at one named USCIS office, service center or consulate, for a form or every step, each source apart
 - **reportedTimelines**: How long each step took for people who reported their cases (self-reported), everywhere together
 - **estimateAccuracy**: How close our own estimates land
-- **masterSearch**: Every record the site holds, when no tool above gives the figure asked for: by office, center, country, state, month, employer or category, compared or by period. Send \`about\` to find the list, then \`list\` with its filters. A filter it says it left out wasn't applied: fix it before answering. When a record's newest month is before the one they asked for, say first which month it stops at. Spell out a code only as the record or a tool names it, never from memory
+- **masterSearch**: Every record the site holds, when no tool above gives the figure asked for: by office, center, country, state, month, employer or category, compared or by period. Send \`about\` to find the list, then \`list\` with its filters. A filter it says it left out wasn't applied: fix it before answering. When \`newestThisRecordHolds\` is before the month they asked for (\"last month\"), open by saying the newest one it holds, then give that one. Spell out a code only as the record or a tool names it, never from memory
 - **calculateDate**: A deadline or a last day from dates they give. Never work one out yourself
 - **whichUscisForm**: Which form they need, one question at a time
 
@@ -466,6 +468,7 @@ export function buildSystemPromptWithContext(context?: {
   }
   if (context.currentDate) {
     contextLines.push(`- Current date: ${context.currentDate}`);
+    contextLines.push(`- The government's fiscal year now is FY${fiscalYearOf(easternDay(Date.now()))}: each runs October to September. "This fiscal year" is that one, still being filled.`);
   }
 
   if (context.answeredAt) {

@@ -26,7 +26,7 @@ import { FAMILY_FORMS, FORM_STEPS } from "@/lib/formSteps";
 import { peopleAheadOf, readLine } from "@/lib/greenCard/lineAhead";
 import { LINE_CATEGORY_LABEL, LINE_COUNTRY_LABEL, rangeText, type LineCategory } from "@/lib/greenCardLine";
 import { captureError } from "@/lib/sentry";
-import { isCenter, officeByCode } from "@/lib/uscisOffices";
+import { isCenter, officeByCode, officeKey } from "@/lib/uscisOffices";
 
 type Data = Record<string, unknown>;
 type Read = ReadResult<Data>;
@@ -153,8 +153,8 @@ export interface PostedAsk {
  * center has no posted time of its own, so it's answered as a place: the centers' time together, and what people there saw.
  */
 export async function processingTimes(ask: PostedAsk): Promise<Read> {
-  const posted = named8In10( await readUscisProcessingTimes({ form: ask.form ?? null, office: ask.office ?? null, visa: ask.visa ?? null, zip: ask.zip ?? null, state: ask.state ?? null }));
-  const center = !posted.ok && posted.status === 404 && ask.form ? officeByCode(ask.office?.trim().toUpperCase() ?? "") : null;
+  const posted = named8In10(await readUscisProcessingTimes({ form: ask.form ?? null, office: ask.office ?? null, visa: ask.visa ?? null, zip: ask.zip ?? null, state: ask.state ?? null }));
+  const center = !posted.ok && posted.status === 404 && ask.form ? officeByCode(officeKey(ask.office?.trim().toUpperCase() ?? "")) : null;
   if (center && isCenter(center)) return timesAtPlace({ place: center.code, form: ask.form });
   const form = posted.ok ? (posted.data.form as string | null) : null;
   if (!posted.ok || !form || ask.office || ask.visa) return posted;
@@ -213,6 +213,17 @@ export async function bulletin(ask: BulletinAsk): Promise<Read> {
 const UPDATE_GROUPS: readonly (readonly (keyof AccountUpdatesAsk)[])[] = [["office", "category"], ["office"], ["center"], ["category"], ["country"], ["code"], ["form"]];
 
 export async function accountUpdates(ask: AccountUpdatesAsk): Promise<Read> {
+  return withoutEmptyDays(await narrowestUpdates(ask));
+}
+
+/** A small group's days with nobody in them are sixty rows of zeros the model reads for nothing. */
+function withoutEmptyDays(r: Read): Read {
+  const figures = r.ok ? (r.data.figures as { days?: unknown } | null | undefined) : null;
+  if (!r.ok || !figures || !Array.isArray(figures.days)) return r;
+  return { ...r, data: { ...r.data, figures: { ...figures, days: (figures.days as { people?: number }[]).filter((d) => d.people !== 0) } } };
+}
+
+async function narrowestUpdates(ask: AccountUpdatesAsk): Promise<Read> {
   const said = (Object.keys(ask) as (keyof AccountUpdatesAsk)[]).filter((k) => ask[k]?.trim());
   if (said.length <= 1) return readAccountUpdates(ask);
   let first: Read | null = null;
