@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import { CaseWho, hasWho } from "@/components/cases/CaseWho";
 import { PagedList } from "@/components/ui/paged-list";
 import { useNearestUpdates } from "@/hooks/useNearestUpdates";
 import { readerToday } from "@/lib/readerToday";
@@ -16,7 +17,7 @@ import { caseListHref } from "@/lib/cases/caseListAddress";
 import { casePathFor } from "@/lib/notificationPath";
 import { groupWords } from "@/lib/updateGroups";
 import { quietCases, waitingSince } from "@/lib/uscis/quietCases";
-import { caseTitle } from "@convex/lib/caseLabel";
+import { caseTitle, type CaseNameParts } from "@convex/lib/caseLabel";
 import { shortDate } from "@convex/lib/months";
 import { WIDGET_LIST, WidgetHeader, WidgetLink, WidgetRow } from "./widget-primitives";
 
@@ -35,6 +36,10 @@ export default function UscisUpdatesWidget(): ReactNode {
   if (updated.length === 0) return null;
   const quiet = quietCases(waiting, found);
   const title = (id: string) => caseTitle(byId.get(id) as never);
+  const who = (id: string) => {
+    const c = byId.get(id) as CaseNameParts;
+    return hasWho(c) ? <CaseWho c={c} /> : null;
+  };
   return (
     <>
       <section aria-labelledby="uscis-updated-title">
@@ -49,6 +54,7 @@ export default function UscisUpdatesWidget(): ReactNode {
               <WidgetRow
                 href={casePathFor({ caseId: u.caseId, opensAt: "updates" })}
                 title={title(u.caseId)}
+                sub={who(u.caseId)}
                 aside={shortDate(u.lastOn!) ?? u.lastOn}
                 asideDetail={[u.silent ? "Silent update" : null, u.from === "client" ? "Shown by client" : null].filter(Boolean).join(", ") || undefined}
                 split
@@ -74,6 +80,7 @@ export default function UscisUpdatesWidget(): ReactNode {
                 <WidgetRow
                   href={casePathFor({ caseId: q.caseId, opensAt: "updates" })}
                   title={title(q.caseId)}
+                  sub={who(q.caseId)}
                   detail={`Usually ${q.usual} days or fewer ${groupWords(q.group)}`.trim()}
                   aside={`${q.days} days`}
                   split

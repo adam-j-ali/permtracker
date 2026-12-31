@@ -12,6 +12,7 @@
  * @module components/cases/CaseListRow
  */
 
+import { LastUpdateText } from "./LastUpdateText";
 import { memo } from "react";
 import Link from "next/link";
 import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
@@ -194,9 +195,7 @@ function LastUpdateCell({ update }: { update: CaseCardData["uscisUpdate"] }) {
     <div className="flex gap-2 xl:block xl:w-36">
       <dt className="text-muted-foreground">Last USCIS update</dt>{" "}
       <dd>
-        <span className="font-mono">{formatDeadlineDate(update.lastOn)}</span>
-        {update.silent ? <span className="text-data-info-ink">{" "}silent</span> : null}
-        {update.from === "client" ? <span className="text-muted-foreground">{" "}shown by client</span> : null}
+        <LastUpdateText update={{ ...update, lastOn: update.lastOn }} />
       </dd>
     </div>
   );
