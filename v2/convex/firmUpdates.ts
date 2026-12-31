@@ -56,6 +56,7 @@ export const lastUpdateValidator = v.object({
   week: v.number(),
   month: v.number(),
   from: v.union(v.literal("firm"), v.literal("client"), v.literal("both")),
+  savedOn: v.union(v.string(), v.null()),
 });
 
 /** Every live case with a saved or shown account, the newest update first and those with none last. */
