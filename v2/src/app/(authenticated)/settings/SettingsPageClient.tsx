@@ -19,6 +19,7 @@ import { SettingsUnsavedChangesProvider } from "@/components/settings/SettingsUn
 import DeadlineEnforcementToggle from "@/components/settings/DeadlineEnforcementToggle";
 import ProfileSection from "@/components/settings/ProfileSection";
 import OtherDevices from "@/components/settings/OtherDevices";
+import { OldChatsCard } from "@/components/settings/OldChatsCard";
 import PrivacyMaskToggle from "@/components/settings/PrivacyMaskToggle";
 import { NumbersSection } from "@/components/settings/numbers/NumbersSection";
 import NotificationPreferencesSection from "@/components/settings/NotificationPreferencesSection";
@@ -150,7 +151,8 @@ export function SettingsPageClient() {
             />{" "}
             {/* The privacy mask for screen sharing: saved on the account, like the profile above. */}
             <PrivacyMaskToggle />{" "}
-            <OtherDevices />
+            <OtherDevices />{" "}
+            <OldChatsCard />
           </div>
         );
       case "numbers":

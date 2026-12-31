@@ -83,6 +83,12 @@ export function sideWithPick(profile: SideProfile | null | undefined, picked: Si
   return sideOf(profile);
 }
 
+/**
+ * Whether a side has the assistant: the managing side alone, for now. Everything that shows it or answers for it asks
+ * here (its button, the checklist step, /api/chat), so opening it to the waiting side again is this line.
+ */
+export const hasAssistant = (side: Side | null | undefined): boolean => side === "managing";
+
 export const AUDIENCE_LABEL: Record<Audience, string> = {
   practice: "In practice",
   "own-case": "Own case",

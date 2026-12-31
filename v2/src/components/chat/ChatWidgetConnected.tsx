@@ -38,6 +38,7 @@ import { useAuthContext } from '@/lib/contexts/AuthContext';
 import { useAdminAuth } from '@/lib/admin/adminAuth';
 import { usePageContext } from '@/lib/ai/page-context';
 import { useOnboardingOptional } from '@/components/onboarding/OnboardingProvider';
+import { hasAssistant } from '@convex/lib/audience';
 import { captureError } from '@/lib/sentry';
 import { readOpenChat, signInOf, writeOpenChat } from '@/lib/chat/openChat';
 import { handleOperationError } from '@/lib/errors';
@@ -45,7 +46,12 @@ import { handleOperationError } from '@/lib/errors';
 // The history drawer is fetched and mounted on its first opening, and stays for its closing slide.
 const ChatHistory = dynamic(() => import('./ChatHistory').then((m) => m.ChatHistory), { ssr: false });
 
+/** The assistant, on the side that has it (hasAssistant). Nothing shows until the side is read, so it never flashes. */
 export function ChatWidgetConnected() {
+  return hasAssistant(useOnboardingOptional()?.side) ? <ConnectedWidget /> : null;
+}
+
+function ConnectedWidget() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [historyUsed, setHistoryUsed] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);

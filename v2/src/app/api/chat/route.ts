@@ -36,7 +36,7 @@ import { pageForAssistant } from '@/lib/ai/pageForAssistant';
 import { chatModel, PRIMARY_MODEL_NAME, reportMidStreamFailure } from '@/lib/ai/providers';
 import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
-import { sideOf } from '@convex/lib/audience';
+import { hasAssistant, sideOf } from '@convex/lib/audience';
 import { getSystemPrompt } from '@/lib/ai/system-prompt';
 import { asksOwnCase, nowInZone, savedTurns, siteAnswer, stepShowedCard } from '@/lib/ai/chatTurn';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
@@ -267,6 +267,16 @@ export async function POST(req: Request) {
       convertedMessages = compactAt(4, compactionInput);
     }
 
+    // The assistant is the managing side's (hasAssistant): a tab opened before that is told so, and nothing it holds is
+    // sent to a model. A profile that couldn't be read counts as the managing side, as it always has here.
+    const userProfile = await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(softFail("api/chat/route.fetchQuery", null));
+    if (userProfile && !hasAssistant(sideOf(userProfile))) {
+      return new Response(
+        JSON.stringify({ error: 'assistant_not_offered', message: 'The assistant is for accounts that manage cases. Your case, its dates and its alerts are on your journey page.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     // The chat's one-time "I agree" (Privacy Policy section 6: Gemini's free tier may use what it's sent). Nothing
     // goes to a model before it, and a failed read refuses with a 503 rather than reading as either answer.
     const consent = await fetchQuery(api.users.getAiChatConsent, {}, { token }).catch((error: unknown) => {
@@ -289,10 +299,8 @@ export async function POST(req: Request) {
     // Create cache stats tracker for this request
     const cacheStats = createCacheStats();
 
-    // Fetch action mode + user profile in parallel (profile needed for PostHog attribution)
     let actionMode: ActionMode = 'confirm'; // Default to safest mode
     const actionModePromise = fetchQuery(api.users.getActionMode, {}, { token });
-    const profilePromise = fetchQuery(api.users.currentUserProfile, {}, { token }).catch(softFail("api/chat/route.fetchQuery", null));
     try {
       const userActionMode = await actionModePromise;
       actionMode = userActionMode as ActionMode;
@@ -301,7 +309,6 @@ export async function POST(req: Request) {
       console.warn(`[Chat API] [${sessionId}] Failed to get action mode, using default (confirm):`, error);
       captureError(error);
     }
-    const userProfile = await profilePromise;
     const posthogUserId = userProfile?._id || "anonymous";
     // The server's own events obey the account's analytics switch and the browser's privacy signal.
     const captureAllowed = mayCapture(userProfile, req.headers);
