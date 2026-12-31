@@ -1,16 +1,12 @@
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, type ReactNode } from "react";
-import {
-  HourglassMediumIcon,
-  LightningIcon,
-  QuestionIcon,
-} from "@phosphor-icons/react/ssr";
-
 import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { FigureRow, TrendChip } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { RingChart, RingFigure } from "@/components/data/RingChart";
+import { WaitBars, type WaitBar } from "@/components/data/WaitBars";
+import { AnswerPanel } from "@/components/tools/Insight";
 import { PictureStops } from "@/components/ui/picture-stops";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -26,18 +22,20 @@ import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140Processi
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { POSTED_PROJECT } from "@/lib/uscisPosted";
 import { monthsLabel } from "@/lib/uscisQuarterlyShape";
+import { andWords } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
+import { DAYS_PER_MONTH } from "@convex/lib/time";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
 
 /**
  * A page that answers "How long does it take?" from one row of USCIS's posted processing times and premium processing:
- * the posted time at each office posting it now with its date, premium processing's time from USCIS's own page and the
- * case inquiry date on the first screen; then every posting since March 2022 office by office, premium processing in
+ * first one answer with its picture (the posted time, premium processing's beside it on the same scale); then whether
+ * it's getting slower, every posting since March 2022 office by office; then when USCIS takes a question; then premium processing in
  * USCIS's words, what the posted time means, the way on and a FAQ of only what the figures answer. The page reads the
  * row (getPostedReadings) and gives its words (src/lib/postedTimePage.ts); the NIW page and every visa class page draw
- * through it. A page with several rows (R-1's petition and its green card) gives the others as `also`: a figure and a
+ * through it. A page with several rows (R-1's petition and its green card) gives the others as `also`: a bar and a
  * history for each.
  */
 
@@ -86,6 +84,25 @@ function OfficeHistory({ line, scaleMax, plural }: { line: OfficeLine; scaleMax:
   );
 }
 
+/** Calendar days to a business day, to draw premium processing's bar on the posted time's scale. */
+const CALENDAR_PER_BUSINESS_DAY = 7 / 5;
+
+/** A line's posted time as a bar's length, in days. */
+const postedDays = (line: OfficeLine) => line.last.months * DAYS_PER_MONTH;
+
+/** Whether the office's time has moved since its first posting, in a sentence, with the direction's colour. */
+function slowerSaid(line: OfficeLine) {
+  const moved = sinceFirst(line);
+  if (!moved) return null;
+  const then = `${line.first.text} on ${day(line.first.published)}`;
+  const text = {
+    up: `Yes, it's slower: ${line.last.text} now, against ${then}.`,
+    down: `No, it's faster: ${line.last.text} now, against ${then}.`,
+    level: `No: it's ${line.last.text}, as it was on ${day(line.first.published)}.`,
+  }[moved.dir];
+  return { ...moved, text };
+}
+
 /** How many offices that stopped posting are drawn in the open: past it their charts wait under one line. */
 const SHOWN_ENDED = 4;
 
@@ -99,7 +116,7 @@ export interface PostedTimePageProps {
   also?: readonly { subject: PostedSubject; times: OfficeTimes | null }[];
   lead: string;
   faqs: readonly PostedFaq[];
-  /** Figures after USCIS's own in the first screen's row (people's reports), each its own `Figure`. */
+  /** People's reports, the card after USCIS's answer, each its own `Figure`. */
   figures?: ReactNode;
   /** Sections after every posting's history. */
   afterHistory?: ReactNode;
@@ -123,6 +140,41 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
   const since = drawn.map((r) => r.times.since).sort()[0];
   const noun = nounOf(subject);
   const ended = drawn.flatMap((r) => r.times.ended.map((l) => ({ key: `${r.subject.posted.subtype}-${l.office}`, line: named(r.subject, l), plural: r.subject.plural })));
+  const posting = drawn.flatMap((r) => r.times.now.map((l) => ({ subject: r.subject, line: l })));
+  const one = posting.length === 1 && !several ? posting[0]!.line : null;
+  const bars: WaitBar[] = [
+    ...posting.map((r) => ({
+      key: `${r.subject.posted.subtype}-${r.line.office}`,
+      label: one ? "Posted time" : several && posting.filter((x) => x.subject === r.subject).length === 1 ? r.subject.row! : named(r.subject, r.line).name,
+      days: postedDays(r.line),
+      figure: r.line.last.text,
+      tone: "subject" as const,
+      tip: `${r.line.name}\n8 in 10 done within ${r.line.last.text}`,
+    })),
+    ...(premium
+      ? [
+          {
+            key: "premium",
+            label: several ? `${subject.row} with premium processing` : "With premium processing",
+            days: premium.businessDays * CALENDAR_PER_BUSINESS_DAY,
+            figure: `${premium.businessDays} business days`,
+            tone: "review" as const,
+            tip: `Premium processing\nUSCIS acts within ${premium.businessDays} business days`,
+          },
+        ]
+      : []),
+  ];
+  const postedOn = [...new Set(posting.map((r) => day(r.line.last.published)))];
+  const source = [
+    postedOn.length ? `USCIS posted it on ${andWords(postedOn)}${one ? `, for ${one.name}` : ""}.` : null,
+    premium ? `Premium processing's time is from USCIS's page, updated ${day(premium.source.updated)}.` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const big = one ? one.last.text : posting.length === 0 && premium ? `${premium.businessDays} business days` : null;
+  const askable = posting.filter((r) => r.line.last.requestDate);
+  const oneOf = noun === "application" ? "an application" : "a petition";
+  const slower = one ? slowerSaid(one) : null;
   const endedCharts = (
     <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
       {ended.map((e) => (
@@ -144,68 +196,52 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(lead)}
-        </p>{" "}
-        <AnswerShare line={lead} path={path} />
-      </header>
+        </p>
+      </header>{" "}
 
-      <FigureRow className="mt-6">
-        {drawn.flatMap((r) =>
-          r.times.now.map((l) => (
-            <Fragment key={`${r.subject.posted.subtype}-${l.office}`}>
-              <Figure
-                kind="official"
-                label={several ? `${r.subject.row}, ${l.name}` : `Posted time, ${l.name}`}
-                icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
-                value={l.last.text}
-                trend={sinceFirst(l) ?? undefined}
-                note={`USCIS's figure in its ${day(l.last.published)} posting: ${POSTED_WITHIN_IN_TEN} in 10 of the ${r.subject.plural} it decided over the past six months took this long or less.${
-                  r.times.now.length > 1 && l.last.requestDate ? ` It takes a question about one received before ${day(l.last.requestDate)}.` : ""
-                }`}
-              />{" "}
-            </Fragment>
-          )),
-        )}
-        {premium ? (
-          <>
-            <Figure
-              kind="official"
-              label="With premium processing"
-              icon={<LightningIcon weight="bold" className="text-primary-text" />}
-              value={`${premium.businessDays} business days`}
-              note={`For USCIS to act, from its premium processing page, updated ${day(premium.source.updated)}.`}
-            />{" "}
-          </>
-        ) : null}
-        {only?.last.requestDate && !several ? (
-          <Figure
-            kind="official"
-            label={`You can ask USCIS about ${noun === "application" ? "an application" : "a petition"} received before`}
-            icon={<QuestionIcon weight="bold" className="text-primary-text" />}
-            value={day(only.last.requestDate)}
-            note={`The case inquiry date in USCIS's ${day(only.last.published)} posting.`}
-          />
-        ) : null}
-        {figures ? (
-          <>
-            {" "}
-            {figures}
-          </>
-        ) : null}
-      </FigureRow>{" "}
-      {/* Beside the figure it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
-      <PostedFollowForm
-        form={subject.posted.form}
-        choices={several ? [...new Set(rows.map((r) => r.subject.posted.form))] : undefined}
-        source={path.slice(1)}
-        className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
-      />{" "}
+      {bars.length > 0 ? (
+        <div data-source-kind="official">
+        <AnswerPanel
+          className="mt-6"
+          lead={
+            big ? (
+              <p className="font-heading text-5xl font-black leading-none tabular-nums sm:text-6xl">
+                {big}
+                {one && premium ? (
+                  <span className="mt-3 block text-xl font-bold leading-snug sm:text-2xl">{`or ${premium.businessDays} business days with premium`}</span>
+                ) : null}
+              </p>
+            ) : undefined
+          }
+          // Several rows have no one big figure, so the bars lead.
+          pictureFirst={!big}
+          picture={<WaitBars label={`How long USCIS takes with ${subject.one}`} rows={bars} />}
+          source={keepWhole(source)}
+        >
+          {keepWhole(
+            posting.length === 0
+              ? "With premium processing, USCIS acts within this."
+              : `USCIS finishes 8 in 10 ${plural} within ${one ? "this" : "the time on its bar"}, going by the ones it decided over the past six months.`,
+          )}
+        </AnswerPanel>
+        </div>
+      ) : null}{" "}
+      <div className="mt-4">
+        <AnswerShare line={lead} path={path} />
+      </div>{" "}
+      {figures ? <FigureRow className="mt-6">{figures}</FigureRow> : null}{" "}
 
       {since ? (
         <PageSection
           id="history"
-          title={`Every posting since ${day(since)}`}
-          lede={several ? "USCIS's posted time at each office, one column a posting." : `USCIS's posted time for ${plural} at each office, one column a posting.`}
+          title="Is it getting slower?"
+          lede={`Every posting since ${day(since)}: USCIS's posted time${several ? "" : ` for ${plural}`} at each office, one column a posting.`}
         >
+          {slower ? (
+            <>
+              <TrendChip trend={slower} className="mb-4" />{" "}
+            </>
+          ) : null}
           <ul className="grid grid-cols-1 gap-6">
             {drawn.flatMap((r) =>
               r.times.now.map((l) => (
@@ -243,6 +279,32 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
           </p>
         </PageSection>
       ) : null}{" "}
+
+      {askable.length > 0 ? (
+        <PageSection id="when-to-ask" title="When can I ask USCIS?">
+          {askable.length === 1 && !several ? (
+            <p className="max-w-3xl font-heading text-2xl font-bold leading-snug sm:text-3xl">
+              {keepWhole(`You can ask USCIS about ${oneOf} received before ${day(askable[0]!.line.last.requestDate!)}.`)}
+            </p>
+          ) : (
+            <FactRows
+              className="max-w-3xl"
+              rows={askable.map((r) => ({
+                label: named(r.subject, r.line).name,
+                body: keepWhole(`You can ask about one received before ${day(r.line.last.requestDate!)}.`),
+              }))}
+            />
+          )}{" "}
+          <p className="mt-3 text-sm text-soft">{`The case inquiry date in USCIS's ${andWords([...new Set(askable.map((r) => day(r.line.last.published)))])} posting.`}</p>
+        </PageSection>
+      ) : null}{" "}
+      {/* Under the dates it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
+      <PostedFollowForm
+        form={subject.posted.form}
+        choices={several ? [...new Set(rows.map((r) => r.subject.posted.form))] : undefined}
+        source={path.slice(1)}
+        className="mt-8 max-w-3xl border-2 border-border bg-card p-5"
+      />{" "}
 
       {afterHistory ? (
         <>

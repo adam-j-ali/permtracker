@@ -59,16 +59,17 @@ describe("/niw-processing-time", () => {
     expect(lead.split(/\s+/).length).toBeLessThanOrEqual(25);
   });
 
-  it("shows the office posting now, its history, premium processing and the inquiry date", async () => {
+  it("answers with the posted time beside premium processing's, then its history and the inquiry date", async () => {
     const { out, text } = await html();
-    expect(text).toMatch(/Posted time, Service Center Operations \(SCOPS\) 32 months .*17.5 months on September 5, 2025/);
-    expect(text).toContain("USCIS's figure in its November 20, 2026 posting: 8 in 10 of the NIW petitions it decided over the past six months took this long or less.");
-    expect(text).toContain("With premium processing 45 business days");
-    expect(text).toContain("For USCIS to act, from its premium processing page, updated November 10, 2026.");
-    expect(text).toContain("You can ask USCIS about a petition received before December 15, 2023");
+    expect(text).toContain("32 months or 45 business days with premium");
+    expect(text).toContain("Yes, it's slower: 32 months now, against 17.5 months on September 5, 2025.");
+    expect(text).toContain("USCIS finishes 8 in 10 NIW petitions within this, going by the ones it decided over the past six months.");
+    expect(text).toContain("USCIS posted it on November 20, 2026, for Service Center Operations (SCOPS).");
+    expect(text).toContain("updated November 10, 2026.");
+    expect(text).toContain("You can ask USCIS about a petition received before December 15, 2023.");
     // The history is drawn once, in its own section.
     expect(out).toContain('id="history"');
-    expect(text).not.toMatch(/Posted time, (Nebraska|Texas)/);
+    expect(text).not.toMatch(/posted it on [^.]*for (Nebraska|Texas)/);
   });
 
   it("sets people's reports beside USCIS's figure, labelled as theirs, with their count and window", async () => {
@@ -79,10 +80,10 @@ describe("/niw-processing-time", () => {
     expect(text).toContain("37 days faster");
     expect(text).toContain("typical time over 43 approved in the last 6 months, against the 6 months before");
     // The official figures and the reported ones say which kind each is.
-    expect([...out.matchAll(/data-source-kind="official"/g)]).toHaveLength(3);
+    expect([...out.matchAll(/data-source-kind="official"/g)]).toHaveLength(1);
     expect([...out.matchAll(/data-source-kind="community"/g)].length).toBeGreaterThanOrEqual(2);
-    // In the first row, after USCIS's own.
-    expect(text.indexOf("People's reports, without premium")).toBeGreaterThan(text.indexOf("You can ask USCIS about a petition"));
+    // The next card after USCIS's answer, ahead of the history.
+    expect(text.indexOf("People's reports, without premium")).toBeGreaterThan(text.indexOf("USCIS posted it on"));
     expect(text.indexOf("People's reports, without premium")).toBeLessThan(text.indexOf("Every posting since"));
   });
 

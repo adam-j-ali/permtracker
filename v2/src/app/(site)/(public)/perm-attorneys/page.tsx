@@ -25,6 +25,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { IndexHeader, IndexSearch } from "@/components/data/IndexHeader";
+import { LIST_SEARCH } from "@/lib/listSearch";
 import { filesThrough } from "@/lib/db/filesThrough";
 import { longDate } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
@@ -93,11 +94,8 @@ export default async function PermAttorneysPage() {
         lede="See how many PERM cases each law firm files and how many get approved, from DOL's published files."
         aside={
           <IndexSearch
-            title="Filter law firms"
-            action="/perm-attorneys#all"
-            placeholder="Fragomen, Berry Appleman"
+            {...LIST_SEARCH.attorney}
             examples={examples}
-            note="The start of the name is enough, and a firm DOL spells several ways counts once."
             footer={
               <>
                 Looking for a sponsor instead?{" "}

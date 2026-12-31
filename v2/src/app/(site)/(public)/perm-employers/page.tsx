@@ -30,6 +30,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { IndexHeader, IndexSearch } from "@/components/data/IndexHeader";
+import { LIST_SEARCH } from "@/lib/listSearch";
 import { Chapter } from "@/components/entities/Chapter";
 import { formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -127,12 +128,8 @@ export default async function PermEmployersPage() {
         }
         aside={
           <IndexSearch
-            title="Find an employer"
-            button="Search"
-            action="/perm-employers#all"
-            placeholder="Microsoft, Infosys..."
+            {...LIST_SEARCH.employer}
             examples={examples}
-            note="Every sponsor, including ones whose cases DOL hasn't published yet. Open one to follow it by email."
             footer={
               <>
                 Have a case number?{" "}

@@ -4,10 +4,12 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { SocFinder } from "@/components/soc/SocFinder";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BrowseIndexGrid, BrowseList, BrowseStrip } from "@/components/entities/EntityBrowse";
 import { ListPages } from "@/components/ui/list-pages";
 import { getSocTitlePages, type SocTitlePage } from "@/lib/db/socTitles";
-import { BROWSE_BUCKETS, bucketLabel, bucketPhrase, browseHref, isBrowseBucket, type BrowseBucket } from "@/lib/entityBrowse";
+import { bucketLabel, bucketPhrase, browseHref, isBrowseBucket } from "@/lib/entityBrowse";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { SOC_TITLES_BASE, titleBucketCounts, titleLetterDescription, titlesByBucket } from "@/lib/socTitleBrowse";
@@ -85,8 +87,6 @@ export async function titleLetterMetadata(letter: string): Promise<Metadata> {
 
 export async function TitleIndexBody() {
   const { total, counts, pageMin } = await titleDirectory();
-  const live = BROWSE_BUCKETS.filter((b) => counts[b] > 0);
-  const biggest = live.reduce<BrowseBucket | null>((best, b) => (best === null || counts[b] > counts[best] ? b : best), null);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -94,9 +94,8 @@ export async function TitleIndexBody() {
         <PagePicture name="books" />{" "}
         <h1 className={PAGE_TITLE}>Browse job titles A to Z</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          All {formatInt(total)} job titles with a page of their own, grouped by first letter.
-          {biggest ? ` ${bucketLabel(biggest)} is the biggest group at ${formatInt(counts[biggest])}.` : ""} Each page shows the
-          SOC codes employers filed the title under, and how often.
+          All {formatInt(total)} job titles with a page of their own, grouped by first letter. Each page shows the SOC codes
+          employers filed the title under, and how often.
         </p>{" "}
         <p className="mt-3 text-base">
           Want DOL&apos;s occupation groups and their wages instead?{" "}
@@ -105,17 +104,24 @@ export async function TitleIndexBody() {
           </Link>
         </p>
       </header>{" "}
+      {/* The finder of /soc-codes first: most people have a title in hand. */}
+      <div className="mt-6 max-w-3xl">
+        <SearchParamsBoundary>
+          <SocFinder examples={[]} />
+        </SearchParamsBoundary>
+      </div>{" "}
       <section className="mt-8">
         <h2 className={SECTION_TITLE}>Pick a letter</h2>{" "}
         {/* The letters first; how a title earns a page comes after them. */}
         <BrowseIndexGrid base={SOC_TITLES_BASE} counts={counts} plural="titles" className="mt-4" />{" "}
         <p className="mt-6 max-w-3xl text-base text-muted-foreground">
           {keepWhole(pageMin ? `A title gets a page at ${formatInt(pageMin)} filings across DOL's PERM, wage request and H-1B files. ` : "")}
-          Seniority doesn&apos;t make a new title: Sr. Software Engineer III is counted as Software Engineer. The{" "}
+          Seniority doesn&apos;t make a new title: Sr. Software Engineer III is counted as Software Engineer. The search
+          box takes any title, the ones too small for a page included. See{" "}
           <Link href={SOC_TITLES_BASE} className="link">
-            SOC code finder
+            the SOC code finder
           </Link>{" "}
-          takes any title, the ones too small for a page included.
+          for occupation groups too.
         </p>
       </section>{" "}
       <DataProvenance datasets={SOURCES} />
