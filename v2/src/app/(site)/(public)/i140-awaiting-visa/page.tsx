@@ -34,16 +34,15 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { FinePrint } from "@/components/data/FinePrint";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
-import { RecordStrip } from "@/components/home/RecordStrip";
 import { QuarterlyEmpty, StackedBar } from "@/components/data/BarRows";
 import { MoveRows, type MoveBarRow } from "@/components/data/MoveRows";
 import { ColumnChart, axisNames } from "@/components/numbers/ColumnChart";
 import { countryBar } from "@/components/data/countryBar";
-import type { RecordFigure } from "@/lib/recordCounts";
 import { formatMonth } from "@/lib/dolFormat";
 import { AwaitingSince } from "@/components/uscis/AwaitingSince";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
+import { TrendChip } from "@/components/data/FigureRow";
 import { countVs } from "@/lib/uscisTrends";
 import { periodOf } from "@/lib/search/periods";
 import { getEbAwaitingVisa, getI140ClassCountry, getEbAwaitingHistory } from "@/lib/db/uscisQuarterly";
@@ -151,15 +150,12 @@ export default async function I140AwaitingVisaPage() {
   const prevLabel = awaiting?.previous ? (formatMonth(awaiting.previous.asOf) ?? awaiting.previous.asOf) : "";
   const moved = (now: number | null, country: string, category: string) =>
     awaiting?.previous && now !== null ? countVs(now, prevCell(country, category), prevLabel, "fewer") : undefined;
-  const ledgerCandidates: Array<RecordFigure | null> = awaiting && table
-    ? [
-        totalAll !== null ? { href: "#by-country", value: totalAll, label: "approved petitions waiting for a visa number, every category", asOf: awaiting.asOf, asOfKind: "newest" as const, trend: moved(totalAll, "TOTAL", "TOTAL") } : null,
-        india !== null ? { href: "#by-country", value: india, label: "of them for beneficiaries born in India", asOf: awaiting.asOf, asOfKind: "newest" as const, trend: moved(india, "India", "TOTAL") } : null,
-        indiaEb2 !== null ? { href: "#by-country", value: indiaEb2, label: `India-born in EB-2 alone${indiaEb2Share !== null ? `, ${Math.round(indiaEb2Share * 100)}% of the category` : ""}`, asOf: awaiting.asOf, asOfKind: "newest" as const, trend: moved(indiaEb2, "India", "EB2") } : null,
-        china !== null ? { href: "#by-country", value: china, label: "for beneficiaries born in China", asOf: awaiting.asOf, asOfKind: "newest" as const, trend: moved(china, "China", "TOTAL") } : null,
-      ]
-    : [];
-  const ledger = ledgerCandidates.filter((f): f is RecordFigure => f !== null);
+  const totalTrend = moved(totalAll, "TOTAL", "TOTAL");
+  // The three countries people ask about, each with its own change: the bar's legend says the rest.
+  const countryLines = [
+    { name: "India", value: india, country: "India", category: "TOTAL", note: indiaEb2 !== null && indiaEb2Share !== null ? `${n(indiaEb2)} of them in EB-2, ${Math.round(indiaEb2Share * 100)}% of that category` : "" },
+    { name: "China", value: china, country: "China", category: "TOTAL", note: "" },
+  ].flatMap((l) => (l.value === null ? [] : [{ ...l, value: l.value, trend: moved(l.value, l.country, l.category) }]));
 
   const moves = awaiting?.previous ? awaitingMoves(awaiting.cells, awaiting.previous.cells) : [];
   const totalMove = moves.find((m) => m.country === "TOTAL" && m.category === "TOTAL") ?? null;
@@ -214,7 +210,30 @@ export default async function I140AwaitingVisaPage() {
         <QuarterlyEmpty file="eb_i140_i360_i526_performancedata" />
       ) : (
         <>
-          <RecordStrip record={ledger} label="USCIS's count, by country" />
+          {totalAll !== null ? (
+            <section aria-label="Everybody waiting, by country of birth" className="object mt-8 max-w-5xl p-5 sm:p-8" data-answer="">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+                <span className="font-heading text-5xl font-bold tabular-nums sm:text-6xl">{n(totalAll)}</span>{" "}
+                {totalTrend ? <TrendChip trend={totalTrend} /> : null}
+              </p>{" "}
+              <p className="mt-1 text-lg">approved petitions waiting for a visa number</p>{" "}
+              <StackedBar {...countryBar((c) => table.cells[c]?.TOTAL ?? 0)} total={totalAll} label="Everybody waiting, by country of birth" className="mt-5 [&>div>div]:h-10" />{" "}
+              <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 [&>*]:min-w-0">
+                {countryLines.map((l) => (
+                  <div key={l.name} className="border-t-2 border-border pt-3">
+                    <dt className="text-base">{`Born in ${l.name}`}</dt>{" "}
+                    <dd>
+                      <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <span className="font-heading text-2xl font-bold tabular-nums">{n(l.value)}</span>{" "}
+                        {l.trend ? <TrendChip trend={l.trend} /> : null}
+                      </span>{" "}
+                      {l.note ? <span className="mt-1 block text-base text-soft">{l.note}</span> : null}
+                    </dd>{" "}
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}{" "}
           <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8 max-w-5xl" />{" "}
 
           <section id="by-country" className="mt-12 scroll-mt-24">
@@ -289,16 +308,19 @@ export default async function I140AwaitingVisaPage() {
           ) : null}
 
           {history && history.asOfs.length > 2 ? (
-            <section id="since" className="mt-12 scroll-mt-24">
-              <h2 className={SECTION_TITLE}>Against an older count</h2>{" "}
+            <PhonePart row shutOn="both" title="Against an older count" line="Pick any earlier count and see what changed.">
+            <section id="since" className="mt-4 scroll-mt-24">
+              <h2 className="sr-only">Against an older count</h2>{" "}
               <SearchParamsBoundary>
                 <AwaitingSince history={history} labels={CATEGORY_LABEL} />
               </SearchParamsBoundary>
             </section>
+            </PhonePart>
           ) : null}{" "}
 
-          <section id="every-cell" className="mt-12 scroll-mt-24">
-            <h2 className={SECTION_TITLE}>The whole table</h2>{" "}
+          <PhonePart row shutOn="both" title="The whole table" line="Every category by country of birth, as USCIS printed it.">
+          <section id="every-cell" className="mt-4 scroll-mt-24">
+            <h2 className="sr-only">The whole table</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
               Every category by country of birth, as USCIS printed it. The bottom row and the last
               column are its own totals.
@@ -336,6 +358,7 @@ export default async function I140AwaitingVisaPage() {
               </p>
             </FinePrint>
           </section>
+          </PhonePart>
         </>
       )}
 
