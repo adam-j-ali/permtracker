@@ -85,7 +85,7 @@ export const SORTS = {
   waiting: { label: "Cases waiting with DOL now", order: "s.pending_now DESC" },
   latest: { label: "Newest filing", order: "s.latest_filed DESC", needs: "s.latest_filed IS NOT NULL" },
   rate: { label: "Approval rate", order: `${RATE} DESC, ${DECIDED} DESC`, needs: HAS_RATE },
-  wage: { label: "Median offered wage", order: "j.median_wage DESC", needs: `${HAS_MEDIAN} AND j.median_wage IS NOT NULL` },
+  wage: { label: "Typical wage offered", order: "j.median_wage DESC", needs: `${HAS_MEDIAN} AND j.median_wage IS NOT NULL` },
   quickest: { label: "Quickest typical decision", order: "j.median_days ASC", needs: `${HAS_MEDIAN} AND j.median_days IS NOT NULL` },
   lca: { label: "H-1B LCAs, last 24 months", order: "s.lca_24m DESC" },
   transfers: {

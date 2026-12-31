@@ -116,7 +116,7 @@ const approvalCol: StatColumn<EntityRow> = {
 
 const daysCol: StatColumn<EntityRow> = {
   key: "days",
-  label: "Median days",
+  label: "Typical days",
   numeric: true,
   secondary: true,
   sortValue: ENTITY_SORTS.days,

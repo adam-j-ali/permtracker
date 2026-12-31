@@ -49,7 +49,7 @@ async function transferredAnswer() {
   return (
     <Answer
       line={keepWhole(
-        `The move came ${formatInt(move)} days after filing, and the green card ${formatInt(card)} days after the move, in the middle reported case.`,
+        `Half of the people who reported it had the move within ${formatInt(move)} days of filing, and the green card within ${formatInt(card)} days of the move.`,
       )}
       href="/uscis-case-status"
       label="Check my receipt"
@@ -64,7 +64,7 @@ async function timelineAnswer() {
   return (
     <Answer
       line={keepWhole(
-        `Filing to approval took ${formatInt(s.median)} days, the middle of reported cases approved in ${windowText(s.windowDays)}. Each step is below.`,
+        `Half of the reported cases approved in ${windowText(s.windowDays)} took ${formatInt(s.median)} days or less from filing. Each step is below.`,
       )}
       href="/uscis-case-status"
       label="Check my receipt"
@@ -80,7 +80,7 @@ async function interviewAnswer() {
   return (
     <Answer
       line={keepWhole(
-        `Approval came ${formatInt(decided.median)} days after the interview in the middle reported case, and the card ${formatInt(card.median)} days after approval.`,
+        `Half of the people who reported it had approval within ${formatInt(decided.median)} days of the interview, and the card within ${formatInt(card.median)} days of approval.`,
       )}
       // The spread beside the middle case, so a few days never reads as what to expect.
       more={

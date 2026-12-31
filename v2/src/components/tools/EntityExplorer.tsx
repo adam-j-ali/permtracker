@@ -31,6 +31,9 @@ import { FilterableStatTable } from "./FilterableStatTable";
  * the whole kind in one answer was a one-request copy of the list).
  */
 
+/** The filters in the open above a list: the first two, in the order the list states them. */
+const OPEN_FACETS = 2;
+
 const CONFIG = {
   employer: {
     columns: EMPLOYER_COLUMNS,
@@ -131,6 +134,7 @@ export function EntityExplorer({
       rows={rows}
       columns={cfg.columns.filter((c) => !(noState && c.key === "state"))}
       facets={cfg.facets.filter((f) => !(noState && f.key === "state"))}
+      openFacets={OPEN_FACETS}
       csv={cfg.csv}
       searchText={cfg.searchText}
       searchPlaceholder={cfg.placeholder}

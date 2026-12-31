@@ -74,7 +74,8 @@ describe("the route handlers", () => {
     // 23 since Dec 22 2026: USCIS's chart choice for the bulletin alert (/api/uscis-charts).
     // 25 since Dec 25 2026: the form pages whose edition line changed (/api/revalidate-form-pages).
     // 26 the same day: the receipt check run by hand (/api/uscis-receipt-check).
-    expect(checking.length).toBe(26);
+    // 27 since Dec 31 2026: the home page when DOL's notice on FLAG changes (/api/revalidate-notice).
+    expect(checking.length).toBe(27);
     for (const [path, src] of checking) {
       expect(src, path).toMatch(/\b(?:secretMatches|bearerMatches)\(/);
     }

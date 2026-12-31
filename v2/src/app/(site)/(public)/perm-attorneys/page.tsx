@@ -14,7 +14,7 @@ import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { ChartTips } from "@/components/data/ChartTips";
+import { TopEntityBars, TOP_ENTITIES } from "@/components/entities/TopEntityBars";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { EntityExplorer } from "@/components/tools/EntityExplorer";
@@ -25,9 +25,6 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { IndexHeader, IndexSearch } from "@/components/data/IndexHeader";
-import { Chapter } from "@/components/entities/Chapter";
-import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
-import { formatInt } from "@/lib/format";
 import { filesThrough } from "@/lib/db/filesThrough";
 import { longDate } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
@@ -35,7 +32,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
 import { GuideNext } from "@/components/content/GuideNext";
-import { BAND_TITLE } from "@/lib/pageTitle";
+import { BAND_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -76,15 +73,9 @@ export default async function PermAttorneysPage() {
   ]);
   const decidedTo = through ? ` in the 12 months to ${longDate(through)}` : " in DOL's newest 12 months";
 
-  const topTen = attorneys.slice(0, 10);
-  const maxTotal = Math.max(1, ...topTen.map((a) => a.total));
-  const topTenTotal = topTen.reduce((n, a) => n + a.total, 0);
-  const leader = topTen[0] ?? null;
-  const chapters: ChapterItem[] = [
-    { id: "busiest", label: "Busiest" },
-    { id: "all", label: `All ${formatInt(firmCount)}` },
-    { id: "a-z", label: "A to Z" },
-  ];
+  const examples = attorneys
+    .slice(TOP_ENTITIES, TOP_ENTITIES + 2)
+    .flatMap((a) => (a.slug ? [{ label: a.name, href: entityHref("attorney", a.slug) }] : []));
 
   const datasetSchema = datasetSchemaFor(SITE_URL, DATASETS, {
     name: "PERM labor certification filings by law firm",
@@ -100,28 +91,12 @@ export default async function PermAttorneysPage() {
         picture="practice"
         title="Find a PERM law firm"
         lede="See how many PERM cases each law firm files and how many get approved, from DOL's published files."
-        figures={[
-          { kind: "measured" as const, label: "Firms in DOL's files", value: formatInt(firmCount) },
-          ...(leader
-            ? [
-                {
-                  kind: "measured" as const,
-                  label: "Files the most",
-                  value: leader.name,
-                  ...(leader.slug ? { href: entityHref("attorney", leader.slug) } : {}),
-                  note: `${formatInt(leader.total)} filings`,
-                },
-              ]
-            : []),
-          ...(topTen.length === 10
-            ? [{ kind: "measured" as const, label: "The ten busiest, together", value: formatInt(topTenTotal), note: "filings" }]
-            : []),
-        ]}
         aside={
           <IndexSearch
             title="Filter law firms"
             action="/perm-attorneys#all"
             placeholder="Fragomen, Berry Appleman"
+            examples={examples}
             note="The start of the name is enough, and a firm DOL spells several ways counts once."
             footer={
               <>
@@ -137,61 +112,19 @@ export default async function PermAttorneysPage() {
 
       {attorneys.length > 0 ? (
         <>
-          <ChapterNav items={chapters} className="mt-10" />
-
-          <Chapter
-            id="busiest"
-            title="The ten busiest firms"
-            dek="The ten busiest all have approval rates close to 99%, so the ranking here is by volume alone."
-          >
-          <section className="mt-6">
-            <div className="bg-tint p-6 sm:p-8 border-2 border-border">
-              <ChartTips label="The ten busiest firms, by filings">
-              <div className="space-y-3">
-                {topTen.map((a) => (
-                  <div
-                    key={a.name}
-                    data-href={a.slug ? entityHref("attorney", a.slug) : undefined}
-                    data-tip={[
-                      a.name,
-                      `#${a.rank} by filings`,
-                      `${formatInt(a.total)} filings`,
-                      `${formatInt(a.certified)} certified, ${formatInt(a.denied)} denied`,
-                      a.medianDays !== null ? `Median ${formatInt(a.medianDays)} days to a decision` : null,
-                      a.recent12m !== null ? `${formatInt(a.recent12m)} decided${decidedTo}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join("\n")}
-                    className="grid grid-cols-1 gap-1 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-center sm:gap-3">
-                    <p className="min-w-0 break-words text-sm font-bold">
-                      {a.name}
-                    </p>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <div
-                        aria-hidden="true"
-                        className="h-6 shrink-0 border-input bg-primary border"
-                        style={{
-                          // The number beside it takes 72px, so every bar is its share of what is left: a cap on the longest alone drew 6,914 beside 3,079 as equals.
-                          width: `calc((100% - 72px) * ${Math.max(0.04, a.total / maxTotal)})`,
-                        }}
-                      />
-                      <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">
-                        {formatInt(a.total)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              </ChartTips>
+          <section id="busiest" className="mt-8 scroll-mt-24">
+            <h2 className={SECTION_TITLE}>The ten busiest firms</h2>{" "}
+            <p className="mt-2 max-w-2xl text-base text-soft">The ten busiest all have approval rates close to 99%, so the ranking here is by volume alone.</p>{" "}
+            <div className="mt-4 border-2 border-border bg-card p-5 sm:p-6">
+              <TopEntityBars kind="attorney" rows={attorneys} recentLabel={`decided${decidedTo}`} label="The ten busiest firms, by filings" />
             </div>
             {/* The ranking by year, PERM and H-1B together, lives on its own page; the list links it. */}
-            <p className="mt-4 text-base">
+            <p className="mt-3 text-base">
               <IntentLink href="/law-firm-rankings" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"The 100 busiest firms each year, by PERM decisions and H-1B LCAs"}</KeepWhole>
               </IntentLink>
             </p>
           </section>
-          </Chapter>
 
           <section id="all" className="mt-16 border-t-4 border-foreground pt-4">
             <h2 className={BAND_TITLE}>
@@ -222,9 +155,7 @@ export default async function PermAttorneysPage() {
               filtered in the browser, so a crawler sees the server-rendered
               seed links and none of the other firm pages. The A-Z strip is
               the crawlable path to all of them. */}
-          <div id="a-z" className="mt-16">
-            <BrowseTeaser kind="attorney" />
-          </div>
+          <BrowseTeaser kind="attorney" shut />
         </>
       ) : (
         <section className="mt-10 bg-tint p-8 text-center border-2 shadow-hard border-border">
@@ -243,7 +174,7 @@ export default async function PermAttorneysPage() {
         <div >
           <h2 className="font-heading text-lg font-bold">Running a PERM practice?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-soft">
-            Benchmark your volume and median against the field, then track every
+            Compare your volume and waits with the field, then track every
             deadline.{" "}
             <Link href="/signup" className="link">
               Free account
@@ -254,7 +185,7 @@ export default async function PermAttorneysPage() {
         <div >
           <h2 className="font-heading text-lg font-bold">Checking on your firm?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            A firm&apos;s median sits near the national one because DOL works a
+            A firm&apos;s typical wait sits near the national one because DOL works a
             single queue. Your own date comes from your filing month:{" "}
             <Link href="/tools/perm-timeline-calculator" className="link">
               decision estimator

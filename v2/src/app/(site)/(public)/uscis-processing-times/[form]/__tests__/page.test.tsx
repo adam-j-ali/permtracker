@@ -390,9 +390,9 @@ describe("what people reported, on the pages of the forms they report", () => {
     });
     const text = await page("i-140");
     expect(text).toContain("PERM certified to I-140 filed, EB-2");
-    expect(text).toContain("Median 33 days");
+    expect(text).toContain("half done within 33 days");
     expect(text).toContain("I-140 filed to denied, NIW");
-    expect(text).toContain("Median 264 days");
+    expect(text).toContain("half done within 264 days");
   });
 
   it("shows the I-485's own steps on its page", async () => {
@@ -400,7 +400,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     const text = await page("i-485");
     expect(text).toContain("What people reported about their own I-485s");
     expect(text).toContain("I-485 filed to green card");
-    expect(text).toContain("Median 155 days");
+    expect(text).toContain("waited 155 days or less");
     expect(text).not.toContain("I-140 filed to decided, premium");
   });
 

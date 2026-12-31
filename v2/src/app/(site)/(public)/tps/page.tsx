@@ -32,7 +32,7 @@ import { api } from "@convex/_generated/api";
 import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 import { TpsFollowForm } from "@/components/policy/TpsFollowForm";
-import { courtOrderGroups, newerNotices, openWindows, tpsCsv, tpsNews, type TpsRow, tpsRows, untilLine } from "@/lib/tpsPage";
+import { courtOrderGroups, nameUntil, newerNotices, openWindows, tpsCsv, tpsNews, type TpsRow, tpsRows, untilLine } from "@/lib/tpsPage";
 import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
@@ -143,7 +143,7 @@ export default async function TpsPage() {
   const times = tpsPostedTimes(posted, today);
   const i821 = quarter ? pickFormRow(quarter.forms, { form: "I-821" }) : null;
 
-  const nowNames = now.map((r) => (r.state === "ending" ? `${r.d.name} (until ${day(r.until!)})` : r.d.name));
+  const nowNames = now.map(nameUntil);
   // A country with a newer notice than the one its dates came from is named beside the answer, never left as current.
   const unread = [...now, ...ended].filter((r) => newer.has(r.d.country));
   const unreadLine = unread.length > 0 ? ` A newer Federal Register notice names ${andWords(unread.map((r) => r.d.name))}, and its dates aren't on this page yet: read the notice below first.` : "";
@@ -275,7 +275,7 @@ export default async function TpsPage() {
                     <div className="space-y-1 text-base leading-relaxed">
                       <NewerNotice notice={newer.get(r.d.country)} />{" "}
                       <p>
-                        <KeepWhole>{untilLine(r)}</KeepWhole>
+                        <KeepWhole>{untilLine(r, today)}</KeepWhole>
                       </p>{" "}
                       <p>
                         <KeepWhole>{windowLine(r)}</KeepWhole>
