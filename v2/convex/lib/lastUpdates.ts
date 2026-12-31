@@ -7,6 +7,7 @@ import { daysBetween } from "./time";
 
 export interface UpdateSeen {
   on: string;
+  code: string | null;
   meaning: string;
   silent: boolean;
 }
@@ -16,6 +17,9 @@ export interface LastUpdate {
   lastOn: string | null;
   /** Whether that day held only a silent update. */
   silent: boolean;
+  /** That day's code and short meaning, a coded line before a bare one; null and "" when there's no update. */
+  code: string | null;
+  meaning: string;
   /** How many in the last 7 and 30 days. */
   week: number;
   month: number;
@@ -30,10 +34,14 @@ export function lastUpdate(saved: readonly UpdateSeen[] | null, shown: readonly 
   const all = [...(saved ?? []), ...(shown ?? []).filter((u) => !known.has(`${u.on}|${u.meaning}`))];
   const newest = (list: readonly UpdateSeen[]) => list.reduce<string | null>((day, u) => (day === null || u.on > day ? u.on : day), null);
   const lastOn = newest(all);
+  const rank = (u: UpdateSeen) => (u.code ? 0 : u.silent ? 2 : 1);
+  const top = all.filter((u) => u.on === lastOn).sort((a, b) => rank(a) - rank(b) || (a.code ?? "").localeCompare(b.code ?? ""))[0];
   const within = (days: number) => all.filter((u) => daysBetween(u.on, today) < days).length;
   return {
     lastOn,
     silent: lastOn !== null && all.every((u) => u.on !== lastOn || u.silent),
+    code: top?.code ?? null,
+    meaning: top?.meaning ?? "",
     week: within(7),
     month: within(30),
     from: saved && shown ? "both" : shown ? "client" : "firm",

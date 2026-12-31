@@ -53,6 +53,8 @@ export async function lastUpdatesFor(ctx: QueryCtx, account: CaseAccount, cases:
 export const lastUpdateValidator = v.object({
   lastOn: v.union(v.string(), v.null()),
   silent: v.boolean(),
+  code: v.union(v.string(), v.null()),
+  meaning: v.string(),
   week: v.number(),
   month: v.number(),
   from: v.union(v.literal("firm"), v.literal("client"), v.literal("both")),

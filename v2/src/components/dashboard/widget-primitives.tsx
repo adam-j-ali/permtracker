@@ -74,6 +74,7 @@ export function WidgetRow({
   asideClassName,
   testId,
   split = false,
+  stripe,
 }: {
   href: string;
   title: ReactNode;
@@ -86,16 +87,20 @@ export function WidgetRow({
   asideClassName?: string;
   testId?: string;
   split?: boolean;
+  /** The case's stage colour down the row's left edge (a StageStripe). */
+  stripe?: ReactNode;
 }): ReactNode {
   return (
     <Link
       href={href}
       data-testid={testId}
       className={cn(
-        "group block min-h-14 px-3 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4",
+        "group relative block min-h-14 px-3 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4",
         split && "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-x-6",
+        stripe && "pl-5 sm:pl-6",
       )}
     >
+      {stripe}
       <span className="block min-w-0">
         {/* Every row names a case: the privacy mask blurs it. */}
         <span className="block truncate font-semibold group-hover:text-primary-text" data-private>

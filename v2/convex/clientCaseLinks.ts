@@ -943,7 +943,7 @@ const besideV = v.object({
     status: v.union(v.string(), v.null()),
     changedOn: v.union(v.string(), v.null()),
     receivedOn: v.union(v.string(), v.null()),
-    updates: v.array(v.object({ on: v.string(), meaning: v.string(), silent: v.boolean() })),
+    updates: v.array(v.object({ on: v.string(), code: v.union(v.string(), v.null()), meaning: v.string(), silent: v.boolean() })),
   }),
 });
 

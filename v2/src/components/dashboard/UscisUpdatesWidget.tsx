@@ -10,6 +10,11 @@ import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { CaseWho, hasWho } from "@/components/cases/CaseWho";
+import { WaitTrack } from "@/components/data/WaitBars";
+import { caseStageVisual } from "@/components/status/caseStageVisual";
+import { StageStripe } from "@/components/status/StageStripe";
+import { TintChip } from "@/components/ui/badge";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedList } from "@/components/ui/paged-list";
 import { useNearestUpdates } from "@/hooks/useNearestUpdates";
 import { readerToday } from "@/lib/readerToday";
@@ -36,6 +41,8 @@ export default function UscisUpdatesWidget(): ReactNode {
   if (updated.length === 0) return null;
   const quiet = quietCases(waiting, found);
   const title = (id: string) => caseTitle(byId.get(id) as never);
+  const stripe = (id: string) => <StageStripe fill={caseStageVisual(byId.get(id) as never)?.fill} />;
+  const furthest = Math.max(0, ...quiet.map((q) => q.days));
   const who = (id: string) => {
     const c = byId.get(id) as CaseNameParts;
     return hasWho(c) ? <CaseWho c={c} /> : null;
@@ -53,10 +60,28 @@ export default function UscisUpdatesWidget(): ReactNode {
             <li key={u.caseId}>
               <WidgetRow
                 href={casePathFor({ caseId: u.caseId, opensAt: "updates" })}
+                stripe={stripe(u.caseId)}
                 title={title(u.caseId)}
                 sub={who(u.caseId)}
-                aside={shortDate(u.lastOn!) ?? u.lastOn}
-                asideDetail={[u.silent ? "Silent update" : null, u.from === "client" ? "Shown by client" : null].filter(Boolean).join(", ") || undefined}
+                detail={
+                  <TintChip tint={u.silent ? "aside" : "flat"} className="justify-start whitespace-normal text-left">
+                    {u.silent ? (
+                      "Silent update"
+                    ) : (
+                      <span>
+                        {u.code ? <span className="font-mono font-bold">{u.code}{" "}</span> : null}
+                        {keepWhole(u.meaning)}
+                      </span>
+                    )}
+                  </TintChip>
+                }
+                aside={
+                  <>
+                    {shortDate(u.lastOn!) ?? u.lastOn}
+                    {u.week > 0 ? <b className="font-bold">{" "}(new)</b> : null}
+                  </>
+                }
+                asideDetail={u.from === "client" ? "Shown by client" : undefined}
                 split
               />
             </li>
@@ -79,9 +104,16 @@ export default function UscisUpdatesWidget(): ReactNode {
               <li key={q.caseId}>
                 <WidgetRow
                   href={casePathFor({ caseId: q.caseId, opensAt: "updates" })}
+                  stripe={stripe(q.caseId)}
                   title={title(q.caseId)}
                   sub={who(q.caseId)}
-                  detail={`Usually ${q.usual} days or fewer ${groupWords(q.group)}`.trim()}
+                  detail={
+                    <>
+                      <span className="mb-1.5 block">{`Usually ${q.usual} days or fewer ${groupWords(q.group)}`.trim()}</span>{" "}
+                      {/* The days so far as a bar, the usual gap as the mark on it: one scale down the list. */}
+                      <WaitTrack days={q.days} top={furthest} mark={q.usual} tone="queue" tip={`${q.days} days since the last update\nUsually ${q.usual} days or fewer`} />
+                    </>
+                  }
                   aside={`${q.days} days`}
                   split
                 />

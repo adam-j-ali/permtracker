@@ -55,7 +55,7 @@ export interface AccountBeside {
     /** The Eastern day the status change was seen, or null when none was. */
     changedOn: string | null;
     receivedOn: string | null;
-    updates: { on: string; meaning: string; silent: boolean }[];
+    updates: { on: string; code: string | null; meaning: string; silent: boolean }[];
   };
 }
 
@@ -79,7 +79,7 @@ export function accountBesideFirm(caseDoc: Doc<"cases">, reads: readonly Doc<"us
           status: read.status ?? null,
           changedOn: read.changedAt !== undefined ? easternDay(read.changedAt) : null,
           receivedOn: read.receivedOn ?? null,
-          updates: updateLines({ updates: read.updates, silentAt: read.silentAt }).slice(0, SHARED_UPDATES_MAX).map(({ on, meaning, silent }) => ({ on, meaning, silent })),
+          updates: updateLines({ updates: read.updates, silentAt: read.silentAt }).slice(0, SHARED_UPDATES_MAX).map(({ on, code, meaning, silent }) => ({ on, code, meaning, silent })),
         },
       },
     ];

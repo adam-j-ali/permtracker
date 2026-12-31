@@ -28,11 +28,14 @@ const FILL: Record<WaitTone, string> = {
 };
 
 /** One bar on a scale that ends at `top` days. The tip shows inside a ChartTips; the caller prints the figure. */
-export function WaitTrack({ days, top, tone = "everyone", tip, thin = false, onTint = false }: { days: number; top: number; tone?: WaitTone; tip: string; thin?: boolean; /** On the tint, where the sage track disappears. */ onTint?: boolean }) {
+export function WaitTrack({ days, top, tone = "everyone", tip, thin = false, onTint = false, mark }: { days: number; top: number; tone?: WaitTone; tip: string; thin?: boolean; /** On the tint, where the sage track disappears. */ onTint?: boolean; /** A day on the same scale, marked with an ink tick: what these days are held against. */ mark?: number }) {
   const width = top > 0 ? Math.min(100, Math.max(1, (days / top) * 100)) : 0;
   return (
-    <span aria-hidden="true" data-tip={tip} className={cn("block", onTint ? "bg-card" : "bg-sage", thin ? "h-2.5" : "h-4")}>
+    <span aria-hidden="true" data-tip={tip} className={cn("relative block", onTint ? "bg-card" : "bg-sage", thin ? "h-2.5" : "h-4")}>
       <span className={cn("block h-full border-r-[3px]", FILL[tone])} style={{ width: `${Math.round(width * 10) / 10}%` }} />
+      {mark !== undefined && top > 0 ? (
+        <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground ring-2 ring-card" style={{ left: `${Math.min(100, (mark / top) * 100)}%` }} />
+      ) : null}
     </span>
   );
 }
