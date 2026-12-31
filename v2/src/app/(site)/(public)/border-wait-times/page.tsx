@@ -6,12 +6,14 @@ import type { Metadata } from "next";
 
 import { CrossingList, type CrossingRow } from "@/components/border/CrossingList";
 import { PendingCaseCrossing } from "@/components/border/PendingCaseCrossing";
+import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { NextTool } from "@/components/tools/NextTool";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { PagePicture } from "@/components/ui/page-picture";
+import { IntentLink } from "@/components/ui/intent-link";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import {
   BORDER_WAITS_PATH,
@@ -25,8 +27,11 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getBorderNow } from "@/lib/db/borderWaits";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
+
+/** How many of the longest car waits are drawn above the table. */
+const LONGEST_SHOWN = 10;
 
 // CBP posts by the hour; the reader runs every 15 minutes.
 export const revalidate = 900;
@@ -61,6 +66,8 @@ export default async function BorderWaitTimesPage() {
       truck: cell("truck"),
     };
   }).sort((a, b) => (b.car.minutes ?? -1) - (a.car.minutes ?? -1) || a.name.localeCompare(b.name));
+  // The rows are already longest first.
+  const longest = rows.filter((r) => (r.car.minutes ?? 0) > 0).slice(0, LONGEST_SHOWN);
   const newest = [...lanes.values()].flat().map((l) => l.readAt ?? "").sort().pop();
   const dataset = datasetSchemaFor(SITE_URL, ["border-waits"], {
     name: "US land border wait times",
@@ -82,6 +89,31 @@ export default async function BorderWaitTimesPage() {
         <AnswerShare line={answer} path={BORDER_WAITS_PATH} />{" "}
         <NextTool href="#pending-case">Crossing with a case pending</NextTool>
       </header>{" "}
+      {longest.length > 0 ? (
+        <section className="mt-8 max-w-3xl" aria-labelledby="longest-h">
+          <h2 id="longest-h" className={SECTION_TITLE}>
+            Longest car waits now
+          </h2>{" "}
+          <BarRows
+            className="mt-4"
+            inline
+            label="The longest car waits at land crossings"
+            rows={longest.map((r) => ({
+              key: r.href,
+              label: (
+                <IntentLink href={r.href} className="link">
+                  {r.name}
+                </IntentLink>
+              ),
+              sub: r.car.at,
+              value: r.car.minutes,
+              text: r.car.words,
+              tone: "info",
+              href: r.href,
+            }))}
+          />
+        </section>
+      ) : null}{" "}
       <div className="mt-8">
         <CrossingList rows={rows} />
         <p className="mt-3 text-sm text-soft">
