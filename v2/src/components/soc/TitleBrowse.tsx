@@ -9,7 +9,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BrowseIndexGrid, BrowseList, BrowseStrip } from "@/components/entities/EntityBrowse";
 import { ListPages } from "@/components/ui/list-pages";
 import { getSocTitlePages, type SocTitlePage } from "@/lib/db/socTitles";
-import { BROWSE_BUCKETS, bucketLabel, bucketPhrase, browseHref, isBrowseBucket, type BrowseBucket } from "@/lib/entityBrowse";
+import { bucketLabel, bucketPhrase, browseHref, isBrowseBucket } from "@/lib/entityBrowse";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { SOC_TITLES_BASE, titleBucketCounts, titleLetterDescription, titlesByBucket } from "@/lib/socTitleBrowse";
