@@ -11,7 +11,7 @@ import {
 
 import { PhonePart } from "@/components/ui/phone-part";
 import { AfterPermRoad } from "@/components/home/AfterPermRoad";
-import { answerOf } from "@/lib/stepAnswer";
+import { readTrend } from "@/lib/figureTrend";
 import { FormPicture, type FormPictureKey } from "@/components/board/step/FormPicture";
 import { loadBandCards } from "@/components/home/EverythingBand";
 import { RoadBoard } from "@/components/home/RoadBoard";
@@ -81,8 +81,10 @@ export default async function AfterPermPage() {
     })),
   };
   const cards = await loadBandCards(STOPS, "after-perm.stops");
-  const i140Card = cards.find((c) => c.key === "i140");
-  const next = i140Card ? answerOf(i140Card.key, i140Card.h) : null;
+  // The next step's time leads the page, so the board under it holds the steps after that one.
+  const next = cards.find((c) => c.key === "i140")?.h;
+  const later = cards.filter((c) => c.key !== "i140");
+  const moved = next?.trend ? readTrend(next.trend) : null;
   const fork = AFTER_PERM_STEPS.filter((s) => s.id === "i485" || s.id === "consulate");
   const before = AFTER_PERM_STEPS.filter((s) => s.n < 6);
   const after = AFTER_PERM_STEPS.filter((s) => s.n > 6);
@@ -110,8 +112,12 @@ export default async function AfterPermPage() {
             <>
               <p className="mt-1 font-heading text-5xl font-bold leading-none sm:text-6xl">{next.value}</p>{" "}
               <p className="mt-2 max-w-2xl text-lg leading-snug">
-                <KeepWhole>{next.label}</KeepWhole>
-              </p>
+                <KeepWhole>{next.note ?? next.label}</KeepWhole>
+              </p>{" "}
+              {moved ? <p className="mt-1 text-base font-semibold">{moved.text}</p> : null}{" "}
+              <IntentLink href={next.href} className="link inline-flex min-h-11 items-center font-bold">
+                <KeepWhole>Each kind of I-140, and how it moved</KeepWhole>
+              </IntentLink>
             </>
           ) : null}{" "}
           <div className="mt-4">
@@ -158,7 +164,7 @@ export default async function AfterPermPage() {
             })}
           </ul>
         </section>{" "}
-        {cards.length > 0 ? (
+        {later.length > 0 ? (
           <section aria-labelledby="road-h" className="mt-16 scroll-mt-24">
             <h2 id="road-h" className={SECTION_TITLE}>
               The road after PERM, step by step
@@ -166,7 +172,7 @@ export default async function AfterPermPage() {
             <p className="mt-2 max-w-2xl text-base text-soft">
               Each step with the answer to its biggest question, from the agencies&apos; own figures. Tap one for the rest.
             </p>{" "}
-            <RoadBoard cards={cards} className="mt-6" />
+            <RoadBoard cards={later} className="mt-6" />
           </section>
         ) : null}{" "}
         <div className="mt-12">
