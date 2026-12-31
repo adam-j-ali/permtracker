@@ -53,7 +53,10 @@ export interface CaseListRowProps {
 
 const NO_COLUMNS: readonly ListColumn[] = [];
 
-/** The deadline's place when the row has columns at xl: one width, so every row's columns start at the same place. */
+/** How many extra columns fit beside the name at xl, inside the list's capped width. */
+const COLUMNS_BESIDE_NAME = 2;
+
+/** The deadline's place when columns sit beside the name: one width, so every row's columns start at the same place. */
 const DEADLINE_WIDTH = "xl:w-92";
 
 export const CaseListRow = memo(function CaseListRow({
@@ -71,7 +74,10 @@ export const CaseListRow = memo(function CaseListRow({
   const stage = caseStageVisual(c);
   const isClosed = c.caseStatus === "closed";
   const open = !isClosed && c.nextDeadline;
-  const hasColumns = columns.length > 0 || showUpdate;
+  const extras = columns.length + (showUpdate ? 1 : 0);
+  const hasColumns = extras > 0;
+  // At xl they sit beside the name only while the name keeps room; more than that and they take the line under it.
+  const beside = hasColumns && extras <= COLUMNS_BESIDE_NAME;
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
   const title = c.ownTitle ?? caseTitle(c);
   const who = personThenJob(c).filter(Boolean).join(", ");
@@ -89,7 +95,7 @@ export const CaseListRow = memo(function CaseListRow({
       className={cn(
         "relative flex min-h-16 items-center gap-x-3 gap-y-2 border-b border-border py-3 pl-5 pr-4 transition-colors hover:bg-accent max-sm:flex-wrap",
         // The picked dates take a line of their own until the row is wide enough for columns.
-        hasColumns && "max-xl:flex-wrap",
+        hasColumns && (beside ? "max-xl:flex-wrap" : "flex-wrap"),
         isSelected && "bg-tint",
       )}
     >
@@ -136,29 +142,29 @@ export const CaseListRow = memo(function CaseListRow({
         </p>
       </div>
       {hasColumns ? (
-        <dl className="order-last flex basis-full flex-wrap gap-x-6 gap-y-1 text-sm xl:order-none xl:shrink-0 xl:basis-auto xl:flex-nowrap xl:gap-4">
+        <dl className={cn("order-last flex basis-full flex-wrap gap-x-6 gap-y-1 text-sm", beside && "xl:order-none xl:shrink-0 xl:basis-auto xl:flex-nowrap xl:gap-4")}>
           {LIST_COLUMNS.filter(({ id }) => columns.includes(id)).map(({ id, label }) => {
             const day = c.dates[id];
             // A case without the date keeps the column's width, so the ones around it line up, and says nothing.
             return day ? (
-              <div key={id} className="flex gap-2 xl:block xl:w-28 xl:text-right">
+              <div key={id} className={cn("flex gap-2 xl:block", beside ? "xl:w-28 xl:text-right" : "xl:w-48")}>
                 <dt className="text-muted-foreground">{keepWhole(label)}</dt>{" "}
                 <dd className="font-mono">{formatDeadlineDate(day)}</dd>
               </div>
             ) : (
-              <div key={id} aria-hidden="true" className="hidden xl:block xl:w-28" />
+              <div key={id} aria-hidden="true" className={cn("hidden xl:block", beside ? "xl:w-28" : "xl:w-48")} />
             );
           })}
           {showUpdate ? <LastUpdateCell update={c.uscisUpdate} /> : null}
         </dl>
       ) : null}
-      {hasColumns && !(open && c.nextDeadline) ? (
+      {beside && !(open && c.nextDeadline) ? (
         // A case without a deadline keeps the deadline's place at xl, so the columns before it start where the others' do.
         <div aria-hidden="true" className={cn("hidden shrink-0 xl:block", DEADLINE_WIDTH)} />
       ) : null}
       {open && c.nextDeadline ? (
         // On a phone the deadline takes the line under the name, so neither cuts the other short.
-        <div className={cn("flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between", hasColumns && ["xl:justify-end", DEADLINE_WIDTH])}>
+        <div className={cn("flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between", beside && ["xl:justify-end", DEADLINE_WIDTH])}>
           <p className="min-w-0 max-w-56 sm:text-right" title={c.nextDeadlineLabel}>
             <span className="block truncate font-semibold">{c.nextDeadlineLabel}</span>{" "}
             <span className="block font-mono text-soft">{formatDeadlineDate(c.nextDeadline)}</span>
