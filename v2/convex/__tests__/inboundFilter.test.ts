@@ -211,6 +211,69 @@ describe("held mail", () => {
     });
   });
 
+  it("Delete and Spam on many at once erase nothing, touch only the picked ones, and can be undone exactly", async () => {
+    const t = createTestContext();
+    const admin = await adminAuth(t);
+    await store(t, { ...PITCH, held: true, forwarded: false, messageId: "<h1@x>" });
+    await store(t, { ...PERSON, forwarded: true, messageId: "<p1@x>" });
+    await store(t, { ...PERSON, from: "sam@known.example", forwarded: true, messageId: "<k1@x>" });
+    await store(t, { ...PERSON, from: "other@gmail.com", forwarded: true, messageId: "<o1@x>" });
+    await t.mutation(internal.inboundFilter.setSenderVerdict, { key: "@known.example", verdict: "allow" });
+    const list = async (folder: "open" | "held" | "trash") =>
+      (await admin.query(api.supportInbox.threads, { folder, q: "", cursor: null })).rows;
+    const words = async () => Object.fromEntries((await verdicts(t)).map((v) => [v.key, v.verdict]));
+    const keys = (await list("open")).filter((r) => r.address !== "other@gmail.com").map((r) => r.key);
+    const held = (await list("held")).map((r) => r.key);
+
+    expect(await admin.mutation(api.inboundFilter.act, { keys, what: "spam" })).toBe(2);
+    expect(await admin.mutation(api.inboundFilter.act, { keys: held, what: "delete" })).toBe(1);
+    expect(await words()).toEqual({ "maria@gmail.com": "block", "@known.example": "block" });
+    expect((await list("open")).map((r) => r.address)).toEqual(["other@gmail.com"]);
+    expect(await list("held")).toEqual([]);
+    expect((await admin.query(api.inboundFilter.forAdmin, {})).held).toEqual([]);
+    expect(await list("trash")).toHaveLength(3);
+    expect(await rows(t)).toHaveLength(4);
+
+    expect(await admin.mutation(api.inboundFilter.act, { keys: [...keys, ...held], what: "restore" })).toBe(3);
+    expect(await words()).toEqual({ "@known.example": "allow" });
+    expect([(await list("open")).length, (await list("held")).length, (await list("trash")).length]).toEqual([3, 1, 0]);
+  });
+
+  it("Delete for good erases from Deleted alone, for the admin alone, a few at a time", async () => {
+    const t = createTestContext();
+    const admin = await adminAuth(t);
+    await store(t, { ...PERSON, forwarded: true, messageId: "<p1@x>" });
+    await store(t, { ...PERSON, from: "other@gmail.com", forwarded: true, messageId: "<o1@x>" });
+    const [other, maria] = (await admin.query(api.supportInbox.threads, { folder: "open", q: "", cursor: null })).rows.map((r) => r.key);
+    const reader = t.withIdentity({ subject: await t.run((ctx) => ctx.db.insert("users", { email: "reader@example.com" })), email: "reader@example.com" });
+    for (const what of ["release", "delete", "spam", "restore", "purge"] as const) {
+      await expect(t.mutation(api.inboundFilter.act, { keys: [maria!], what })).rejects.toThrow();
+      await expect(reader.mutation(api.inboundFilter.act, { keys: [maria!], what })).rejects.toThrow();
+    }
+    expect(await admin.mutation(api.inboundFilter.act, { keys: [maria!, other!], what: "purge" })).toBe(0);
+    await admin.mutation(api.inboundFilter.act, { keys: [maria!], what: "delete" });
+    expect(await admin.mutation(api.inboundFilter.act, { keys: [maria!, other!], what: "purge" })).toBe(1);
+    expect((await rows(t)).map((r) => r.fromEmail)).toEqual(["other@gmail.com"]);
+    expect(await t.run((ctx) => ctx.db.query("mailRows").collect())).toHaveLength(1);
+    await expect(admin.mutation(api.inboundFilter.act, { keys: Array.from({ length: 11 }, (_, i) => `k${i}`), what: "delete" })).rejects.toThrow("Up to 10");
+  });
+
+  it("Not spam on many at once lets each held sender through, and leaves other mail alone", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ id: "sent" }), { status: 200, headers: { "content-type": "application/json" } })));
+    const t = createTestContext();
+    const admin = await adminAuth(t);
+    await store(t, { ...PITCH, held: true, forwarded: false, messageId: "<h1@x>" });
+    await store(t, { ...PERSON, held: true, forwarded: false, messageId: "<h2@x>" });
+    await store(t, { ...PERSON, from: "other@gmail.com", forwarded: true, messageId: "<o1@x>" });
+    const keys = (await admin.query(api.supportInbox.threads, { folder: "held", q: "", cursor: null })).rows.map((r) => r.key);
+    const open = (await admin.query(api.supportInbox.threads, { folder: "open", q: "", cursor: null })).rows.map((r) => r.key);
+    expect(await admin.mutation(api.inboundFilter.act, { keys: [...keys, ...open], what: "release" })).toBe(2);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await verdicts(t)).map((v) => [v.key, v.verdict]).sort()).toEqual([["@growthlinks.example", "allow"], ["maria@gmail.com", "allow"]]);
+    expect((await rows(t)).map((r) => r.status)).toEqual(["forwarded", "forwarded", "forwarded"]);
+  });
+
   it("is deleted 30 days after it was held, and nothing else is", async () => {
     const t = createTestContext();
     const now = Date.now();

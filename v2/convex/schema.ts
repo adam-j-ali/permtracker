@@ -1164,7 +1164,10 @@ export default defineSchema({
     mail: v.id("supportEmails"),
     /** The conversation: the message that started it and the sender's address (lib/mailRows.ts threadFor). */
     thread: v.string(),
-    kind: v.union(v.literal("open"), v.literal("answered"), v.literal("archived"), v.literal("held"), v.literal("machine")),
+    /** "trash": deleted on the screen, still here until it's put back or deleted for good. */
+    kind: v.union(v.literal("open"), v.literal("answered"), v.literal("archived"), v.literal("held"), v.literal("machine"), v.literal("trash")),
+    /** "Spam" pressed on this message blocked its sender: the word that stood before, so putting it back returns it. */
+    senderWas: v.optional(v.union(v.literal("allow"), v.literal("none"))),
     name: v.optional(v.string()),
     address: v.string(),
     subject: v.string(),
@@ -1178,6 +1181,7 @@ export default defineSchema({
     .index("by_mail", ["mail"])
     .index("by_thread", ["thread", "at"])
     .index("by_at", ["at"])
+    .index("by_kind", ["kind", "at"])
     .index("by_read", ["read", "at"])
     .searchIndex("search_find", { searchField: "find" }),
 

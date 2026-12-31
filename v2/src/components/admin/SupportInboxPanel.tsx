@@ -2,17 +2,20 @@
 
 /**
  * The mail screen's reads and writes; what it looks like is SupportInboxView. Mounted only while its tab is open.
- * "Not spam", "Spam" and Delete are the spam filter's own (convex/inboundFilter.ts), by the message's id.
+ * What's done to the picked conversations is one call to the spam filter (convex/inboundFilter.ts `act`), a few at a time.
  */
 
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 
 import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
-import type { Folder, ThreadRow } from "@/lib/admin/supportInbox";
+import { MAIL_ACT_MAX, MAIL_PAGE_MAX } from "@convex/lib/validation";
+import { useListSize } from "@/components/ui/pagination";
+import type { Folder, MailAct, ThreadRow } from "@/lib/admin/supportInbox";
 import { SupportInboxView } from "./SupportInboxView";
 import { SupportReplyBox } from "./SupportReplyBox";
+
+const SIZES = [10, 25, MAIL_PAGE_MAX] as const;
 
 export function SupportInboxPanel() {
   const [folder, setFolder] = useState<Folder>("open");
@@ -20,13 +23,15 @@ export function SupportInboxPanel() {
   // The cursor each page seen so far started from: the first page's is null, and Newer pops one off.
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [open, setOpen] = useState<ThreadRow | null>(null);
-  const list = useQuery(api.supportInbox.threads, { folder, q, cursor: cursors.at(-1) ?? null });
+  const size = useListSize({ options: SIZES });
+  const list = useQuery(api.supportInbox.threads, { folder, q, cursor: cursors.at(-1) ?? null, per: size.size });
   const read = useQuery(api.supportInbox.thread, open ? { key: open.key } : "skip");
   const setRead = useMutation(api.supportInbox.setRead);
   const setAllRead = useMutation(api.supportInbox.setAllRead);
-  const release = useMutation(api.inboundFilter.release);
-  const markSpam = useMutation(api.inboundFilter.markSpam);
-  const deleteHeld = useMutation(api.inboundFilter.deleteHeld);
+  const actOn = useMutation(api.inboundFilter.act);
+  const act = async (keys: string[], what: MailAct) => {
+    for (let i = 0; i < keys.length; i += MAIL_ACT_MAX) await actOn({ keys: keys.slice(i, i + MAIL_ACT_MAX), what });
+  };
   // The filter's own list says why each held message was held.
   const filter = useQuery(api.inboundFilter.forAdmin, {});
   const why = Object.fromEntries(
@@ -39,7 +44,6 @@ export function SupportInboxPanel() {
     setOpen(null);
     return next();
   };
-  const email = (id: string) => ({ id: id as Id<"supportEmails"> });
   return (
     <SupportInboxView
       folder={folder}
@@ -59,9 +63,9 @@ export function SupportInboxPanel() {
       messages={read === undefined ? undefined : (read?.messages ?? null)}
       onSetRead={(keys, value) => setRead({ keys, read: value })}
       onAllRead={() => setAllRead({})}
-      onNotSpam={(id) => release(email(id))}
-      onSpam={(id) => markSpam(email(id))}
-      onDelete={(id) => deleteHeld(email(id))}
+      onAct={act}
+      heldCount={filter?.held.length}
+      size={{ ...size, setSize: (n) => from(() => size.setSize(n)) }}
       why={why}
       reply={(key, newest) => <SupportReplyBox threadKey={key} newestIn={newest} />}
     />

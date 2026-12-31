@@ -33,6 +33,9 @@ export const ADMIN_BODY_MAX = 20_000;
 export const SUPPORT_REPLY_MAX = 10_000;
 export const GREETING_NAME_MAX = 100;
 export const SUPPORT_COPIES_MAX = 5;
+/** Conversations the mail screen lists on one page at most, and acts on in one call: a call reads whole messages. */
+export const MAIL_PAGE_MAX = 50;
+export const MAIL_ACT_MAX = 10;
 /** A money or count figure typed loosely ("$120,000.50"). */
 export const AMOUNT_TEXT_MAX = 16;
 

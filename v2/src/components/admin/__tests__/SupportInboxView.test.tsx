@@ -6,6 +6,7 @@ import { SupportInboxView, type SupportInboxViewProps } from "../SupportInboxVie
 
 const row: ThreadRow = {
   key: "t1",
+  newest: "m1",
   name: "Sample Reader",
   address: "sample.reader@example.com",
   subject: "A question",
@@ -15,6 +16,7 @@ const row: ThreadRow = {
   unread: true,
   replied: false,
   held: false,
+  deleted: false,
 };
 
 const message: Message = {
@@ -50,9 +52,8 @@ function draw(over: Partial<SupportInboxViewProps> = {}) {
     messages: [message],
     onSetRead: vi.fn(async () => {}),
     onAllRead: vi.fn(async () => {}),
-    onNotSpam: vi.fn().mockResolvedValue(null),
-    onSpam: vi.fn().mockResolvedValue(null),
-    onDelete: vi.fn().mockResolvedValue(null),
+    onAct: vi.fn(async () => {}),
+    size: { size: 10, setSize: vi.fn(), options: [10, 25, 50] },
     ...over,
   };
   return { props, ...render(<SupportInboxView {...props} />) };
@@ -81,14 +82,18 @@ describe("the mail screen", () => {
     expect(props.onAllRead).toHaveBeenCalledOnce();
   });
 
-  it("deletes held mail only on a second press, and offers nothing more once it's sent on", async () => {
-    const { props } = draw({ openRow: { ...row, held: true } });
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(props.onDelete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
-    fireEvent.click(screen.getByRole("button", { name: "Not spam" }));
-    await waitFor(() => expect(props.onNotSpam).toHaveBeenCalledWith("m1"));
-    await screen.findByText("Sending to your inbox");
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  it("acts on the picked rows alone, and asks before anything is erased", async () => {
+    const two = { ...row, key: "t2", newest: "m2", name: "Second Reader", deleted: true };
+    const { props } = draw({ folder: "trash", rows: [{ ...row, deleted: true }, two], openKey: null, openRow: null });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Second Reader/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+    expect(props.onAct).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Put back" }));
+    await waitFor(() => expect(props.onAct).toHaveBeenCalledWith(["t2"], "restore"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick all 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(props.onAct).toHaveBeenLastCalledWith(["t1", "t2"], "purge"));
   });
 });

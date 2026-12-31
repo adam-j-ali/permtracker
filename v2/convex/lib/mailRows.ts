@@ -6,7 +6,7 @@
  * row never says something its message doesn't. mailRows.test.ts reads the sources for one that doesn't.
  */
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 type Mail = Doc<"supportEmails">;
 type Row = Doc<"mailRows">;
@@ -54,21 +54,38 @@ function threadFor(m: Mail, kind: Row["kind"]): string {
   return kind === "held" || kind === "machine" ? `${key}|${m._id}` : key;
 }
 
+/** Messages of one conversation read for the screen, the newest ones. */
+const THREAD_MAX = 60;
+
+/** A conversation's rows, newest first. */
+export const ofThread = (ctx: QueryCtx, key: string): Promise<Row[]> =>
+  ctx.db
+    .query("mailRows")
+    .withIndex("by_thread", (q) => q.eq("thread", key))
+    .order("desc")
+    .take(THREAD_MAX);
+
+const rowOfMail = (ctx: QueryCtx, id: Id<"supportEmails">): Promise<Row | null> =>
+  ctx.db
+    .query("mailRows")
+    .withIndex("by_mail", (q) => q.eq("mail", id))
+    .unique();
+
+/** Whether a message was deleted on the screen and is still here. */
+export const isInTrash = async (ctx: QueryCtx, id: Id<"supportEmails">): Promise<boolean> => (await rowOfMail(ctx, id))?.kind === "trash";
+
 /** How much of a message's text the search reads. */
 const FIND_TEXT = 1_500;
 const SUBJECT_MAX = 300;
 
-/** Writes the row of one stored message, or brings it up to date. `read`: count a message met for the first time as read. */
+/** Writes the row of one stored message, or brings it up to date (a deleted one stays deleted). `read`: count a message met for the first time as read. */
 export async function fileMail(ctx: MutationCtx, id: Id<"supportEmails">, read = false): Promise<void> {
   const m = await ctx.db.get("supportEmails", id);
   if (!m) return;
   const kind = kindOf(m);
-  const existing = await ctx.db
-    .query("mailRows")
-    .withIndex("by_mail", (q) => q.eq("mail", id))
-    .unique();
+  const existing = await rowOfMail(ctx, id);
   if (existing) {
-    await ctx.db.patch("mailRows", existing._id, { kind, repliedAt: m.repliedAt, read: existing.read || kind === "answered" || kind === "archived" });
+    await ctx.db.patch("mailRows", existing._id, { kind: existing.kind === "trash" ? "trash" : kind, repliedAt: m.repliedAt, read: existing.read || kind === "answered" || kind === "archived" });
     return;
   }
   const subject = m.subject.slice(0, SUBJECT_MAX);
@@ -89,9 +106,20 @@ export async function fileMail(ctx: MutationCtx, id: Id<"supportEmails">, read =
 
 /** Deletes a message's row, beside the message itself. */
 export async function unfileMail(ctx: MutationCtx, id: Id<"supportEmails">): Promise<void> {
-  const row = await ctx.db
-    .query("mailRows")
-    .withIndex("by_mail", (q) => q.eq("mail", id))
-    .unique();
+  const row = await rowOfMail(ctx, id);
   if (row) await ctx.db.delete("mailRows", row._id);
+}
+
+/** Puts a conversation's messages in Deleted, read: nothing is erased, and `restoreRows` undoes it. */
+export async function trashRows(ctx: MutationCtx, rows: Row[]): Promise<void> {
+  for (const r of rows) if (r.kind !== "machine" && r.kind !== "trash") await ctx.db.patch("mailRows", r._id, { kind: "trash", read: true });
+}
+
+/** Lists deleted messages again where their own state says: held, answered, or open. */
+export async function restoreRows(ctx: MutationCtx, rows: Row[]): Promise<void> {
+  for (const r of rows) {
+    if (r.kind !== "trash") continue;
+    await ctx.db.patch("mailRows", r._id, { kind: "open", senderWas: undefined });
+    await fileMail(ctx, r.mail);
+  }
 }

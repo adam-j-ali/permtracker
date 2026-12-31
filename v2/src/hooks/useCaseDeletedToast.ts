@@ -10,9 +10,7 @@ import { DELETED_CASE_DAYS } from "@convex/lib/deletedCases";
 import { captureError } from "@/lib/sentry";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { toast } from "@/lib/toast";
-
-/** Long enough to read the message and reach the button. */
-const UNDO_MS = 12_000;
+import { UNDO_MS } from "@/lib/undoToast";
 
 const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
 

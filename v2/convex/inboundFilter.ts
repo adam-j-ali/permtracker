@@ -7,21 +7,24 @@
  *
  * Nothing here deletes a message the owner hasn't seen listed: held mail stays on
  * the admin page for HELD_KEEP_DAYS, and the morning report counts it every day.
+ * "Delete" and "Spam" there move a conversation to Deleted, where it can be put
+ * back; only "Delete for good" erases it.
  */
 
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, mutation, query, type DatabaseWriter, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, mutation, query, type DatabaseReader, type DatabaseWriter, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import { contactRowIdOf } from "./lib/contactMessageRef";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
-import { emailPreview, fileMail, isMachineMail, unfileMail } from "./lib/mailRows";
+import { emailPreview, fileMail, isInTrash, isMachineMail, ofThread, restoreRows, trashRows, unfileMail } from "./lib/mailRows";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { HELD_KEEP_DAYS, isSenderKey, senderKey, senderKeys, verdictFor, type AiOpinion, type MailForCheck, type SenderLists } from "./lib/spamCheck";
 import { MS_PER_DAY } from "./lib/time";
+import { MAIL_ACT_MAX } from "./lib/validation";
 
 /** The message ids a thread header names, at most ten. */
 function threadIds(thread: string | undefined): string[] {
@@ -163,6 +166,17 @@ const listRowValidator = v.object({
   status: v.string(),
 });
 
+/** Mail on the held list, newest first: what was deleted there waits in Deleted. */
+async function onHeldList(ctx: QueryCtx, max: number): Promise<Doc<"supportEmails">[]> {
+  const held = await ctx.db
+    .query("supportEmails")
+    .withIndex("by_status", (q) => q.eq("status", "held"))
+    .order("desc")
+    .take(max);
+  const gone = await Promise.all(held.map((r) => isInTrash(ctx, r._id)));
+  return held.filter((_, i) => !gone[i]);
+}
+
 /**
  * Held mail, newest first, and the mail that got through lately, for the admin
  * page. SECURITY: requireAdmin; rows carry senders' addresses and words.
@@ -172,11 +186,7 @@ export const forAdmin = query({
   returns: v.object({ held: v.array(listRowValidator), recent: v.array(listRowValidator) }),
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    const held = await ctx.db
-      .query("supportEmails")
-      .withIndex("by_status", (q) => q.eq("status", "held"))
-      .order("desc")
-      .take(100);
+    const held = await onHeldList(ctx, 100);
     const recent: Doc<"supportEmails">[] = [];
     let scanned = 0;
     for await (const row of ctx.db.query("supportEmails").withIndex("by_created_at").order("desc")) {
@@ -189,16 +199,19 @@ export const forAdmin = query({
   },
 });
 
+const verdictOn = (ctx: { db: DatabaseReader }, key: string): Promise<Doc<"mailSenderVerdicts"> | null> =>
+  ctx.db
+    .query("mailSenderVerdicts")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .first();
+
 async function setVerdict(
   ctx: { db: DatabaseWriter },
   key: string,
   verdict: "allow" | "block",
 ): Promise<void> {
   const now = Date.now();
-  const existing = await ctx.db
-    .query("mailSenderVerdicts")
-    .withIndex("by_key", (q) => q.eq("key", key))
-    .first();
+  const existing = await verdictOn(ctx, key);
   if (existing) await ctx.db.patch(existing._id, { verdict, at: now });
   else await ctx.db.insert("mailSenderVerdicts", { key, verdict, at: now });
 }
@@ -221,15 +234,81 @@ export const setSenderVerdict = internalMutation({
       await setVerdict(ctx, key, args.verdict);
       return `${key}: ${args.verdict}`;
     }
-    const existing = await ctx.db
-      .query("mailSenderVerdicts")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .first();
+    const existing = await verdictOn(ctx, key);
     if (!existing) return "nothing to clear";
     await ctx.db.delete(existing._id);
     return "cleared";
   },
 });
+
+/**
+ * What the mail screen does with the conversations picked, a page of them or one, in calls of MAIL_ACT_MAX:
+ * - "release", "Not spam" on held mail: sent on to the owner, and its sender let through from now on;
+ * - "delete": to Deleted, where it stays until it's put back or deleted for good (held mail still goes 30 days after it
+ *   was held);
+ * - "spam": the same, and its sender's mail is held from now on;
+ * - "restore": out of Deleted, and the word on the sender that a "Spam" changed goes back to what it was;
+ * - "purge", "Delete for good": erases it, from Deleted alone.
+ * Returns how many conversations changed. SECURITY: requireAdmin.
+ */
+export const act = mutation({
+  args: {
+    keys: v.array(v.string()),
+    what: v.union(v.literal("release"), v.literal("delete"), v.literal("spam"), v.literal("restore"), v.literal("purge")),
+  },
+  returns: v.number(),
+  handler: async (ctx, { keys, what }) => {
+    await requireAdmin(ctx);
+    if (keys.length > MAIL_ACT_MAX) throw new Error(`Up to ${MAIL_ACT_MAX} conversations a call.`);
+    let changed = 0;
+    for (const key of new Set(keys)) {
+      const rows = await ofThread(ctx, key);
+      const newest = rows[0];
+      if (!newest) continue;
+      const deleted = newest.kind === "trash";
+      if (what === "release") {
+        if (newest.kind !== "held") continue;
+        await letThrough(ctx, newest.mail, newest.address);
+      } else if (what === "delete" || what === "spam") {
+        if (deleted || newest.kind === "machine") continue;
+        await trashRows(ctx, rows);
+        if (what === "spam") {
+          const sender = senderKey(newest.address);
+          const before = (await verdictOn(ctx, sender))?.verdict;
+          if (before !== "block") {
+            await setVerdict(ctx, sender, "block");
+            await ctx.db.patch("mailRows", newest._id, { senderWas: before ?? "none" });
+          }
+        }
+      } else if (!deleted) {
+        continue;
+      } else if (what === "restore") {
+        for (const r of rows) {
+          const word = r.senderWas && (await verdictOn(ctx, senderKey(r.address)));
+          if (!word || word.verdict !== "block") continue;
+          if (r.senderWas === "allow") await setVerdict(ctx, word.key, "allow");
+          else await ctx.db.delete(word._id);
+        }
+        await restoreRows(ctx, rows);
+      } else {
+        for (const r of rows) {
+          const mail = r.kind === "trash" ? await ctx.db.get(r.mail) : null;
+          if (mail) await eraseMail(ctx, mail);
+        }
+      }
+      changed += 1;
+    }
+    return changed;
+  },
+});
+
+/** Lets a held message's sender through from now on, and sends the message to the owner. */
+async function letThrough(ctx: MutationCtx, id: Doc<"supportEmails">["_id"], from: string): Promise<void> {
+  await setVerdict(ctx, senderKey(from), "allow");
+  await ctx.scheduler.runAfter(0, internal.inboundFilter.sendReleased, { id });
+}
+
+// `release`, `deleteHeld` and `markSpam`, one message each, stay for admin pages opened before `act`.
 
 /**
  * "Not spam": send the held message to the owner now, and let this sender's mail
@@ -243,8 +322,7 @@ export const release = mutation({
     await requireAdmin(ctx);
     const row = await ctx.db.get(id);
     if (!row || row.status !== "held") return null;
-    await setVerdict(ctx, senderKey(row.fromEmail), "allow");
-    await ctx.scheduler.runAfter(0, internal.inboundFilter.sendReleased, { id });
+    await letThrough(ctx, id, row.fromEmail);
     return null;
   },
 });
@@ -297,11 +375,11 @@ export const markReleased = internalMutation({
 });
 
 /**
- * Delete one held message, and the contact form's own row when it came through the form.
+ * Erase one message, and the contact form's own row when it came through the form.
  * The form stores its row first, with the sender's IP, and files a copy with support
  * mail; "deleted 30 days later" has to be true of both (convex/lib/contactMessageRef.ts).
  */
-async function deleteHeldRow(ctx: MutationCtx, row: Doc<"supportEmails">): Promise<void> {
+async function eraseMail(ctx: MutationCtx, row: Doc<"supportEmails">): Promise<void> {
   const formRowId = contactRowIdOf(row.messageId);
   const contactId = formRowId ? ctx.db.normalizeId("contactMessages", formRowId) : null;
   if (contactId && (await ctx.db.get(contactId))) await ctx.db.delete(contactId);
@@ -316,7 +394,7 @@ export const deleteHeld = mutation({
   handler: async (ctx, { id }) => {
     await requireAdmin(ctx);
     const row = await ctx.db.get(id);
-    if (row?.status === "held") await deleteHeldRow(ctx, row);
+    if (row?.status === "held") await eraseMail(ctx, row);
     return null;
   },
 });
@@ -354,7 +432,7 @@ export const pruneHeld = internalMutation({
     let removed = 0;
     for (const row of old) {
       if (row.status !== "held") continue;
-      await deleteHeldRow(ctx, row);
+      await eraseMail(ctx, row);
       removed += 1;
     }
     return removed;
@@ -376,12 +454,13 @@ export async function heldSummary(
   forwardFailedSince: number;
   aiFailedSince: number;
 }> {
-  const waitingRows = await ctx.db
-    .query("supportEmails")
-    .withIndex("by_status", (q) => q.eq("status", "held"))
-    .order("desc")
-    .take(500);
+  const waitingRows = await onHeldList(ctx, 500);
   const recent = waitingRows.filter((r) => (r.heldAt ?? 0) >= since);
+  // Counted whether or not it's been deleted since: this is what the filter did.
+  const heldSince = await ctx.db
+    .query("supportEmails")
+    .withIndex("by_held_at", (q) => q.gte("heldAt", since))
+    .take(500);
   // The day's arrivals, for the two failures the mail Worker reports: a message that never reached the owner, and a
   // check that ran without its AI. Bounded: a day brings far fewer than this.
   const arrived = await ctx.db
@@ -389,7 +468,7 @@ export async function heldSummary(
     .withIndex("by_created_at", (q) => q.gte("createdAt", since))
     .take(2000);
   return {
-    heldSince: recent.length,
+    heldSince: heldSince.length,
     waiting: waitingRows.length,
     newest: recent.slice(0, 5).map((r) => ({
       // The report holds no address: one typed into a subject is taken out.

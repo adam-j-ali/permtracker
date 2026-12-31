@@ -3,10 +3,15 @@
  * for the screen's parts. A conversation's key is an opaque string.
  */
 
-export type Folder = "open" | "answered" | "held" | "all";
+export type Folder = "open" | "answered" | "held" | "all" | "trash";
+
+/** What the picked conversations can have done to them (convex/inboundFilter.ts `act`). */
+export type MailAct = "release" | "delete" | "spam" | "restore" | "purge";
 
 export interface ThreadRow {
   key: string;
+  /** Its newest message's id. */
+  newest: string;
   name: string | null;
   address: string;
   subject: string;
@@ -16,6 +21,7 @@ export interface ThreadRow {
   unread: boolean;
   replied: boolean;
   held: boolean;
+  deleted: boolean;
 }
 
 export interface Message {

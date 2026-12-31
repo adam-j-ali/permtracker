@@ -4,7 +4,7 @@
  * SECURITY: requireAdmin on every function here; the rows carry people's addresses and words. A message is given as text
  * only: its HTML never leaves the database, so nothing a stranger wrote can run or load on the admin page.
  */
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type Infer } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -12,29 +12,31 @@ import { action, internalMutation, internalQuery, mutation, query, type Mutation
 import { requireAdmin } from "./lib/admin";
 import { contactRowIdOf } from "./lib/contactMessageRef";
 import { isPlausibleEmail } from "./lib/emailShape";
-import { fileMail } from "./lib/mailRows";
+import { fileMail, ofThread } from "./lib/mailRows";
 import { textOfHtml } from "./lib/replyQuote";
 import { replyGreetingName } from "./lib/replyName";
-import { SUPPORT_REPLY_MAX, SUPPORT_COPIES_MAX, GREETING_NAME_MAX } from "./lib/validation";
+import { SUPPORT_REPLY_MAX, SUPPORT_COPIES_MAX, GREETING_NAME_MAX, MAIL_PAGE_MAX } from "./lib/validation";
 
 type Mail = Doc<"supportEmails">;
 type Row = Doc<"mailRows">;
 
-/** Conversations a page, and the most rows one page may look through for them. */
+/** Conversations a page when the screen names no size, and the most rows one page may look through for them. */
 const PAGE = 12;
 const SCAN = 300;
-/** Messages of one conversation shown, the newest ones, until this many characters of them are read. */
-const THREAD_MAX = 60;
+/** A conversation's messages are shown newest first until this many characters of them are read. */
 const THREAD_CHARS = 3_000_000;
 /** The unread count stops here: the screen shows "99+". */
 const UNREAD_MAX = 100;
 /** The longest text given of one message. */
 const TEXT_MAX = 60_000;
 
-const folder = v.union(v.literal("open"), v.literal("answered"), v.literal("held"), v.literal("all"));
+const folder = v.union(v.literal("open"), v.literal("answered"), v.literal("held"), v.literal("all"), v.literal("trash"));
+type Folder = Infer<typeof folder>;
 
 const threadRow = v.object({
   key: v.string(),
+  /** Its newest message. */
+  newest: v.string(),
   name: v.union(v.string(), v.null()),
   address: v.string(),
   subject: v.string(),
@@ -44,6 +46,7 @@ const threadRow = v.object({
   unread: v.boolean(),
   replied: v.boolean(),
   held: v.boolean(),
+  deleted: v.boolean(),
 });
 
 const message = v.object({
@@ -61,21 +64,15 @@ const message = v.object({
   original: v.union(v.string(), v.null()),
 });
 
-const ofThread = (ctx: QueryCtx, key: string) =>
-  ctx.db
-    .query("mailRows")
-    .withIndex("by_thread", (q) => q.eq("thread", key))
-    .order("desc")
-    .take(THREAD_MAX);
-
 /** A conversation is in a folder by its newest message, so one that comes back after our reply is open again. */
-const inFolder = (newest: Row, which: "open" | "answered" | "held" | "all"): boolean =>
-  which === "all" ? newest.kind !== "held" && newest.kind !== "machine" : newest.kind === which;
+const inFolder = (newest: Row, which: Folder): boolean =>
+  which === "all" ? newest.kind !== "held" && newest.kind !== "machine" && newest.kind !== "trash" : newest.kind === which;
 
 const rowOf = (rows: Row[]) => {
   const newest = rows[0]!;
   return {
     key: newest.thread,
+    newest: newest.mail as string,
     name: newest.name ?? null,
     address: newest.address,
     subject: newest.subject,
@@ -85,12 +82,13 @@ const rowOf = (rows: Row[]) => {
     unread: rows.some((r) => !r.read),
     replied: newest.repliedAt !== undefined,
     held: newest.kind === "held",
+    deleted: newest.kind === "trash",
   };
 };
 
 /** One page of conversations, newest first, and how many messages nobody has opened. `cursor` is the last page's `next`. */
 export const threads = query({
-  args: { folder, q: v.string(), cursor: v.union(v.string(), v.null()) },
+  args: { folder, q: v.string(), cursor: v.union(v.string(), v.null()), per: v.optional(v.number()) },
   returns: v.object({ rows: v.array(threadRow), next: v.union(v.string(), v.null()), unread: v.number() }),
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
@@ -100,6 +98,7 @@ export const threads = query({
         .withIndex("by_read", (q) => q.eq("read", false))
         .take(UNREAD_MAX)
     ).length;
+    const per = Math.min(Math.max(Math.floor(args.per ?? PAGE) || PAGE, 1), MAIL_PAGE_MAX);
     const words = args.q.trim().slice(0, 200);
     const seen = new Set<string>();
     const rows: ReturnType<typeof rowOf>[] = [];
@@ -116,21 +115,23 @@ export const threads = query({
       const found = await ctx.db
         .query("mailRows")
         .withSearchIndex("search_find", (q) => q.search("find", words))
-        .take(PAGE * 2);
+        .take(per * 2);
       for (const row of found) await add(row);
-      return { rows: rows.sort((a, b) => b.at - a.at).slice(0, PAGE), next: null, unread };
+      return { rows: rows.sort((a, b) => b.at - a.at).slice(0, per), next: null, unread };
     }
 
     const before = args.cursor === null ? Infinity : Number(args.cursor);
     if (Number.isNaN(before)) throw new Error("That page of mail can't be read: start from the first one.");
     let scanned = 0;
     let next: string | null = null;
-    for await (const row of ctx.db
-      .query("mailRows")
-      .withIndex("by_at", (q) => q.lt("at", before))
-      .order("desc")) {
+    const which = args.folder;
+    const rowsBefore =
+      which === "all"
+        ? ctx.db.query("mailRows").withIndex("by_at", (q) => q.lt("at", before))
+        : ctx.db.query("mailRows").withIndex("by_kind", (q) => q.eq("kind", which).lt("at", before));
+    for await (const row of rowsBefore.order("desc")) {
       await add(row);
-      if (rows.length >= PAGE || ++scanned >= SCAN) {
+      if (rows.length >= per || ++scanned >= SCAN) {
         next = String(row.at);
         break;
       }
@@ -183,7 +184,7 @@ async function answering(ctx: QueryCtx, key: string) {
   await requireAdmin(ctx);
   const newest = (await ofThread(ctx, key))[0];
   const m = newest ? await ctx.db.get("supportEmails", newest.mail) : null;
-  if (!newest || !m || newest.kind === "machine" || newest.kind === "held") return null;
+  if (!newest || !m || newest.kind === "machine" || newest.kind === "held" || newest.kind === "trash") return null;
   return { id: m._id, to: m.fromEmail, name: replyGreetingName(m.fromName, m.fromEmail), answered: m.repliedAt !== undefined };
 }
 
@@ -236,7 +237,7 @@ export const setRead = mutation({
   returns: v.null(),
   handler: async (ctx, { keys, read }) => {
     await requireAdmin(ctx);
-    for (const key of [...new Set(keys)].slice(0, PAGE)) {
+    for (const key of [...new Set(keys)].slice(0, MAIL_PAGE_MAX)) {
       const rows = await ofThread(ctx, key);
       for (const r of read ? rows.filter((x) => !x.read) : rows.slice(0, 1)) await ctx.db.patch("mailRows", r._id, { read });
     }

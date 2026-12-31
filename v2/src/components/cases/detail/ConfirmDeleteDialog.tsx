@@ -20,6 +20,7 @@ import {
 export function ConfirmDeleteDialog({
   open,
   what,
+  count = 1,
   deleting,
   onKeep,
   onDelete,
@@ -28,6 +29,8 @@ export function ConfirmDeleteDialog({
   open: boolean;
   /** What's being deleted, inside the title: "note", "document". */
   what: string;
+  /** How many of them. */
+  count?: number;
   deleting: boolean;
   onKeep: () => void;
   onDelete: () => void;
@@ -37,11 +40,11 @@ export function ConfirmDeleteDialog({
     <AlertDialog open={open} onOpenChange={(next) => (next || deleting ? null : onKeep())}>
       <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
-          <AlertDialogTitle>{`Delete this ${what}?`}</AlertDialogTitle>
-          <AlertDialogDescription>It&apos;s deleted for good and can&apos;t be brought back.</AlertDialogDescription>
+          <AlertDialogTitle>{count === 1 ? `Delete this ${what}?` : `Delete these ${count} ${what}s?`}</AlertDialogTitle>
+          <AlertDialogDescription>{`${count === 1 ? "It's" : "They're"} deleted for good and can't be brought back.`}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleting}>Keep it</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleting}>{count === 1 ? "Keep it" : "Keep them"}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();

@@ -52,7 +52,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   toolCache: { kind: "pruned", rule: "expired entries deleted by the scheduled jobs" },
   chatConfirmations: { kind: "pruned", rule: "deleted after 30 days (RETENTION_DAYS)" },
   jobDescriptionTemplates: { kind: "account", rule: "deleted with the account, or by the person" },
-  supportEmails: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026); held spam deleted after HELD_KEEP_DAYS" },
+  supportEmails: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026); held spam deleted after HELD_KEEP_DAYS; anything else only by the owner's own Delete for good on the mail screen" },
   mailRows: { kind: "record", rule: "one small row a support message, deleted with it" },
   mailSenderVerdicts: { kind: "bounded", rule: "one row per sender the owner judged" },
   systemErrors: { kind: "pruned", rule: "deleted after 180 days (RETENTION_DAYS)" },
