@@ -16,6 +16,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     changes: [
       "/cases asked by law firm now carries lawFirmsThrough: the newest decision in DOL's files, past which no case names its firm.",
       "One word sent as firm now means the firm whose name starts with it. \"Fragomen\" had matched a stray spelling with some 50 cases.",
+      "wageMin and wageMax are whole numbers in the find_cases tool too, which had refused a wage sent as a number.",
     ],
   },
   {

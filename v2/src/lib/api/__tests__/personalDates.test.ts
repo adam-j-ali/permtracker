@@ -29,7 +29,8 @@ describe.each(BY_POST)("/v1/dates/%s", (calculation) => {
       expect(res.status).toBe(400);
       const said = await res.text();
       expect(said).toContain(`POST to /v1/dates/${calculation}`);
-      expect(said).not.toContain("2006");
+      // The whole day: the answer's own request number can hold any four digits.
+      expect(said).not.toContain("2006-03-10");
     }
   });
 

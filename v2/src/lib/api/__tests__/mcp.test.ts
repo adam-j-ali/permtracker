@@ -169,7 +169,7 @@ describe("the MCP server at /mcp", () => {
     expect(JSON.parse(body.result.content[0].text)).toMatchObject({ page: meta.url, data: { matched: 1 } });
 
     await rpc("tools/call", { name: "find_cases", arguments: { employer: "Acme", filed: "2026-01-30", program: "pwd", job: "controls" } });
-    await rpc("tools/call", { name: "find_cases", arguments: { state: "TX", decidedFrom: "2026-11-02", wageMin: "150000", sort: "wage-desc", program: "h2b" } });
+    await rpc("tools/call", { name: "find_cases", arguments: { state: "TX", decidedFrom: "2026-11-02", wageMin: 150000, sort: "wage-desc", program: "h2b" } });
     expect(findCases).toHaveBeenLastCalledWith(expect.objectContaining({ state: "TX", decidedFrom: "2026-11-02", wageMin: "150000", sort: "wage-desc", program: "h2b" }));
     await rpc("tools/call", { name: "find_cases", arguments: { employer: "Acme", filed: "2026-01-30", program: "pwd", job: "controls" } });
     expect(findCases).toHaveBeenLastCalledWith({ employer: "Acme", job: "controls", firm: null, filed: "2026-01-30", from: null, to: null, program: "pwd", state: null, city: null, decidedFrom: null, decidedTo: null, wageMin: null, wageMax: null, sort: null });
