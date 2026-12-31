@@ -24,6 +24,8 @@ import { findFront } from "@/lib/liveQueue";
 import { findVolumeAnomalies } from "@/lib/queueAhead";
 import { MIRROR_COMPLETE, PROVISIONAL_NOTICE } from "@/lib/liveQueueGate";
 import { censusFrom, getBacklogCensus, getCensusDays, getCensusOn, getStatusByDay } from "@/lib/db/backlog";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { LineChart } from "@/components/numbers/LineChart";
 import { ANALYST_REVIEW } from "@/lib/searchStages";
 import { homeMonths } from "@/lib/homeMonths";
@@ -75,11 +77,13 @@ import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { FormPicture } from "@/components/board/step/FormPicture";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
-import { BAND_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { BAND_TITLE, CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The queue's own datasets, for its Dataset node; the source line names every section's. */
 const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
 const ALL_DATASETS = [...new Set([...DATASETS, ...DECISIONS_DATASETS, ...FILINGS_DATASETS, ...WAIT_DATASETS])];
+/** How many months of decisions the pace picture holds: a year, and the month still running. */
+const PACE_MONTHS = 13;
 
 /**
  * The PERM board (U1 stage 4, Dec 2026): one page for where DOL is, what it decided today, every filing month, its
@@ -284,9 +288,17 @@ export async function PermBoard({
   const todayDecided = daily?.kind === "day" && reading?.today && isDolWorkday(reading.day) ? `${formatInt(reading.today.counts.decided)} decided today so far` : lastDay;
   const oldest = front ? `Oldest open month: ${formatMonth(front.month)}` : null;
   const newestCensus = census.months.at(-1);
-  const reviewSaid = reviewNow === null ? null : `${formatInt(reviewNow)} in analyst review`;
   const working = line?.month ?? dolMonth;
-  const pace = recentDecided.length > 0 ? `About ${formatInt(Math.round(recentDecided.reduce((n, d) => n + d.n, 0) / recentDecided.length))} a working day` : null;
+  const pace = recentDecided.length > 0 ? `DOL decides about ${formatInt(Math.round(recentDecided.reduce((n, d) => n + d.n, 0) / recentDecided.length))} cases a working day` : null;
+  // A year of months and the one still running, so the month a year ago stands beside this one.
+  const decidedMonths: Column[] = bars.decided.month.slice(-PACE_MONTHS).map((m) => ({
+    key: m.key,
+    value: m.decided,
+    label: m.label,
+    tip: `${m.label}${m.current ? " so far" : ""}\n${formatInt(m.decided)} decided\n${formatInt(m.certified)} certified, ${formatInt(m.denied)} denied`,
+    now: m.current,
+    partial: m.current,
+  }));
   const thisYear = bars.decided.fy.at(-1);
   const yearSaid = thisYear ? `${formatInt(thisYear.decided)} decided in ${thisYear.label}` : null;
   const fold = (title: ReactNode, figure: ReactNode, children: ReactNode, wide = false) =>
@@ -471,6 +483,22 @@ export async function PermBoard({
           </BoardPart>{" "}
 
           <BoardPart id="pace" title="How fast DOL is moving">
+          {pace && decidedMonths.length > 1 ? (
+            <div className="mt-6">
+              <h3 className={CARD_TITLE}>{pace}</h3>{" "}
+              <p className="mt-1 text-base text-soft">PERM cases decided each month, and over the last ten working days.</p>{" "}
+              <ColumnChartClient
+                className="mt-4"
+                columns={decidedMonths}
+                tone="green"
+                label="PERM cases DOL decided each month"
+                unit="decided"
+                first={decidedMonths[0]!.label}
+                last={decidedMonths.at(-1)!.label}
+                height="h-44 sm:h-56"
+              />
+            </div>
+          ) : null}{" "}
           {/* Today: the newest DOL day on one screen (once /perm-updates), its figures from today's one reading. */}
           {daily?.kind === "day"
             ? fold(
@@ -489,7 +517,7 @@ export async function PermBoard({
             : null}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? longFold("Every decision, by month and year", [pace, yearSaid].filter(Boolean).join(", ") || null, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
+          {decisions ? longFold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
 
           <span id="how-long" className="block scroll-mt-24" />{" "}
           {/* How long PERM takes, at its old address: our measured wait first, then DOL's own figures (once /perm-processing-times). */}
@@ -503,9 +531,6 @@ export async function PermBoard({
           </BoardPart>{" "}
 
           <BoardPart id="still-waiting" title="Who's still waiting">
-          {fold(
-            "What the waiting cases are doing",
-            reviewSaid,
           <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
             <h2 className={SECTION_TITLE}>
               What the waiting cases are doing
@@ -524,8 +549,7 @@ export async function PermBoard({
                 />
               </div>
             </FinePrint>
-          </section>,
-          )}{" "}
+          </section>{" "}
 
           {fold(
             "Still waiting, month by month",
