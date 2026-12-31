@@ -111,13 +111,9 @@ export interface AutoClosureAlert {
 export const checkAndEnforceDeadlines = mutation({
   args: {},
   handler: async (ctx): Promise<EnforcementResult> => {
-    const userId = await getCurrentUserId(ctx);
-
-    // Get user profile to check if enforcement is enabled
-    const profile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_user_id", (q) => q.eq("userId", userId))
-      .unique();
+    // The home asks as it opens, and a session that has just ended asks too: nothing of anybody's is checked.
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const profile = userId && (await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique());
 
     // If no profile or enforcement disabled, return early
     if (!profile || !profile.autoDeadlineEnforcementEnabled) {
