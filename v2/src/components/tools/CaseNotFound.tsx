@@ -295,22 +295,6 @@ export function CaseNotFound({
 }
 
 /** What a looked-up number brings, as the empty page lists it. */
-const GETS_YOU: readonly { lead: string; rest: string }[] = [
-  {
-    lead: "The status, decoded.",
-    rest: "DOL shows one word and explains none of them. Some mean waiting and some mean a 30-day clock is running on the employer.",
-  },
-  {
-    lead: "The position.",
-    rest: "How many undecided cases were filed before it, and how far its filing month sits behind the month DOL is working.",
-  },
-  { lead: "An estimated decision date, and an email when it moves.", rest: "" },
-  {
-    lead: "For a decided case, DOL's own file.",
-    rest: "The outcome, the days it took, the offered wage against its occupation, and the worksite state.",
-  },
-];
-
 /**
  * The page with nothing typed in yet.
  *
@@ -369,7 +353,10 @@ export function CaseStatusEmpty({
   mirrorSize,
   months = [],
   toClear = null,
+  example = null,
 }: {
+  /** What a number brings, drawn as an answer (ExampleAnswer): right under the box, where the reader is deciding to type one. */
+  example?: React.ReactNode;
   /** The filing month DOL is deciding by our own daily check (lib/permLine.ts), and the day of that check. */
   deciding: { month: string; asOf: string } | null;
   front: string | null;
@@ -400,8 +387,9 @@ export function CaseStatusEmpty({
 
   return (
     <div>
+      {example}{" "}
       {facts.length > 0 ? (
-        <FigureRow>
+        <FigureRow className={example ? "mt-8" : undefined}>
           {facts.map((f) => (
             <Fragment key={f.label}>
               {" "}
@@ -418,21 +406,13 @@ export function CaseStatusEmpty({
           ))}
         </FigureRow>
       ) : null}{" "}
-      {/* What a number brings, and what it's searched against, waits in a fold: the box above is the page's answer. */}
       <FoldList className="mt-10 sm:mt-12">
-        <Fold title="What a case number gets you here" hint="The status decoded, its place in line, a date and an email">
-          <ul className="max-w-3xl space-y-3 text-base leading-relaxed text-soft">
-            {GETS_YOU.map((b) => (
-              <Fragment key={b.lead}>
-                <li>
-                  <b className="font-semibold text-foreground">{b.lead}</b>
-                  {b.rest ? ` ${b.rest}` : null}
-                </li>{" "}
-              </Fragment>
-            ))}
-          </ul>
+        <Fold title="If your case is already decided" hint="The outcome, the days it took and the wage, from DOL's own file">
+          <p className="max-w-3xl text-base leading-relaxed text-soft">
+            You see the outcome, how many days it took, the offered wage against others in its occupation, and the worksite state.
+          </p>
           {mirrorSize ? (
-            <p className="mt-5 text-sm text-muted-foreground border-t-2 border-border">
+            <p className="mt-5 border-t-2 border-border pt-3 text-sm text-muted-foreground">
               Searched against {formatInt(mirrorSize)} per-case statuses, read from DOL&apos;s own case-status search,
               plus DOL&apos;s published decisions since October 2015. Nothing is stored and nothing is sent anywhere else.
             </p>

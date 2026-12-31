@@ -21,6 +21,7 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getStatusHistory } from "@/lib/db/statusHistory";
 import { CaseNotFound, CaseStatusEmpty } from "@/components/tools/CaseNotFound";
 import { CaseStatusResult } from "@/components/tools/CaseStatusResult";
+import { ExampleAnswer } from "@/components/tools/ExampleAnswer";
 import { PwdLookup } from "@/components/tools/PwdStatusResult";
 import { LcaLookup } from "@/components/tools/LcaStatusResult";
 import { SeasonalLookup } from "@/components/tools/SeasonalStatusResult";
@@ -41,7 +42,7 @@ import { normaliseLcaCaseNumber } from "@/lib/db/lcaCases";
 import { normaliseSeasonalCaseNumber } from "@/lib/db/seasonalCases";
 import { getLateBar } from "@/lib/db/employerWait";
 import { getEstimatorData } from "@/lib/db/estimate";
-import { caseEstimateInputs } from "@/lib/caseEstimateInputs";
+import { caseEstimateInputs, monthEndDate } from "@/lib/caseEstimateInputs";
 import { getPermDayQueue } from "@/lib/db/permDayQueue";
 import { getDecisionPace } from "@/lib/db/decisionPace";
 import { getStragglerRates } from "@/lib/db/stragglers";
@@ -63,6 +64,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { monthsBetween, shiftMonth } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -514,14 +516,24 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
 
 /** The page with nothing typed in: still the national picture, not a blank. */
 async function Empty() {
-  const [backlog, estimator, mirrorSize, permLine] = await Promise.all([
+  const [backlog, estimator, mirrorSize, permLine, pace, sweep, rangeCoverage] = await Promise.all([
     getLiveBacklog().catch(softFail("perm-case-status/getLiveBacklog", [] as CohortMonth[])),
     getEstimatorData().catch(softFail("perm-case-status/getEstimatorData", null)),
     getLiveMirrorSize().catch(softFail("perm-case-status/getLiveMirrorSize", 0)),
     // Where DOL is by our own daily check: the month its own page stopped printing on Oct 31 2026.
     getPermLine().catch(softFail("perm-case-status/getPermLine", null)),
+    getDecisionPace().catch(softFail("perm-case-status/getDecisionPace", null)),
+    getSweepCoverage().catch(softFail("perm-case-status/getSweepCoverage", null)),
+    getRangeCoverage().catch(softFail("perm-case-status/getRangeCoverage", null)),
   ]);
   const front = findFront(backlog);
+  // The example case: filed halfway between the month DOL is on and now, so it's part of the way there.
+  const today = easternDay();
+  const frontierMonth = estimator?.frontier?.analystQueueMonth ?? null;
+  const month = frontierMonth ? shiftMonth(frontierMonth, Math.ceil(monthsBetween(frontierMonth, today.slice(0, 7)) / 2)) : null;
+  const end = month
+    ? monthEndDate({ backlog, month, pace: pace?.pace ?? null, frontierMonth, sweepFinishedOn: sweep?.finishedOn ?? null, today, rangeCoverage })
+    : null;
   const dol = estimator?.frontier && estimator.frontier.from !== "check" ? estimator.frontier : null;
   return (
     <CaseStatusEmpty
@@ -533,6 +545,7 @@ async function Empty() {
       publishedFront={dol?.analystQueueMonth ?? null}
       publishedAsOf={dol?.asOf ?? null}
       mirrorSize={mirrorSize || null}
+      example={month && end?.kind === "estimate" ? <ExampleAnswer month={month} end={end} today={today} /> : null}
     />
   );
 }
