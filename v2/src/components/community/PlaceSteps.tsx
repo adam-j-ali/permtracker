@@ -120,7 +120,7 @@ export function PlaceSteps({
         )}
       </div>{" "}
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        {`People's own reports. ${time ? "A picked time frame counts the listed cases that finished a step in it." : "Recent means the last 6 months, or 12 where marked."} `}
+        {`People's own reports, from cases that finished a step. ${time ? "A picked time frame counts the listed ones that finished in it." : "Recent means the last 6 months, or 12 where marked."} `}
         {shareHref ? (
           <IntentLink href={shareHref} className="link inline-flex min-h-11 items-center">
             Add your dates

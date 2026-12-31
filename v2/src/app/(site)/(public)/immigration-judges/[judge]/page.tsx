@@ -48,28 +48,28 @@ export async function generateStaticParams() {
   return doc ? shownJudges(doc).map((j) => ({ judge: j.slug })) : [];
 }
 
-async function findJudge(slug: string): Promise<{ judge: ShownJudge; judges: ShownJudge[] } | null> {
+async function findJudge(slug: string): Promise<{ judge: ShownJudge; judges: ShownJudge[]; fy: number } | null> {
   const doc = await getEoirJudges();
   if (!doc) return null;
   const judges = shownJudges(doc);
   const judge = judges.find((j) => j.slug === slug);
-  return judge ? { judge, judges } : null;
+  return judge ? { judge, judges, fy: doc.fy } : null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ judge: string }> }): Promise<Metadata> {
   const { judge: slug } = await params;
   const found = await findJudge(slug);
   if (!found) return { title: "Immigration judge", robots: { index: false, follow: true } };
-  const j = found.judge;
+  const { judge: j, fy } = found;
   const t = fitTitle(j.display, [
     (n) => `Immigration Judge ${n}: Decisions and Outcomes`,
     (n) => `Immigration Judge ${n}`,
     (n) => `Judge ${n}`,
   ]);
   const description = firstThatFits([
-    `Immigration Judge ${j.display} decided ${formatInt(j.decisions)} removal cases this fiscal year. How they ended, beside every court's, from EOIR's case file.`,
-    `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases this fiscal year: how they ended, from EOIR's case file.`,
-    `The removal case decisions of Judge ${j.display} this fiscal year and how they ended, from EOIR.`,
+    `Immigration Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}. How they ended, beside every court's, from EOIR's case file.`,
+    `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}: how they ended, from EOIR's case file.`,
+    `The removal case decisions of Judge ${j.display} in FY${fy} and how they ended, from EOIR.`,
   ]);
   const path = judgeHref(j);
   return withSocialCard(

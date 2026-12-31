@@ -42,7 +42,7 @@ export const revalidate = 86400;
 
 const TITLE = "Immigration Judges and How Their Cases Ended";
 const DESCRIPTION =
-  "Every US immigration judge who decided removal cases this fiscal year: how many each decided and how the decisions ended, from EOIR's own case file.";
+  "Every US immigration judge's removal decisions in the newest full fiscal year: how many and how they ended, from EOIR's case file.";
 
 export const metadata: Metadata = withSocialCard(
   {

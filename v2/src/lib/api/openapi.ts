@@ -1280,7 +1280,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     tag: "Immigration courts",
     path: "/judges/{slug}",
     summary: "Get one immigration judge",
-    description: "One judge: this fiscal year's decisions and how they ended, decisions and shares by year, beside every court's shares. Shares and outcomes only from 10 decisions. The figures follow the cases the court assigns and aren't a prediction.",
+    description: "One judge: the newest full fiscal year's decisions and how they ended, decisions and shares by year, beside every court's shares. Shares and outcomes only from 10 decisions. The figures follow the cases the court assigns and aren't a prediction.",
     example: "/judges/sample-judge",
     params: [SLUG("sample-judge")],
     counted: true,

@@ -1568,7 +1568,7 @@ export const CourtSchema = z
 const judgeRowFields = {
   slug: z.string().describe("The judge's name in their page's address."),
   name: z.string().describe("The judge, as EOIR's judge list names them."),
-  court: z.string().nullable().describe("The court the judge decided most cases in this fiscal year."),
+  court: z.string().nullable().describe("The court the judge decided most cases in, over the newest full fiscal year."),
   courtSlug: z.string().nullable().describe("That court's slug."),
   decisions: count("Removal decisions in the newest full fiscal year."),
   removedShare: courtShare("Share ending in a removal order, only from 10 decisions"),
@@ -1580,7 +1580,7 @@ export const JudgesSchema = z
   .looseObject({
     ...eoirDates,
     court: z.string().nullable().describe("The court the list was narrowed to, or null for every judge."),
-    judges: z.array(z.looseObject(judgeRowFields).describe("One judge.")).describe("Judges with a decision this fiscal year, most decisions first."),
+    judges: z.array(z.looseObject(judgeRowFields).describe("One judge.")).describe("Judges with a decision in the newest full fiscal year, most decisions first."),
   })
   .describe("Immigration judges and how their removal decisions ended, from EOIR's case file. Counts and shares only, never a case.");
 
