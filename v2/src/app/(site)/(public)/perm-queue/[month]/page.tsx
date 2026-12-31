@@ -92,6 +92,8 @@ import { MonthToday } from "@/components/queue/MonthToday";
 import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
+import { MonthWaitLead } from "@/components/queue/MonthWaitLead";
 
 /**
  * One filing month, split across the queues DOL actually runs.
@@ -302,6 +304,12 @@ export default async function CohortPage({
   // An alert on a month DOL has already reached would fire at once, so the
   // form is offered only for a month still ahead of DOL.
   const awaitingDol = dolMonth !== null && month > dolMonth;
+  const dolMoved = permMonthTrend(line, lineBefore, dolMonth, dolHistory);
+  // A month DOL hasn't reached opens with the day it should be done; one it has reached opens with how much is decided.
+  const waitLead =
+    dolMonth !== null && awaitingDol && end?.kind === "estimate" ? (
+      <MonthWaitLead month={month} label={label} dolMonth={dolMonth} end={end} months={allMonths} dolMoved={dolMoved} />
+    ) : null;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
@@ -311,9 +319,11 @@ export default async function CohortPage({
         <h1 className={PAGE_TITLE}>
           PERM cases filed in {label}
         </h1>{" "}
+        {waitLead}{" "}
         <MonthHeadline
           makeup={makeup}
           label={label}
+          behindLead={waitLead !== null}
           end={end}
           month={month}
           dolMonth={dolMonth}
@@ -322,10 +332,10 @@ export default async function CohortPage({
           ahead={ahead}
           countedOn={censusDayOf(census)}
           waitingMoved={waitingTrend(makeup.inLine + makeup.outside, pastDay?.month?.pending, pastDay?.day)}
-          dolMoved={permMonthTrend(line, lineBefore, dolMonth, dolHistory)}
+          dolMoved={dolMoved}
           duration={duration}
         />{" "}
-        {reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} /> : null}{" "}
+        {reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} reached={!awaitingDol} /> : null}{" "}
         {nextStart?.est.month === month ? (
           <NextStartLine
             est={nextStart.est}
@@ -384,9 +394,17 @@ export default async function CohortPage({
         </section>
       ) : null}{" "}
 
-      {detail?.employers ? <MonthEmployers label={label} top={topEmployers} total={detail.employers.total} /> : null}{" "}
-
       {numberSplit ? <NumberMonthLine split={numberSplit} label={label} className="mt-6 text-base leading-relaxed text-soft" /> : null}{" "}
+
+      {detail?.employers && topEmployers[0] ? (
+        <PhonePart
+          shutOn="both"
+          title={`Who filed the most in ${label}`}
+          line={`${topEmployers[0].name}, ${formatInt(topEmployers[0].filed)} cases`}
+        >
+          <MonthEmployers label={label} top={topEmployers} total={detail.employers.total} />
+        </PhonePart>
+      ) : null}{" "}
 
       <details className="group mt-6 bg-sage">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
@@ -510,7 +528,11 @@ export default async function CohortPage({
 
       {awaitingDol ? <SkipTheWait from="month" className="mt-8" /> : null}{" "}
 
-      {share ? <MonthShareBlock month={month} label={label} alt={share.alt} /> : null}{" "}
+      {share ? (
+        <PhonePart shutOn="both" title={`Share ${label} as a picture`} line="Copy it, save it, or put it on your own page">
+          <MonthShareBlock month={month} label={label} alt={share.alt} />
+        </PhonePart>
+      ) : null}{" "}
 
       <nav
         aria-label="Nearby filing months"
@@ -652,6 +674,7 @@ const PART_COLOR: Record<MonthPartKey, string> = {
 function MonthHeadline({
   makeup: m,
   label,
+  behindLead,
   end,
   month,
   dolMonth,
@@ -665,6 +688,8 @@ function MonthHeadline({
 }: {
   makeup: MonthMakeup;
   label: string;
+  /** The day DOL should be through the month already leads the page, with where DOL is and the line ahead: this part is the ring alone. */
+  behindLead: boolean;
   end: MonthEnd | null;
   month: string;
   dolMonth: string | null;
@@ -683,13 +708,18 @@ function MonthHeadline({
   /** How long its decided cases took, from DOL's yearly files (getCohortDuration); said only when it can be quoted. */
   duration?: CohortDuration | null;
 }) {
+  const share = m.total ? formatShareOf(m.decided, m.total) : formatShare(0);
   // The month's share picture reads the same parts (lib/monthShare.ts).
   const parts = monthParts(m).map((p) => ({ key: p.key, label: `${p.text[0]!.toUpperCase()}${p.text.slice(1)}`, value: p.count, color: PART_COLOR[p.key] }));
   return (
-    <div className="mt-5">
-      <p className="font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">
-        {m.total ? formatShareOf(m.decided, m.total) : formatShare(0)} <span className="text-2xl sm:text-3xl">decided</span>
-      </p>{" "}
+    <div className={behindLead ? "mt-10" : "mt-5"}>
+      {behindLead ? (
+        <h2 className={CARD_TITLE}>{`${share} decided so far`}</h2>
+      ) : (
+        <p data-answer="" className="font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">
+          {share} <span className="text-2xl sm:text-3xl">decided</span>
+        </p>
+      )}{" "}
       <p className="mt-2 text-lg text-soft">
         {`${formatInt(m.certified)} approved so far, of ${formatInt(m.total)} filed in ${label}. ${formatInt(m.decided)} in all are decided or withdrawn.`}
       </p>{" "}
@@ -704,6 +734,7 @@ function MonthHeadline({
       {/* One row of figures, the queue page's own (the owner's call, Oct 28 2026: no tiles that repeat the
           key above them): what's still waiting, where DOL's line is (lime: the reader's own
           question), when the line reaches this month's end, and what's filed ahead of it. */}
+      {behindLead ? null : (
       <FigureRow className="mt-6">
         <Figure kind="measured"
           label="Still waiting"
@@ -738,7 +769,8 @@ function MonthHeadline({
             note="ahead of this month"
           />
         ) : null}
-      </FigureRow>{" "}
+      </FigureRow>
+      )}{" "}
       {/* Under the figures, so a finished month's first card starts on a phone's first screen. Said only with both
           guards (src/lib/casePosition.ts): the month mostly decided, and DOL's yearly files holding at least 80% of
           it, or the quartiles describe only the cases that finished first. */}
@@ -747,11 +779,7 @@ function MonthHeadline({
       cohortMaturity({ month, total: m.total, pending: m.total - m.decided, decided: m.decided, decidedPct: m.total > 0 ? (m.decided / m.total) * 100 : null }) === "mature" &&
       canQuoteCohortDuration(duration.n, m.total) ? (
         <p className="mt-4 text-base text-soft">
-          {`Half its decided cases took ${formatInt(duration.medianDays)} days or less from filing${
-            duration.p25Days !== null && duration.p75Days !== null
-              ? `; a quarter took ${formatInt(duration.p25Days)} or less, three quarters ${formatInt(duration.p75Days)} or less`
-              : ""
-          }, from DOL's yearly files.`}
+          {`Half its decided cases took ${formatInt(duration.medianDays)} days or less from filing, from DOL's yearly files.`}
         </p>
       ) : null}
     </div>

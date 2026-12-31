@@ -8,14 +8,21 @@ import { closedLine, dayName, monthOutcomes, soFarLabel, type TodaySoFar } from 
  * The month's share of today's decisions so far and of the last whole day: the reading every surface prints, so the
  * month never says "no change" while the board and the homepage count its cases decided today.
  */
-export function MonthToday({ reading, month, label, now }: { reading: TodaySoFar; month: string; label: string; now: number }) {
+export function MonthToday({ reading, month, label, now, reached = true }: {
+  reading: TodaySoFar;
+  month: string;
+  label: string;
+  now: number;
+  /** DOL is working the month or has been through it. Before that, a day none of its cases came out has nothing to say. */
+  reached?: boolean;
+}) {
   // On a day DOL is closed the last working day stands alone, unless one of the month's cases came out anyway.
   const quiet = reading.last !== null && closedLine(reading.day, 0, now) !== null && monthOutcomes(reading.today, month).decided === 0;
   const cells = [
     ...(reading.today && !quiet ? [{ key: "today", head: soFarLabel(reading, now), o: monthOutcomes(reading.today, month) }] : []),
     ...(reading.last ? [{ key: "last", head: `${dayName(reading.last.day)}, the whole day`, o: monthOutcomes(reading.last, month), href: `/perm-updates/${reading.last.day}` }] : []),
   ];
-  if (cells.length === 0) return null;
+  if (cells.length === 0 || (!reached && cells.every((c) => c.o.decided === 0))) return null;
   return (
     <section aria-label={`Cases filed in ${label} that DOL decided ${quiet ? "on its last working day" : "today"}`} className="mt-6">
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
