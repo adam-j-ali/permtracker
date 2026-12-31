@@ -11,6 +11,11 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.44.0",
+    date: "2026-12-31",
+    changes: ["/courts: each court now carries closed. Null while it's open; its last day, where its cases went and EOIR's notice once it has closed."],
+  },
+  {
     version: "1.43.0",
     date: "2026-12-31",
     changes: [

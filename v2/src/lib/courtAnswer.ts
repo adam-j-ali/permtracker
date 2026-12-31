@@ -6,7 +6,7 @@
 import { formatInt, formatShare } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import type { LookupAnswer } from "@convex/lib/telegramLookup";
-import { courtHeading, courtHref, COURTS_PATH, courtTitle, shownCourts, type EoirDoc, type ShownCourt } from "@/lib/eoirCourts";
+import { closureText, courtHeading, courtHref, COURTS_PATH, courtTitle, shownCourts, type EoirDoc, type ShownCourt } from "@/lib/eoirCourts";
 import { ordinal } from "@/lib/firmRanks";
 import { choicesAnswer, pickPlace, type Picked, type Place } from "@/lib/telegramLookup";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
@@ -69,6 +69,7 @@ export function lookUpCourt(asked: string, doc: EoirDoc): LookupAnswer {
     found: true,
     title: courtHeading(c),
     lines: [
+      ...(c.closed ? [closureText(c.closed)] : []),
       ...courtRows(c, doc).map((r) => `${r.label}: ${r.value}${r.note ? ` (${r.note})` : ""}.`),
       `From the Justice Department's immigration court case file, as of ${longDate(doc.as_of) ?? doc.as_of}.`,
     ],

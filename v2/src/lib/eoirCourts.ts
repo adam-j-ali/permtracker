@@ -4,6 +4,7 @@
  * outcomes, the in absentia and represented shares, asylum decided and granted). Court level only: no judge, person or
  * case is in the document. Pure, so the pages and their tests share it.
  */
+import { longDate } from "@convex/lib/months";
 import { slugify } from "@/lib/entitySlug";
 
 export type OutcomeKey = "removal" | "protection" | "relief" | "voluntary_departure" | "terminated" | "other";
@@ -105,6 +106,34 @@ export interface EoirDoc {
   courts: EoirCourt[];
 }
 
+/**
+ * The courts EOIR closed, by code, each with the court its cases went to. EOIR's case file goes on listing the old
+ * address, so a page read from it alone sends people to a closed door. From EOIR's own notices, read on Dec 31 2026
+ * (justice.gov/eoir/notices-and-press-releases): a new one is added here.
+ */
+const CLOSED: Readonly<Record<string, { on: string; to: string; also?: string; notice: string }>> = {
+  SFR: {
+    on: "2026-09-04",
+    to: "CCC",
+    also: "Its Sansome Street rooms stay a place for hearings under that court, and some cases are heard remotely.",
+    notice: "https://www.justice.gov/eoir/media/1439236/dl?inline",
+  },
+  BTV: { on: "2026-07-24", to: "BUF", also: "They're heard by video.", notice: "https://www.justice.gov/eoir/media/1453351/dl?inline" },
+};
+
+export interface CourtClosure {
+  /** Its last day. */
+  on: string;
+  /** When it closed and where its cases went, in one sentence. */
+  words: string;
+  /** What else its notice says of them, or null. */
+  also: string | null;
+  /** The court its cases went to; null when the file no longer lists that one either. */
+  movedTo: Omit<ShownCourt, "closed"> | null;
+  /** EOIR's notice. */
+  notice: string;
+}
+
 export interface ShownCourt extends EoirCourt {
   slug: string;
   /** The name it's listed and picked by: its place, with its code note when another court shares the name. */
@@ -116,6 +145,8 @@ export interface ShownCourt extends EoirCourt {
   codeNote: string;
   /** 1 for the court with the most cases waiting. */
   rank: number;
+  /** Null for a court that's open. */
+  closed: CourtClosure | null;
 }
 
 export const COURTS_PATH = "/immigration-courts";
@@ -169,7 +200,7 @@ export function shownCourts(doc: EoirDoc): ShownCourt[] {
   const seen = new Map<string, number>();
   for (const c of kept) seen.set(slugify(c.name), (seen.get(slugify(c.name)) ?? 0) + 1);
   const named = new Set<string>();
-  return kept
+  const listed = kept
     .slice()
     .sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name) || a.code.localeCompare(b.code))
     .map((c, i) => {
@@ -181,7 +212,20 @@ export function shownCourts(doc: EoirDoc): ShownCourt[] {
       named.add(base);
       return { ...c, slug, place, codeNote, title: place + codeNote, rank: i + 1 };
     });
+  return listed.map((c) => ({ ...c, closed: closureOf(c.code, listed) }));
 }
+
+function closureOf(code: string, listed: readonly Omit<ShownCourt, "closed">[]): CourtClosure | null {
+  const closure = CLOSED[code.trim().toUpperCase()];
+  if (!closure) return null;
+  const { on, also, notice } = closure;
+  const movedTo = listed.find((c) => c.code.trim().toUpperCase() === closure.to) ?? null;
+  const went = movedTo ? `, and its cases went to the ${courtHeading(movedTo)}` : "";
+  return { on, notice, movedTo, words: `This court closed on ${longDate(on)}${went}.`, also: also ?? null };
+}
+
+/** The whole of it, for an answer in lines. */
+export const closureText = (c: CourtClosure): string => [c.words, c.also].filter(Boolean).join(" ");
 
 /** Each outcome with its count and its share of the decisions (null when nothing was decided). */
 export function outcomeRows(o: EoirOutcomes): { key: OutcomeKey; label: string; tone: string; n: number; share: number | null }[] {

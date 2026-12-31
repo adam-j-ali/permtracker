@@ -92,4 +92,14 @@ describe("a court's answer", () => {
     expect(readLookupWords("court", "Miami")).toBe("Miami");
     expect(readLookupWords("court", "")).toBeNull();
   });
+
+  it("says first that a court closed and where its cases went, and nothing of the kind for an open one", () => {
+    const closedDoc: EoirDoc = { ...doc, courts: [court("SFR", "SAN FRANCISCO, CALIFORNIA", "CA", 13), court("CCC", "CONCORD NON-DETAINED", "CA", 166_431)] };
+    const [concord, sanFrancisco] = shownCourts(closedDoc);
+    expect(concord!.closed).toBeNull();
+    expect(sanFrancisco!.closed!.movedTo!.slug).toBe(concord!.slug);
+    expect(lookUpCourt("San Francisco", closedDoc)).toMatchObject({
+      lines: expect.arrayContaining([expect.stringMatching(/^This court closed on September 4, 2026, and its cases went to the Concord Non-Detained immigration court\./)]),
+    });
+  });
 });

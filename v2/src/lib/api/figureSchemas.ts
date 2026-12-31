@@ -1505,6 +1505,15 @@ const courtRowFields = {
   pending: count("Cases waiting on the day of EOIR's file."),
   decided: count("Decisions in the newest full fiscal year."),
   medianDays: z.number().nullable().describe("Median days to a decision. Null where too few cases were decided."),
+  closed: z
+    .looseObject({
+      on: day("The court's last day"),
+      what: z.string().describe("When it closed and where its cases went, in sentences."),
+      movedTo: z.string().nullable().describe("The slug of the court its cases went to."),
+      notice: z.string().describe("EOIR's notice."),
+    })
+    .nullable()
+    .describe("Null for an open court. EOIR's file keeps a closed court's old address and its last cases."),
   url: z.string().describe("The court's page on permtracker.app."),
 };
 

@@ -96,7 +96,7 @@ export default async function ImmigrationCourtsPage() {
           {c.title}
         </Link>
       ),
-      sub: `Decided ${formatInt(done)} in FY${fy}${c.median_days ? `, a median ${formatInt(c.median_days)} days` : ""}${removed !== null ? `, ${formatShare(removed)} ordered removed` : ""}`,
+      sub: `${c.closed ? `Closed ${longDate(c.closed.on)}. ` : ""}Decided ${formatInt(done)} in FY${fy}${c.median_days ? `, a median ${formatInt(c.median_days)} days` : ""}${removed !== null ? `, ${formatShare(removed)} ordered removed` : ""}`,
       value: c.pending,
       text: formatInt(c.pending),
       tone: "yellow",

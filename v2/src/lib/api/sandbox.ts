@@ -944,7 +944,7 @@ const SAMPLE_COURT_FIGURES = {
   representedShare: 0.6,
   asylum: { decided: 100, granted: 30 },
 };
-const SAMPLE_COURT_ROW = { slug: "sample-city", name: "Sample City", state: "NY", city: "Sample City", pending: 5_000, decided: 880, medianDays: 420, url: `${SITE}/immigration-courts` };
+const SAMPLE_COURT_ROW = { slug: "sample-city", name: "Sample City", state: "NY", city: "Sample City", pending: 5_000, decided: 880, medianDays: 420, closed: null, url: `${SITE}/immigration-courts` };
 const SAMPLE_JUDGE_ROW = { slug: "sample-judge", name: "Sample Judge", court: "Sample City", courtSlug: "sample-city", decisions: 200, removedShare: 0.5, reliefOrProtectionShare: 0.2, url: `${SITE}/immigration-judges` };
 const EOIR_DATES = { asOf: AS_OF, fiscalYear: 2025 };
 

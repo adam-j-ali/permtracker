@@ -15,6 +15,7 @@ import { ArrowLeftIcon, GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIc
 
 import { CourtFollow } from "@/components/courts/CourtFollow";
 import { CourtContact } from "@/components/courts/CourtContact";
+import { CourtMoved } from "@/components/courts/CourtMoved";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { HearingLinks } from "@/components/courts/HearingLinks";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
@@ -80,6 +81,7 @@ export async function generateMetadata({ params }: { params: Promise<{ court: st
   // The longest that fits in what a search result shows (all 79 courts fit one of these at 127 to 155 characters).
   const waiting = formatInt(c.pending);
   const description = firstThatFits([
+    ...(c.closed ? [`The ${heading(c)} closed on ${longDate(c.closed.on)}. Where its cases went, what it decided each year and how its decisions ended.`] : []),
     `${waiting} cases waiting at the ${heading(c)}: what it decided each year, its median wait and how its decisions ended, from EOIR's case file.`,
     `${waiting} cases waiting at the ${heading(c)}, what it decided each year, its wait and how its decisions ended, from EOIR.`,
     `${waiting} cases waiting at the ${heading(c)}: its decisions each year, its wait and how they ended, from EOIR.`,
@@ -117,6 +119,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const asOf = longDate(doc.as_of) ?? doc.as_of;
   const decided = c.completed_by_fy[fy] ?? 0;
   const decidedBefore = c.completed_by_fy[prev] ?? 0;
+  const standing = `${formatInt(c.pending)} cases were waiting here on ${asOf}, ${courtRankWords(c.rank, courts.length, `any of the ${courts.length} courts`)}. It decided ${formatInt(decided)} in FY${fy}.`;
   const outcomes = outcomeRows(c.outcomes);
   const decisions = outcomes.reduce((a, o) => a + o.n, 0);
   const share = eoirShare({ subject: `The ${heading(c)}`, title: `How decisions ended at the ${heading(c)}`, fy, outcomes: c.outcomes, asOf, address: `${SITE_URL}${courtHref(c)}` });
@@ -146,9 +149,14 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         <PagePicture name="court" />{" "}
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
-          {`${formatInt(c.pending)} cases were waiting here on ${asOf}, ${courtRankWords(c.rank, courts.length, `any of the ${courts.length} courts`)}. It decided ${formatInt(decided)} in FY${fy}.`}
+          {c.closed ? c.closed.words : standing}
         </p>{" "}
-        <CourtContact address={courtAddress(c)} phone={c.phone} className="mt-3 text-base" />{" "}
+        {c.closed ? <p className="mt-3 max-w-2xl text-base leading-relaxed">{[c.closed.also, standing].filter(Boolean).join(" ")}</p> : null}{" "}
+        {c.closed ? (
+          <CourtMoved closed={c.closed} />
+        ) : (
+          <CourtContact address={courtAddress(c)} phone={c.phone} className="mt-3 text-base" />
+        )}{" "}
         <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
       </header>{" "}
       <FigureRow className="mt-8">
@@ -199,8 +207,8 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
           />
         ) : null}
       </FigureRow>{" "}
-      <CourtFollow slug={c.slug} revalidate={revalidate} />{" "}
-      {c.median_days !== null ? (
+      {c.closed ? null : <CourtFollow slug={c.slug} revalidate={revalidate} />}{" "}
+      {c.median_days !== null && !c.closed ? (
         <section aria-labelledby="clock-title" className="mt-10 max-w-3xl">
           <h2 id="clock-title" className={SECTION_TITLE}>
             How long a case here has been open

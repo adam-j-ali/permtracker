@@ -64,7 +64,7 @@ import { formFactsOf } from "@/lib/formFacts";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
-import { courtHref, shownCourts, type EoirCourt, type EoirDoc, type EoirFigures, type ShownCourt } from "@/lib/eoirCourts";
+import { closureText, courtHref, shownCourts, type EoirCourt, type EoirDoc, type EoirFigures, type ShownCourt } from "@/lib/eoirCourts";
 import { MIN_SHARE_DECISIONS, judgeHref, judgeShares, judgeYears, judgesAt, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
 import { getConsularIndex, getPostDetail, getWorkPosts, type PostSummary } from "@/lib/db/consularPosts";
 import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
@@ -2589,6 +2589,7 @@ const courtRow = (c: ShownCourt, doc: EoirDoc) => ({
   pending: c.pending,
   decided: (c as EoirCourt).completed_by_fy[String(doc.fy)] ?? 0,
   medianDays: c.median_days,
+  closed: c.closed && { on: c.closed.on, what: closureText(c.closed), movedTo: c.closed.movedTo?.slug ?? null, notice: c.closed.notice },
   url: `${SITE_URL}${courtHref(c)}`,
 });
 
