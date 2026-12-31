@@ -411,6 +411,9 @@ describe.skipIf(!process.env.UPDATE_TOUR_FIXTURES)("tour fixtures", () => {
           jobTitle: "Immigration Attorney",
           // The one-time question about counting cases in the public figures, already answered.
           countCaseDatesAskedAt: Date.now(),
+          // Case updates on, once a day: the Settings picture shows the choice made.
+          emailStatusUpdates: true,
+          emailStatusUpdatesDaily: true,
           // Every reminder day picked, as a careful firm sets them.
           reminderDaysBefore: [1, 3, 7, 14, 30],
           googleCalendarConnected: true,
@@ -539,6 +542,8 @@ describe.skipIf(!process.env.UPDATE_TOUR_FIXTURES)("tour fixtures", () => {
       const out: Record<string, unknown> = { "tour:today": TOUR_TODAY };
       // Today's reminder email, grouped by the job's own function.
       const [digest] = groupRemindersByUser(todaysDigest);
+      // The email service's answer: the account is on the product-updates list.
+      out["marketingEmail:getMarketingSubscriptionStatus {}"] = true;
       out["tour:digest"] = digest ? { userName: digest.userName, items: digest.items } : null;
       const record = async (fn: FunctionReference<"query">, args: Record<string, unknown> = {}) => {
         out[`${getFunctionName(fn)} ${JSON.stringify(args)}`] = await as.query(fn, args as never);
@@ -582,6 +587,7 @@ describe.skipIf(!process.env.UPDATE_TOUR_FIXTURES)("tour fixtures", () => {
         api.teamCases.load,
         api.uscisAccountReads.pasteSaveIsOpen,
         api.users.caseCounting,
+        api.firmUpdates.lastUpdatesForFirm,
         api.users.countCasesAsk,
         api.users.isAdmin,
         api.calendarFeeds.listMine,

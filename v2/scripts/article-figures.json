@@ -638,7 +638,9 @@
   "alt": "The dashboard's recent changes: the latest updates across a firm's cases, each with its job and stage"
  },
  "guides/getting-started/timeline": {
-  "phone": {"alt": "Cases on one timeline around December 2026, each stage drawn as a bar, with today marked"},
+  "phone": {"alt": "Open cases on one timeline around December 2026, each stage drawn as a bar, with today marked",
+   "url": "/iframe.html?viewMode=story&id=home-attorney-hero-timeline--hero-timeline-phone",
+   "width": 600},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=home-attorney-hero-timeline--hero-timeline",
    "clock": "tour",
@@ -649,23 +651,21 @@
    "maxHeight": 1000
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "Every case on one timeline from June 2026 to May 2027, each stage drawn as a bar, with today marked"
+  "alt": "Every open case on one timeline from June 2026 to May 2027, each stage drawn as a bar, with today marked"
  },
  "guides/getting-started/settings-notifications": {
-  "phone": {"css": "[role=tablist] { visibility: hidden !important; }"},
+  "phone": {"css": "[role=tablist] { visibility: hidden !important; }",
+   "maxHeight": 1100},
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--settings-notifications",
    "clock": "tour",
    "ready": "#storybook-root main, #tour-capture",
    "wait": 2500,
-   "clip": "fromm:Email notifications",
-   "maxHeight": 700
+   "clip": "sel:main section.border-2",
+   "maxHeight": 900
   },
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "Settings, email notifications: switches for deadline reminders, case updates and the weekly case summary",
-  "trim": {
-   "top": 58
-  }
+  "alt": "Settings, email notifications: switches for deadline reminders and the weekly case summary, and case updates set to once a day"
  },
  "guides/getting-started/assistant": {
   "phone": {"ready": "body", "wait": 15000},
