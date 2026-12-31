@@ -94,6 +94,7 @@ export const AFTER_PERM_STEPS: readonly AfterPermStep[] = [
 
 /** What each data page past PERM shows, in a line. A calculator says it in the site map (`does`). */
 export const PAGE_LINES: Readonly<Record<string, string>> = {
+  "/uscis-silent-updates": "How often silent updates and codes come, and what came after them.",
   "/uscis-processing-times": "The median months USCIS took on each form last quarter.",
   "/i140-awaiting-visa": "Approved petitions waiting for a visa number, by category and country.",
   "/eb-1-green-card": "EB-1A, EB-1B and EB-1C: posted times, approvals and the EB-1 line.",

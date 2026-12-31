@@ -1,3 +1,4 @@
+import { UpdatesHere } from "@/components/updates/UpdatesHere";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PhonePart } from "@/components/ui/phone-part";
 import { SectionFold } from "@/components/ui/section-fold";
@@ -617,6 +618,8 @@ export default async function GreenCardTimelinesPage() {
               </PhoneFold>
             </section>
           ) : null}
+
+          <UpdatesHere group="all" />{" "}
 
           {/* Optional: a backend older than Nov 18 2026 sends no contacts and no interview answers. */}
           {board.contacts?.some((o) => o.reported > 0) || summary?.interviews || family?.interviews || board.familyInterviews || board.biometrics || board.coveredInterviews ? (

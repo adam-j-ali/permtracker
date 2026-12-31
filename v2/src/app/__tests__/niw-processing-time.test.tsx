@@ -11,6 +11,7 @@ vi.mock("@/lib/db/reportedSummary", () => ({
   getWorkDetailOutcomes: vi.fn(async () => null),
 }));
 // Reads the database for the freshness line; not what this file is about.
+vi.mock("@/components/updates/UpdatesHere", () => ({ UpdatesHere: () => null }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => <div data-testid="provenance" /> }));
 // The timeline form is its own component, tested on its own.
 vi.mock("@/components/community/ShareTimelineOnTap", () => ({ ShareTimelineOnTap: () => <div data-testid="share" /> }));

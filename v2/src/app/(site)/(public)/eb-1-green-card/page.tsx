@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
+import { UpdatesHere } from "@/components/updates/UpdatesHere";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -267,6 +268,8 @@ export default async function Eb1Page() {
           </ul>
         </PageSection>
       ) : null}{" "}
+
+      <UpdatesHere group={{ category: "eb1" }} />{" "}
 
       <PageSection id="next" title="Where to go next">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">

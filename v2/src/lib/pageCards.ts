@@ -145,6 +145,7 @@ export const PAGE_CARD_ALT = {
   "uscis-case-statuses": "What each USCIS case status means: ten kinds, what each means and what to do next.",
   "uscis-receipt-blocks": "USCIS receipt blocks: the share of each IOE receipt block's sampled cases USCIS shows as approved, and where approvals stop.",
   "uscis-case-status": "A USCIS receipt number decoded: what its letters and digits encode, with links to USCIS's own status pages.",
+  "uscis-silent-updates": "USCIS silent updates: how long to a first one, how often they come and what came next.",
   "uscis-account-reader": "The USCIS API case tracker: open your case at USCIS, paste what it shows, and see each update by date with what its code means.",
   "terms": "Terms of service. The terms for using PERM Tracker, its data and its case management.",
   "visa-bulletin": "The next visa bulletin. When past bulletins first appeared (by day of the month before) and what every earlier bulletin for this month did, since October 2014.",
