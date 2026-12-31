@@ -77,7 +77,7 @@ export const chatRecordWords = {
   receiptSample: `${W.receiptSample} By receipt block, or by receipt month with byMonth; one block with block, with approvals by day. ${W.noWholeReceipt}`,
   uscisStepTimes: `${cap(W.getUscisStepTimes)}, by form and by office. People's own reports: reportedTimelines.`,
   uscisProcessingTimes: `${cap(W.getUscisProcessingTimes)}. With a form, ours beside it: our receipt sample and people's own reports. With an office, each time's history since March 2022.`,
-  lcaWages: `For one SOC code, in dollars a year: ${W.getLcaWages}, by state and fiscal year. With levels, ${W.getWageLevels}.`,
+  lcaWages: `For one SOC code, in dollars a year: ${W.getLcaWages}, by state and fiscal year, across all employers: none is by employer. With levels, ${W.getWageLevels}.`,
   n400Offices: `${cap(W.getCitizenshipWaits)}. An estimate for everyone who filed that month, never one case's date.`,
   borderWaits: `${cap(W.getBorderWaits)}: every crossing's car wait, or one crossing with its usual wait today and those nearby.`,
   airportWaits: `CBP's ${W.getAirportWaits}: every airport, or one with its usual wait by arrival hour, on one weekday if asked, and the best and worst hours.`,
