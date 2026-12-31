@@ -51,6 +51,7 @@ export function WorkerVisaTile({ visas, className }: { visas: WorkerVisas; class
           <h3 className="mb-3 text-base font-bold">{keepWhole(`Share for H-1B holders, ${fiscalSpan(span)}`)}</h3>{" "}
           <ColumnChart
             line
+            height="min-h-40"
             grow
             label="Share of PERM decisions for workers on an H-1B, by fiscal year"
             unit="Share for H-1B holders"

@@ -268,6 +268,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/uscis-decisions": "uscisSample",
   "/uscis-case-statuses": "uscisSample",
   "/uscis-rfe-rates": "uscisSample",
+  "/i140-awaiting-visa": "uscisSample",
   "/premium-processing": "uscisSample",
   "/tools/eb2-vs-eb3": "uscisSample",
   "/tools/i140-trends": "uscisSample",

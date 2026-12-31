@@ -357,7 +357,7 @@
   "slug": "immigration-judges",
   "path": "/immigration-judges",
   "title": "Immigration judges",
-  "label": "Each US immigration judge's decisions this fiscal year and how they ended.",
+  "label": "Each US immigration judge's decisions in the newest fiscal year and how they ended.",
   "shot": "immigration-judges.png",
   "crop": [
    0,

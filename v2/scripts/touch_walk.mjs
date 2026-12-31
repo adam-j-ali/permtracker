@@ -565,6 +565,9 @@ try {
     hasTouch: true,
     ...(ENGINE === "firefox" ? {} : { isMobile: true, deviceScaleFactor: 2 }),
     ...(SIGNED_IN ? { storageState: SIGNED_IN } : {}),
+    // One context opens every page, and from the second on the site's service worker answers in its place, past the route
+    // that adds the audit key.
+    serviceWorkers: "block",
   });
   // The pages and data routes behind Cloudflare's browser check get the audit key, so they're walked as a person sees them.
   await sendAuditKeyOnCheckedRoutes(context, base);
