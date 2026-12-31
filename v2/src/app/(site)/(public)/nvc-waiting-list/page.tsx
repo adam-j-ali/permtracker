@@ -8,17 +8,16 @@
 import { twoPlaces } from "@/components/data/linePath";
 import { PhonePart } from "@/components/ui/phone-part";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
-import { Spark as Trend } from "@/components/data/FigureVisual";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
-import { BriefcaseIcon, GlobeHemisphereWestIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
-import { Figure, FigureRow, TrendChip, type FigureTrend } from "@/components/data/FigureRow";
+import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
+import { ColumnChart, axisNames } from "@/components/numbers/ColumnChart";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -39,7 +38,6 @@ import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
 import { MONTH_ABBR } from "@convex/lib/months";
 import { CaveatFold } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
-import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { NvcNow } from "@/components/consular/NvcNow";
@@ -194,14 +192,9 @@ export default async function NvcWaitingListPage() {
         </Link>
       </header>
       {/* What the list leaves out comes before any number (a test holds it): the totals would mislead without it. */}
-      <div className="mt-8 border-l-4 border-primary bg-card p-5 shadow-hard">
-        <p className="text-base leading-relaxed">
-          <b className="font-bold">Consular cases only, families included.</b> Everyone adjusting status inside the US
-          is left out, so for employment categories it understates demand (&ldquo;significantly&rdquo;, in
-          State&apos;s words). Consulates also remove cases unlikely to move, so the list shrinks for reasons other
-          than visas issued.
-        </p>
-      </div>
+      <p className="mt-6 max-w-2xl text-base leading-relaxed">
+        <b className="font-bold">Consular cases only, families included.</b> People finishing inside the US aren&apos;t in it.
+      </p>
 
       {!wl || !newest ? (
         <>
@@ -221,39 +214,54 @@ export default async function NvcWaitingListPage() {
         </>
       ) : (
         <>
-          <section className="mt-10" aria-labelledby="totals" data-answer="">
-            <h2 id="totals" className="sr-only">
-              Totals
-            </h2>
-            <FigureRow>
-              {[
-                { label: "Employment-based", icon: <BriefcaseIcon weight="bold" className="text-primary-text" />, now: newest.E, prev: before?.E, years: series.map((y) => y.E) },
-                { label: "Family-sponsored", icon: <UsersThreeIcon weight="bold" className="text-primary-text" />, now: newest.F, prev: before?.F, years: series.map((y) => y.F) },
-                { label: "Everyone on the list", icon: <GlobeHemisphereWestIcon weight="bold" className="text-primary-text" />, now: newest.ALL, prev: before?.ALL, years: series.map((y) => y.ALL) },
-              ].map((t) => {
-                const trend = listTrend(t.now, t.prev);
-                return (
-                  <Fragment key={t.label}>
-                    <Figure
-                      kind="official"
-                      label={t.label}
-                      icon={t.icon}
-                      value={formatInt(t.now)}
-                      visual={
-                        <Trend
-                          values={t.years}
-                          label={`${t.label}, each November`}
-                          className={sparkInk(trend?.tone)}
-                          tips={series.map((y, i) => `${dateLabel(y.asOf)}\n${formatInt(t.years[i]!)} waiting`)}
-                        />
-                      }
-                      trend={trend}
-                      note={`people, on ${dateLabel(newest.asOf)}`}
-                    />{" "}
-                  </Fragment>
-                );
-              })}
-            </FigureRow>
+          <section className="object mt-6 grid grid-cols-1 p-5 sm:p-8 lg:grid-cols-2 lg:gap-x-10 [&>*]:min-w-0" aria-labelledby="totals" data-answer="">
+            <div>
+              <h2 id="totals" className="text-lg">
+                People waiting abroad on {dateLabel(newest.asOf)}
+              </h2>{" "}
+              <p className="mt-1 font-heading text-5xl font-bold tabular-nums sm:text-6xl">{formatInt(newest.ALL)}</p>{" "}
+              <dl className="mt-5 divide-y-2 divide-border border-y-2 border-border">
+                {[
+                  { label: "Waiting on a family petition", now: newest.F, prev: before?.F, fill: "bg-chart-blue" },
+                  { label: "Waiting on a job", now: newest.E, prev: before?.E, fill: "bg-chart-yellow" },
+                ].map((t) => {
+                  const trend = listTrend(t.now, t.prev);
+                  return (
+                    <Fragment key={t.label}>
+                      <div className="py-3">
+                        <dt className="flex items-center gap-2 text-base">
+                          <span aria-hidden="true" className={`size-4 shrink-0 border-2 border-foreground ${t.fill}`} />{" "}
+                          {t.label}{" "}
+                        </dt>{" "}
+                        <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <span className="font-heading text-2xl font-bold tabular-nums">{formatInt(t.now)}</span>{" "}
+                          {trend ? <TrendChip trend={trend} /> : null}{" "}
+                        </dd>
+                      </div>{" "}
+                    </Fragment>
+                  );
+                })}
+              </dl>
+            </div>{" "}
+            <div className="mt-8 lg:mt-0">
+              <h3 className="text-lg">Each November</h3>{" "}
+              <ColumnChart
+                label="People waiting at the National Visa Center, each November"
+                unit="people"
+                height="h-56"
+                names={axisNames(series.length, [series.length - 1, 0].map((at) => ({ at, label: String(yearOf(series[at]!.asOf)) })))}
+                columns={series.map((y) => ({
+                  key: y.asOf,
+                  label: dateLabel(y.asOf),
+                  value: y.ALL,
+                  tip: `${dateLabel(y.asOf)}\n${formatInt(y.ALL)} waiting\n${formatInt(y.F)} family, ${formatInt(y.E)} employment`,
+                  parts: [
+                    { value: y.F, fill: "bg-chart-blue", label: "Family" },
+                    { value: y.E, fill: "bg-chart-yellow", label: "Employment" },
+                  ],
+                }))}
+              />
+            </div>
           </section>{" "}
           <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-8 max-w-5xl" />{" "}
           {/* The consulate pause follows the totals it qualifies; the scope note stays above them. */}
@@ -323,6 +331,11 @@ export default async function NvcWaitingListPage() {
 
           <CaveatFold title="How it's read, and what it can't tell you" className="mt-12">
             <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+              <p>
+                Everyone adjusting status inside the US is left out, so for employment categories the list understates
+                demand (&ldquo;significantly&rdquo;, in State&apos;s words). Consulates also remove cases unlikely to
+                move, so it shrinks for reasons other than visas issued.
+              </p>{" "}
               <p>
                 Each report prints two Novembers. Every report is checked against itself (each sub-total and total adds
                 up) and against the report before it (its earlier column must match that report&apos;s own figures).

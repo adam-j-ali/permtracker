@@ -31,7 +31,8 @@ describe("/nvc-waiting-list", () => {
     const { text } = await html();
     expect(text).toContain("260,660");
     expect(text).toContain("4,034,061");
-    expect(text).toMatch(/\+55% in a year\s+people, on Nov 1, 2023/);
+    expect(text).toMatch(/People waiting abroad on Nov 1, 2023\s+4,034,061/);
+    expect(text).toMatch(/260,660\s+\+55% in a year/);
   });
 
   it("draws every November from 2016 for each employment category", async () => {
