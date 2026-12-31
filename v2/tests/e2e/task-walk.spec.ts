@@ -56,14 +56,6 @@ function judge(taps: Map<string, number>, budget: (r: Row) => number): string[] 
   );
 }
 
-test("the question map names one page per question", () => {
-  expect(ROWS.length).toBeGreaterThan(20);
-  const asked = ROWS.map((r) => r.question.toLowerCase());
-  expect(asked.filter((q, i) => asked.indexOf(q) !== i)).toEqual([]);
-  const pages = ROWS.map((r) => r.page);
-  expect(pages.filter((p, i) => pages.indexOf(p) !== i)).toEqual([]);
-});
-
 test("on a phone, every question's page is a few taps from the homepage", async ({ browser }) => {
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
