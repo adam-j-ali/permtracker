@@ -767,6 +767,13 @@ export function PriorityDateEstimator({
                   </Fragment>
                 ))}
 
+                {yDomain === null ? (
+                  // A line that never published a date still says what its side holds.
+                  <text x={PAD_L - 10} y={(PAD_T + PLOT_BOTTOM) / 2} textAnchor="end" fontSize={font} fill="currentColor" fillOpacity="0.7">
+                    {series.every((s) => s.state === "current") ? "Current" : "No date"}
+                  </text>
+                ) : null}
+
                 {xTickIndices.map((idx, i) => (
                   <Fragment key={`x${series[idx]!.month}`}>
                     {" "}
@@ -1190,8 +1197,9 @@ export function PriorityDateEstimator({
         <div className="border-b-2 border-border p-6 sm:p-8">
           <h3 className="font-heading text-lg font-bold">How the cutoff has moved</h3>{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Bulletin month along the bottom, the cutoff it published up the side. The higher the line, the later the
-            priority dates that could go ahead.
+            {yDomain === null
+              ? "Bulletin month along the bottom. No bulletin here published a cutoff date, so there's no line: each month was current or closed."
+              : "Bulletin month along the bottom, the cutoff it published up the side. The higher the line, the later the priority dates that could go ahead."}
           </p>{" "}
           {spans.length > 0 ? (
             <ChoiceRow
