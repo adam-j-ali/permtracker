@@ -46,7 +46,8 @@ MON = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug
        r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")
 DATE_RE = re.compile(
     r"(?<![\w/.])(?<!\d-)(?:"
-    r"(?P<iso>(?P<iy>20\d{2})-(?P<im>\d{1,2})-(?P<id>\d{1,2}))"
+    r"(?P<iso>(?P<iy>20\d{2})(?P<isep>[-./])(?P<im>\d{1,2})(?P=isep)(?P<id>\d{1,2}))"
+    r"|(?P<ym>(?P<ymy>20\d{2})[./](?P<ymm>0[1-9]|1[0-2])(?![./]\d))"
     r"|(?P<my>(?P<mym>\d{1,2})[/.-](?P<myy>20\d{2}))"
     r"|(?P<num>(?P<a>\d{1,2})[/.-](?P<b>\d{1,2})(?:[/.-](?P<y>\d{4}|\d{2}))?)"
     rf"|(?P<mdy>(?P<mn>{MON}),?\s+(?P<md>\d{{1,2}})(?P<msuf>st|nd|rd|th)?(?!\d)(?:,?\s+(?P<mdyy>20\d{{2}}))?)"
@@ -446,6 +447,8 @@ def _from_match(m: re.Match, order: str) -> tuple[str, bool] | None:
         if m.group("iso"):
             d = dt.date(int(m.group("iy")), int(m.group("im")), int(m.group("id")))
             return d.isoformat(), True
+        if m.group("ym"):
+            return f"{m.group('ymy')}-{m.group('ymm')}", True
         if m.group("my"):
             mo = int(m.group("mym"))
             return (f"{m.group('myy')}-{mo:02d}", True) if 1 <= mo <= 12 else None
@@ -1442,6 +1445,65 @@ KIN = re.compile(r"\b(?:wife|husband|spouse|partner|fianc[eé]e?|mom|mum|dad|mot
                       r"|son|daughter)(?:'s)?\b", re.I)
 
 
+# A USCIS account's history read off a screenshot, its status lines and its days in two columns: every status, then
+# every day, newest first. Which day is which status can't be told, except at the ends.
+_HISTORY_SAYS = re.compile(r"\bsent you a receipt notice\b|\bCase Was (?:Denied|Approved)\b", re.I)
+_HISTORY_FORM = re.compile(r"\bForm\s+[I|]-?(\d{3})\b", re.I)
+_TOP_STATUS = re.compile(r"\bCase Was (Denied|Approved)\b", re.I)
+
+
+def _bare_day(line: str) -> str | None:
+    """The full day a line holds and nothing else, or None."""
+    m = DATE_RE.fullmatch(line.strip(" *-"))
+    read = m and _from_match(m, "mdy")
+    return read[0] if read and read[1] and len(read[0]) == 10 else None
+
+
+def _history_columns(t: str) -> str:
+    """A detached account history rewritten as the two steps its ends can show: the oldest day is the receipt when the
+    receipt notice is listed, and the newest is the decision when the page's status is a decision. The days between are
+    left out."""
+    lines = t.split("\n")
+    at = len(lines)
+    while at and _bare_day(lines[at - 1]):
+        at -= 1
+    days = [_bare_day(x) for x in lines[at:]]
+    head = "\n".join(lines[:at])
+    if len(days) < 3 or not _HISTORY_SAYS.search(head):
+        return t
+    form = _HISTORY_FORM.search(head) or re.search(r"\bI-?(485|140)\b", head, re.I)
+    if not form:
+        return head
+    out = [head]
+    if "receipt notice" in head:
+        out.append(f"I-{form[1]} filed {min(days)}")
+    status = _TOP_STATUS.search(head)
+    if status:
+        out.append(f"I-{form[1]} {status[1].lower()} {max(days)}")
+    return "\n".join(out)
+
+
+def _listed_lines(t: str) -> str | None:
+    """A long post's own timeline without the talk around it, or None when it has none: at least three lines that
+    each date a step, none of them supposing anything. A story after the list ("he asked if we have insurance")
+    says nothing about its days."""
+    dated = [x for x in t.split("\n") if DATE_RE.search(x)]
+    if sum(1 for x in dated if LABEL_RE.search(x)) < 3 or any(SUPPOSING.search(x) for x in dated):
+        return None
+    return "\n".join(x for x in t.split("\n")
+                     if DATE_RE.search(x) or len(x) <= HEADING_CHARS and not SUPPOSING.search(x))
+
+
+def _after_the_list(v: str, matches: list, order: str, posted: dt.date) -> bool:
+    """Whether a day with no year, read as still to come, could as well be one of this timeline's past days: the post
+    writes a day in full that is no later than the same day in the post's own year."""
+    past = f"{posted.year}{v[4:]}"
+    if past > posted.isoformat():
+        return False
+    return any(read[1] and len(read[0]) == 10 and read[0] <= past
+               for read in (_from_match(m, order) for m in matches) if read)
+
+
 def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool = False,
               theirs: bool = False) -> dict | None:
     """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'.
@@ -1450,9 +1512,13 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
     # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
     # owns the step after it, never the one on the line above).
     t = "\n".join(" ".join(line.split()) for line in (text or "").splitlines() if line.strip())
-    t = SUPPLEMENT_J.sub("supplement-j", t)
-    if not t or HEARSAY.search(t) or SUPPOSING.search(t):
+    t = SUPPLEMENT_J.sub("supplement-j", _history_columns(t))
+    if not t or HEARSAY.search(t):
         return None
+    if SUPPOSING.search(t):
+        t = _listed_lines(t)
+        if not t:
+            return None
     matches = list(DATE_RE.finditer(t))
     settles = {o for m in matches if m.group("num") for o in [_order_of(int(m.group("a")), int(m.group("b")))] if o}
     if len(settles) > 1:
@@ -1500,7 +1566,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
         value, has_year = read
         for field, decision_field, decision in targets:
             v = value if has_year else _with_year(value, field, posted)
-            if v is None:
+            if v is None or not has_year and v > posted.isoformat() and _after_the_list(v, matches, post_order, posted):
                 continue
             if field in SPARE_STEPS and (field in spoiled or v < "2000" or v > (posted + dt.timedelta(days=1)).isoformat()[:len(v)]
                                          or out.get(field, v) != v):

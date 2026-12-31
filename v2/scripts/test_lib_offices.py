@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lib_offices import office_code, office_in_post  # noqa: E402
+from lib_offices import center_in_post, chargeability_in_post, consulate_in_post, office_code, office_in_post  # noqa: E402
 
 
 def main() -> int:
@@ -61,6 +61,18 @@ def main() -> int:
         ("", "nothing"),
     ):
         check(office_in_post(text), None, f"post with {why}")
+    for text, want in (("My field office is Portland, Oregon.", "POO"), ("FO transfer to Seattle", "SEA")):
+        check(office_in_post(text), want, text)
+    for text, want in (("My I-140 is at TSC", "TSC"), ("Service Center: Nebraska", "NSC"), ("Texas Service Centre", "TSC"),
+                       ("TSC or NSC?", None), ("I live in Texas", None)):
+        check(center_in_post(text), want, text)
+    for text, want in (("EB3 Philippines", "Philippines"), ("(EB2 India)", "India"), ("China EB-1A", "China"),
+                       ("EB3 Skilled ROW", "Rest of world"), ("Country of chargeability: Mexico", "Mexico"),
+                       ("I am from China", None), ("EB2 India bulletin moved", None), ("EB1 China and EB2 India", None)):
+        check(chargeability_in_post(text), want, text)
+    for text, want in (("Embassy: :flag_ie: Dublin, Ireland", "dublin"), ("Consulate: Montreal Quebec, Canada", "montreal"),
+                       ("Embassy: unknown", None), ("The embassy was busy", None)):
+        check(consulate_in_post(text), want, text)
     print(f"{failures} failed")
     return 1 if failures else 0
 

@@ -721,6 +721,36 @@ def main() -> int:
         check(lone(told) is None, f"never a relative's, nobody's or hearsay: {told}")
     check(dq("my search on the status tool shows processing DQ of March 2026") is None, "the tool's processing month is no DQ")
 
+    # A day written year first with dots, and a month on its own.
+    r = read("I-485 RD 2023.01.04, approved 2023.09.12", kind="i485")
+    check(r == {"i485_receipt": "2023-01-04", "i485_decided": "2023-09-12", "i485_decision": "approved"}, f"dots: {r}")
+    r = read("My PD 2022.05, I-140 approved 2023/09/12", kind="i485")
+    check(r == {"priority_date": "2022-05", "i140_decided": "2023-09-12", "i140_decision": "approved"}, f"a month: {r}")
+
+    # A day with no year that could be a past day of this timeline is never put in the year to come.
+    r = read("My I-485 RD 01/02/2023. Biometrics 01/14", kind="i485", posted=dt.date(2023, 12, 29))
+    check(r is None or "biometrics" not in r, f"ambiguous appointment left out: {r}")
+    r = read("My I-485 filed 11/02/2023. Biometrics on 01/14", kind="i485", posted=dt.date(2023, 12, 29))
+    check(r == {"i485_receipt": "2023-11-02", "biometrics": "2024-01-14"}, f"an appointment still ahead stays: {r}")
+
+    # A history read off a screenshot with its statuses and its days apart: only the ends can be told.
+    history = ("Case Was Approved\nWe sent you a request for your Form I-485\nWe received your Form I-485, and sent you a"
+               " receipt notice.\nOctober 2, 2023\nJune 6, 2023\nJanuary 4, 2023")
+    r = read(history, kind="i485")
+    check(r == {"i485_receipt": "2023-01-04", "i485_decided": "2023-10-02", "i485_decision": "approved"},
+          f"the oldest and newest only: {r}")
+    r = read(history.replace("Case Was Approved", "Biometrics Appointment Was Scheduled"), kind="i485", posted=POSTED)
+    check(r is None or set(r) <= {"i485_receipt"}, f"no decision without one: {r}")
+
+    # A long post's own timeline is read past the story after it, never when a dated line itself supposes.
+    listed = ("My timeline\nI-485 filed: 03/02/2023\nBiometrics: 04/04/2023\nInterview: 08/08/2023\n"
+              "The officer asked if we have health insurance.")
+    r = read(listed, kind="i485")
+    check(r == {"i485_receipt": "2023-03-02", "biometrics": "2023-04-04", "interview": "2023-08-08"}, f"a list: {r}")
+    check(read(listed.replace("Interview: 08/08/2023", "Interview if we get one: 08/08/2023"), kind="i485") is None,
+          "a supposing dated line spoils it")
+    check(read("Filed 03/02/2023. If approved by 04/04/2023, great", kind="i485") is None, "a short supposing post")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

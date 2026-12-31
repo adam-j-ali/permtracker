@@ -12,6 +12,8 @@ import json
 import os
 import re
 
+import lib_posts as posts
+
 OFFICES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "lib", "uscisOffices.json")
 
 STATES = {
@@ -119,11 +121,15 @@ def _one_office(text: str | None) -> str | None:
 # to" (or moved, sent), and after "interview at" (or in). Names start with a capital ("Santa Ana", "SFV", "LA"), so a
 # time ("interview at 10 AM") or a plain word ("my field office") names nothing.
 _NAME = r"((?:[A-Z][\w.'’-]*\s+){0,3}[A-Z][\w.'’-]*)"
+# A name that two states share is settled by the state written after it ("Portland, Oregon").
+_NAME_AND_STATE = _NAME[:-1] + r"(?:,\s*[A-Z][a-z]+)?)"
 _POST_PLACES = (
     re.compile(_NAME + r"\s*(?:FO|F\.O\.|[Ff]ield [Oo]ffice)\b"),
     re.compile(r"\b(?:[Tt]ransferr?ed|[Mm]oved|[Ss]ent)\b[^.\n]{0,40}?\bto\s+(?:the\s+)?" + _NAME),
     re.compile(r"\b[Ii]nterview(?:ed)?\s+(?:day\s+)?(?:at|in)\s+(?:the\s+)?" + _NAME),
     re.compile(r"\b(?:FO|F\.O\.|[Ff]ield [Oo]ffice)[ \t]*[:=][ \t]*" + _NAME),
+    re.compile(r"\b(?:FO|F\.O\.|[Ff]ield [Oo]ffice)\s+is\s+(?:the\s+)?" + _NAME_AND_STATE),
+    re.compile(r"\b(?:FO|[Ff]ield [Oo]ffice)\s+[Tt]ransfer\s+to\s+" + _NAME),
     # A move's office in brackets: "Transferred to non-local office (LNY)".
     re.compile(r"\b[Tt]ransferr?ed\s+to\b[^.\n()]{0,40}\(([A-Z][\w .'’-]{1,30})\)"),
 )
@@ -154,4 +160,61 @@ def office_in_post(text: str | None) -> str | None:
                     if code not in _centres():
                         found.add(code)
                     break
+    return found.pop() if len(found) == 1 else None
+
+
+# The I-140's two service centers, as a person writes them (also the words a hand-typed row may use).
+CENTERS = {"tsc": "TSC", "texas": "TSC", "texas service center": "TSC",
+           "nsc": "NSC", "nebraska": "NSC", "nebraska service center": "NSC"}
+_CENTER_SAID = re.compile(r"\b(tsc|nsc|texas(?=\s+service\s+cent)|nebraska(?=\s+service\s+cent))\b"
+                          r"|\bservice\s+cent(?:er|re)\s*[:=-]\s*(texas|nebraska)\b", re.I)
+
+
+def center_in_post(text: str | None) -> str | None:
+    """The one I-140 service center a post names, or None when it names none or both."""
+    found = {CENTERS[(m[1] or m[2]).lower()] for m in _CENTER_SAID.finditer(text or "")}
+    return found.pop() if len(found) == 1 else None
+
+
+# The countries with their own Visa Bulletin line, and the rest of the world, only where a post ties the word to a
+# category or labels it: "EB2 India", "eb1a China", "Country of chargeability: ROW". "I am from China" alone says
+# where someone lives, and a bulletin discussion names countries that aren't the writer's.
+_COUNTRY = r"(india|china|mexico|philippines|rest of (?:the )?world|row)"
+_EB = r"eb[- ]?[123][a-c]?(?:[- ]niw|\s+niw)?"
+_CHARGEABILITY = tuple(re.compile(p, re.I) for p in (
+    rf"\b{_EB}(?:[ \t]+(?:skilled|professional|other workers?|nurse))?[ \t,/(|-]{{0,3}}{_COUNTRY}\b",
+    rf"\b{_COUNTRY}\b[ \t,/(|-]{{0,3}}{_EB}\b",
+    rf"\b(?:chargeability|country of birth|coc)\b\s*[:=-]\s*{_COUNTRY}\b",
+))
+_BULLETIN_TALK = re.compile(r"bulletin|cut[- ]?off|\bfad\b|\bdof\b|final action|retrogress|spillover|current for|"
+                            r"predict|\bfriend\b", re.I)
+
+
+def chargeability_in_post(text: str | None) -> str | None:
+    """The one country a post says its case is charged to (as the merge holds it), or None."""
+    if not text or _BULLETIN_TALK.search(text):
+        return None
+    names = {"india": "India", "china": "China", "mexico": "Mexico", "philippines": "Philippines"}
+    found = {names.get(m[1].lower(), "Rest of world") for p in _CHARGEABILITY for m in p.finditer(text)}
+    return found.pop() if len(found) == 1 else None
+
+
+_CONSULATE_LINE = re.compile(r"(?im)^\W*(?:us\s+)?(?:embassy|consulate)\s*[:=]\s*(.+)$")
+
+
+def consulate_in_post(text: str | None) -> str | None:
+    """The consulate a timeline names on its "Embassy:" line, as the site's slug, or None."""
+    found = set()
+    for m in _CONSULATE_LINE.finditer(text or ""):
+        words = re.sub(r":[a-z_0-9]+:", " ", m[1]).split(",")[0].split()
+        # The longest opening run that is a post: "Montreal Quebec" is Montreal.
+        for end in range(len(words), 0, -1):
+            slug = posts.post_key(" ".join(words[:end]))
+            if slug:
+                found.add(slug)
+                break
+        else:
+            slug = posts.post_key(m[1])
+            if slug:
+                found.add(slug)
     return found.pop() if len(found) == 1 else None
