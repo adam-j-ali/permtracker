@@ -95,8 +95,9 @@ describe("/uscis-receipt-blocks: which receipt month USCIS has reached", () => {
     const text = (container.textContent ?? "").replace(/\s+/g, " ");
     expect(text).toContain("Which receipt month USCIS has reached");
     expect(text).toContain("March 2026");
-    expect(text).toContain("51% decided (50% to 52%), of 13,371 cases checked.");
-    expect(text).toContain("April 2026: 34% decided, of 9,000.");
+    expect(text).toContain("51% of the 13,371 cases we checked from that month are decided.");
+    expect(text).toContain("The real share is likely between 50% and 52%.");
+    expect(text).toContain("Next, April 2026: 34% decided so far.");
     expect(text).not.toContain("I-130, family petition");
     // The month table counts every case, decided or not: approved with its range, denied or closed, still waiting.
     expect(text).toContain("March 2026 13,371 44% (43% to 45%) 7% 49%");
@@ -117,7 +118,7 @@ describe("/uscis-receipt-blocks: which receipt month USCIS has reached", () => {
       by_month: { "2026-02": { _whole: 1, "I-485": fig({ approved: 700, withdrawn: 20, waiting: 480 }, false) } },
     });
     const { container } = render(await UscisReceiptBlocksPage());
-    expect(container.textContent).toContain("60% decided, of 1,200 cases, every one checked.");
+    expect(container.textContent).toContain("60% of that month's 1,200 cases are decided, every one checked.");
   });
 
   it("leaves the cards, the months and the wait out when the months can't be read, and keeps the rest", async () => {
@@ -128,7 +129,7 @@ describe("/uscis-receipt-blocks: which receipt month USCIS has reached", () => {
     expect(container.querySelector("#receipt-months")).toBeNull();
     expect(container.querySelector("#how-long")).toBeNull();
     expect(text).toContain("Type your receipt number to see how the cases numbered near yours are moving.");
-    expect(text).toContain("Every block with cases");
+    expect(text).toContain("Email me when a block moves");
   });
 });
 
@@ -191,13 +192,13 @@ describe("/uscis-receipt-blocks: blocks with every number checked", () => {
     });
     const { container } = render(await UscisReceiptBlocksPage());
     expect(getBlockMixes).toHaveBeenCalledWith(["IOE09377", "IOE09376"]);
-    const links = [...container.querySelectorAll('a[href^="/uscis-receipt-blocks/IOE"]')].map((a) => a.getAttribute("href"));
+    const links = [...container.querySelectorAll('#whole-blocks a[href^="/uscis-receipt-blocks/IOE"]')].map((a) => a.getAttribute("href"));
     expect(links).toEqual(["/uscis-receipt-blocks/IOE09377", "/uscis-receipt-blocks/IOE09376"]);
     expect(container.textContent).toContain("34% approved, 62% waiting");
-    expect(container.textContent).not.toContain("IOE09360");
+    expect(container.querySelector("#whole-blocks")?.textContent).not.toContain("IOE09360");
   });
 
-  it("draws the blocks walked whole one page at a time, and links every one of them from the list of all blocks", async () => {
+  it("draws the blocks walked whole one page at a time", async () => {
     const blocks = Array.from({ length: 30 }, (_, i) => `IOE0937${String(i).padStart(2, "0")}`);
     getSampleBlocks.mockResolvedValue({
       as_of: "2026-11-29",
@@ -209,8 +210,6 @@ describe("/uscis-receipt-blocks: blocks with every number checked", () => {
     expect(container.querySelectorAll("#whole-blocks-list > li")).toHaveLength(24);
     expect(container.querySelectorAll("#whole-blocks-list > li.max-sm\\:hidden")).toHaveLength(14);
     expect(container.querySelector('nav[aria-label="Pages of blocks with every number checked"]')).not.toBeNull();
-    const listed = new Set([...container.querySelectorAll("#blocks a")].map((a) => a.getAttribute("href")));
-    expect(blocks.filter((b) => !listed.has(`/uscis-receipt-blocks/${b}`))).toEqual([]);
   });
 
   it("leaves the list out before any block is walked whole", async () => {
@@ -240,10 +239,10 @@ describe("/uscis-receipt-blocks: paper filings' blocks (Nov 29 2026)", () => {
     getSampleBlocks.mockResolvedValue({ as_of: "2026-11-29", groups: [], by_block: { IOE09360: { _walked_share: 0.2 } } });
   });
 
-  it("lists each paper block with enough cases checked, by center and newest first, each linking to its page", async () => {
+  it("finds each paper block with enough cases checked, by center and newest first, each linking to its page", async () => {
     getMixBlockTotals.mockResolvedValue({ EAC359021: 800, EAC359022: 900, LIN359000: 31, LIN359001: 29, IOE09360: 5000, SRC35304: 120 });
     const { container } = render(await UscisReceiptBlocksPage());
-    const list = container.querySelector("#paper-blocks");
+    const list = container.querySelector("#found-blocks");
     const links = [...(list?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
     expect(links).toEqual([
       "/uscis-receipt-blocks/EAC359022",
@@ -257,10 +256,10 @@ describe("/uscis-receipt-blocks: paper filings' blocks (Nov 29 2026)", () => {
   it("leaves the section out when no paper block has enough cases, and when the read fails", async () => {
     getMixBlockTotals.mockResolvedValue({ LIN359001: 29 });
     const { container } = render(await UscisReceiptBlocksPage());
-    expect(container.querySelector("#paper-blocks")).toBeNull();
+    expect(container.querySelector("#found-blocks")).toBeNull();
     getMixBlockTotals.mockRejectedValue(new Error("down"));
     const again = render(await UscisReceiptBlocksPage());
-    expect(again.container.querySelector("#paper-blocks")).toBeNull();
+    expect(again.container.querySelector("#found-blocks")).toBeNull();
   });
 });
 
@@ -277,8 +276,8 @@ describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
     });
     const { container } = render(await UscisReceiptBlocksPage());
     const section = container.querySelector('section[aria-labelledby="moved-title"]');
-    expect(section?.querySelector("h2")?.textContent).toBe("New in our sample on Monday, November 30");
-    expect(section?.textContent).toContain("The sample found a new status on 9 cases that day, in 3 blocks.");
+    expect(section?.querySelector("h2")?.textContent).toBe("What moved on Monday, November 30");
+    expect(section?.textContent).toContain("We found a new status on 9 cases that day, in 3 blocks.");
     const links = [...(section?.querySelectorAll("#moved-blocks a") ?? [])];
     expect(links.map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
       ["/uscis-receipt-blocks/IOE09366", "IOE09366 3 changed, 2 approved"],

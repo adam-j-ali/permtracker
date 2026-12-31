@@ -1,31 +1,28 @@
 /**
  * /uscis-receipt-blocks: the USCIS board (U1 stage 4), "which receipt block is USCIS processing?" (Batch 3). A
- * receipt or block typed in opens that block's page. Below, in the boards' order: where USCIS is now (the newest
- * receipt month at least half decided, per form, and where approvals stop), what moved on the newest whole day with
- * the time it was counted, every receipt month as a bar (by month or quarter, against the period before or a year
- * earlier, opening to its blocks and its own page), how long half a month's cases took, then the blocks: those
- * counted whole, the approval chart, every block with cases as a crawlable link and the service center blocks; then how
- * to read it and how the sample is drawn.
+ * receipt or block typed in opens that block's page. Then one answer with one picture (the filing month each form is
+ * half decided through), the next questions as cards, and the block finder; every other part is a line that opens:
+ * every receipt month, what moved, how long half a month's cases took, the blocks counted whole, the approval chart and
+ * receipts issued a day. How to read it, the questions and the sources are folded at the foot.
  *
  * On the step pages' one layout (src/components/board/step/StepPage.tsx, Dec 2 2026): your case (the block search),
- * right now (the reached months and where approvals stop), the pick (the receipt months: one form by month, quarter or
- * fiscal year, against the period before or a year earlier), the pictures (what moved, how long, the blocks), then how
- * to read it, the questions and the sources folded at the foot. The shared day-by-day pick waits for a record of the
- * sample's decisions by USCIS's own day: its moves are dated by the day our check saw them (uscis_sample_events).
+ * right now (the answer, the cards, the finder), the pick (the receipt months: one form by month, quarter or fiscal
+ * year, against the period before or a year earlier), then the pictures. The shared day-by-day pick waits for a record
+ * of the sample's decisions by USCIS's own day: its moves are dated by the day our check saw them
+ * (uscis_sample_events).
  *
- * ONE RECORD FOR THE MONTHS. The cards, the bars, the month table, the wait and the words read the sample's months
+ * ONE RECORD FOR THE MONTHS. The answer, the bars, the month table, the wait and the words read the sample's months
  * (perm_docs 'uscis_sample_months'), the document each form's month pages show (/uscis-processing-times/[form]/[month]),
  * so the board and those pages agree (src/lib/uscisBoard.ts). Every figure is the sample's and dated; no receipt
  * number shows here (the Privacy Policy, "Our sample of USCIS cases": each block's own page lists its checked numbers).
  */
 
-import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { CsvLink } from "@/components/ui/csv-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { TimerIcon } from "@phosphor-icons/react/ssr";
 
 import { ReceiptMonths } from "@/components/board/uscis/ReceiptMonths";
@@ -52,6 +49,9 @@ import {
   getSampleMonths,
 } from "@/lib/db/uscisSample";
 import { softFail } from "@/lib/softRead";
+import { getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { weekChange, weekPair } from "@/lib/uscisWeeks";
+import { MONTH_FLOOR } from "@convex/lib/sampleMonths";
 import { formatAsOf, formatMonthDay, formatWeekdayDay } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -60,10 +60,12 @@ import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { formFollow } from "@/lib/monthFollow";
 import { api } from "@convex/_generated/api";
 import { queryStatic } from "@/lib/convexStatic";
-import { BlockLinkList, type BlockLinkRow } from "@/components/uscis/BlockLinkList";
+import { BlockFinder, type FinderRow } from "@/components/uscis/BlockFinder";
+import { ReachedAnswer, type ReachedForm } from "@/components/uscis/ReachedAnswer";
 import { MovedBlockList, type MovedBlockRow } from "@/components/uscis/MovedBlockList";
 import { WholeBlockCards, type WholeBlockRow } from "@/components/uscis/WholeBlockCards";
-import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
+import { Sparkline } from "@/components/data/Sparkline";
+import { BarRows } from "@/components/data/BarRows";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { BOARD_FORMS, formView, monthLines, monthsCsv, monthWait, monthWaitText, NOW_FORMS, packBlocks, packForm, type FormView } from "@/lib/uscisBoard";
 import { FORM_PAGES } from "@/lib/uscisForms";
@@ -72,7 +74,7 @@ import { formMonthPath, mixNote } from "@/lib/uscisMonthShare";
 import { openedMonths } from "@/lib/uscisMonthBars";
 import { blockCoverage, blockForms, blocksInMonth, approvalChart, blockStatusMix, dayMoves, mixCounts, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { monthYear } from "@convex/lib/months";
-import { CENTER_NUMBERS, IOE_NOT_HOW_FILED, IOE_NUMBERS, IOE_SOURCE, withIoeNumbers } from "@convex/lib/receiptWords";
+import { IOE_NOT_HOW_FILED, IOE_NUMBERS, IOE_SOURCE, withIoeNumbers } from "@convex/lib/receiptWords";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -105,9 +107,28 @@ export const revalidate = 3600;
 
 /** The blocks the day's moves name; the rest are counted in one line. */
 const MOVED_BLOCKS_SHOWN = 30;
+/** The filing months the answer's columns draw, newest last. */
+const MONTHS_DRAWN = 18;
+
+/** One next question's answer: what it asks, its figure and picture, and where the rest of it is. */
+function NextAnswer({ ask, figure, picture, href, more }: { ask: string; figure: string; picture: ReactNode; href: string; more: string }) {
+  return (
+    <div className="flex flex-col border-2 border-border bg-card p-5">
+      <p className="text-sm font-bold text-muted-foreground">{keepWhole(ask)}</p>{" "}
+      <p className="mt-2 font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl">{keepWhole(figure)}</p>{" "}
+      <div className="mt-3">{picture}</div>{" "}
+      <p className="mt-auto pt-2 text-base">
+        <IntentLink href={href} className="link inline-flex min-h-11 items-center font-bold">
+          {keepWhole(more)}
+        </IntentLink>
+      </p>
+    </div>
+  );
+}
 
 export default async function UscisReceiptBlocksPage() {
   const [meta, doc, issuedRuns] = await Promise.all([getSampleMeta(), getSampleBlocks(), getSampleIssued()]);
+  const weeks = await getTwoWeeks().catch(softFail("uscis-receipt-blocks.weeks", null));
   const today = easternDay();
   const issued = issuedWeek(issuedRuns);
   // The blocks the census checked one number at a time, newest first: the ones people pass around as a picture.
@@ -167,6 +188,34 @@ export default async function UscisReceiptBlocksPage() {
     const v = views.find((x) => x.form === form);
     return v?.reached ? [{ form, name: v.name, ...v.reached, blocks: doc ? blocksInMonth(doc, v.reached.reached.month) : null }] : [];
   });
+  // Each of those forms' recent filing months as the answer's columns.
+  const answers: ReachedForm[] = monthsDoc
+    ? reachedForms.map((r) => ({
+        ...r,
+        wait: monthWait(r.reached.month, monthsDoc.as_of),
+        months: (views.find((v) => v.form === r.form)?.rows ?? [])
+          .slice(0, MONTHS_DRAWN)
+          .reverse()
+          .map((m) => [m.month, m.counted >= MONTH_FLOOR ? 1 - m.open : null, m.counted] as const),
+      }))
+    : [];
+  // Every block a reader can find: the online ones newest first (IOE0, whose numbers are given out in date order, ahead
+  // of the rest), then the service centers'.
+  const finderRows: FinderRow[] = [
+    ...[...held].sort((a, b) => Number(b.block.startsWith("IOE0")) - Number(a.block.startsWith("IOE0")) || b.block.localeCompare(a.block)).map(({ block, forms: f }): FinderRow => {
+      const total = f.reduce((n, x) => n + x.counted, 0);
+      const top = f.find((x) => x.form === "I-485") ?? f[0]!;
+      const from = doc?.by_block[block]?._received_from;
+      const to = doc?.by_block[block]?._received_to;
+      const month = (d: unknown) => (typeof d === "string" ? d.slice(0, 7) : "");
+      return [block, `${formatInt(total)} cases, ${top.form} ${formatWholeShare(top.approved.share)} approved`, f.map((x) => x.form).join(" "), month(from), month(to)];
+    }),
+    ...paperBlocks.map(({ block, total, office }): FinderRow => [block, `${office}, ${formatInt(total)} cases checked`, "", "", ""]),
+  ];
+  const week = weekPair(weeks, null);
+  const newestApproval = i485?.stopAfter ?? null;
+  // Two blocks to try in the box: an online one and a service center's.
+  const examples = [newestApproval ?? held.at(-1)?.block, paperBlocks[0]?.block].filter((b): b is string => !!b);
   // The same forms for someone with no receipt number: the months each can be followed for, by the same rule.
   const monthFollows = monthAlertsOpen && monthsDoc
     ? reachedForms.flatMap((r) => formFollow(monthsDoc, r.form, r.name) ?? [])
@@ -188,7 +237,6 @@ export default async function UscisReceiptBlocksPage() {
     ? [
         ...(moved && movesDoc ? [{ id: "moved-day", label: "What moved" }] : []),
         ...(waits.length ? [{ id: "how-long", label: "How long" }] : []),
-        { id: counted.length ? "whole-blocks" : "every-block", label: "Blocks" },
       ]
     : [];
 
@@ -217,30 +265,34 @@ export default async function UscisReceiptBlocksPage() {
       }
       title="USCIS receipt blocks: where approvals are now"
       lead={keepWhole(lede)}
+      nowChapters={finderRows.length ? [{ id: "every-block", label: "Find a block" }] : []}
       chapters={chapters}
       yourCase={
         <>
           <div className="border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
             <BlockSearch />
           </div>{" "}
-          {/* Once the header's second line: the header holds the answer alone, as every step page's does. */}
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Each figure comes from a large sample of USCIS receipts.{" "}
-            <Link href="/uscis-decisions" className="link">
-              Every case it saw decided each day
-            </Link>
-            .{" "}
-            <Link href="/guides/uscis-receipt-number" className="link">
-              How to read a USCIS receipt number
-            </Link>
-            .
-          </p>
+          {examples.length ? (
+            <p className="mt-3 flex flex-wrap items-center gap-x-4 text-base">
+              Try{" "}
+              {examples.map((b) => (
+                <Fragment key={b}>
+                  <IntentLink href={`/uscis-receipt-blocks/${b}`} className="link inline-flex min-h-11 items-center font-mono font-bold">
+                    {b}
+                  </IntentLink>{" "}
+                </Fragment>
+              ))}
+              <Link href="/guides/uscis-receipt-number" className="link inline-flex min-h-11 items-center">
+                How to read a receipt number
+              </Link>
+            </p>
+          ) : null}
         </>
       }
       now={
         !doc || !meta ? (
           <p className="max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
-            The sample&apos;s first figures aren&apos;t in yet. Until then, check your own case on{" "}
+            The first figures aren&apos;t in yet. Until then, check your own case on{" "}
             <Link href="/uscis-case-status" className="link">
               the USCIS case status page
             </Link>
@@ -248,41 +300,32 @@ export default async function UscisReceiptBlocksPage() {
           </p>
         ) : (
           <div id="where-now" className="scroll-mt-24">
-            {reachedForms.length > 0 && monthsDoc ? (
+            {answers.length > 0 && monthsDoc ? (
               <section aria-labelledby="reached-title">
-                <h3 id="reached-title" className="font-heading text-xl font-bold sm:text-2xl">
+                <h3 id="reached-title" className="scroll-mt-24 font-heading text-xl font-bold sm:text-2xl">
                   Which receipt month USCIS has reached
                 </h3>{" "}
-                <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                  {`The newest month whose cases are at least half decided, for ${IOE_NUMBERS}, ${formatAsOf(monthsDoc.as_of)}. Field offices and service centers move at their own pace, so it isn't your place in a line.`}
-                </p>{" "}
-                <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
-                  {/* A phone opens the first and lists the others as form and month, one line each to tap. */}
-                  {reachedForms.map((r, i) => (
-                    <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} compact={i > 0} />
-                  ))}
+                <p className="mt-1 text-base text-muted-foreground">{keepWhole(`${IOE_NUMBERS}, ${formatAsOf(monthsDoc.as_of)}.`)}</p>{" "}
+                <div className="mt-4">
+                  <ReachedAnswer forms={answers} />
                 </div>{" "}
-                <I130CategoryNote className="mt-3" />{" "}
-                {monthFollows.length > 0 ? (
-                  <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 border-2 border-border bg-card p-5" />
-                ) : null}{" "}
                 {i485Reached ? (
                   <ShareLine
                     quiet
-                    className="mt-6"
+                    className="mt-4"
                     event="board_line_shared"
-                    line={`USCIS has decided at least half the ${withIoeNumbers("I-485s")} filed through ${monthYear(i485Reached.reached.month)}, in PERM Tracker's sample on ${formatAsOf(monthsDoc.as_of)}. ${SITE_URL}/uscis-receipt-blocks`}
+                    line={`USCIS has decided at least half the ${withIoeNumbers("I-485s")} filed through ${monthYear(i485Reached.reached.month)}, in the cases PERM Tracker checked by ${formatAsOf(monthsDoc.as_of)}. ${SITE_URL}/uscis-receipt-blocks`}
                     day={monthsDoc.as_of}
                     picture={
                       <LinePicture
                         spec={{
                           kind: "figure",
-                          kicker: "PERM Tracker's USCIS receipt sample",
+                          kicker: "PERM Tracker's USCIS receipt checks",
                           title: "I-485s filed through",
                           value: monthYear(i485Reached.reached.month) ?? i485Reached.reached.month,
                           under: [`At least half are decided (${IOE_NUMBERS})`, `Checked by ${formatAsOf(monthsDoc.as_of)}`],
                         }}
-                        line={`USCIS has decided at least half the ${withIoeNumbers("I-485s")} filed through ${monthYear(i485Reached.reached.month)}, in PERM Tracker's sample on ${formatAsOf(monthsDoc.as_of)}.`}
+                        line={`USCIS has decided at least half the ${withIoeNumbers("I-485s")} filed through ${monthYear(i485Reached.reached.month)}, in the cases PERM Tracker checked by ${formatAsOf(monthsDoc.as_of)}.`}
                         file="uscis-receipt-sample"
                         event="board_line_shared"
                         day={monthsDoc.as_of}
@@ -293,44 +336,69 @@ export default async function UscisReceiptBlocksPage() {
               </section>
             ) : null}
 
-            <section className="mt-10" aria-labelledby="now-title">
+            <section className="mt-8" aria-labelledby="now-title">
               <h3 id="now-title" className="font-heading text-xl font-bold sm:text-2xl">
-                Where the sample sees approvals, {formatAsOf(meta.as_of)}
+                What else is moving
               </h3>{" "}
-              {/* Two to a row on a phone, so the four counts fit one screen. */}
-              <div className={`mt-4 grid grid-cols-2 gap-3 sm:gap-4 [&>*]:min-w-0 [&>*]:p-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>*]:p-5 ${issued ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
-                <div className="border-2 border-border bg-card p-5">
-                  <p className="text-sm font-bold text-muted-foreground">
-                    <KeepWhole>{"I-485 approvals seen up to block"}</KeepWhole>
-                  </p>{" "}
-                  <p className="mt-2 font-mono text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl lg:text-3xl">{i485?.stopAfter ?? "none yet"}</p>{" "}
-                  <p className="mt-2 text-base">The newest block where the sample saw an approved green card application.</p>
-                </div>{" "}
-                <div className="border-2 border-border bg-card p-5">
-                  <p className="text-sm font-bold text-muted-foreground">Cases in the sample</p>{" "}
-                  <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl lg:text-3xl tabular-nums">{formatInt(meta.cases)}</p>{" "}
-                  <p className="mt-2 text-base">Every form, {IOE_NUMBERS} and {CENTER_NUMBERS}.</p>
-                </div>{" "}
-                <div className="border-2 border-border bg-card p-5">
-                  <p className="text-sm font-bold text-muted-foreground">IOE blocks with cases</p>{" "}
-                  <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl lg:text-3xl tabular-nums">{formatInt(held.length)}</p>{" "}
-                  <p className="mt-2 text-base">Each block is 100,000 receipt numbers in a row.</p>
-                </div>
-                {issued ? (
-                  <div className="border-2 border-border bg-card p-5">
-                    <p className="text-sm font-bold text-muted-foreground">IOE receipts issued a day</p>{" "}
-                    <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl lg:text-3xl tabular-nums">{formatInt(issued.perDay)}</p>{" "}
-                    <p className="mt-2 text-base">
-                      <KeepWhole>
-                        {`New IOE receipt numbers USCIS issued in the week to ${formatMonthDay(issued.to)}${
-                          issued.forms.length ? `, most for the ${andWords(issued.forms.map((f) => f.form))}` : ""
-                        }.`}
-                      </KeepWhole>
-                    </p>
-                  </div>
+              <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
+                {moved && movesDoc ? (
+                  <NextAnswer
+                    ask={`Cases with a new status on ${movedOn}`}
+                    figure={formatInt(movesDoc.total)}
+                    picture={<BlockMixBar mix={moved.mix} label={`Cases with a new status on ${movedOn}`} />}
+                    href="#moved-day"
+                    more="Which blocks moved"
+                  />
+                ) : null}{" "}
+                {newestApproval && i485 ? (
+                  <NextAnswer
+                    ask="Newest block with an approved I-485"
+                    figure={newestApproval}
+                    picture={
+                      <>
+                        <Sparkline
+                          points={i485.runs.map(([, , counted, count]) => (counted > 0 ? (count / counted) * 100 : 0))}
+                          tone="good"
+                          className="h-12"
+                        />{" "}
+                        <p className="mt-2 text-sm text-soft">{keepWhole("Share of I-485s approved, from older blocks to newer ones.")}</p>
+                      </>
+                    }
+                    href={`/uscis-receipt-blocks/${newestApproval}`}
+                    more="Open that block"
+                  />
+                ) : null}{" "}
+                {week && weeks ? (
+                  <NextAnswer
+                    ask="Approvals we saw in the last full week"
+                    figure={formatInt(week.approved.now)}
+                    picture={
+                      <>
+                        <BarRows
+                          label="Cases seen approved, week against week"
+                          rows={[
+                            { key: "now", label: `7 days to ${formatAsOf(weeks.to)}`, value: week.approved.now, text: formatInt(week.approved.now), tone: "green" },
+                            { key: "before", label: "The 7 days before", value: week.approved.before, text: formatInt(week.approved.before) },
+                          ]}
+                        />{" "}
+                        <p className="mt-2 text-base">{keepWhole(`${weekChange(week)[0]!.toUpperCase()}${weekChange(week).slice(1)}.`)}</p>
+                      </>
+                    }
+                    href="/uscis-decisions#this-week"
+                    more="See it day by day"
+                  />
                 ) : null}
               </div>
             </section>
+
+            {finderRows.length ? (
+              <section id="every-block" className="mt-12 scroll-mt-24" aria-labelledby="all-title">
+                <h3 id="all-title" className="scroll-mt-24 font-heading text-xl font-bold sm:text-2xl">
+                  Find a block
+                </h3>{" "}
+                <BlockFinder rows={finderRows} forms={series.map((x) => x.form)} />
+              </section>
+            ) : null}
           </div>
         )
       }
@@ -340,8 +408,8 @@ export default async function UscisReceiptBlocksPage() {
           {loaded && packed.length && monthsDoc ? (
             <section id="receipt-months" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="months-title">
               <SectionFold
+                foldOnWide
                 headingId="months-title"
-                headingClass="sm:text-4xl"
                 title="Every receipt month"
                 line={
                   i485Reached
@@ -376,14 +444,14 @@ export default async function UscisReceiptBlocksPage() {
           <>
             {moved && movesDoc ? (
               <section id="moved-day" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="moved-title">
-                <SectionFold foldOnWide headingId="moved-title" title={`New in our sample on ${movedOn}`} line={`${formatInt(movesDoc.total)} cases had a new status, block by block.`}>
+                <SectionFold foldOnWide headingId="moved-title" title={`What moved on ${movedOn}`} line={`${formatInt(movesDoc.total)} cases had a new status, block by block.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                  {`The sample found a new status on ${formatInt(movesDoc.total)} cases that day, in ${formatInt(moved.rows.length + movesDoc.more)} blocks. USCIS may have made the change a few days before. ${
+                  {`We found a new status on ${formatInt(movesDoc.total)} cases that day, in ${formatInt(moved.rows.length + movesDoc.more)} blocks. USCIS may have made the change a few days before. ${
                     movedAt ? `Counted ${checkedLabel(movedAt)}, once the day was whole. ` : ""
                   }Each bar shows what they changed to.`}
                 </p>{" "}
-                <ChartTips label={`Every case the sample found with a new status on ${movedOn}`} className="mt-4 max-w-3xl">
-                  <BlockMixBar mix={moved.mix} label={`Every case the sample found with a new status on ${movedOn}`} />
+                <ChartTips label={`Every case we found with a new status on ${movedOn}`} className="mt-4 max-w-3xl">
+                  <BlockMixBar mix={moved.mix} label={`Every case we found with a new status on ${movedOn}`} />
                 </ChartTips>{" "}
                 <ul className="mt-2 flex max-w-3xl flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
                   {moved.mix.groups.map((g) => (
@@ -486,43 +554,42 @@ export default async function UscisReceiptBlocksPage() {
               <div className="mt-2">
                 <BlockFollowForm source="uscis-receipt-blocks" />
               </div>
-            </section>
-            <section className="mt-12" aria-label="Approved share by block" data-embed="uscis-receipt-blocks">
-              <FigurePlate
+            </section>{" "}
+            {monthFollows.length > 0 ? (
+              <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 max-w-2xl border-2 border-border bg-card p-5" />
+            ) : null}{" "}
+            <section className="mt-12 max-sm:mt-0" aria-labelledby="approved-title" data-embed="uscis-receipt-blocks">
+              <SectionFold
+                foldOnWide
+                headingId="approved-title"
                 title="Of every 100 cases, how many are approved"
-                subject={`Sampled cases of one form, ${formatAsOf(meta.as_of)}`}
-                source="Our large sample of USCIS receipts, each counted at its newest status."
+                line={newestApproval ? `By receipt block. I-485 approvals reach block ${newestApproval}.` : "By receipt block, one form at a time."}
               >
-                <BlockApprovalChart series={series} />
-              </FigurePlate>
-            </section>
-
-            <section id="every-block" className="mt-12 scroll-mt-24 max-sm:mt-6" aria-labelledby="all-title">
-              <SectionFold foldOnWide headingId="all-title" title="Every block with cases" line={`${formatInt(held.length)} IOE blocks, each with its own page.`}>
-              <BlockLinkList
-                id="blocks"
-                rows={held.map(({ block, forms: f }): BlockLinkRow => {
-                  const total = f.reduce((n, x) => n + x.counted, 0);
-                  const top = f.find((x) => x.form === "I-485") ?? f[0]!;
-                  return [block, `${formatInt(total)} cases, ${top.form} ${formatWholeShare(top.approved.share)} approved`];
-                })}
-              />{" "}
-              <ListPages listId="blocks" total={held.length} perPage={60} phonePerPage={25} noun="blocks" />
+                <FigurePlate
+                  title="Approved out of every 100"
+                  subject={`Cases we checked of one form, ${formatAsOf(meta.as_of)}`}
+                  source="USCIS receipts we checked, each counted at its newest status."
+                >
+                  <BlockApprovalChart series={series} />
+                </FigurePlate>
               </SectionFold>
             </section>
 
-            {paperBlocks.length ? (
-              <section className="mt-12 max-sm:mt-0" aria-labelledby="paper-title">
-                <SectionFold foldOnWide headingId="paper-title" title={`Blocks of ${CENTER_NUMBERS}`} line={`${formatInt(paperBlocks.length)} blocks that start with a center\u2019s letters, like EAC or LIN.`}>
-                <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                  Each block is 10,000 numbers from one service center&apos;s count for a fiscal year. It shows the cases we&apos;ve checked in it so far.
-                </p>{" "}
-                <BlockLinkList
-                  id="paper-blocks"
-                  metaRight
-                  rows={paperBlocks.map(({ block, total, office }): BlockLinkRow => [block, `${office}, ${formatInt(total)} cases checked`])}
-                />{" "}
-                <ListPages listId="paper-blocks" total={paperBlocks.length} perPage={60} phonePerPage={25} paramKey="paper" noun="blocks" />
+            {issued ? (
+              <section className="mt-12 max-sm:mt-0" aria-labelledby="issued-title">
+                <SectionFold
+                  foldOnWide
+                  headingId="issued-title"
+                  title="How many new receipts USCIS issues"
+                  line={`${formatInt(issued.perDay)} IOE receipts issued a day.`}
+                >
+                  <p className="mt-2 max-w-2xl text-base leading-relaxed">
+                    <KeepWhole>
+                      {`New IOE receipt numbers USCIS issued in the week to ${formatMonthDay(issued.to)}${
+                        issued.forms.length ? `, most for the ${andWords(issued.forms.map((f) => f.form))}` : ""
+                      }.`}
+                    </KeepWhole>
+                  </p>
                 </SectionFold>
               </section>
             ) : null}
@@ -558,8 +625,8 @@ export default async function UscisReceiptBlocksPage() {
                   USCIS&apos;s own notices, read December 23, 2026.
                 </li>{" "}
                 <li>
-                  These are samples. A block with 20 sampled cases of a form can be off by 20 points, which is why every
-                  share shows its margin and its count.
+                  We check a large share of each block, not all of it. A block with 20 checked cases of a form can be off
+                  by 20 points, which is why every share shows its margin and its count.
                 </li>{" "}
                 <li>
                   USCIS doesn&apos;t decide strictly in receipt order. Field offices, interviews and evidence requests move
@@ -574,11 +641,12 @@ export default async function UscisReceiptBlocksPage() {
           </div>{" "}
           <div>
             <h3 id="method-title" className="font-heading text-lg font-bold">
-              How the sample works
+              How these figures are made
             </h3>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
-                Each figure is estimated from a large random sample of USCIS receipts. A
+                Each figure is estimated from a large random sample of USCIS receipts
+                {meta ? `, ${formatInt(meta.cases)} cases in ${formatInt(held.length)} IOE blocks so far` : ""}. A
                 number counts once, at its newest status. Shares are weighted to the size of each range, and each
                 comes with a 95% margin from the number of cases behind it. A receipt number typed into the lookup joins the sample, with the numbers around it, and is counted apart. We publish totals from this sample and, on each receipt block&apos;s page and in
                 our search, the receipt numbers we checked, with the last status we saw for each and the day we saw it.
@@ -590,8 +658,8 @@ export default async function UscisReceiptBlocksPage() {
               </p>{" "}
               <p>
                 The receipt months are this page&apos;s pick: each form&apos;s cases by the month USCIS received them, by
-                month, quarter or fiscal year, set beside the one before or a year earlier. The sample doesn&apos;t yet
-                keep its decisions by the day USCIS made them, so a day, a week or a range can&apos;t be picked here.
+                month, quarter or fiscal year, set beside the one before or a year earlier. We don&apos;t yet
+                keep decisions by the day USCIS made them, so a day, a week or a range can&apos;t be picked here.
               </p>
             </div>
           </div>

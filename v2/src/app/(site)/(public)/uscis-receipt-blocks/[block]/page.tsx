@@ -339,8 +339,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>
             {doc || !online
-              ? "The sample has no cases in this block yet. The nearest blocks with cases:"
-              : "The sample's first figures aren't in yet."}
+              ? "We haven't checked any cases in this block yet. The nearest blocks with cases:"
+              : "The first figures aren't in yet."}
           </p>{" "}
           <NeighbourLinks near={near} />
         </div>
@@ -364,7 +364,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                       { value: lead.approved.count, tone: "good" },
                       { value: lead.counted - lead.approved.count, tone: "none" },
                     ]}
-                    label={`${formatInt(lead.approved.count)} of ${formatInt(lead.counted)} ${lead.form} cases ${countedExactly(lead.approved, coverage.every) ? "checked" : "sampled"} are approved`}
+                    label={`${formatInt(lead.approved.count)} of ${formatInt(lead.counted)} ${lead.form} cases checked are approved`}
                   />{" "}
                   <p className="mt-2 text-base">
                     {countedExactly(lead.approved, coverage.every) ? (
@@ -374,7 +374,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                       </>
                     ) : (
                       <>
-                        {formatInt(lead.approved.count)} of {formatInt(lead.counted)} sampled, likely between {formatWholeShare(lead.approved.low)} and{" "}
+                        {formatInt(lead.approved.count)} of {formatInt(lead.counted)} checked, likely between {formatWholeShare(lead.approved.low)} and{" "}
                         {formatWholeShare(lead.approved.high)} of the block&apos;s {keepWhole(lead.form)} cases.
                       </>
                     )}
@@ -410,7 +410,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 noun="forms"
                 columns={[
                   { label: "Form", className: "px-4 py-2", keys: forms.map((f) => f.form) },
-                  { label: exact ? "Cases" : "Sampled", className: HEAD_NUMBER, keys: forms.map((f) => f.counted), descending: true, fold: true },
+                  { label: exact ? "Cases" : "Checked", className: HEAD_NUMBER, keys: forms.map((f) => f.counted), descending: true, fold: true },
                   { label: "Approved", className: HEAD_NUMBER, keys: forms.map((f) => f.approved.share), descending: true },
                   ...(exact ? [] : [{ label: "Margin", className: "px-4 py-2", fold: true }]),
                   { label: "Evidence request", className: HEAD_NUMBER, keys: forms.map((f) => f.figure.groups.rfe.share), descending: true, fold: true },
@@ -424,7 +424,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                             wrap
                             className="font-sans"
                             items={[
-                              { key: "counted", label: exact ? "Cases" : "Sampled", value: formatInt(f.counted) },
+                              { key: "counted", label: exact ? "Cases" : "Checked", value: formatInt(f.counted) },
                               { key: "margin", label: "Margin", value: exact ? null : `${formatWholeShare(f.approved.low)} to ${formatWholeShare(f.approved.high)}` },
                               { key: "rfe", label: "Evidence request", value: formatWholeShare(f.figure.groups.rfe.share) },
                             ]}
