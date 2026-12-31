@@ -285,7 +285,7 @@ export default async function PlaceInLinePage() {
           </PhonePart>
         </section>{" "}
         <section id={PLACE_SECTION.line} className="mt-12 scroll-mt-24">
-          <GreenCardLine snapshot={snapshot} pace={pace} filingPace={filingPace} paceMonth={board?.lastMonth ?? null} check={check} />
+          <GreenCardLine snapshot={snapshot} pace={pace} filingPace={filingPace} paceMonth={board?.lastMonth ?? null} check={check} today={today} />
         </section>{" "}
         <section id={PLACE_SECTION.i485} data-embed="i485-position" className="mt-12 scroll-mt-24">
           <PhonePart

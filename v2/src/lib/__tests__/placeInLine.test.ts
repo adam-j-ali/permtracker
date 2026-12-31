@@ -5,6 +5,7 @@ import {
   PLACE_IN_LINE_PATH,
   countryKeyOf,
   casePlaceHref,
+  cutoffZones,
   filingVerdict,
   gapWords,
   i485LineOf,
@@ -225,5 +226,40 @@ describe("reachOf", () => {
     expect(r.months).toEqual({ low: 14.2, mid: 17.2, high: 20.2 });
     expect(r.low < r.mid && r.mid < r.high).toBe(true);
     expect(r.mid.slice(0, 7)).toBe("2028-04");
+  });
+});
+
+describe("cutoffZones", () => {
+  const TODAY = "2026-12-31";
+  const on = (iso: string) => ({ kind: "date", iso }) as const;
+
+  it("puts a date in the zone the bulletin puts it in, on either side of each cutoff", () => {
+    // Act
+    const at = (pd: string) => cutoffZones(on("2014-03-01"), on("2015-01-15"), pd, TODAY)!;
+    // Assert: earlier than the cutoff is in its zone; the cutoff day itself is at its end, not inside.
+    expect(at("2014-02-28").you!).toBeLessThan(at("2014-02-28").approve);
+    expect(at("2014-03-01").you!).toBe(at("2014-03-01").approve);
+    expect(at("2015-01-14").you!).toBeGreaterThan(at("2015-01-14").approve);
+    expect(at("2015-01-14").you!).toBeLessThan(at("2015-01-14").file);
+    expect(at("2020-06-01").you!).toBeGreaterThan(at("2020-06-01").file);
+  });
+
+  it("fills the bar for a current chart, and gives a chart with no numbers no zone", () => {
+    // Act
+    const current = cutoffZones({ kind: "current" }, { kind: "current" }, "2024-01-01", TODAY);
+    const shut = cutoffZones({ kind: "unavailable" }, on("2025-01-01"), null, TODAY);
+    // Assert
+    expect(current).toMatchObject({ approve: 100, file: 100 });
+    expect(shut!.approve).toBe(0);
+    expect(shut!.file).toBeGreaterThan(0);
+  });
+
+  it("adds no filing zone when the filing cutoff isn't later, and draws nothing without a date to draw", () => {
+    // Act
+    const same = cutoffZones(on("2022-04-01"), on("2021-01-01"), null, TODAY)!;
+    // Assert
+    expect(same.file).toBe(same.approve);
+    expect(cutoffZones({ kind: "current" }, { kind: "current" }, null, TODAY)).toBeNull();
+    expect(cutoffZones(null, null, "2024-01-01", TODAY)).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import { bulletinLineOf, bulletinReach, casePriorityDate, parseCutoff, type Bull
 import { lineName, uscisCode } from "@/lib/bulletinLines";
 import { DAYS_PER_MONTH_2DP, daysBetween } from "@/lib/time";
 import type { UscisChart } from "@/lib/uscisCharts";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 import { shiftMonth } from "@convex/lib/months";
 
 /** The page's address: the one of the three that readers used most (PostHog page views, Nov 30 to Dec 13 2026). */
@@ -219,4 +220,35 @@ export function reachOf(
   const next = `${shiftMonth(paceMonth, 1)}-01`;
   const atLeast = (day: string) => (day < next ? next : day);
   return { kind: "window", low: atLeast(r.reach.low), mid: atLeast(r.reach.mid), high: atLeast(r.reach.high), months: r.months };
+}
+
+/** The line drawn as time: everyone up to `approve` can be approved, up to `file` can file, and the rest wait. */
+export interface CutoffZones {
+  /** The bar's first day; its last is today. */
+  from: string;
+  /** Where each zone ends and where the reader stands, from 0 to 100 along the bar. */
+  approve: number;
+  file: number;
+  you: number | null;
+}
+
+/** The bar starts this much before its earliest date, so the approved zone always shows. */
+const LEAD_SHARE = 0.18;
+const LEAD_MIN_DAYS = 180;
+
+/**
+ * Both charts' cutoffs, and a date against them, as shares of a bar that ends today. A chart that's current fills the
+ * bar and one that shows no numbers has no zone; the filing zone starts where the approval zone ends, so a filing
+ * cutoff that isn't later adds nothing.
+ */
+export function cutoffZones(finalAction: Cutoff | null, datesForFiling: Cutoff | null, priorityDate: string | null, today: string): CutoffZones | null {
+  const dates = [finalAction, datesForFiling].flatMap((c) => (c?.kind === "date" ? [c.iso] : []));
+  const first = [...dates, ...(priorityDate ? [priorityDate] : [])].sort()[0];
+  if (!first || first > today || (!finalAction && !datesForFiling)) return null;
+  const span = daysBetween(first, today);
+  const lead = Math.max(LEAD_MIN_DAYS, Math.round(span * LEAD_SHARE));
+  const at = (iso: string) => Math.min(100, ((daysBetween(first, iso) + lead) / (span + lead)) * 100);
+  const end = (c: Cutoff | null) => (c?.kind === "current" ? 100 : c?.kind === "date" ? at(c.iso) : 0);
+  const approve = end(finalAction);
+  return { from: addDaysToISO(first, -lead), approve, file: Math.max(approve, end(datesForFiling)), you: priorityDate ? at(priorityDate) : null };
 }

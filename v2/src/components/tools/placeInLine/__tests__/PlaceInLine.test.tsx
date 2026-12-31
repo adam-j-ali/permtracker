@@ -55,7 +55,7 @@ function renderPage({ snapshot = lineSnapshot(), bulletins = BULLETINS } = {}) {
         today="2026-12-13"
       />
       <section data-testid="line">
-        <GreenCardLine snapshot={snapshot} pace={PACE} filingPace={FILING_PACE} paceMonth="2026-09" />
+        <GreenCardLine snapshot={snapshot} pace={PACE} filingPace={FILING_PACE} paceMonth="2026-09" today="2026-12-13" />
       </section>
       <section data-testid="i485">
         <I485QueuePosition cells={CELLS} options={OPTIONS} asOf="2026-08-05" trend={[]} />
@@ -100,7 +100,7 @@ describe("the place-in-line page", () => {
     // The part below counts the same people for the same date.
     expect(within(screen.getByTestId("line")).getByText(rangeText(shown.low, shown.high))).toBeInTheDocument();
     // The filing chart for USCIS's month, against the date.
-    expect(tile("The chart USCIS takes I-485s by").textContent).toMatch(/Not yet: your date is 17 months past its cutoff/);
+    expect(tile("Can you file an I-485 now?").textContent).toMatch(/Not yet Your date is 17 months past its cutoff/);
   });
 
   it("opens an old I-485 link, read in USCIS's spellings and a year and month, with the I-485s ahead", async () => {
@@ -114,7 +114,7 @@ describe("the place-in-line page", () => {
     await waitFor(() => expect(screen.getByLabelText(/priority date/i)).toHaveValue("2014-06-01"));
     expect(screen.getByLabelText(/country of birth/i)).toHaveValue("india");
     expect(within(tile("I-485s pending ahead")).getByText(words)).toBeInTheDocument();
-    expect(tile("The chart USCIS takes I-485s by").textContent).toMatch(/an I-485 can be filed now/);
+    expect(tile("Can you file an I-485 now?").textContent).toMatch(/Yes, by the date/);
     expect(screen.getByRole("heading", { level: 2, name: "Not current yet: 17 months behind the final action date" })).toBeInTheDocument();
     // The I-485 part below answers for the same line and month.
     expect(within(screen.getByTestId("i485")).getByText(/India, EB-2 advanced degree, June 2014/)).toBeInTheDocument();
@@ -148,6 +148,20 @@ describe("the place-in-line page", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "No visa numbers in this line this month" })).toBeInTheDocument();
     expect(within(screen.getByTestId("line")).getByText("No visa numbers in this line this month")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/your priority date is current|current on the final action chart/i);
+  });
+
+  it("answers for the whole line before a date is typed, and compares nothing to the reader", async () => {
+    // Arrange
+    window.history.replaceState(null, "", "/tools/i485-queue-position?category=EW3&country=worldwide");
+    const expected = estimateLine({ category: "EW3", country: "worldwide", priorityDate: "2026-12-13" }, lineSnapshot());
+    if (expected.kind !== "estimate") throw new Error("fixture should give an estimate");
+    const shown = plausibleRange(expected);
+    // Act
+    renderPage();
+    // Assert
+    expect(await screen.findByRole("heading", { level: 2, name: "Current for priority dates before April 1, 2022" })).toBeInTheDocument();
+    expect(within(tile("People in the whole line")).getByText(rangeText(shown.low, shown.high))).toBeInTheDocument();
+    expect(within(answer()).queryByText(/your date is|current: |needs your date/i)).not.toBeInTheDocument();
   });
 
   it("withholds every comparison for a date in the future", async () => {

@@ -64,6 +64,8 @@ export interface GreenCardLineProps {
    * says so beside the figure. Off, the supply is printed as a bare fact.
    */
   showYears?: boolean;
+  /** `YYYY-MM-DD`: with it, the whole line is counted before a date is asked for. */
+  today?: string;
   className?: string;
 }
 
@@ -77,6 +79,7 @@ export function GreenCardLine({
   defaultCountry = "india",
   lockCategory = false,
   showYears = true,
+  today,
   className,
 }: GreenCardLineProps) {
   const uid = useId();
@@ -122,9 +125,12 @@ export function GreenCardLine({
   const priorityDate = linked ? linked.priorityDate : ownPriorityDate;
   const uncounted = linked !== null && sharedLine === null;
 
+  // Before a date is asked for, the whole line: everyone in it stands ahead of somebody who joins today.
+  const whole = !priorityDate && today !== undefined;
+  const countedTo = priorityDate || (today ?? "");
   const result = useMemo(
-    () => (priorityDate && !uncounted ? estimateLine({ category, country, priorityDate }, snapshot) : null),
-    [category, country, priorityDate, snapshot, uncounted],
+    () => (countedTo && !uncounted ? estimateLine({ category, country, priorityDate: countedTo }, snapshot) : null),
+    [category, country, countedTo, snapshot, uncounted],
   );
 
   const paceCell = pace[`${category}|${country}`] ?? null;
@@ -239,7 +245,7 @@ export function GreenCardLine({
         <div className={cn("p-6 sm:p-8", result.cutoff.kind === "unavailable" ? "bg-soft-bad" : "bg-sage")}>
           <p className={EYEBROW_CLASS}>{lineLabel}</p>{" "}
           <p className="mt-2 font-heading text-3xl font-bold leading-tight sm:text-4xl">
-            {result.cutoff.kind === "unavailable" ? "No visa numbers in this line this month" : "Your priority date is current"}
+            {result.cutoff.kind === "unavailable" ? "No visa numbers in this line this month" : whole ? "Nobody waits for a visa number in this line" : "Your priority date is current"}
           </p>{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
             {result.cutoff.kind === "current"
@@ -258,6 +264,7 @@ export function GreenCardLine({
           reach={reach}
           when={linked ? null : when}
           priorityDate={priorityDate}
+          whole={whole}
           showYears={showYears}
           check={check}
         />
@@ -328,6 +335,7 @@ function LineAnswer({
   reach,
   when,
   priorityDate,
+  whole,
   showYears,
   check,
 }: {
@@ -337,6 +345,8 @@ function LineAnswer({
   reach: ReturnType<typeof monthsToReach>;
   when: WhenBoth | null;
   priorityDate: string;
+  /** No date yet: the count is the whole line, up to somebody who joins today. */
+  whole: boolean;
   showYears: boolean;
   check: BulletinCheck | null;
 }) {
@@ -363,7 +373,7 @@ function LineAnswer({
         <p className="mt-2 font-heading text-4xl font-bold leading-[1.05] tabular-nums sm:text-5xl">
           {rangeText(shown.low, shown.high)}
         </p>{" "}
-        <p className="mt-1 font-heading text-xl font-bold">people ahead of you</p>{" "}
+        <p className="mt-1 font-heading text-xl font-bold">{whole ? "people ahead of somebody who joins today" : "people ahead of you"}</p>{" "}
         {showYears && result.years && result.supply && perYear > 0 ? (
           <p className="mt-4 text-lg leading-relaxed">
             <b className="font-bold">{yearsText(shown.low / perYear, shown.high / perYear)} years</b>{" "}
@@ -409,8 +419,8 @@ function LineAnswer({
 
       <div className="border-b-2 border-border p-6 sm:p-8">
         <h3 className="font-heading text-lg font-bold">Who they are</h3>{" "}
-        <ChartTips label="The three groups ahead of you" className="mt-4">
-        <div className="flex h-8 w-full overflow-hidden border-input border" role="img" aria-label="The three groups ahead of you, to scale">
+        <ChartTips label="The three groups waiting" className="mt-4">
+        <div className="flex h-8 w-full overflow-hidden border-input border" role="img" aria-label="The three groups waiting, to scale">
           {total > 0
             ? segs.map((s) => (
                 <span
@@ -441,7 +451,7 @@ function LineAnswer({
         </ul>
       </div>
 
-      <LineStrip histogram={result.histogram} front={result.front.iso} you={priorityDate} />
+      {whole ? null : <LineStrip histogram={result.histogram} front={result.front.iso} you={priorityDate} />}
 
       {reach ? (
         <div className="border-b-2 border-border p-6 sm:p-8">
