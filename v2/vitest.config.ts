@@ -50,6 +50,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/__tests__/softRead.test.ts",
   // The reads mocked and a withheld entry in the environment (Dec 31 2026).
   "src/lib/api/__tests__/employerJobWages.test.ts",
+  // The same for the salary lookup's own read (Dec 31 2026).
+  "src/lib/db/__tests__/employerJobsPage.test.ts",
   // Next's own refresh call: its request store reads a global that has to be there before Next first loads (Dec 31 2026).
   "src/lib/__tests__/refreshPages.test.ts",
   // The search route mocked: what the assistant sends it is what's checked (Dec 30 2026).

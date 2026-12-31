@@ -6,7 +6,7 @@
 import "server-only";
 
 import { lookupLcaDisclosed } from "@/lib/db/lcaCases";
-import { getLcaWageHistogram, getLcaWageStats, type LcaWageFilters } from "@/lib/db/lcaWages";
+import { getLcaWageByState, getLcaWageHistogram, getLcaWageStats, type LcaWageFilters, type LcaWageStatusFilter } from "@/lib/db/lcaWages";
 import type { CaseWages } from "@/lib/caseEmployerRecord";
 import { socGroup } from "@/lib/socCode";
 import { comparableWage } from "@/lib/wageFormat";
@@ -20,6 +20,36 @@ export async function lcaWageSpread(filters: LcaWageFilters): Promise<OfferPaylo
   const lo = stats.p5 !== null ? Math.floor(stats.p5 / width) * width : 0;
   const hi = stats.p95 !== null ? Math.floor(stats.p95 / width) * width : 0;
   return { stats, binWidth: width, ...clampBins(raw, lo, hi) };
+}
+
+const MAX_CODE = 16;
+const MAX_STATE = 4;
+const MAX_YEAR = 8;
+const STATUSES: readonly LcaWageStatusFilter[] = ["certified", "denied", "withdrawn", "all"];
+
+/**
+ * The explorer's picks as an address holds them, checked by shape before anything touches the database: the filters, or
+ * what's wrong with them.
+ */
+export function lcaFiltersFrom(p: URLSearchParams): LcaWageFilters | { error: string } {
+  const socCode = p.get("soc");
+  const state = p.get("state");
+  const fiscalYear = p.get("fy");
+  const status = p.get("status") ?? "certified";
+  if (socCode !== null && socCode.length > MAX_CODE) return { error: "soc too long" };
+  if (state !== null && state.length > MAX_STATE) return { error: "state too long" };
+  if (fiscalYear !== null && fiscalYear.length > MAX_YEAR) return { error: "fy too long" };
+  if (status.length > MAX_CODE) return { error: "status too long" };
+  if (!(STATUSES as readonly string[]).includes(status)) return { error: `status must be one of ${STATUSES.join(", ")}` };
+  if (fiscalYear !== null && fiscalYear !== "" && !/^\d{4}$/.test(fiscalYear)) return { error: "fy must be a year" };
+  return { socCode: socCode || null, state: state || null, fiscalYear: fiscalYear || null, status: status as LcaWageStatusFilter };
+}
+
+/** The explorer's whole view for a selection: the spread, and state by state where no state is picked. */
+export async function lcaWageView(filters: LcaWageFilters) {
+  const spread = await lcaWageSpread(filters);
+  const byState = spread.stats.n < MIN_FOR_MEDIAN || filters.state ? [] : await getLcaWageByState(filters, MIN_FOR_MEDIAN);
+  return { ...spread, byState };
 }
 
 /**

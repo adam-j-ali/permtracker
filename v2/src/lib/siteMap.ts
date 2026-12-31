@@ -348,7 +348,7 @@ export const SECTIONS: DataNavSection[] = [
   s("by-country", "Breakdowns", "By citizenship", "/perm-countries"),
 
   s("wages", "Wages", "PERM wages", "/perm-wages"),
-  s("lca-wages", "Wages", "H-1B salaries", "/lca-wages"),
+  s("lca-wages", "Wages", "H-1B salary lookup", "/lca-wages"),
   t("compare-offer", "Wages", "Compare my offer", "/tools/compare-my-offer", "Where an offer sits among certified filings."),
   s("wage-sources", "Wages", "H-1B wage sources", "/lca-wage-sources"),
   // A lookup of what employers filed, so it isn't counted as a calculator; /calculators lists it with the explorers.

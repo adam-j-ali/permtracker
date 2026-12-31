@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SalaryExplorer } from "@/components/tools/SalaryExplorer";
+import { H1bSalaryAnswer, type YearBeside } from "@/components/tools/H1bSalaryAnswer";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { FaqList } from "@/components/tools/FaqList";
@@ -12,13 +13,12 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { formatDollars, formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import {
-  getLcaWageByState,
-  getLcaWageFilterOptions,
-  getLcaWageHistogram,
-  getLcaWageStats,
-} from "@/lib/db/lcaWages";
-import { binWidth, clampBins, MIN_FOR_MEDIAN } from "@/lib/wageStats";
+import { getLcaWageFilterOptions, getLcaWageStats } from "@/lib/db/lcaWages";
+import { lcaFiltersFrom, lcaWageView } from "@/lib/db/lcaWageSpread";
+import { employerJob, RECENT, salaryPick } from "@/lib/db/employerJobs";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { socGroup } from "@/lib/socCode";
+import { explorerQuery, MIN_FOR_EMPLOYER_JOB, MIN_FOR_MEDIAN } from "@/lib/wageStats";
 import { H1bWhoSection } from "@/components/h1b/H1bWhoSection";
 import { getH1bAnnual } from "@/lib/db/h1bAnnual";
 import { H1B_ANNUAL_DATASET, type H1bAnnual } from "@/lib/h1bAnnual";
@@ -29,19 +29,22 @@ import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
- * H-1B salary explorer.
+ * The H-1B salary lookup, by employer, job and state.
  *
  * The sibling of the PERM salary explorer over the LCA disclosure files: the
  * wage an employer attested for an H-1B role, annualised from the unit the
  * filing quoted, over the filings the reader selects. First-party end to
- * end; nothing mirrored, nothing modelled. The default view is rendered on
- * the server so a crawler sees numbers, and filtering goes through
- * /api/lca-wages so the database credential never reaches the browser.
+ * end; nothing mirrored, nothing modelled.
+ *
+ * The address holds the picks and the server draws the answer they name, so a
+ * shared link and a crawler see its numbers; the explorer then filters through
+ * /api/lca-wages, so the database credential never reaches the browser. An
+ * employer's figures (lib/db/employerJobs.ts) are drawn above the explorer.
  */
 
-const TITLE = "H-1B Salary Explorer";
+const TITLE = "H-1B salary lookup by employer, job and state";
 const DESCRIPTION =
-  "The wage attested on certified H-1B LCAs, by occupation, worksite state and year, from DOL's own disclosure files. Median, average and percentiles.";
+  "What an employer offered H-1B workers for a job, or what a job pays by state and year, from certified LCAs in DOL's own files.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -55,14 +58,14 @@ export const metadata: Metadata = withSocialCard({
   },
 }, "lca-wages");
 
-// Quarterly files, a weekly window, and POST /api/revalidate-disclosure
-// expires it the day a file lands.
-export const revalidate = 604800;
-
 const FAQS = [
   {
     q: "What wage is this?",
     a: "The wage the employer attested on the Labor Condition Application, the form that has to be certified before an H-1B petition can be filed. It must meet or beat the prevailing wage for the occupation and area. DOL publishes it in its quarterly LCA disclosure files, which is where every figure here comes from.",
+  },
+  {
+    q: "Can I look up what one employer pays on an H-1B?",
+    a: `Yes. Type the employer's name to list the jobs it filed for, then pick one to see its middle offered wage beside the same job across every employer. A job needs ${MIN_FOR_EMPLOYER_JOB} certified LCAs with a usable wage to get a figure, and these are offers written on the forms, never what anyone was paid.`,
   },
   {
     q: "Why are hourly filings mixed in with yearly ones?",
@@ -70,7 +73,7 @@ const FAQS = [
   },
   {
     q: "Which filings are in the window?",
-    a: "The FY2026 disclosure files, which cover LCAs decided from October 1, 2025. Earlier fiscal years are loaded one at a time. The provenance line below says what's held today.",
+    a: "LCAs from DOL's quarterly disclosure files, by the fiscal year they were decided in, which starts each October 1. The year picker lists every year held, and one employer's figure for a job covers the newest three together unless you pick a year.",
   },
   {
     q: "Why does a filter sometimes show no figures?",
@@ -82,20 +85,40 @@ const FAQS = [
   },
 ];
 
-export default async function LcaWagesPage() {
-  const options = await getLcaWageFilterOptions(MIN_FOR_MEDIAN);
-  const filters = { status: "certified" as const };
-  const stats = await getLcaWageStats(filters);
-  const width = binWidth(stats.p5, stats.p95);
-  const [raw, byState] = await Promise.all([
-    stats.n >= MIN_FOR_MEDIAN ? getLcaWageHistogram(filters, width) : Promise.resolve([]),
-    stats.n >= MIN_FOR_MEDIAN ? getLcaWageByState(filters, MIN_FOR_MEDIAN) : Promise.resolve([]),
-  ]);
-  const lo = stats.p5 !== null ? Math.floor(stats.p5 / width) * width : 0;
-  const hi = stats.p95 !== null ? Math.floor(stats.p95 / width) * width : 0;
-  const { bins, below, above } = clampBins(raw, lo, hi);
+type Query = Record<string, string | string[] | undefined>;
 
+export default async function LcaWagesPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const asked = new URLSearchParams(
+    Object.entries(await searchParams).flatMap(([key, value]): [string, string][] => (typeof value === "string" ? [[key, value]] : [])),
+  );
+  const read = lcaFiltersFrom(asked);
+  const filters = "error" in read ? { status: "certified" as const } : read;
+  const employer = (asked.get("employer") ?? "").slice(0, SEARCH_TEXT_MAX);
+  const soc = socGroup(asked.get("soc") ?? "");
+  const fy = Number(filters.fiscalYear ?? RECENT);
+  const unfiltered = { status: "certified" as const };
+
+  // With an employer picked the explorer draws no figures of its own, so it holds the unfiltered view.
+  const [options, view, pick] = await Promise.all([
+    getLcaWageFilterOptions(MIN_FOR_MEDIAN),
+    lcaWageView(employer ? unfiltered : filters),
+    employer ? salaryPick(employer, soc, fy) : null,
+  ]);
   const years = [...options.fiscalYears].sort();
+
+  // Set against every employer over one year both hold: the one picked, else the newest.
+  let beside: YearBeside | null = null;
+  if (pick?.slug && pick.pair && soc) {
+    const year = fy || pick.pair.fyTo;
+    const [own, stats] = await Promise.all([
+      fy ? pick.pair : employerJob(pick.slug, soc, year),
+      getLcaWageStats({ ...unfiltered, socCode: soc, fiscalYear: String(year) }),
+    ]);
+    if (own) beside = { own, n: stats.n, p50: stats.p50 };
+  }
+
+  // The unfiltered middle wage is the lead sentence's figure, whatever is picked below it.
+  const overall = employer ? null : await getLcaWageStats(unfiltered);
   const annual = await getH1bAnnual().catch(softFail<H1bAnnual | null>("USCIS's H-1B reports", null));
 
   const faqSchema = getFAQPageSchema(FAQS);
@@ -106,45 +129,60 @@ export default async function LcaWagesPage() {
       <JsonLdScript schema={faqSchema} />
       <JsonLdScript
         schema={datasetSchemaFor(SITE_URL, ["lca-disclosure"], {
-          name: "H-1B wages by job, worksite state and year",
+          name: "H-1B wages by employer, job, worksite state and year",
           description: DESCRIPTION,
           url: `${SITE_URL}/lca-wages`,
         })}
       />
       <header>
-        <PagePicture name="coins" />{" "}
+        {employer ? null : <PagePicture name="coins" />}{" "}
         <h1 className={PAGE_TITLE}>
-          <KeepWhole>{"H-1B salaries by job, state and year"}</KeepWhole>
+          <KeepWhole>{TITLE}</KeepWhole>
         </h1>{" "}
-        {stats.p50 !== null && years.length ? (
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
-            <KeepWhole>
-              {`The middle yearly pay on ${formatInt(stats.n)} certified H-1B LCAs is ${formatDollars(stats.p50)}, ` +
-                `fiscal years ${years[0]} to ${years.at(-1)}.`}
-            </KeepWhole>
-          </p>
-        ) : null}{" "}
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          <KeepWhole>
-            {"What employers said they'd pay H-1B workers, on LCAs DOL certified. Filter by job, state or year."}
-          </KeepWhole>{" "}
-          <Link href="/tools/compare-my-offer" className="link">
-            Have an offer? See where it falls.
-          </Link>
-        </p>
+        {overall && overall.p50 !== null && years.length ? (
+          <>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
+              <KeepWhole>
+                {`This H-1B salary lookup by employer, job and state puts the middle yearly pay on ${formatInt(overall.n)} certified LCAs at ${formatDollars(overall.p50)}, ` +
+                  `fiscal years ${years[0]} to ${years.at(-1)}.`}
+              </KeepWhole>
+            </p>{" "}
+            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+              <KeepWhole>{"Type an employer and pick a job to see what it offered beside everyone else."}</KeepWhole>{" "}
+              <Link href="/tools/compare-my-offer" className="link">
+                Have an offer? See where it falls.
+              </Link>
+            </p>
+          </>
+        ) : null}
       </header>
 
+      {pick ? (
+        <div className="mt-6">
+          <H1bSalaryAnswer
+            pick={pick}
+            employer={employer}
+            soc={soc}
+            jobTitle={options.occupations.find((o) => o.value === soc)?.label ?? null}
+            state={Boolean(filters.state)}
+            fy={fy}
+            beside={beside}
+          />
+        </div>
+      ) : null}{" "}
       <section className="mt-10">
         <SearchParamsBoundary>
           <SalaryExplorer
             occupations={options.occupations}
             states={options.states}
             fiscalYears={options.fiscalYears}
-            initial={{ stats, bins, binWidth: width, below, above, byState }}
+            initial={view}
+            initialQuery={explorerQuery(employer ? {} : { soc: filters.socCode, state: filters.state, fy: filters.fiscalYear, status: filters.status })}
             apiPath="/api/lca-wages"
-            heading="What does this job pay on an H-1B?"
+            heading={employer ? "Look up another" : "What does this job pay on an H-1B?"}
             noun="LCA"
             nounPlural="LCAs"
+            employerPick={{ picked: pick?.name && pick.slug ? { slug: pick.slug, name: pick.name } : null }}
           />
         </SearchParamsBoundary>
       </section>

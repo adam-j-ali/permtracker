@@ -4,6 +4,7 @@ import { searchNameOrLetters } from "./entities";
 import { searchLiveOnlyEmployers } from "./liveEmployers";
 import { getSocTitle } from "./socTitles";
 import { titleKey } from "@/lib/socTitleKey";
+import { socGroup } from "@/lib/socCode";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { isWithheldQuery, neutralPageEntry } from "@/lib/privacy/withheld";
 import type { FindName, FindReads } from "@/lib/search/find";
@@ -55,4 +56,12 @@ async function findTitlePage(title: string): Promise<{ title: string; href: stri
   return answer?.slug ? { title: answer.title, href: `/soc-codes/${answer.slug}` } : null;
 }
 
-export const FIND_READS: FindReads = { names: findNames, jobFilings: findJobFilings, titlePage: findTitlePage, courtPages: async () => unpackCourtPages(await getCourtPages()) };
+/** The job group a title's LCAs are filed under most; null for words that are no title filed on one. */
+export async function findJobCode(title: string): Promise<string | null> {
+  const key = titleKey(title);
+  if (key.length < SEARCH_TEXT_MIN) return null;
+  const [top] = [...((await getSocTitle(key))?.codes ?? [])].sort((a, b) => b.lca - a.lca);
+  return top && top.lca > 0 ? socGroup(top.soc) : null;
+}
+
+export const FIND_READS: FindReads = { jobCode: findJobCode, names: findNames, jobFilings: findJobFilings, titlePage: findTitlePage, courtPages: async () => unpackCourtPages(await getCourtPages()) };

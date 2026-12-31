@@ -99,8 +99,7 @@ import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { shortNote } from "@/lib/i485/releases";
 import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
-import { employerJob, RECENT } from "@/lib/db/employerJobs";
-import { pageForSpelling } from "@/lib/db/employerSlugs";
+import { employerJob, employerJobsPage, RECENT } from "@/lib/db/employerJobs";
 import { withheldBySlug } from "@/lib/privacy/withheld";
 import { getPostedBefore, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
@@ -1469,8 +1468,8 @@ async function readEmployerJobWages(employer: string, soc: string, year: string)
   // A withheld employer asked by name gets what a slug nobody holds gets, before anything is read.
   if (withheldBySlug("employer", employer)) return noFigure;
   return keep(`lca-wages:${soc}:${employer}:${year}`, async () => {
-    const page = (await pageForSpelling(employer))?.page ?? employer;
-    if (withheldBySlug("employer", page)) return noFigure;
+    const page = await employerJobsPage(employer);
+    if (page === null) return noFigure;
     const [row, fresh] = await Promise.all([
       employerJob(page, soc, year ? Number(year) : RECENT),
       getFreshness().catch(softFail("api/figureReads.readEmployerJobWages.freshness", null)),

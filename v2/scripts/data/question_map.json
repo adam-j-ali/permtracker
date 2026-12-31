@@ -60,6 +60,7 @@
     { "question": "How do I find a PERM law firm?", "page": "/perm-attorneys" },
     { "question": "What do PERM jobs pay?", "page": "/perm-wages" },
     { "question": "What do H-1B jobs pay?", "page": "/lca-wages" },
+    { "question": "What does one employer pay H-1B workers for a job?", "page": "/lca-wages" },
     { "question": "Is my job offer's pay fair?", "page": "/tools/compare-my-offer" },
     { "question": "What are the H-1B lottery odds?", "page": "/h1b-lottery-odds" },
     { "question": "Which calculators are there?", "page": "/calculators" },

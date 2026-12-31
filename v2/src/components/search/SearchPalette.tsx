@@ -40,6 +40,8 @@ import { useConsulates } from "@/lib/search/consulateList";
 import { useCourtPages } from "@/lib/search/courtPageList";
 import { courtPageNote } from "@/lib/search/courtPages";
 import { shapedPage } from "@/lib/search/shapedPage";
+import { salaryAsked } from "@/lib/search/salaryAsked";
+import { FIND_PATH } from "@/lib/search/paths";
 import { rankGroups, type RankGroup, type Rankable } from "@/lib/search/paletteRank";
 import { listedId, questionComesFirst, questionFor, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
 import { socTitleLabel, useSocTitles } from "@/lib/search/socTitleList";
@@ -546,6 +548,11 @@ export function SearchPalette({
         .map((g) => ({ ...g, rows: g.rows.filter((r) => r.href !== shaped.href) }))
         .filter((g) => g.rows.length > 0);
       return [...here([{ kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label }]), ...others];
+    }
+    // A line asking what an employer or a job pays on an H-1B opens its answer, which the search's route works out.
+    if (salaryAsked(ranked)?.length) {
+      const href = `${FIND_PATH}?${new URLSearchParams({ q: ranked })}`;
+      return [...here([{ kind: "words", id: "salary", href, label: `H-1B salary answer for "${ranked}"`, name: ranked }]), ...matched];
     }
     if (questionComesFirst(ranked)) return [...here([...question, ...namedRows]), ...matched];
     return namedRows.length > 0 ? [...here([...namedRows, ...question]), ...matched] : [...matched, ...here(question)];
