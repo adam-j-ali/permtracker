@@ -142,7 +142,7 @@ export function StartAtStep({ onAdded, onNeedsNumber }: { onAdded?: (message: st
           <RoadStations steps={steps} label="The road, step by step" onPick={pick} className="mt-4 px-2 pb-5 sm:px-6" />{" "}
           {step && asked ? (
             <div
-              className="grid grid-cols-[6.5rem_minmax(0,1fr)] border-t-2 border-foreground bg-(--ground) dark:bg-(--ground-dark) sm:grid-cols-[11rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,22rem)]"
+              className="grid grid-cols-[6.5rem_minmax(0,1fr)] [&>*]:min-w-0 border-t-2 border-foreground bg-(--ground) dark:bg-(--ground-dark) sm:grid-cols-[11rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,22rem)]"
               style={pictureGround(stepPicture(step))}
             >
               <span className="flex items-center p-3 sm:p-5">

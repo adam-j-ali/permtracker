@@ -226,6 +226,7 @@ export interface NotAMeasurement {
 const not = (file: string, why: string, ...names: string[]): NotAMeasurement[] => names.map((name) => ({ name, file, why }));
 
 export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
+  ...not("src/lib/api/sandbox.ts", "the sandbox's made-up sample answer, labelled a sample wherever it's shown", "SAMPLE_SPREAD"),
   ...not("src/lib/api/employerLookup.ts", FLOOR, "MIN_DECIDED_FOR_SHARE"),
   ...not("src/lib/layoffTwoYears.ts", FLOOR, "COMPARED_FROM"),
   ...not("src/components/data/SeriesLines.tsx", DESIGN, "PHONE_PLOT"),
