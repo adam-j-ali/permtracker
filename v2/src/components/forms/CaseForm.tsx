@@ -48,7 +48,6 @@ import {
   caseRoadOf,
   fieldsOutsideBasis,
   type CaseBasis,
-  type CaseRoad,
   rfeFormOf,
   caseBasisOf,
   petitionFormOf,
@@ -98,7 +97,7 @@ import { NotesJournal } from "./NotesJournal";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { useSectionState, type SectionName } from "@/hooks/useSectionState";
+import { FORM_STAGES_BY_ROAD, useSectionState, type SectionName } from "@/hooks/useSectionState";
 import { useDolReviewStepsOpen } from "@/hooks/useDolReviewStepsOpen";
 import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
@@ -138,35 +137,6 @@ const VALID_SECTIONS: ReadonlySet<string> = new Set<SectionName>(["pwd", "recrui
 // COMPONENT
 // ============================================================================
 
-/**
- * The stages a case moves through, in order: the form's progress counts these. The green card counts once its
- * section opens, so a case tracked to its I-140 isn't shown one section short forever.
- */
-const PERM_FORM_STAGES = ["pwd", "recruitment", "eta9089", "i140"] as const;
-
-/** A family-based case's stages: the relative's I-130, then the green card once its section opens. */
-const FAMILY_FORM_STAGES = ["i130"] as const;
-
-/** Each road's stages (convex/lib/perm/greenCard.ts): a case whose category needs no labor certification starts at its I-140. */
-const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
-  perm: PERM_FORM_STAGES,
-  petition: ["i140"],
-  family: FAMILY_FORM_STAGES,
-  // Asylum is the person's own road (the case page), never a form a case manager makes; its green card steps follow.
-  asylum: ["greenCard"],
-  // So are TPS, DACA, naturalization, the person's own O-1 and OPT, and the I-751 (convex/lib/tps.ts, daca.ts,
-  // naturalization.ts, o1Road.ts, optRoad.ts, i751Road.ts): their steps are edited on the person's own case page alone.
-  tps: ["greenCard"],
-  daca: ["greenCard"],
-  n400: ["greenCard"],
-  o1: ["greenCard"],
-  opt: ["greenCard"],
-  i751: ["greenCard"],
-  h4: ["greenCard"],
-  k1: ["greenCard"],
-  // So is a case on any other form.
-  other: ["greenCard"],
-};
 
 /** How the "What comes later" line names each section. */
 const LATER_TITLE: Partial<Record<SectionName, string>> = {
@@ -174,23 +144,6 @@ const LATER_TITLE: Partial<Record<SectionName, string>> = {
   eta9089: "ETA 9089",
   i140: "I-140",
   greenCard: "Green card",
-};
-
-/** The section each road opens at. */
-const FIRST_SECTION: Record<CaseRoad, SectionName> = {
-  perm: "pwd",
-  petition: "i140",
-  family: "i130",
-  asylum: "greenCard",
-  tps: "greenCard",
-  daca: "greenCard",
-  n400: "greenCard",
-  o1: "greenCard",
-  opt: "greenCard",
-  i751: "greenCard",
-  h4: "greenCard",
-  k1: "greenCard",
-  other: "greenCard",
 };
 
 /** The I-130 section's fields, so an error on one opens it. */
@@ -298,8 +251,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const lastRoad = useRef(road);
   useEffect(() => {
     if (lastRoad.current === road) return;
-    closeSection(FIRST_SECTION[lastRoad.current]);
-    openSection(FIRST_SECTION[road]);
+    closeSection(FORM_STAGES_BY_ROAD[lastRoad.current][0]!);
+    openSection(FORM_STAGES_BY_ROAD[road][0]!);
     lastRoad.current = road;
   }, [road, openSection, closeSection]);
 
