@@ -1062,15 +1062,33 @@ describe("immigration appeals as counts", () => {
 });
 
 describe("a name the source types in any capitals", () => {
-  it("is one group, in a mixed-case spelling, and picking it finds every row", async () => {
+  it("is one group whose count is the rows its name opens, whatever the spaces, commas and capitals", () => {
     const mixed = new DatabaseSync(":memory:");
     makeRecords(mixed);
     mixed.exec("DELETE FROM whd_cases");
-    ["NEW  YORK", "New York", "new york,", "Boston"].forEach((city, i) =>
+    ["NEW  YORK", "NEW   YORK", "New York", "new york,", "new york ,", "Newark ,", "newark", "Boston"].forEach((city, i) =>
       mixed.prepare("INSERT INTO whd_cases (case_id, city) VALUES (?, ?)").run(`c${i}`, city));
-    const plan = planRecords(ask("wage-hour-cases", { group: ["city"] }), null, 1, 25, null);
-    const got = mixed.prepare(plan.sql).all(...(plan.args as never[])) as { city: string; n: number }[];
-    expect(got.map((r) => [r.city, r.n])).toEqual([["New York", 3], ["Boston", 1]]);
+    const read = (parts: Parameters<typeof ask>[1]) => {
+      const plan = planRecords(ask("wage-hour-cases", parts), null, 1, 25, null);
+      return mixed.prepare(plan.sql).all(...(plan.args as never[])) as Record<string, unknown>[];
+    };
+    const got = read({ group: ["city"] }) as { city: string; n: number }[];
+    expect(got.map((r) => [r.city, r.n])).toEqual([["New York", 5], ["Newark", 2], ["Boston", 1]]);
+    for (const { city, n } of got) expect(read({ filters: { city: [city] } })).toHaveLength(n);
     mixed.close();
+  });
+
+  it("finds a held visa however it's typed", () => {
+    const held = new DatabaseSync(":memory:");
+    makeRecords(held);
+    held.exec("DELETE FROM reported_cases");
+    ["H-1B", "H1B", "F-1 STEM OPT"].forEach((status, i) =>
+      held.prepare("INSERT INTO reported_cases (nonimmigrant_status, listed, rowid) VALUES (?, 1, ?)").run(status, i + 1));
+    const count = (typed: string) => {
+      const plan = planRecords(ask("reported-cases", { filters: { status_held: [typed] } }), null, 1, 25, null);
+      return held.prepare(plan.sql).all(...(plan.args as never[])).length;
+    };
+    expect(["H1B", "h-1b", "H-1B", "F1 STEM OPT"].map(count)).toEqual([2, 2, 2, 1]);
+    held.close();
   });
 });

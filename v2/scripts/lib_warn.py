@@ -39,6 +39,7 @@ from typing import NamedTuple
 from entity_identity import FORM_WORD, TRADE_WORDS, entity_key, legal_name, tidy_name
 from lib_gov_data import BROWSER_HEADERS, RobotsDisallowed, fetch as gov_fetch, robots_allowed
 from lib_naics import naics_title
+from lib_workers import in_title_case
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 # Between two requests to the same state's host in one run.
@@ -748,7 +749,7 @@ def printed_names(company: str) -> list[str]:
 #: A county written as "no answer".
 _NO_COUNTY = frozenset({"n/a", "unknown", "not applicable", "not stated", "unspecified"})
 #: A layoff's kind, the states' own spellings of one thing: the qualifiers that say nothing, then the word order.
-_UNSAID = re.compile(r"\s*\b(?:unknown at this time|not known at this time|type unknown|n/a)\b")
+_UNSAID = re.compile(r"\s*\b(?:unknown at this time|not known at this time|type unknown|n/a)\b", re.IGNORECASE)
 _KIND_SAME = {
     "permanent closure": "Closure Permanent", "permanent layoff": "Layoff Permanent",
     "temporary closure": "Closure Temporary", "temporary layoff": "Layoff Temporary", "temp layoff": "Layoff Temporary",
@@ -783,11 +784,11 @@ def tidy_words(kind: str | None, county: str | None, industry: str | None) -> tu
     """A notice's kind, county and industry in one spelling each. `county` is tidied only after the id is made: it's part of it."""
     if kind:
         words = " ".join(kind.replace(",", " ").split())
-        words = re.sub(_UNSAID.pattern, "", words, flags=re.IGNORECASE).strip()
+        words = _UNSAID.sub("", words).strip()
         kind = _KIND_SAME.get(words.lower(), words) or None
     if county:
         county = " ".join(county.replace("’ s", "'s").replace("’", "'").split())
-        county = None if county.lower() in _NO_COUNTY else county.title() if county.isupper() else county
+        county = None if county.lower() in _NO_COUNTY else in_title_case(county)
     if industry:
         industry = None if industry.strip().lower() == "n/a" else _industry(" ".join(industry.split()))
     return kind, county, industry

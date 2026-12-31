@@ -97,11 +97,16 @@ def listed(case: dict) -> bool:
     return bool(case["shows"]) and not case["adds_nothing"] and bool(names) and not OWN_SOURCES & set(names)
 
 
+#: A visa class typed with or without its hyphens ("H1b", "H-1B1", "L1 A/B"). Not "C9" (a work card category), "I9" or "EB2".
+_VISA = re.compile(r"\b([BEFGHJKLOPQR])-?([1-9])(?:-?(B1|[ABS]))?(?![A-Za-z0-9])", re.IGNORECASE)
+
+
 def held_words(raw: str | None) -> str | None:
-    """The status a person held, each visa written one way ("F-1 STEM OPT", "F1 STEM OPT"; "H1b", "H1B"). Sentences stay."""
+    """The status a person held, each visa written the way USCIS writes it ("H-1B", "F-1 STEM OPT"). Sentences stay."""
     if not raw:
         return raw
-    return re.sub(r"\b([A-Za-z])-?(\d)([Bb]?)\b", lambda m: f"{m[1]}{m[2]}{m[3]}".upper(), raw).replace("-OPT", " OPT").replace("-CPT", " CPT")
+    words = _VISA.sub(lambda m: f"{m[1]}-{m[2]}{m[3] or ''}".upper(), raw)
+    return words.replace("-STEM", " STEM").replace("-OPT", " OPT").replace("-CPT", " CPT")
 
 
 def derived(case: dict) -> dict:

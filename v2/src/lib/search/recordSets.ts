@@ -3858,7 +3858,7 @@ const REPORTED_WHO: readonly RecordField[] = [
   { key: "consulate", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post_name", words: true, group: true, none: "Post not said" },
 ];
 const FOUND_IN: RecordField = { key: "found", label: "Posted in", kind: "text", sql: "found_in", group: true };
-const STATUS_HELD: RecordField = { key: "status_held", label: "Status held while waiting", kind: "text", sql: "status_held", group: true, none: "Status not said" };
+const STATUS_HELD: RecordField = { key: "status_held", label: "Status held while waiting", kind: "text", sql: "status_held", dashless: true, group: true, none: "Status not said" };
 
 /**
  * Every step a reported case finished, a row each (scripts/lib_reported_steps.py writes `reported_steps` each hour):
@@ -3960,7 +3960,7 @@ const REPORTED_CASES: RecordSet = {
   ],
   fields: [
     ...REPORTED_WHO,
-    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "nonimmigrant_status", group: true, none: "Status not said" },
+    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "nonimmigrant_status", dashless: true, group: true, none: "Status not said" },
     { key: "premium", label: "Premium on the I-140", kind: "choice", sql: "REPLACE(premium, ' ', '-')", choices: PREMIUM_WORDS },
     { key: "i140_rfe", label: "RFE on the I-140", kind: "choice", sql: "i140_rfe", choices: { rfe: "RFE", noid: "Notice of intent to deny", none: "None came" } },
     { key: "i140", label: "I-140 outcome", kind: "choice", sql: "i140_decision", choices: DECISION_WORDS },

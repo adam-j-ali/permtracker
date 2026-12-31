@@ -81,6 +81,8 @@ export interface RecordField {
   firstYear?: number;
   /** A name the source types in any capitals: a counts view groups it whatever its case, and shows a mixed-case spelling. */
   anyCase?: boolean;
+  /** A text filter that reads past hyphens on both sides, so a visa is found however it was typed (H1B, H-1B). */
+  dashless?: boolean;
   /** A text field the search box's words are looked for in. */
   words?: boolean;
   /** A text field a counts view can group by (an employer's name over its addresses). */
@@ -663,7 +665,7 @@ function bandSql(f: RecordField): string {
 }
 
 /** An `anyCase` name with its doubled spaces and stray commas taken off, which sources type too. */
-const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.anyCase ? `TRIM(REPLACE(${f.sql}, '  ', ' '), ' ,')` : f.sql);
+const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.anyCase ? `TRIM(REPLACE(REPLACE(${f.sql}, '  ', ' '), '  ', ' '), ' ,')` : f.sql);
 /** What a group's rows are gathered by. */
 const groupBy = (f: RecordField, sql = groupSql(f)) => (f.anyCase ? `${sql} COLLATE NOCASE` : sql);
 /** A group's value: for an `anyCase` field, a spelling in mixed case when the group has one. */
@@ -728,7 +730,8 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidde
         args.push(...values);
         return values.length === 1 ? `${f.sql} = ?` : `${f.sql} IN (${marks(values.length)})`;
       }
-      const parts = values.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(f.sql, ws, args)})`);
+      const [column, typed] = f.dashless ? [`REPLACE(${f.sql}, '-', '')`, values.map((v) => v.replaceAll("-", ""))] : [f.sql, values];
+      const parts = typed.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(column, ws, args)})`);
       return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
     }
     case "number":
