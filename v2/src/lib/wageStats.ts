@@ -179,3 +179,11 @@ export function placeOffer(payload: OfferPayload, offer: number): PlacedOffer | 
   const percentile = Math.max(0, Math.min(100, Math.round((cumulative / stats.n) * 100)));
   return { percentile, n: stats.n, p25: stats.p25, p50: stats.p50, p75: stats.p75 };
 }
+
+/** A wage explorer's query for a selection: what each view is fetched, and compared, by. */
+export function explorerQuery({ soc, state, fy, city, sector, status }: Partial<Record<"soc" | "state" | "fy" | "city" | "sector" | "status", string | null>>): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries({ soc, state, fy, city, sector })) if (value) qs.set(key, value);
+  qs.set("status", status ?? "certified");
+  return qs.toString();
+}

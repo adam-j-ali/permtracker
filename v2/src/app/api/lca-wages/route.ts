@@ -1,12 +1,6 @@
 import { NextResponse } from "next/server";
 
-import {
-  getLcaWageByState,
-  type LcaWageFilters,
-  type LcaWageStatusFilter,
-} from "@/lib/db/lcaWages";
-import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
-import { MIN_FOR_MEDIAN } from "@/lib/wageStats";
+import { lcaFiltersFrom, lcaWageView } from "@/lib/db/lcaWageSpread";
 
 /**
  * The H-1B salary explorer's data route: the sibling of /api/perm-wages over
@@ -23,37 +17,8 @@ export const revalidate = 0;
 // ~120,000, and a reader dragging a filter fires several calls.
 const CACHE_HEADERS = { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" };
 
-const MAX_CODE = 16;
-const MAX_STATE = 4;
-const MAX_YEAR = 8;
-const STATUSES: readonly LcaWageStatusFilter[] = ["certified", "denied", "withdrawn", "all"];
-
-function bad(message: string) {
-  return NextResponse.json({ error: message }, { status: 400 });
-}
-
 export async function GET(request: Request) {
-  const p = new URL(request.url).searchParams;
-  const socCode = p.get("soc");
-  const state = p.get("state");
-  const fiscalYear = p.get("fy");
-  const statusRaw = p.get("status") ?? "certified";
-  // Cheap shape checks first, before anything touches the database.
-  if (socCode !== null && socCode.length > MAX_CODE) return bad("soc too long");
-  if (state !== null && state.length > MAX_STATE) return bad("state too long");
-  if (fiscalYear !== null && fiscalYear.length > MAX_YEAR) return bad("fy too long");
-  if (statusRaw.length > MAX_CODE) return bad("status too long");
-  if (!(STATUSES as readonly string[]).includes(statusRaw)) {
-    return bad(`status must be one of ${STATUSES.join(", ")}`);
-  }
-  if (fiscalYear !== null && fiscalYear !== "" && !/^\d{4}$/.test(fiscalYear)) return bad("fy must be a year");
-  const filters: LcaWageFilters = {
-    socCode: socCode || null,
-    state: state || null,
-    fiscalYear: fiscalYear || null,
-    status: statusRaw as LcaWageStatusFilter,
-  };
-  const spread = await lcaWageSpread(filters);
-  const byState = spread.stats.n < MIN_FOR_MEDIAN || filters.state ? [] : await getLcaWageByState(filters, MIN_FOR_MEDIAN);
-  return NextResponse.json({ ...spread, byState }, { headers: CACHE_HEADERS });
+  const filters = lcaFiltersFrom(new URL(request.url).searchParams);
+  if ("error" in filters) return NextResponse.json(filters, { status: 400 });
+  return NextResponse.json(await lcaWageView(filters), { headers: CACHE_HEADERS });
 }

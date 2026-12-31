@@ -4,13 +4,17 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useState } from "reac
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChartTips } from "@/components/data/ChartTips";
-import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { CircleNotchIcon, WarningIcon } from "@phosphor-icons/react";
+import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { CircleNotchIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
 import { Label } from "@/components/ui/label";
 import { SelectedInFull } from "@/components/tools/SelectedInFull";
+import { EmployerPicker, type PickedEmployer } from "@/components/entities/EmployerPicker";
+import { useClearanceFor } from "@/hooks/useClearanceFor";
+import { SALARY_ANSWER_ID } from "@/lib/h1bSalaryPick";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import {
+  explorerQuery,
   MIN_FOR_MEDIAN,
   reportability,
   type WagePercentiles,
@@ -80,14 +84,22 @@ export interface SalaryExplorerProps {
    * it reads "All years", true where the picker holds every year it pools.
    */
   pooledLabel?: string;
-  /** Rendered before any fetch, so the default view needs no JavaScript. */
+  /** Rendered before any fetch, so the view it answers needs no JavaScript. */
   initial: ExplorerPayload;
+  /** The query `initial` answers, as the explorer asks its route (`explorerQuery`). Default: the unfiltered view's. */
+  initialQuery?: string;
   /**
    * Offer the worksite-city and industry narrowings. Only the PERM route
    * accepts them (`lib/wagePlaceFilters.ts`); the LCA table carries neither
    * column until its backfill has run.
    */
   placeFilters?: boolean;
+  /**
+   * Offer an employer beside the job (the H-1B lookup). Picking one hands the answer to the page, which reads it from
+   * the address and draws it above; the explorer then keeps only its picks. `picked` is the employer in the address,
+   * with its name where it has figures.
+   */
+  employerPick?: { picked: PickedEmployer | null };
 }
 
 export interface ExplorerPayload {
@@ -117,6 +129,9 @@ const usd = (n: number | null) =>
   n === null ? "n/a" : formatDollars(n);
 
 const NO_YEARS: readonly string[] = [];
+
+/** The address field a recent employer search is kept under, and reopened from. */
+const EMPLOYER_NAME_FIELD = "name";
 
 const FIELD =
   `mt-2 block w-full disabled:text-muted-foreground ${FIELD_BOX}`;
@@ -178,7 +193,9 @@ export function SalaryExplorer({
   historyYears = NO_YEARS,
   pooledLabel,
   initial,
+  initialQuery = explorerQuery({}),
   placeFilters = false,
+  employerPick,
 }: SalaryExplorerProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -202,13 +219,18 @@ export function SalaryExplorer({
   const state = params.get("state") ?? "";
   const fy = params.get("fy") ?? "";
   const status = params.get("status") ?? "certified";
+  // One employer picked: its figures are certified LCAs in every state, so those two picks don't apply to it.
+  const employer = employerPick ? params.get("employer") ?? "" : "";
+  // The employer search sits behind Cloudflare's browser check.
+  useClearanceFor(employerPick ? "/api/perm-entities/employer" : null);
   // A year from DOL's older files: precomputed by occupation and state only.
   const olderYear = historyYears.includes(fy);
   // Read only where the route accepts them, so a stray parameter on the LCA
   // page can't send a request its route would refuse.
   const city = placeFilters && state && !olderYear ? params.get("city") ?? "" : "";
   const sector = placeFilters && (state || soc) && !olderYear ? params.get("sector") ?? "" : "";
-  const isDefault = !soc && !state && !fy && status === "certified" && !city && !sector;
+  const query = explorerQuery({ soc, state, fy, city, sector, status });
+  const held = query === initialQuery;
 
   const [data, setData] = useState<ExplorerPayload>(initial);
   const [loading, setLoading] = useState(false);
@@ -228,30 +250,32 @@ export function SalaryExplorer({
         next.delete("city");
         next.delete("sector");
       }
+      // A recent search's name, already picked.
+      next.delete(EMPLOYER_NAME_FIELD);
       const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      // An employer's answer is drawn by the server, so a change to or from one asks for the page and goes to the
+      // answer; any other pick on that page is read by the explorer itself, so only the address moves.
+      if (employerPick && !employer && !next.has("employer")) {
+        patchAddress({ [key]: value || null });
+        return;
+      }
+      const answered = next.has("employer") && (key === "employer" || key === "soc");
+      router.replace(`${qs ? `${pathname}?${qs}` : pathname}${answered ? `#${SALARY_ANSWER_ID}` : ""}`, { scroll: answered });
     },
-    [params, pathname, router, historyYears],
+    [params, pathname, router, historyYears, employerPick, employer],
   );
 
   useEffect(() => {
-    // The server already rendered the default view, so refetching it on mount
-    // would be a round trip that changes nothing on screen.
-    if (isDefault) {
+    // The server already rendered this view, so refetching it on mount would be a round trip that changes nothing on
+    // screen.
+    if (held || employer) {
       setData(initial);
       setError(null);
       return;
     }
     const ctl = new AbortController();
-    const qs = new URLSearchParams();
-    if (soc) qs.set("soc", soc);
-    if (state) qs.set("state", state);
-    if (fy) qs.set("fy", fy);
-    if (city) qs.set("city", city);
-    if (sector) qs.set("sector", sector);
-    qs.set("status", status);
     setLoading(true);
-    dataFetch(`${apiPath}?${qs.toString()}`, { signal: ctl.signal })
+    dataFetch(`${apiPath}?${query}`, { signal: ctl.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(`${r.status}`);
         return r.json();
@@ -268,7 +292,7 @@ export function SalaryExplorer({
       })
       .finally(() => setLoading(false));
     return () => ctl.abort();
-  }, [soc, state, fy, status, city, sector, isDefault, initial, apiPath]);
+  }, [query, employer, held, initial, apiPath]);
 
   const report = useMemo(() => reportability(data.stats.n), [data.stats.n]);
   const subject = useMemo(() => {
@@ -301,11 +325,36 @@ export function SalaryExplorer({
           {heading}
         </h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Every offered wage in DOL&apos;s disclosure files, filtered. The
-          figures describe only the {nounPlural} you select.
+          {employer
+            ? "One employer's figures are certified LCAs in every state, by job and fiscal year."
+            : `Every offered wage in DOL's disclosure files, filtered. The figures describe only the ${nounPlural} you select.`}
         </p>
 
         <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
+          {employerPick ? (
+            <div>
+              <EmployerPicker
+                // A new address (a shared link, back and forward) is a new box.
+                key={employerPick.picked?.slug ?? ""}
+                label="Employer"
+                initial={employerPick.picked}
+                onChoose={(c) => {
+                  if (c) setParam("employer", c.slug);
+                }}
+                recentField={EMPLOYER_NAME_FIELD}
+              />{" "}
+              {employer ? (
+                <button
+                  type="button"
+                  onClick={() => setParam("employer", "")}
+                  className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline underline-offset-4"
+                >
+                  <XIcon aria-hidden="true" weight="bold" className="size-4" />
+                  Every employer
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <div>
             <Label htmlFor={ids.soc} className="text-sm font-bold">
               Occupation
@@ -329,9 +378,10 @@ export function SalaryExplorer({
             </Label>
             <select
               id={ids.state}
-              value={state}
+              value={employer ? "" : state}
+              disabled={Boolean(employer)}
               onChange={(e) => setParam("state", e.target.value)}
-              className={`mt-2 block w-full ${FIELD_BOX}`}
+              className={FIELD}
             >
               <option value="">Every state</option>
               {states.map((s) => (
@@ -367,9 +417,10 @@ export function SalaryExplorer({
             </Label>
             <select
               id={ids.status}
-              value={status}
+              value={employer ? "certified" : status}
+              disabled={Boolean(employer)}
               onChange={(e) => setParam("status", e.target.value)}
-              className={`mt-2 block w-full ${FIELD_BOX}`}
+              className={FIELD}
             >
               {STATUSES.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -446,7 +497,7 @@ export function SalaryExplorer({
           </p>
         ) : null}
 
-        <p className="mt-4 font-mono text-sm text-muted-foreground">{subject}</p>{" "}
+        {employer ? null : <p className="mt-4 font-mono text-sm text-muted-foreground">{subject}</p>}{" "}
         {/* A DIMMED PANEL IS NOT A LOADING STATE. Changing a filter refetches,
             and the only signal was `opacity-60` on the figures below - which
             reads as a styling choice, not as work in progress, and says nothing
@@ -468,6 +519,8 @@ export function SalaryExplorer({
         ) : null}
       </div>
 
+      {employer ? null : (
+        <>
       {/* Warnings ABOVE the figures, always. A number computed from a suspect
           population must not read as more authoritative than the doubt. */}
       {error ? (
@@ -605,6 +658,8 @@ export function SalaryExplorer({
           </>
         ) : null}
       </div>
+        </>
+      )}
     </div>
   );
 }

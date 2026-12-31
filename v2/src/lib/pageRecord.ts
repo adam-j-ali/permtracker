@@ -345,7 +345,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "lca-wages",
     llms: "data",
     about:
-      "The wage attested on certified H-1B LCAs, by occupation, worksite state and year, annualised from the unit each filing quoted: median, average and percentiles over the filings you select, from DOL's own disclosure files.",
+      "An H-1B salary lookup by employer, job and state: what one employer offered for a job beside every employer, or a job's wage by worksite state and year, from the yearly wages on certified LCAs in DOL's own disclosure files.",
   },
   {
     path: "/h1b-employers",

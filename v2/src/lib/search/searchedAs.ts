@@ -51,7 +51,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
     "lca filing status", "lca case status check", "check lca status", "lca status check", "lca status check online",
     "dol lca status", "dol lca search", "h1b lca search", "h1b lca database", "lca tracker h1b", "check my lca",
   ],
-  "/lca-wages": ["lca wages by job"],
+  "/lca-wages": ["lca wages by job", "h1b salary", "h1b salary lookup", "h1b salary database", "h1b salary search"],
   "/methodology": ["how perm tracker calculates", "how do you estimate", "where does your data come from"],
   "/n400-by-field-office": ["citizenship processing time by office", "n400 wait by city"],
   "/nvc-processing-times": ["nvc wait times", "nvc processing time", "nvc"],

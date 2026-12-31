@@ -10,7 +10,7 @@ vi.hoisted(() => {
 const read = vi.hoisted(() => ({ employerJob: vi.fn(async () => null), pageForSpelling: vi.fn(async (): Promise<{ page: string; kind: string } | null> => null) }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/db/employerJobs", () => ({ employerJob: read.employerJob, RECENT: 0 }));
+vi.mock("@/lib/db/employerJobs", async (original) => ({ ...(await original<object>()), employerJob: read.employerJob }));
 vi.mock("@/lib/db/employerSlugs", () => ({ pageForSpelling: read.pageForSpelling }));
 vi.mock("@/lib/db/publicData", () => ({ getFreshness: async () => ({}) }));
 

@@ -24,7 +24,7 @@ describe("the calculators page's count", () => {
 
   it("counts a row that isn't a calculator as a page, under its own question", () => {
     render(<CalculatorsPage />);
-    const card = screen.getByRole("link", { name: /H-1B salaries/ }).closest("details")!;
+    const card = screen.getByRole("link", { name: /H-1B salary lookup/ }).closest("details")!;
     expect(card.querySelector("summary")!.textContent).toMatch(/What's usual in my field\?.*\d+ pages/);
   });
 });

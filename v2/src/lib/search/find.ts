@@ -32,6 +32,8 @@ import { MATCH, matchScore } from "./paletteRank";
 import { LEFT_SHOWN, searchToParams, type SearchQuery } from "./query";
 import { questionFor, readsAsQuestion } from "./questions";
 import { shapedPage } from "./shapedPage";
+import { QUESTION_OPENS, salaryAsked, type SalaryAsk } from "./salaryAsked";
+import { SALARY_PATH, salaryHref } from "@/lib/h1bSalaryPick";
 import { readCourtLine, theCourtPage, type CourtPage } from "./courtPages";
 import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
@@ -40,7 +42,7 @@ import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
 
 /** A line that opens as a question, or says so with a mark. */
-const ASKS = /\?|^(?:what|how|why|when|does|do|can|is|are)\b/i;
+const asks = (line: string) => line.includes("?") || QUESTION_OPENS.test(line);
 
 /** The longest line read: the search's own cap, applied before anything walks the words. */
 export const FIND_TEXT_MAX = SEARCH_TEXT_MAX;
@@ -63,6 +65,8 @@ export interface FindReads {
   jobFilings(text: string): Promise<number>;
   /** The job title page for a title ("software engineer"), as { title, href }, or null without one. */
   titlePage(title: string): Promise<{ title: string; href: string } | null>;
+  /** The occupation code (its SOC group) employers filed a job title under most on LCAs, or null. */
+  jobCode(title: string): Promise<string | null>;
   /** The immigration courts and judges with a page. */
   courtPages(): Promise<CourtPage[]>;
 }
@@ -178,6 +182,29 @@ async function namesTarget(raw: string, reads: FindReads): Promise<FindAnswer | 
 }
 
 /**
+ * A line asking what an employer or a job pays on an H-1B (salaryAsked.ts): the lookup with the first split whose
+ * job is a title and whose employer is one name; an employer alone opens its page's list of jobs, or with a state the
+ * lookup, which says its figures cover every state. Null when no split fits, and the line is read as any other.
+ */
+async function salaryTarget({ splits, state }: SalaryAsk, reads: FindReads): Promise<FindAnswer | null> {
+  if (splits.length === 0) return { href: state ? salaryHref({ state }) : SALARY_PATH, reason: "page" };
+  for (const { employer, job } of splits) {
+    const soc = job ? await reads.jobCode(job).catch(softFail("find.jobCode", null)) : null;
+    if (job && !soc) continue;
+    if (!employer) return { href: salaryHref({ soc, state }), reason: "page" };
+    if (employer.length < SEARCH_TEXT_MIN) continue;
+    const [hits, asJob] = await Promise.all([
+      reads.names(employer).catch(softFail("find.names", [] as FindName[])),
+      reads.jobFilings(employer).catch(softFail("find.jobFilings", 0)),
+    ]);
+    const one = theName(employer, hits.filter((h) => h.kind === "employer"), asJob);
+    if (!one) continue;
+    return { href: soc || state ? salaryHref({ employer: one.slug, soc, state }) : `${PAGE_BASE.employer}/${one.slug}#h1b-jobs`, reason: "name" };
+  }
+  return null;
+}
+
+/**
  * Where `raw` goes. `master` says whether /case-search draws the master search (src/lib/search/switch.ts); while it
  * doesn't, a search goes as the earlier search's words, exactly as the homepage's box sent them before.
  */
@@ -212,8 +239,11 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   // A line that names one page by its shape (a month's bulletin, a form's tracker, a country's visa wait), before the
   // number rules, which would read "eta 9089" as a receipt cut short.
   // A question is answered further down, by the page that answers it, whatever page its words are shaped like.
-  const shaped = ASKS.test(line) ? null : shapedPage(line);
+  const shaped = asks(line) ? null : shapedPage(line);
   if (shaped) return { href: shaped.href, reason: "page" };
+  const pay = salaryAsked(line);
+  const salary = pay ? await salaryTarget(pay, reads) : null;
+  if (salary) return salary;
   // A receipt cut short: 7 to 12 characters open their range of receipts (every number in it the sample checked, with
   // its status), the same page the receipt blocks box opens; any other partial receipt goes to the lookup, whose page
   // says what the whole one looks like.

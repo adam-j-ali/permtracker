@@ -1,13 +1,17 @@
 /**
  * What one employer offered H-1B workers for one job, from `lca_employer_jobs` (scripts/build_lca_employer_jobs.py):
  * certified LCAs with a usable wage, per employer page and job group, for each fiscal year and for the newest three
- * together (`fy` 0). The employer pages, the job pages, /wages/lca and the assistant all read it here.
+ * together (`fy` 0). The employer pages, the job pages, the salary lookup, /wages/lca and the assistant all read it
+ * here.
  */
 import "server-only";
 
 import { cache } from "react";
 
+import { withheldBySlug } from "@/lib/privacy/withheld";
 import { rows } from "./client";
+import { pageForSpelling } from "./employerSlugs";
+import { getEntityBySlug } from "./publicData";
 import { tableColumns } from "./tableColumns";
 
 const TABLE = "lca_employer_jobs";
@@ -52,8 +56,18 @@ async function read(where: string, args: (string | number)[], limit: number): Pr
   }));
 }
 
+/**
+ * The page a typed or shared employer slug reads: a spelling's slug leads to its page. Null for a withheld employer,
+ * which every reader of this table answers as it answers a slug nobody holds, before anything of it is read.
+ */
+export async function employerJobsPage(employer: string): Promise<string | null> {
+  if (withheldBySlug("employer", employer)) return null;
+  const page = (await pageForSpelling(employer))?.page ?? employer;
+  return withheldBySlug("employer", page) ? null : page;
+}
+
 /** One employer page's jobs, most LCAs first. */
-export const employerJobs = cache((slug: string) => read("slug = ? AND fy = ?", [slug, RECENT], LISTED));
+export const employerJobs = cache((slug: string, fy: number = RECENT) => read("slug = ? AND fy = ?", [slug, fy], LISTED));
 
 /** The employers that offered one job (its SOC group), most LCAs first. */
 export const jobEmployers = cache((soc: string) => read("soc = ? AND fy = ?", [soc, RECENT], LISTED));
@@ -62,4 +76,23 @@ export const jobEmployers = cache((soc: string) => read("soc = ? AND fy = ?", [s
 export async function employerJob(slug: string, soc: string, fy: number = RECENT): Promise<EmployerJob | null> {
   const [row] = await read("slug = ? AND soc = ? AND fy = ?", [slug, soc, fy], 1);
   return row ?? null;
+}
+
+/** What the salary lookup answers for a picked employer, and a job where one is picked. */
+export interface SalaryPick {
+  /** The page slug read; null for a withheld employer, which reads as one nobody holds. */
+  slug: string | null;
+  /** The employer's name, from the table or its page; null when neither holds one. */
+  name: string | null;
+  jobs: EmployerJob[];
+  /** The picked job's row; null with too few LCAs for a figure, or no job picked. */
+  pair: EmployerJob | null;
+}
+
+export async function salaryPick(employer: string, soc: string | null, fy: number): Promise<SalaryPick> {
+  const slug = await employerJobsPage(employer);
+  if (slug === null) return { slug, name: null, jobs: [], pair: null };
+  const [jobs, pair] = await Promise.all([employerJobs(slug, fy), soc ? employerJob(slug, soc, fy) : null]);
+  const name = (pair ?? jobs[0])?.name ?? (await getEntityBySlug("employer", slug))?.name ?? null;
+  return { slug, name, jobs, pair };
 }
