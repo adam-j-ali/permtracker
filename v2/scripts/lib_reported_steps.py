@@ -35,7 +35,7 @@ COLUMNS = ("row_id", "case_id", "step", "form", "started", "finished", "days", "
 INTS = {"days"}
 
 _COUNTRY = {"india": "India", "china": "China", "mexico": "Mexico", "philippines": "Philippines", "row": "Rest of the world",
-            "rest of the world": "Rest of the world", "not from 75. not from 39": "Rest of the world", "korea": "South Korea"}
+            "rest of the world": "Rest of the world", "rest of world": "Rest of the world", "not from 75. not from 39": "Rest of the world", "korea": "South Korea"}
 _NO_COUNTRY = {"", "none", "nrow", "unknown", "n/a", "na"}
 _SMALL = {"de", "of", "and", "the"}
 _FOUND = (("telegram", "Telegram"), ("reddit", "Reddit"), ("discord", "Discord"), ("whatsapp", "WhatsApp"), ("facebook", "Facebook"))
@@ -95,6 +95,18 @@ def listed(case: dict) -> bool:
         return False
     names = shown_sources(case)
     return bool(case["shows"]) and not case["adds_nothing"] and bool(names) and not OWN_SOURCES & set(names)
+
+
+#: A visa class typed with or without its hyphens ("H1b", "H-1B1", "L1 A/B"). Not "C9" (a work card category), "I9" or "EB2".
+_VISA = re.compile(r"\b([BEFGHJKLOPQR])-?([1-9])(?:-?(B1|[ABS]))?(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def held_words(raw: str | None) -> str | None:
+    """The status a person held, each visa written the way USCIS writes it ("H-1B", "F-1 STEM OPT"). Sentences stay."""
+    if not raw:
+        return raw
+    words = _VISA.sub(lambda m: f"{m[1]}-{m[2]}{m[3] or ''}".upper(), raw)
+    return words.replace("-STEM", " STEM").replace("-OPT", " OPT").replace("-CPT", " CPT")
 
 
 def derived(case: dict) -> dict:
@@ -159,7 +171,7 @@ def step_rows(cases: list[dict], today: dt.date) -> list[dict]:
             end, days, premium = got
             out.append({"row_id": f"{case['id']}:{step['id']}", "case_id": case["id"], "step": step["id"], "form": step["form"],
                         "started": (end - dt.timedelta(days=days)).isoformat(), "finished": end.isoformat(), "days": days,
-                        "premium": premium, "status_held": case.get("nonimmigrant_status"), "center": case.get("center"),
+                        "premium": premium, "status_held": held_words(case.get("nonimmigrant_status")), "center": case.get("center"),
                         **{k: what[k] for k in ("kind", "category_code", "country", "office_name", "post_name", "found_in")}})
     return out
 

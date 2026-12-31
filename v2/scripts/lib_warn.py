@@ -38,6 +38,8 @@ from typing import NamedTuple
 
 from entity_identity import FORM_WORD, TRADE_WORDS, entity_key, legal_name, tidy_name
 from lib_gov_data import BROWSER_HEADERS, RobotsDisallowed, fetch as gov_fetch, robots_allowed
+from lib_naics import naics_title
+from lib_workers import in_title_case
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 # Between two requests to the same state's host in one run.
@@ -742,3 +744,51 @@ def printed_names(company: str) -> list[str]:
         if FORM_WORD.search(trade) or entity_key(trade).split()[:1] == entity_key(names[0]).split()[:1]:
             names.append(trade)
     return [n for n in names if n and n != company and entity_key(n) not in UNCONFIRMED_NAMES]
+
+
+#: A county written as "no answer".
+_NO_COUNTY = frozenset({"n/a", "unknown", "not applicable", "not stated", "unspecified"})
+#: A layoff's kind, the states' own spellings of one thing: the qualifiers that say nothing, then the word order.
+_UNSAID = re.compile(r"\s*\b(?:unknown at this time|not known at this time|type unknown|n/a)\b", re.IGNORECASE)
+_KIND_SAME = {
+    "permanent closure": "Closure Permanent", "permanent layoff": "Layoff Permanent",
+    "temporary closure": "Closure Temporary", "temporary layoff": "Layoff Temporary", "temp layoff": "Layoff Temporary",
+    "closing": "Closure", "plant closing": "Plant Closure", "mass layoff": "Mass Layoff", "mass-layoff - no recall": "Mass Layoff - No Recall",
+    "mass layoff- no recall": "Mass Layoff - No Recall", "company closure": "Company Closure",
+    "closure permanent": "Closure Permanent", "closure temporary": "Closure Temporary",
+    "layoff permanent": "Layoff Permanent", "layoff temporary": "Layoff Temporary",
+}
+#: The words a notice writes for a NAICS industry, with or without its code ("31-33: Manufacturing", "72").
+_CODED = re.compile(r"^(\d{2}-\d{2}|\d{2,6})\s*(?:[-:–]\s*)?(.*)$")
+
+
+def _plain(words: str) -> str:
+    return re.sub(r"[^a-z]", "", words.lower().replace("&", "and").replace("and", ""))
+
+
+def _industry(value: str) -> str:
+    """Census's title for the code a notice writes, or for its words; anything else as written."""
+    coded = _CODED.match(value)
+    if coded:
+        code = coded[1][:2] if "-" in coded[1] else coded[1]
+        hit = naics_title(code)
+        return hit[1] if hit and hit[0] == code else value
+    return next((title for title in _sector_titles() if _plain(title) == _plain(value)), value)
+
+
+def _sector_titles() -> list[str]:
+    return [hit[1] for code in range(11, 93) if (hit := naics_title(str(code))) and hit[0] == str(code)]
+
+
+def tidy_words(kind: str | None, county: str | None, industry: str | None) -> tuple[str | None, str | None, str | None]:
+    """A notice's kind, county and industry in one spelling each. `county` is tidied only after the id is made: it's part of it."""
+    if kind:
+        words = " ".join(kind.replace(",", " ").split())
+        words = _UNSAID.sub("", words).strip()
+        kind = _KIND_SAME.get(words.lower(), words) or None
+    if county:
+        county = " ".join(county.replace("’ s", "'s").replace("’", "'").split())
+        county = None if county.lower() in _NO_COUNTY else in_title_case(county)
+    if industry:
+        industry = None if industry.strip().lower() == "n/a" else _industry(" ".join(industry.split()))
+    return kind, county, industry

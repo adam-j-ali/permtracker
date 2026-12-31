@@ -15,6 +15,7 @@ import { YearBars, type YearCount } from "@/components/entities/YearBars";
 import { GROUP_FLOOR } from "@/lib/groupFloor";
 import { GROUP_PATH, type GroupDetail, type GroupKind, type GroupSummary } from "@/lib/db/groups";
 import { stateName } from "@/lib/usStateNames";
+import { workerStatus } from "@/lib/workerStatus";
 import { formatApprovalRate, formatInt } from "@/lib/format";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -228,7 +229,7 @@ export function GroupView({
     moreNames.push("visas");
     more.push(
       <Box key="visa" title="Visa held when filed">
-        <Ranked label="Visa held when filed" items={d.visa.map((v) => ({ key: v.key, n: v.n, label: v.key }))} />
+        <Ranked label="Visa held when filed" items={d.visa.map((v) => ({ key: v.key, n: v.n, label: workerStatus(v.key) }))} />
       </Box>,
     );
   }

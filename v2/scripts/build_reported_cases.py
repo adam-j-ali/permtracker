@@ -671,6 +671,7 @@ def case_row(case: dict, built_at: int, its_updates: dict | None = None) -> dict
         "conflicts": json.dumps(case["conflicts"]), "built_at": built_at,
     })
     row.update(steps.derived(case))
+    row["nonimmigrant_status"] = steps.held_words(row.get("nonimmigrant_status"))
     row.update(its_updates or {"updates_n": 0, "silent_n": 0, "last_update": None})
     return row
 

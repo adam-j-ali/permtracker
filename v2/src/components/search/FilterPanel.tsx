@@ -37,7 +37,7 @@ import { CARD_STEPS, cardStepPicked, withCardStep } from "@/lib/search/cardSteps
 import { statusWordsFor } from "@/lib/search/statusWords";
 import { expiryAsked } from "@/lib/search/wageExpiry";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
-import { dolCountry } from "@/lib/dolCountry";
+import { dolCountry, dolCountryWords } from "@/lib/dolCountry";
 import { workerStatus } from "@/lib/workerStatus";
 import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
@@ -396,6 +396,7 @@ export function FilterPanel({
             values={query.countries}
             options={facets.country}
             name={dolCountry}
+            words={dolCountryWords}
             onChange={(countries) => set({ countries })}
           />
         </Fold>
@@ -789,6 +790,7 @@ function PickMany({
   values,
   options,
   name,
+  words = (v) => [name(v), v],
   onChange,
 }: {
   id: string;
@@ -798,6 +800,8 @@ function PickMany({
   /** `n` is the count beside each, left out for a fixed list. */
   options: { value: string; n?: number }[] | undefined;
   name: (value: string) => string;
+  /** The words the find box matches a value by: its name and itself, or more. */
+  words?: (value: string) => string[];
   onChange: (values: string[]) => void;
 }) {
   const [find, setFind] = useState("");
@@ -805,7 +809,7 @@ function PickMany({
   const missing = values.filter((v) => !list.some((o) => o.value === v)).map((value) => ({ value, n: undefined as number | undefined }));
   const needle = find.trim();
   // The site's one plain match: every typed word, in any order, case and accents aside.
-  const shown = [...missing, ...list].filter((o) => !needle || values.includes(o.value) || hasEveryWord(needle, [name(o.value), o.value]));
+  const shown = [...missing, ...list].filter((o) => !needle || values.includes(o.value) || hasEveryWord(needle, words(o.value)));
   const toggle = (v: string) => onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v]);
   const idOf = (v: string) => `${id}-${v.replace(/[^A-Za-z0-9]+/g, "_")}`;
   return (

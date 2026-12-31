@@ -79,6 +79,10 @@ export interface RecordField {
   numeric?: boolean;
   /** A choice of fiscal years: from this year to the current one. */
   firstYear?: number;
+  /** A name the source types in any capitals: a counts view groups it whatever its case, and shows a mixed-case spelling. */
+  anyCase?: boolean;
+  /** A text filter that reads past hyphens on both sides, so a visa is found however it was typed (H1B, H-1B). */
+  dashless?: boolean;
   /** A text field the search box's words are looked for in. */
   words?: boolean;
   /** A text field a counts view can group by (an employer's name over its addresses). */
@@ -660,7 +664,13 @@ function bandSql(f: RecordField): string {
   return `(CASE ${bands.map((b) => `WHEN ${f.sql} >= ${Number(b)} THEN ${Number(b)}`).join(" ")} ELSE NULL END)`;
 }
 
-const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.sql);
+/** An `anyCase` name with its doubled spaces and stray commas taken off, which sources type too. */
+const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.anyCase ? `TRIM(REPLACE(REPLACE(${f.sql}, '  ', ' '), '  ', ' '), ' ,')` : f.sql);
+/** What a group's rows are gathered by. */
+const groupBy = (f: RecordField, sql = groupSql(f)) => (f.anyCase ? `${sql} COLLATE NOCASE` : sql);
+/** A group's value: for an `anyCase` field, a spelling in mixed case when the group has one. */
+const groupValue = (f: RecordField, sql = groupSql(f)) =>
+  f.anyCase ? `COALESCE(MAX(CASE WHEN ${sql} <> upper(${sql}) AND ${sql} <> lower(${sql}) THEN ${sql} END), MAX(${sql}))` : sql;
 
 /**
  * The entities withheld at their owners' request, by kind ("attorney" is a firm): every slug and every spelling (lower
@@ -720,7 +730,8 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidde
         args.push(...values);
         return values.length === 1 ? `${f.sql} = ?` : `${f.sql} IN (${marks(values.length)})`;
       }
-      const parts = values.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(f.sql, ws, args)})`);
+      const [column, typed] = f.dashless ? [`REPLACE(${f.sql}, '-', '')`, values.map((v) => v.replaceAll("-", ""))] : [f.sql, values];
+      const parts = typed.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(column, ws, args)})`);
       return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
     }
     case "number":
@@ -795,7 +806,7 @@ export const sourceOf = (set: RecordSet): string => set.from ?? set.table;
 
 /** Every matching row's groups and wait, with its place among its group's waits and how many hold one. */
 function rankedSql(set: RecordSet, groups: readonly RecordField[], mid: RecordField, where: string): string {
-  const parts = groups.map(groupSql);
+  const parts = groups.map((g) => groupBy(g));
   const over = parts.length ? `PARTITION BY ${parts.join(", ")} ` : "";
   return (
     `SELECT ${groups.map((g) => `${groupSql(g)} AS ${g.key}, `).join("")}${mid.sql} AS v, ` +
@@ -955,7 +966,7 @@ export function planRecords(
 
   // Counts: one row for each mix of the groups, with the rows it holds and each sum.
   const groups = ask.group.map((k) => fieldOf(set, k)!);
-  const keys = groups.map((g) => `${groupSql(g)} AS ${g.key}`).join(", ");
+  const keys = groups.map((g) => `${groupValue(g)} AS ${g.key}`).join(", ");
   const stock = sums.find((s) => s.stock)?.stock;
   const measures = [
     "COUNT(*) AS n",
@@ -965,8 +976,8 @@ export function planRecords(
   ].join(", ");
   // Grouped by the expressions themselves: an alias may share a column's name (a band of `total` is `total`).
   const grouped = mid
-    ? `SELECT ${groups.map((g) => g.key).join(", ")}, COUNT(*) AS n, ${middleSql(mid)} FROM (${rankedSql(set, groups, mid, where)}) GROUP BY ${groups.map((g) => g.key).join(", ")}`
-    : `SELECT ${keys}, ${measures} FROM ${sourceOf(set)} ${where} GROUP BY ${groups.map(groupSql).join(", ")}`;
+    ? `SELECT ${groups.map((g) => `${groupValue(g, g.key)} AS ${g.key}`).join(", ")}, COUNT(*) AS n, ${middleSql(mid)} FROM (${rankedSql(set, groups, mid, where)}) GROUP BY ${groups.map((g) => groupBy(g, g.key)).join(", ")}`
+    : `SELECT ${keys}, ${measures} FROM ${sourceOf(set)} ${where} GROUP BY ${groups.map((g) => groupBy(g)).join(", ")}`;
   const nocase = (k: string) => (fieldOf(set, k)?.kind === "text" ? " COLLATE NOCASE" : "");
   const primary = sort.key === "n" ? "g.n" : ask.group.includes(sort.key) ? `g.${sort.key}${nocase(sort.key)}` : `g.${measuresOf(set).find((m) => m.key === sort.key)!.value}`;
   const order = [

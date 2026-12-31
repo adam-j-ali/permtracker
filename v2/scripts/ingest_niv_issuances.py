@@ -161,7 +161,7 @@ def from_xlsx(data: bytes, label: str) -> tuple[dict[tuple[str, str], int], str 
             continue
         if not name or not NIV_CLASS.match(cls) or not COUNT.match(count):
             raise Refusal(f"{label}: row {number} isn't a post, a class and a count: {c[:3]!r}")
-        key = (name, cls)
+        key = (iv.one_place(name), cls)
         rows[key] = rows.get(key, 0) + _count(count)
         first_row = number if first_row is None else first_row
         last_row = number

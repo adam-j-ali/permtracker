@@ -33,6 +33,18 @@ describe("the consulates a line names", () => {
     expect([...named.posts].sort()).toEqual([...there].sort());
   });
 
+  it.each([
+    ["Swaziland", "Eswatini"],
+    ["Ivory Coast", "Côte d'Ivoire"],
+    ["Czechia", "Czech Republic"],
+    ["Myanmar", "Burma"],
+    ["Cape Verde", "Cabo Verde"],
+    ["Macedonia", "North Macedonia"],
+    ["Turkiye", "Turkey"],
+  ])("%s is the country shown as %s", (said, shown) => {
+    expect(postsNamed(said)!.country).toBe(shown);
+  });
+
   it("takes a city over the country beside it, a longer name over one inside it, and another name for a city", () => {
     expect(posts("Mumbai, India consulate")).toEqual(["mumbai"]);
     expect(posts("equatorial guinea embassy")).toEqual(["malabo"]);

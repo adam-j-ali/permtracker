@@ -34,6 +34,7 @@ from lib_status_groups import (
     FINAL_GROUPS, canonical_status, dol_final, dol_group, uscis_group,
 )
 from lib_wage import ranged_wage
+from lib_workers import one_visa
 
 COLUMNS: tuple[str, ...] = (
     "program", "case_number", "status", "status_group", "is_final", "filed_on", "decided_on", "decided_seen",
@@ -281,8 +282,8 @@ def merge_dol(program: str, case_number: str, *, file: Mapping | None = None, hi
         # firm_page_map, and one that reaches none has no page.
         row["firm_slug"] = firm_src if program == "perm" else (firm_pages.get(firm_src) if firm_src else None)
         row["country"] = text(detail.get("country"))
-    row["visa_class"] = (text(published.get("visa_class")) if published else None) \
-        or (text(live.get("visa_type")) if live else None) or (text(posting.get("visa")) if posting else None)
+    row["visa_class"] = one_visa((text(published.get("visa_class")) if published else None) \
+        or (text(live.get("visa_type")) if live else None) or (text(posting.get("visa")) if posting else None))
     row["form"] = form_of(program, case_number)
     row["sources"] = sources_tag(
         [t for t, s in (("file", file), ("history", history), ("live", live), ("posting", posting)) if s]

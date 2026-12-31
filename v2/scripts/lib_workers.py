@@ -15,7 +15,8 @@ WORKER_FIELDS = ("citizenship", "visa_class")  # the two DOL's newer form still 
 H1B = "H-1B"
 NOT_STATED = "Not stated"
 #: DOL's codes for a worker's status that aren't a visa's own name, in words.
-STATUS_WORDS = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "worker_statuses.json").read_text())["words"]
+_STATUSES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "worker_statuses.json").read_text())
+STATUS_WORDS = _STATUSES["words"]
 _COUNTRIES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "dol_countries.json").read_text())
 #: The worker fields a filer typed, which DOL's older files print in capitals.
 TYPED_FIELDS = ("institution", "major")
@@ -26,7 +27,7 @@ _CAPS = frozenset("A&M BS CIS CUNY IIT II III IT IV JNTU MBA MIS MIT MS NIT NTR 
 _INITIALS = re.compile(r"(?:[A-Z]\.)+[A-Z]?")
 
 
-def _in_title_case(value: str) -> str:
+def in_title_case(value: str) -> str:
     """UNIVERSITY OF TEXAS AT DALLAS as University of Texas at Dallas; what a filer typed in mixed case is left as typed."""
     if value != value.upper():
         return value
@@ -37,7 +38,7 @@ def _in_title_case(value: str) -> str:
             return w
         return w.lower() if w.lower() in _SMALL and m.start() > 0 and value[m.start() - 1] == " " else w[0] + w[1:].lower()
 
-    return re.sub(r"[^\W\d_][^\W_]*(?:[&'.][^\W_]+)*", word, value)
+    return re.sub(r"\bMc([a-z])", lambda m: "Mc" + m[1].upper(), re.sub(r"[^\W\d_][^\W_]*(?:[&'.][^\W_]+)*", word, value))
 
 
 def one_country(name: str) -> str:
@@ -45,9 +46,22 @@ def one_country(name: str) -> str:
     return _COUNTRIES["same"].get(name, name)
 
 
+def one_visa(visa: str | None) -> str | None:
+    """The one spelling the case search holds for a visa DOL's forms name two ways."""
+    return _STATUSES["same"].get(visa, visa) if visa else visa
+
+
+def one_spelling(counts: dict[str, int]) -> dict[str, int]:
+    """A typed field's counts, one entry for each name whatever its capitals and spacing, under its commonest spelling."""
+    held: dict[str, list[tuple[int, str]]] = {}
+    for value, n in counts.items():
+        held.setdefault(" ".join(value.casefold().split()), []).append((n, value))
+    return {max(spellings)[1]: sum(n for n, _ in spellings) for spellings in held.values()}
+
+
 def country_label(name: str) -> str:
     """A country in DOL's capitals as a page reads it: TRINIDAD AND TOBAGO is Trinidad and Tobago."""
-    return _COUNTRIES["labels"].get(name) or _in_title_case(name)
+    return _COUNTRIES["labels"].get(name) or in_title_case(name)
 
 
 def display(facet: str, value: str) -> str:
@@ -60,5 +74,5 @@ def display(facet: str, value: str) -> str:
     if facet == "visa_class":
         return STATUS_WORDS.get(value, value)
     if facet in TYPED_FIELDS:
-        return _in_title_case(value)
+        return in_title_case(value)
     return value
