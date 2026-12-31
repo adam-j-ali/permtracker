@@ -250,8 +250,8 @@ def audit_findings_are_sorted() -> None:
     check(sec["status"] == "ok" and "nothing in what the site ships" in sec["summary"],
           f"tools alone don't warn, and the summary says so ({sec['summary']})")
     moderate = {"prod": dm.audit_findings(doc(mod)), "full": dm.audit_findings(doc(mod))}
-    check(dm.security_verdict([], [], [], now, moderate, long_out)["status"] == "fail",
-          "a moderate one with a fix that could have gone in fails too: the age of the fix decides, not the severity")
+    check(dm.security_verdict([], [], [], now, moderate, long_out)["status"] == "warn",
+          "a moderate one with a fix that could have gone in warns: work that's due, with nothing broken")
     dm.ACCEPTED_ADVISORIES["GHSA-mchm-gjx6-7h55"] = ("not reachable here", "2026-11-01")
     try:
         sec = dm.security_verdict([], [], [], now, shipped)

@@ -562,7 +562,7 @@ def advisory_verdicts(found: dict[tuple[str, str], dict], now: dt.datetime, publ
                       lines: list[str]) -> None:
     """Each open advisory by what can be done about it today: an accepted one is a note until its date passes; a fix
     still inside the wait for new releases (release_wait) warns and names the day it can go in; one that could have
-    gone in already fails; one with no published fix warns. `published(module, version)` is the registry's publish
+    gone in already fails when it's rated critical or high and warns below that; one with no published fix warns. `published(module, version)` is the registry's publish
     time, or None. Advisories one version fixes share a line."""
     today = now.date().isoformat()
     by_fix: dict[tuple[str, str | None], list[str]] = {}
@@ -600,7 +600,8 @@ def advisory_verdicts(found: dict[tuple[str, str], dict], now: dt.datetime, publ
             warns.append(f"{module} {fixed} can go in {day}, when its {wait.days}-day wait ends: update it then "
                          f"({what}).")
         else:
-            fails.append(f"{module} {fixed} could have gone in since {day} and hasn't: update it ({what}).")
+            severe = any(i.split(" ", 1)[0] in SEVERE for i in ids)
+            (fails if severe else warns).append(f"{module} {fixed} could have gone in since {day} and hasn't: update it ({what}).")
 
 
 def alert_severity(a: dict) -> str:

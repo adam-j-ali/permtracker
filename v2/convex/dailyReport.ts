@@ -64,9 +64,9 @@ const CONFIRMATIONS_READ = 200;
 const REFUSALS_READ = 200;
 /** Expired reports deleted per store. */
 const PRUNE_BATCH = 50;
-/** Verdicts the admin page lists: two weeks. */
 /** Lines of a red part kept with its day on the two-week strip. */
 const RED_LINES = 8;
+/** Verdicts the admin page lists: two weeks. */
 const HISTORY_DAYS = 14;
 
 interface Sub {
