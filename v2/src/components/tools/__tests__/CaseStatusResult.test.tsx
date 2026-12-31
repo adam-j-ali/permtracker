@@ -480,7 +480,7 @@ describe("CaseStatusResult, pending case", () => {
         fyTo: 2026,
       },
     });
-    expect(container.textContent).toMatch(/Across FY2009 to FY2026, and the median days since FY2024\./);
+    expect(container.textContent).toMatch(/Across FY2009 to FY2026, and the typical days since FY2024\./);
     expect(container.textContent).not.toMatch(/Across FY2024 to FY2026/);
   });
 
@@ -1041,7 +1041,7 @@ describe("CaseStatusResult, wage ladder", () => {
       el.className.includes("bg-chart-blue"),
     );
     expect(band!.getAttribute("style")).toContain("left: 20.4545");
-    expect(container.textContent).toMatch(/shaded band is the middle half/);
+    expect(container.textContent).toMatch(/shaded band holds half/);
     expect(container.textContent).toMatch(/\$80,000 to \$118,000/);
   });
 

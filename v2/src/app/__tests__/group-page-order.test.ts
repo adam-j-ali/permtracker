@@ -6,7 +6,7 @@ import { closesWithShellBox } from "@/lib/stageLinks";
 
 /**
  * The order of a city's, an industry's and a country's page (one template, components/groups): the employer page's
- * pattern. The name and its answer line, the case box first on a phone, three figures, then the years drawn, who
+ * pattern. The name and its answer line, three figures, the case box, then the years drawn, who
  * files here and for what, and the rest folded; the frame around it draws the one closing case box. Nothing a reader used was removed: the fourth
  * figure (the span of years) is the decisions' note and the answer line, and the long lists fold.
  * The page is an async server component over several reads, so its order is held here in the source.
@@ -33,7 +33,7 @@ function positions(src: string, marks: string[]): number[] {
 const increasing = (xs: number[]) => xs.every((x, i) => i === 0 || x > xs[i - 1]!);
 
 describe("a city's, an industry's or a country's page", () => {
-  it("opens on the name, its answer line, the case box, and three figures", () => {
+  it("opens on the name, its answer line, three figures and the case box", () => {
     const src = detailPage();
     expect(increasing(positions(src, ["groupAnswer(", "<ProfileHeader", "answer={answerLine}", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
     expect(src).toContain('aria-label="Its record in three figures"');

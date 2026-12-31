@@ -96,13 +96,13 @@ describe("FrontierProgressChart", () => {
     fireEvent.keyDown(readout, { key: "Home" });
     expect(readout).toHaveAttribute(
       "aria-valuetext",
-      "Decisions in September 2025, Median filing month: June 2024",
+      "Decisions in September 2025, Typical filing month: June 2024",
     );
 
     fireEvent.keyDown(readout, { key: "ArrowRight" });
     expect(readout).toHaveAttribute(
       "aria-valuetext",
-      "Decisions in November 2025, Median filing month: July 2024",
+      "Decisions in November 2025, Typical filing month: July 2024",
     );
     // The count behind the median, which the line cannot draw. Read off the
     // live region, so the announcement is checked and not just the paint.
@@ -111,7 +111,7 @@ describe("FrontierProgressChart", () => {
     fireEvent.keyDown(readout, { key: "End" });
     expect(readout).toHaveAttribute(
       "aria-valuetext",
-      "Decisions in June 2026, Median filing month: May 2025",
+      "Decisions in June 2026, Typical filing month: May 2025",
     );
   });
 
@@ -127,7 +127,7 @@ describe("FrontierProgressChart", () => {
     fireEvent.keyDown(readout, { key: "Home" });
     expect(readout).toHaveAttribute(
       "aria-valuetext",
-      "Decisions in January 2026, Median filing month: August 2024",
+      "Decisions in January 2026, Typical filing month: August 2024",
     );
   });
 

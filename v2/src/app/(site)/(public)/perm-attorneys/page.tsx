@@ -138,10 +138,10 @@ export default async function PermAttorneysPage() {
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
               {`The 12-month count is cases DOL decided${decidedTo}: DOL names a law firm only once it publishes the decided case.`}
             </p>{" "}
-            <FinePrint summary="How firms are pooled" className="mt-2">
+            <FinePrint summary="How one firm's spellings are joined" className="mt-2">
               <p>
                 Spellings that differ by punctuation, a legal suffix or a single
-                mistyped letter are pooled. Spellings that differ by more than
+                mistyped letter are joined. Spellings that differ by more than
                 that stay separate, and each firm&apos;s page lists the ones
                 near it.
               </p>

@@ -4,7 +4,7 @@ import { formatInt } from "@/lib/format";
 import { isComplete, payRange, payTip, type Ladder } from "@/lib/wageLadder";
 
 import { LadderTable } from "./LadderTable";
-import { PayByYear } from "./PayByYear";
+import { drawsYears, PayByYear } from "./PayByYear";
 
 /**
  * Pay as a picture or as every percentile, behind one toggle: the bars say which row pays more, the table says whether
@@ -39,6 +39,7 @@ export function PayYearViews({ label, years, unit }: { label: string; years: Lad
   return (
     <DataView
       label={label}
+      chartLabel={drawsYears(years) ? undefined : "Figures"}
       chart={<PayByYear years={years} unit={unit} />}
       table={<LadderTable ladders={years} subjectLabel="Fiscal year" unit={unit} />}
     />

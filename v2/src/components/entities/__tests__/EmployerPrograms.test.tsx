@@ -84,6 +84,6 @@ describe("EmployerPrograms", () => {
     const t = text(container);
     expect(t).not.toContain("back to FY2008");
     expect(t).toContain("of 40, FY2024 on");
-    expect(t).toContain("The PERM and LCA medians read the newer files only");
+    expect(t).toContain("The PERM and LCA typical wages read the newer files only");
   });
 });

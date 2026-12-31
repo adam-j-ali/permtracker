@@ -151,7 +151,9 @@ describe("the law firm page", () => {
 describe("the job page", () => {
   const src = read("src/app/(site)/(public)/perm-wages/[slug]/page.tsx");
 
-  it("opens on the name and the offer box, then what most offers paid, then what people ask", () => {
+  it("opens on the name and what most offers paid, then the offer box, then what people ask", () => {
+    // The picture sits right under the answer line, before the box (ProfileHeader).
+    expect(block(src, "picture={", "figures={")).toContain("<PayAnswer");
     expect(increasing(positions(src, ["<ProfileHeader", "Weighing an offer for this job?", "<PayAnswer", "<JobAsks", 'id="pay"']))).toBe(true);
     // A job with no complete year of pay keeps its three figures.
     const figures = block(src, "<EntityStatCards", "/>\n              </section>");

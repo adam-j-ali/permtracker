@@ -96,7 +96,7 @@ export const PERM_WAITING: GreenCardHomeData = {
     href: "/perm-queue",
   },
   next: [
-    { key: "i140", label: "I-140", window: "April to August 2027", note: "USCIS's medians and its 80% figure" },
+    { key: "i140", label: "I-140", window: "April to August 2027", note: "USCIS's typical and posted times" },
     { key: "visa", label: "Visa availability", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/i485-queue-position" },
     { key: "i485", label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's typical employment-based times, the last four quarters" },
   ],

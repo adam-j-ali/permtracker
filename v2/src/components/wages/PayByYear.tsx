@@ -1,6 +1,5 @@
 import {
   RUNGS,
-  RUNG_LABEL,
   isComplete,
   moneyShort,
   payTip,
@@ -31,6 +30,12 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 
 /** Above this ratio between the largest and smallest year, say so. */
 export const COMPOSITION_RATIO = 2;
+
+/** The four figures in everyday words, lowest first. */
+const FOUR = { p10: "1 in 10 paid under", p50: "Half paid over", p90: "1 in 10 paid over", p95: "1 in 20 paid over" } as const;
+
+/** Years this alike would be a row of equal columns: the sentence and the four figures say it, and no chart is drawn. */
+export const drawsYears = (years: Ladder[]) => !hardlyDiffer(years.filter(isComplete).map((l) => l.p50 as number));
 
 export interface PayByYearProps {
   /** Oldest first. Years with an incomplete ladder are dropped. */
@@ -65,8 +70,7 @@ export function PayByYear({
       <p className="text-base font-semibold" data-answer="">
         <KeepWhole>{`The middle wage was ${formatDollars(last.p50 as number)} in ${last.label}, against ${formatDollars(first.p50 as number)} in ${first.label}.`}</KeepWhole>
       </p>{" "}
-      {/* Years this alike would be a row of equal columns: the sentence and the figures under it say it. */}
-      {hardlyDiffer(drawable.map((l) => l.p50 as number)) ? null : (
+      {drawsYears(years) ? (
         <ColumnChart
           className="mt-3 max-w-xl"
           tone="green"
@@ -83,17 +87,17 @@ export function PayByYear({
             tip: payTip(l, unit),
           }))}
         />
-      )}{" "}
+      ) : null}{" "}
 
       {/* Rung by rung, so a reader can see which part of the distribution
           actually moved rather than inferring it from two medians. */}
       <dl className="mt-6 grid [&>*]:min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
-        {(["p10", "p50", "p90", "p95"] as const).map((r) => {
+        {(Object.keys(FOUR) as (keyof typeof FOUR)[]).map((r) => {
           const pct = move(r);
           return (
             <div key={r} className="bg-sage p-3">
               <dt className="text-sm font-bold text-muted-foreground">
-                {RUNG_LABEL[r]}
+                {FOUR[r]}
               </dt>{" "}
               <dd className="mt-1 font-heading text-lg font-bold tabular-nums">
                 {formatDollars(last[r] as number)}
@@ -126,8 +130,8 @@ export function PayByYear({
         <FinePrint summary="How each year is counted" className="mt-4">
           <p>
             Each column is that fiscal year&apos;s certified filings, counted on
-            their own. A percentile is over the year, so a year resting on far fewer
-            cases is a thinner measurement than one with more.
+            their own, so a year resting on far fewer cases is a thinner
+            measurement than one with more.
           </p>
         </FinePrint>
       )}

@@ -66,7 +66,7 @@ export function groupFigures(group: GroupSummary, years: readonly YearCount[], p
     {
       k: "Typical certified wage",
       v: group.medianWage == null ? "n/a" : `$${formatInt(Math.round(group.medianWage))}`,
-      sub: group.medianWage == null ? "no wage on the decided cases" : "as filed, every year pooled",
+      sub: group.medianWage == null ? "no wage on the decided cases" : "as filed, every year counted together",
       icon: "wage",
     },
   ];

@@ -394,6 +394,24 @@ export default async function OccupationPage({
     (row.medianAnnualWage != null
       ? capital(`the typical wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`)
       : `${formatInt(row.total)} PERM ${row.total === 1 ? "filing" : "filings"} for this job decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`);
+  // The doubt goes ABOVE the figures, drawn or listed.
+  const doubt = (
+    <>
+      {row.title === UNUSABLE_TITLE ? (
+        <p className="mb-6 max-w-3xl text-base text-muted-foreground">
+          DOL&apos;s job-title cell is unusable on these rows, so the code is the only name they have.
+        </p>
+      ) : null}{" "}
+      <ReliabilityBand
+        reliability={reliability}
+        baselineDenialPct={baselineDenialPct}
+        subject="occupation"
+        unit="filings"
+        className="mb-6"
+      />
+    </>
+  );
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={schema} />
@@ -436,25 +454,18 @@ export default async function OccupationPage({
             </div>
           </div>
         }
-        figures={
-          <>
-            {row.title === UNUSABLE_TITLE ? (
-              <p className="mb-6 max-w-3xl text-base text-muted-foreground">
-                DOL&apos;s job-title cell is unusable on these rows, so the code is the only name they have.
-              </p>
-            ) : null}{" "}
-            {/* The doubt goes ABOVE the figures. */}
-            <ReliabilityBand
-              reliability={reliability}
-              baselineDenialPct={baselineDenialPct}
-              subject="occupation"
-              unit="filings"
-              className="mb-6"
-            />{" "}
-            {/* The answer: what most offers paid, drawn. A job with no complete year keeps its three figures. */}
-            {newestPay ? (
+        picture={
+          newestPay ? (
+            <>
+              {doubt}{" "}
               <PayAnswer year={newestPay} everyone={ladder?.p50 ?? null} pooled={row.medianAnnualWage} />
-            ) : (
+            </>
+          ) : undefined
+        }
+        figures={
+          newestPay ? undefined : (
+            <>
+              {doubt}{" "}
               <section aria-label="Its record in three figures">
         <EntityStatCards
           cards={[
@@ -468,8 +479,8 @@ export default async function OccupationPage({
           ]}
         />
               </section>
-            )}
-          </>
+            </>
+          )
         }
       />
 
@@ -497,7 +508,7 @@ export default async function OccupationPage({
         <FigurePlate
           title="What it paid, year by year"
           subject={`${displayTitle(row)}, certified offers`}
-          caption="The four figures under the chart say which part of the pay moved: the middle can hold still while the top climbs."
+          caption="The four figures say which part of the pay moved: the middle can hold still while the top climbs."
           source="DOL PERM disclosure files, certified cases only"
           className="mt-10"
         >

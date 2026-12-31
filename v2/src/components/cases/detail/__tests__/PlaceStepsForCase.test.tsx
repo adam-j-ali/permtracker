@@ -22,8 +22,8 @@ describe("people's times at a case's own place", () => {
     render(<PlaceStepsForCase caseData={CASE} />);
     expect(asked()).toContain("/api/place-steps?place=office%3ASFR&basis=employment");
     for (const url of asked()) expect(url).not.toMatch(/2026|IOE|Person/);
-    const line = screen.getByText(/202 days for the middle person/);
-    expect(line).toHaveTextContent("I-485 filed to green card: 202 days for the middle person, and 9 in 10 took 350 days or less. 47 people reported it in the last 6 months.");
+    const line = screen.getByText(/202 days for half of people/);
+    expect(line).toHaveTextContent("I-485 filed to green card: 202 days for half of people, and 9 in 10 took 350 days or less. 47 people reported it in the last 6 months.");
     expect(line.closest("details")).not.toHaveAttribute("open");
   });
 

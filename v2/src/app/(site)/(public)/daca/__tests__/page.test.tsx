@@ -34,14 +34,14 @@ describe("/daca, what recent approvals say", () => {
   it("shows the filing months, the week the reader filed, the days left, and no date", async () => {
     getWeeklyWaits.mockResolvedValue(DOC);
     const { container } = await shown();
-    expect(container.querySelector("#approvals")?.textContent).toContain("November 2026 (40%, after a median of 28 days) and April 2026 (30%, after a median of 256 days)");
+    expect(container.querySelector("#approvals")?.textContent).toContain("November 2026 (40%, half within 28 days) and April 2026 (30%, half within 256 days)");
     // Two figures side by side, each with its base and the weeks counted.
     expect(container.querySelector("#not-filed")?.textContent).toContain("46%");
     expect(container.querySelector("#not-filed")?.textContent).toContain("approved within 150 days");
     expect(container.querySelector("#not-filed")?.textContent).toMatch(/[0-9,]+ of [0-9,]+ requests we checked, received /);
     // The first card's last date and the second card's share are two words.
     expect(container.querySelector("#not-filed")?.textContent).toMatch(/ \d{4} \d+% ?approved within/);
-    expect(container.querySelector("#approval-waits")?.textContent).toContain("had waited a median of 170 days, give or take 4");
+    expect(container.querySelector("#approval-waits")?.textContent).toContain("had typically waited 170 days, give or take 4");
     expect(container.querySelector("#filed")?.textContent).toContain("We don't predict your approval date.");
 
     fireEvent.change(screen.getByLabelText("The day USCIS received your request"), { target: { value: "2026-07-22" } });

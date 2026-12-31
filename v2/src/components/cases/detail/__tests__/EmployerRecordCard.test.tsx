@@ -61,7 +61,7 @@ describe("the employer's record on an H-1B or H-2 case", () => {
     expect(within(card).getByText("Applications DOL published").nextElementSibling).toHaveTextContent("12");
     expect(within(card).getByText("Still open at DOL").nextElementSibling).toHaveTextContent("2");
     expect(within(card).getByText("Workers certified").nextElementSibling).toHaveTextContent("340");
-    expect(within(card).getByText("Median wage offered").nextElementSibling).toHaveTextContent("$18.50 an hour");
+    expect(within(card).getByText("Typical wage offered").nextElementSibling).toHaveTextContent("$18.50 an hour");
     expect(within(card).getByRole("link", { name: "GREEN FARMS LLC on PERM Tracker" })).toHaveAttribute("href", "/perm-employers/green-farms");
   });
 

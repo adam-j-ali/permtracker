@@ -223,9 +223,9 @@ describe("StateStatTable", () => {
     const firstName = () =>
       within(screen.getAllByRole("row")[1]!).getAllByRole("cell")[1]!.textContent;
     expect(firstName()).toContain("California");
-    fireEvent.click(screen.getByRole("button", { name: /Median wage/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Typical wage/ }));
     expect(firstName()).toContain("California");
-    fireEvent.click(screen.getByRole("button", { name: /Median wage/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Typical wage/ }));
     expect(firstName()).toContain("Puerto Rico");
   });
 });

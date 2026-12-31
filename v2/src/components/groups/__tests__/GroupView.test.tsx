@@ -41,7 +41,7 @@ const group: GroupSummary & { detail: GroupDetail } = {
 describe("groupFigures", () => {
   it("gives three figures: how many, how they were decided with the counts, and what they paid", () => {
     const cards = groupFigures(group, detail.years, 2025);
-    expect(cards.map((c) => c.k)).toEqual(["Decisions", "Approval", "Median certified wage"]);
+    expect(cards.map((c) => c.k)).toEqual(["Decisions", "Approval", "Typical certified wage"]);
     expect(cards[0]).toMatchObject({ v: "292", sub: "FY2016 to FY2025", icon: "filings" });
     // The newest year is partial, so the trend compares the two complete ones: 100 to 150.
     expect(cards[0]!.trend).toMatchObject({ text: "Up 50% in FY2024", tone: "info" });
@@ -80,7 +80,7 @@ describe("groupAnswer", () => {
 });
 
 describe("GroupView", () => {
-  it("opens on who files and for what, in boxes, with the year chart after and the rest folded", () => {
+  it("opens on the year chart, then who files and for what, in boxes, and folds the rest", () => {
     const { container } = render(<GroupView kind="city" group={group} />);
     const text = container.textContent!;
     const at = (s: string) => {
@@ -89,8 +89,8 @@ describe("GroupView", () => {
       return i;
     };
     expect(at("Top sponsors")).toBeLessThan(at("Top occupations"));
-    expect(at("Top occupations")).toBeLessThan(at("Year by year"));
-    expect(at("Year by year")).toBeLessThan(at("Industries"));
+    expect(at("Year by year")).toBeLessThan(at("Top sponsors"));
+    expect(at("Top occupations")).toBeLessThan(at("Industries"));
     // The lead lists are open, in the house's box.
     const sponsors = screen.getByRole("heading", { name: "Top sponsors" }).closest("section")!;
     expect(sponsors.className).toMatch(/\bborder-2\b/);

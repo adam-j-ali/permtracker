@@ -262,13 +262,13 @@ describe("Your green card, dated", () => {
   it("says when each step ahead is likely, else how long it usually takes, else what it depends on", () => {
     render(<WaitingAtDol />);
     const next = screen.getByRole("region", { name: "What's next" });
-    expect(whole("USCIS's medians and its 80% figure", next)).toBeInTheDocument();
+    expect(whole("USCIS's typical and posted times", next)).toBeInTheDocument();
     cleanup();
     render(<RegularI140 />);
     const undated = screen.getByRole("region", { name: "What's next" });
     expect(whole("Depends on your country of birth", undated)).toBeInTheDocument();
     expect(whole("Usually 6 to 8 months", undated)).toBeInTheDocument();
-    expect(whole("USCIS's employment-based medians, the last four quarters", undated)).toBeInTheDocument();
+    expect(whole("USCIS's typical employment-based times, the last four quarters", undated)).toBeInTheDocument();
     // A sample has no case to save to, so it asks for nothing.
     expect(within(undated).queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });

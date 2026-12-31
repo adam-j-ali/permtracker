@@ -11,7 +11,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  *
  * Most visitors to an employer page work there and came about their own case,
  * so the case-number box comes straight after the name and its answer line on a
- * phone, and sits beside the name on a wide header. A hold, an appeal or a
+ * phone, and sits beside the name on a wide header (a page with nothing under its name puts its figures first). A hold, an appeal or a
  * debarment keeps its box (it changes how every figure reads); the rest of what's
  * on record (layoff notices, inspections, other programs) is one plain line of
  * links, each to where it's shown in full.
@@ -88,7 +88,8 @@ export function ProfileHeader({
   const record = tags.filter((t) => t.tone === "ink");
   const below = boxed.length > 0 || record.length > 0 || facts.length > 0;
   // With nothing under the name (a city, an industry, a country), the figures take that row beside the case box: the
-  // box is taller than a name and one line, and on its own it left an empty block before the figures began.
+  // box is taller than a name and one line, and on its own it left an empty block before the figures began. They come
+  // before the box, so on a phone the reader's answer is what follows the name.
   const figuresBeside = Boolean(figures && aside && !below);
   return (
     // Two columns by the header's own width, never the screen's: beside the data rail a 1024px screen leaves the
@@ -118,6 +119,7 @@ export function ProfileHeader({
           {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}{" "}
           {share ? <div className="mt-3">{share}</div> : null}
         </div>{" "}
+        {figuresBeside ? <div className="@[52rem]:col-start-1 @[52rem]:row-start-2">{figures}</div> : null}{" "}
         {aside ? <div className="@[52rem]:col-start-2 @[52rem]:row-span-2 @[52rem]:row-start-1">{aside}</div> : null}{" "}
         {below ? (
           <div className="@[52rem]:col-start-1 @[52rem]:row-start-2">
@@ -177,8 +179,7 @@ export function ProfileHeader({
               </dl>
             ) : null}
           </div>
-        ) : null}{" "}
-        {figuresBeside ? <div className="@[52rem]:col-start-1 @[52rem]:row-start-2">{figures}</div> : null}
+        ) : null}
       </div>{" "}
       <FinderDockPanel className="mt-6" />
       </FinderDock>{" "}

@@ -1,6 +1,7 @@
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
+import { FinePrint } from "@/components/data/FinePrint";
 import { ListPages } from "@/components/ui/list-pages";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { getStageStats } from "@/lib/db/stageStats";
@@ -9,6 +10,7 @@ import { formatInt } from "@/lib/format";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
 import { softFail } from "@/lib/softRead";
 import { reconsiderationOutcome } from "@/lib/stageMoves";
+import { cn } from "@/lib/utils";
 import { formatShareOf } from "@convex/lib/format";
 
 /**
@@ -48,7 +50,7 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
   }
 
   return (
-    <div className="not-prose my-6 object p-5 text-base leading-relaxed sm:p-6">
+    <div className={cn("not-prose text-base leading-relaxed", part === "dol" ? "mt-6 border-t-2 border-border pt-5" : "my-6 object p-5 sm:p-6")}>
       {posted ? (
         <div>
           <p className="text-sm font-bold text-muted-foreground">DOL&apos;s last posting</p>{" "}
@@ -59,30 +61,32 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
             On {formatAsOf(posted.last.asOf)}, DOL&apos;s processing-times page said it was working on reconsideration
             requests from {formatMonth(posted.last.month)}.
           </p>{" "}
-          <ul id="dol-reconsideration-months" className="mt-3 list-disc pl-5">
-            {posted.runs.map((r) => (
-              <Fragment key={r.from}>
-                <li>
-                  <b className="font-bold">{formatMonth(r.month)}:</b>{" "}
-                  {r.from === r.to ? `posted ${formatAsOf(r.from)}` : `posted from ${formatAsOf(r.from)} to ${formatAsOf(r.to)}`}
-                </li>{" "}
-              </Fragment>
-            ))}
-          </ul>{" "}
-          <ListPages
-            listId="dol-reconsideration-months"
-            total={posted.runs.length}
-            perPage={25}
-            phonePerPage={10}
-            paramKey="months"
-            noun="posted months"
-          />{" "}
           {posted.droppedAsOf ? (
             <p className="mt-3">
               DOL&apos;s page has left this line out since its {formatAsOf(posted.droppedAsOf)} update, so no newer
               official month exists.
             </p>
-          ) : null}
+          ) : null}{" "}
+          <FinePrint summary="Every month DOL posted, newest first" className="mt-2">
+            <ul id="dol-reconsideration-months" className="list-disc pl-5 text-base">
+              {[...posted.runs].reverse().map((r) => (
+                <Fragment key={r.from}>
+                  <li>
+                    <b className="font-bold">{formatMonth(r.month)}:</b>{" "}
+                    {r.from === r.to ? `posted ${formatAsOf(r.from)}` : `posted from ${formatAsOf(r.from)} to ${formatAsOf(r.to)}`}
+                  </li>{" "}
+                </Fragment>
+              ))}
+            </ul>{" "}
+            <ListPages
+              listId="dol-reconsideration-months"
+              total={posted.runs.length}
+              perPage={25}
+              phonePerPage={10}
+              paramKey="months"
+              noun="posted months"
+            />
+          </FinePrint>
         </div>
       ) : null}{" "}
       {watched || outcome ? (

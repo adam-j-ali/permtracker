@@ -27,7 +27,7 @@ describe("CodeCards", () => {
     expect(container.querySelectorAll("details article")).toHaveLength(1);
     expect(container.textContent).not.toContain("What 11-2011 does.");
     expect(container.textContent).toContain("Job Zone 1-2: Very little to some preparation needed");
-    expect(container.textContent).toContain("BLS median $120,000 a year");
+    expect(container.textContent).toContain("BLS typical pay $120,000 a year");
     expect(container.querySelector("section > details > summary")?.textContent).toBe("1 more code, 4.8% of filings or fewer each");
     expect(container.textContent).toContain("CC BY 4.0 license");
   });

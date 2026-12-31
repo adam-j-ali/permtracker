@@ -12,9 +12,9 @@ describe("the spread of people like you", () => {
 
   it("says where the person's day falls among everyone's", () => {
     const at = (days: number) => spreadWords({ p25: 120, median: 180, p75: 260, days });
-    expect(at(5)).toContain("is before that stretch");
-    expect(at(260)).toContain("is inside that stretch");
-    expect(at(410)).toContain("is past that stretch");
+    expect(at(5)).toContain("is still early");
+    expect(at(260)).toContain("is in the middle of them");
+    expect(at(410)).toContain("is later than 3 in 4 of them");
   });
 });
 

@@ -56,7 +56,8 @@ describe("ReconsiderationNow", () => {
     expect(screen.getByText("About 5 months behind")).toBeInTheDocument();
     expect(screen.getByText(/On October 21, 2026, DOL's processing-times page said it was working on reconsideration requests from May 2026\./)).toBeInTheDocument();
     const months = screen.getAllByRole("listitem").map((li) => li.textContent?.replace(/\s+/g, " ").trim());
-    expect(months).toEqual(["April 2026: posted from August 20, 2026 to September 22, 2026", "May 2026: posted from October 5, 2026 to October 21, 2026"]);
+    // Newest first.
+    expect(months).toEqual(["May 2026: posted from October 5, 2026 to October 21, 2026", "April 2026: posted from August 20, 2026 to September 22, 2026"]);
     expect(screen.getByText(/has left this line out since its October 31, 2026 update/)).toBeInTheDocument();
   });
 

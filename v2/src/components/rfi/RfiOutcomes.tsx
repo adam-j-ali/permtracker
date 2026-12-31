@@ -66,9 +66,9 @@ function Provenance({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }) {
   if (observed.newIssued <= 0 && observed.resolved <= 0) return null;
   const since = observed.from ? ` since ${longDate(observed.from) ?? observed.from}` : "";
   return (
-    <MoreText gist={"Two sources pooled: a frozen third-party tally, plus RFIs we watched ourselves."} className="mt-4">
+    <MoreText gist={"Two sources counted together: a frozen third-party tally, plus RFIs we watched ourselves."} className="mt-4">
       <p className="border-t-2 border-border pt-3 text-sm leading-relaxed text-muted-foreground">
-        <b className="font-bold text-foreground">Two windows, pooled.</b>{" "}
+        <b className="font-bold text-foreground">Two periods, counted together.</b>{" "}
         {base.everIssued.toLocaleString()} RFIs, {base.resolved.toLocaleString()}{" "}
         of them resolved, come from a third-party aggregate frozen at{" "}
         {fmtDay(base.observedAt)}. On top of that we&apos;ve watched{" "}

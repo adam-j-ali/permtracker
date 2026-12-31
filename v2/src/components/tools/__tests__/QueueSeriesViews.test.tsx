@@ -107,7 +107,7 @@ describe("QueueMonthsTable, rebuilt from DOL's files", () => {
     const { container } = render(<QueueMonthsTable points={rebuilt} kind="rebuilt" />);
     expect(container.textContent).not.toMatch(/DOL published|2026-04-01|Days since/);
     expect(table().getByText("April 2026")).toBeInTheDocument();
-    expect(table().getByText("Median filing month")).toBeInTheDocument();
+    expect(table().getByText("Typical filing month")).toBeInTheDocument();
   });
 });
 

@@ -110,8 +110,8 @@ describe("UscisCaseTimeline", () => {
     mount();
     receipt("2026-06-09");
     // Half in 6.0 months, eight in ten in 9.5, counted from the receipt date.
-    expect(screen.getByText("Half of cases like yours are decided by about December 9, 2026, if USCIS keeps its median of 6 months.")).toBeInTheDocument();
-    expect(screen.getByText(/That median is for this kind of case in FY2026 Q3 \(Apr to Jun 2026\), across every office\./)).toBeInTheDocument();
+    expect(screen.getByText("Half of cases like yours are decided by about December 9, 2026, if USCIS keeps its typical time of 6 months.")).toBeInTheDocument();
+    expect(screen.getByText(/That time is for this kind of case in FY2026 Q3 \(Apr to Jun 2026\), across every office\./)).toBeInTheDocument();
     expect(screen.getByText("Eight in ten are decided by about March 24, 2027, if USCIS keeps its posted time of 9.5 months.")).toBeInTheDocument();
     // The 93% time is the posting day less the cutoff (546 days), added to the receipt date.
     expect(screen.getByText("You can ask from about December 7, 2027.")).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("UscisCaseTimeline", () => {
   it("still marks half and eight in ten for a case whose median is its own", () => {
     mount();
     receipt("2026-06-09");
-    expect(screen.getByText("Half of cases like yours are decided by about December 9, 2026, if USCIS keeps its median of 6 months.")).toBeInTheDocument();
+    expect(screen.getByText("Half of cases like yours are decided by about December 9, 2026, if USCIS keeps its typical time of 6 months.")).toBeInTheDocument();
     expect(screen.getByText(/Half decided by/)).toBeInTheDocument();
     expect(screen.queryByText(/Across every/)).toBeNull();
   });

@@ -95,7 +95,7 @@ describe("CaseReceiptsCard", () => {
     expect(fetchMock).toHaveBeenCalledWith(`/api/my-receipts?case=${CASE_ID}`, expect.anything());
     expect(await screen.findByText("Case Was Approved")).toBeInTheDocument();
     expect(screen.getAllByText("Approved")[0]).toBeInTheDocument();
-    expect(whole("Checked November 28, 2026 by our sample, showing this since November 20, 2026. What it means")).toBeInTheDocument();
+    expect(whole("Checked November 28, 2026 by our checks, showing this since November 20, 2026. What it means")).toBeInTheDocument();
     // Each number links to its own lookup.
     expect(screen.getByRole("link", { name: "IOE0000000001" })).toHaveAttribute("href", "/uscis-case-status?receipt=IOE0000000001");
   });
@@ -103,7 +103,7 @@ describe("CaseReceiptsCard", () => {
   it("says plainly when the sample hasn't checked a number, and how to add it", async () => {
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
     await screen.findByText("Case Was Approved");
-    expect(screen.getAllByText(/Our sample hasn.t checked this number yet/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/We haven.t checked this number yet/).length).toBeGreaterThan(0);
   });
 
   it("says a watched receipt's alert checks it soon when nothing has read it yet", async () => {
@@ -115,7 +115,7 @@ describe("CaseReceiptsCard", () => {
     fetchMock.mockImplementation(async () => new Response("{}", { status: 500 }));
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
     await waitFor(() => expect(screen.getAllByText(/couldn.t be read just now/).length).toBeGreaterThan(0));
-    expect(screen.queryByText(/Our sample hasn.t checked/)).toBeNull();
+    expect(screen.queryByText(/We haven.t checked/)).toBeNull();
   });
 
   it("turns a receipt's alert on in one click, and stops a watched one", async () => {
