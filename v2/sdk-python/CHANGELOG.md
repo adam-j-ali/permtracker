@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+
+- `account_updates(form, office, center, category, country, code)`: how often USCIS account updates come and what came next.
+
 ## 0.12.0
 
 - `uscis_form(step)`: which USCIS form to file, one question at a time.

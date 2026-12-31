@@ -666,6 +666,29 @@ const SAMPLE_NEXT_CODES = {
   ],
 };
 
+const SAMPLE_MIDDLE = { n: 100, p25: 10, median: 14, p75: 30 };
+const SAMPLE_ACCOUNT_UPDATES = {
+  group: { form: "I-485" },
+  words: "on the I-485",
+  people: 100,
+  updates: 300,
+  silent: 200,
+  figures: {
+    floor: 5,
+    perPerson: { n: 100, p25: 1, median: 2, p75: 4 },
+    untilApproval: null,
+    first: SAMPLE_MIDDLE,
+    gap: SAMPLE_MIDDLE,
+    days: [{ day: "2026-09-30", people: 10 }],
+    byMonth: [{ month: 1, of: 100, had: 40 }],
+    next: [{ step: "approved", n: 60, median: 30, in14: 0.1, in30: 0.2 }],
+    stages: [{ stage: "biometrics", updates: 120 }],
+    before: { people: 50, days: 14, updates: [10, 20, 30, 40, 50, 60] },
+    after: { days: 30, of: 200, share: 0.2 },
+  },
+  why: null,
+};
+
 const SAMPLE_FILING_CHARTS = {
   newest: "2026-11",
   months: [
@@ -1049,6 +1072,7 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   if (head === "airport-waits") return { ok: true, data: SAMPLE_AIRPORT_WAITS, meta: meta("/airport-wait-times/jfk", "2026-09-28") };
   if (head === "programs") return { ok: true, data: SAMPLE_PROGRAMS, meta: meta("/refugee-admissions", "2026-09-30") };
   if (head === "uscis" && second === "next-codes") return { ok: true, data: SAMPLE_NEXT_CODES, meta: meta("/uscis-account-reader", "2026-09-30") };
+  if (head === "uscis" && second === "account-updates") return { ok: true, data: SAMPLE_ACCOUNT_UPDATES, meta: meta("/uscis-silent-updates", "2026-09-30") };
   if (head === "border-waits") return { ok: true, data: SAMPLE_BORDER_WAITS, meta: meta("/border-wait-times/peace-arch", "2026-12-29") };
   if (head === "visa-bulletin" && second === "uscis-charts") return { ok: true, data: SAMPLE_FILING_CHARTS, meta: meta("/visa-bulletin", null) };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };

@@ -61,6 +61,7 @@ const USCIS_ABOUT = {
   quarterly: "getUscisQuarterlyFigures",
   h1b_limit: "getSixYearLimit",
   next_codes: "getAccountNextCodes",
+  account_updates: "getAccountUpdates",
 } as const;
 
 const LOOK_UP = { employer: "lookupEmployer", soc_code: "lookupSoc", answer: "lookupAnswer", uscis_form: "lookupUscisForm" } as const;
@@ -214,19 +215,22 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      `USCIS only; DOL's PERM and wage times aren't here. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports aren't in it). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. n400: ${W.getCitizenshipWaits}. i130: ${W.getUscisRelatives}. asylum: ${W.getUscisAsylum}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. next_codes: ${W.getAccountNextCodes} (form, code). Each part is dated.`,
+      `USCIS only; DOL's PERM and wage times aren't here. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports aren't in it). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. n400: ${W.getCitizenshipWaits}. i130: ${W.getUscisRelatives}. asylum: ${W.getUscisAsylum}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. next_codes: ${W.getAccountNextCodes} (form, code). account_updates: ${W.getAccountUpdates} (one of form, office, center, category, country, code; office may add category). Each part is dated.`,
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
     words: {
       form: "A form like I-485, for processing_times, step_times, month_so_far, decisions or premium.",
       time: "For decisions and rfe_rates (whole months): 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all.",
-      office: "An office's code like NBC, for processing_times or step_times; a city, for n400.",
+      office: "An office's code like NBC, for processing_times, step_times or account_updates; a city, for n400.",
       zip: "Five digits, for processing_times.",
       state: "Two letters, for processing_times.",
       filed: "YYYY-MM, for n400.",
       visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates; o1, l1, e2, tn, p1, r1, student, b2, reentry for processing_times.",
-      code: "An account code, for next_codes.",
+      code: "An account code, for next_codes; or silent, for account_updates.",
+      center: "NSC or TSC, for account_updates.",
+      category: "Like eb2, for account_updates.",
+      country: "Like India, for account_updates.",
       family: `${QUARTERLY_FAMILIES.join(", ")}, for quarterly.`,
       start: "First day in H-1B or L-1, for h1b_limit.",
       daysOutside: "Days abroad, for h1b_limit.",

@@ -85,7 +85,7 @@ import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions"
 import type { NvcReading } from "@/lib/nvcTimes";
 import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
-import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
+import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes, getUpdateKeys, readUpdates } from "@/lib/db/reportedSummary";
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
@@ -166,7 +166,10 @@ import type { PlaceSummary, ReportedSummary, SideFigure, StepFigure, WaitingSumm
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
-import { FIELD_OFFICES, N400_OFFICES_PATH, fieldOfficeFor, isCenter, n400OfficeHref, officeByCode, officeHref, officeKey, sourceCodes, type UscisOffice } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, N400_OFFICES_PATH, fieldOfficeFor, isCenter, n400OfficeHref, officeByCode, officeCode, officeHref, officeKey, sourceCodes, type UscisOffice } from "@/lib/uscisOffices";
+import { parseUpdatesAsk, updatesHref, updatesKey, type UpdatesGroup } from "@/lib/updateFigures";
+import { CATEGORY_WORDS, CENTER_WORDS, groupWords } from "@/lib/updateGroups";
+import { numberQuestions } from "@/lib/updateQuestions";
 import { FAMILY_I485, type UscisPosted } from "@/lib/uscisPosted";
 import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
 import type { NvcWaitingListDoc } from "@/lib/nvcWaitingList";
@@ -1746,6 +1749,89 @@ export async function readNextCodes(formInput?: string | null, codeInput?: strin
     },
     meta: { source: NEXT_CODES_SOURCE, asOf: NEXT_CODES_DAY, url },
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Account updates people shared                                       */
+/* ------------------------------------------------------------------ */
+
+const ACCOUNT_UPDATES_SOURCE = "Updates people shared from their own USCIS accounts, counted by PERM Tracker. Counts and shares only; not from USCIS, and they predict nobody's case.";
+
+export interface AccountUpdatesAsk {
+  form?: string | null;
+  office?: string | null;
+  center?: string | null;
+  category?: string | null;
+  country?: string | null;
+  code?: string | null;
+}
+
+/** An ask as the group the figures are stored by, or the sentence that says what's wrong with it. */
+async function updatesGroupOf(ask: AccountUpdatesAsk): Promise<{ group: UpdatesGroup } | { wrong: string }> {
+  const said = Object.fromEntries(
+    Object.entries(ask).flatMap(([name, v]) => (v?.trim() ? [[name, v.trim().slice(0, 60)]] : [])),
+  ) as Record<keyof AccountUpdatesAsk, string>;
+  const names = Object.keys(said).sort().join(" ");
+  if (Object.keys(said).length > 1 && names !== "category office") {
+    return { wrong: "Ask for one of form, office, center, category, country or code. The one pair counted together is office with category." };
+  }
+  const params = new URLSearchParams();
+  if (said.form) {
+    const form = formName(said.form);
+    if (!form) return { wrong: "form must be a USCIS form, like I-485 or I-765." };
+    params.set("form", form);
+  }
+  if (said.office) {
+    const office = officeCode(said.office);
+    if (!office) return { wrong: "office must be a USCIS office's three-letter code, like SFV." };
+    params.set("office", office);
+  }
+  if (said.center) {
+    const center = said.center.toUpperCase();
+    if (!Object.hasOwn(CENTER_WORDS, center)) return { wrong: `center must be one of ${Object.keys(CENTER_WORDS).join(", ")}.` };
+    params.set("center", center);
+  }
+  if (said.category) {
+    const asked = said.category.toLowerCase();
+    const found = Object.entries(CATEGORY_WORDS).find(([key, words]) => key === asked || words.toLowerCase() === asked);
+    if (!found) return { wrong: `category must be one of ${Object.keys(CATEGORY_WORDS).join(", ")}.` };
+    params.set("category", found[0]);
+  }
+  if (said.country) {
+    // Stored by name as printed, so any capitals are matched to the stored one; an unknown name has no figures.
+    const prefix = updatesKey({ country: "" });
+    const stored = (await getUpdateKeys()).find((k) => k.toLowerCase() === `${prefix}${said.country}`.toLowerCase());
+    params.set("country", stored ? stored.slice(prefix.length) : said.country);
+  }
+  if (said.code) params.set("kind", said.code.toLowerCase() === "silent" ? "silent" : said.code.toUpperCase());
+  const group = parseUpdatesAsk(params);
+  return group ? { group } : { wrong: "Those words aren't ones the figures are kept by." };
+}
+
+/** How often account updates come and what came next, for one group of people, as /uscis-silent-updates shows it. */
+export async function readAccountUpdates(ask: AccountUpdatesAsk = {}): Promise<ReadResult<Record<string, unknown>>> {
+  const read = await updatesGroupOf(ask);
+  if ("wrong" in read) return bad(read.wrong);
+  const { group } = read;
+  return keep(updatesKey(group), async () => {
+    const [found, everyone] = await Promise.all([readUpdates(group), readUpdates("all")]);
+    if (!everyone) return notLoaded("Account update figures");
+    const { asOf, people, updates, silent, ...figures } = found ?? { asOf: everyone.asOf, people: null, updates: null, silent: null };
+    const data: Record<string, unknown> = {
+      group,
+      words: groupWords(group) || "everyone",
+      people,
+      updates,
+      silent,
+      figures: found ? figures : null,
+      why: found ? null : `Fewer than ${everyone.floor} people have shared updates in that group, so there's no figure for it.`,
+    };
+    if (group === "all") {
+      const [i485, quiet, fta0] = await Promise.all([readUpdates({ form: "I-485" }), readUpdates({ code: "silent" }), readUpdates({ code: "FTA0" })]);
+      data.questions = numberQuestions({ i485, silent: quiet, fta0 }).map(({ q, a }) => ({ q, a }));
+    }
+    return { ok: true, data, meta: { source: ACCOUNT_UPDATES_SOURCE, asOf, url: `${SITE_URL}${updatesHref(group)}` } };
+  });
 }
 
 /* ------------------------------------------------------------------ */

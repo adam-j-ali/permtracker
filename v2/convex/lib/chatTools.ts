@@ -28,6 +28,7 @@ export const CHAT_TOOL_NAMES = [
   "airportWaits",
   "immigrationPrograms",
   "accountNextCodes",
+  "accountUpdates",
   "n400Offices",
   "consulates",
   "immigrationCourts",

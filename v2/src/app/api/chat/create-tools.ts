@@ -100,6 +100,7 @@ import {
   AirportWaitsInputSchema,
   ImmigrationProgramsInputSchema,
   AccountNextCodesInputSchema,
+  AccountUpdatesInputSchema,
   N400OfficesInputSchema,
   EstimateAccuracyInputSchema,
   MyRoadInputSchema,
@@ -126,6 +127,7 @@ import {
   readAirportWaits,
   readImmigrationPrograms,
   readNextCodes,
+  readAccountUpdates,
   readN400Offices,
   readUscisAsylum,
   readUscisI130,
@@ -266,6 +268,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_airport_waits: 'airportWaits',
   get_immigration_programs: 'immigrationPrograms',
   get_account_next_codes: 'accountNextCodes',
+  get_account_updates: 'accountUpdates',
   get_citizenship_waits: 'n400Offices',
   get_lca_wages: 'lcaWages',
   get_wage_levels: 'lcaWages',
@@ -964,6 +967,12 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.accountNextCodes,
       inputSchema: AccountNextCodesInputSchema,
       execute: async ({ form, code }: { form?: string; code?: string }) => publicRecord(() => readNextCodes(form, code)),
+    },
+
+    accountUpdates: {
+      description: chatRecordWords.accountUpdates,
+      inputSchema: AccountUpdatesInputSchema,
+      execute: async (ask: z.infer<typeof AccountUpdatesInputSchema>) => publicRecord(() => readAccountUpdates(ask)),
     },
 
     consulates: {

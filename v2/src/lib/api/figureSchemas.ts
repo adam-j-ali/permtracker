@@ -1994,6 +1994,56 @@ export const NextCodesSchema = z
   })
   .describe("What came after a USCIS account code, counted from updates people shared.");
 
+const middle = (what: string) =>
+  z
+    .looseObject({ n: count("How many it's over."), p25: z.number().describe("A quarter were at or under this."), median: z.number().describe("The middle one."), p75: z.number().describe("Three quarters were at or under this.") })
+    .nullable()
+    .describe(`${what} Null under the floor.`);
+
+export const AccountUpdatesSchema = z
+  .looseObject({
+    group: z.unknown().describe('The group counted: "all", or the form, office, center, category, country or code asked for (an office may carry a category).'),
+    words: z.string().describe("The group in words."),
+    people: z.number().int().nullable().describe("People who shared an update in it. Null under the floor."),
+    updates: z.number().int().nullable().describe("Updates they noted. A day with a code, and a silent update, each count once."),
+    silent: z.number().int().nullable().describe("Of those, silent updates: the account's date moved with no code."),
+    figures: z
+      .looseObject({
+        floor: count("The fewest people a figure is shown for."),
+        perPerson: middle("Updates each person noted."),
+        untilApproval: middle("Updates each approved person noted from filing to the day before the approval."),
+        first: middle("Days from filing to a person's first update."),
+        gap: middle("Days between one update and the next."),
+        days: z.array(z.looseObject({ day: z.string().describe("YYYY-MM-DD."), people: count("People with an update that day.") })).describe("The last 60 days, oldest first."),
+        byMonth: z.array(z.looseObject({ month: count("Month since filing."), of: count("People whose record reaches it."), had: count("Of them, those who had noted an update by then.") })).describe("By month since filing."),
+        next: z
+          .array(
+            z.looseObject({
+              step: z.string().describe("The next dated step after the update."),
+              n: count("Updates it came after."),
+              median: z.number().nullable().describe("Middle days from the update to it."),
+              in14: share("Share of updates it came within 14 days of").nullable(),
+              in30: share("Share of updates it came within 30 days of").nullable(),
+            }),
+          )
+          .describe("What came next, most common first."),
+        stages: z.array(z.looseObject({ stage: z.string().describe("The newest step dated on or before the update."), updates: count("Updates.") })).describe("The stage each update came in."),
+        before: z
+          .looseObject({ people: count("People approved long enough after filing to have every span."), days: count("Days in a span."), updates: z.array(z.number().int()).describe("Updates in each span, oldest first; the last ends the day before the approval.") })
+          .nullable()
+          .describe("Updates before an approval."),
+        after: z
+          .looseObject({ days: count("The window in days."), of: count("Updates that can be followed that long."), share: share("Share an approval came after") })
+          .nullable()
+          .describe("The other direction: how many updates an approval came after."),
+      })
+      .nullable()
+      .describe("The group's figures, or null under the floor."),
+    why: z.string().nullable().describe("Why there's no figure, or null."),
+    questions: z.array(z.looseObject({ q: z.string().describe("A question people ask."), a: z.string().describe("Its answer, with the count and day.") })).optional().describe("With no filter: the number questions, each answered in words."),
+  })
+  .describe("How often USCIS account updates come and what came next, counted from updates people shared. Not a forecast for any case.");
+
 export const ImmigrationProgramsSchema = z
   .looseObject({
     programs: z

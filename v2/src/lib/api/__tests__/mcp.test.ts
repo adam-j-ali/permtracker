@@ -80,6 +80,7 @@ const figures = vi.hoisted(() => ({
   readAirportWaits: vi.fn(),
   readImmigrationPrograms: vi.fn(),
   readNextCodes: vi.fn(),
+  readAccountUpdates: vi.fn(),
 }));
 vi.mock("../figureReads", () =>
   Object.fromEntries(Object.entries(figures).map(([name, f]) => [name, (...a: unknown[]) => f(...a)])),
@@ -519,6 +520,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_airport_waits",
       "get_immigration_programs",
       "get_account_next_codes",
+      "get_account_updates",
       "get_citizenship_waits",
       "get_six_year_limit",
       "list_record_lists",

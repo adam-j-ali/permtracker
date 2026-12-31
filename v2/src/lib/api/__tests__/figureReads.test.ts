@@ -149,7 +149,14 @@ vi.mock("@/lib/db/reportedSummary", () => ({
   getStepPlaces: () => getStepPlaces(),
   getAsylumFigures: () => getAsylumFigures(),
   getPostSummary: (...a: unknown[]) => getPostSummary(...a),
+  getUpdateKeys: async () => ["updates:all", "updates:country:India"],
+  readUpdates: (group: unknown) => readUpdates(group),
 }));
+const UPDATE_FIGURES = {
+  asOf: "2026-12-30", floor: 5, people: 40, updates: 90, silent: 60, perPerson: null, untilApproval: null, first: null, gap: null,
+  days: [], byMonth: [], next: [], stages: [], before: null, after: null,
+};
+const readUpdates = vi.fn(async (_group: unknown): Promise<unknown> => UPDATE_FIGURES);
 const getReportedOverview = vi.fn();
 vi.mock("@/lib/db/communityReports", () => ({ getReportedOverview: () => getReportedOverview() }));
 const getEstimateChecks = vi.fn();
@@ -190,6 +197,7 @@ import {
   readAirportWaits,
   readImmigrationPrograms,
   readNextCodes,
+  readAccountUpdates,
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
@@ -1281,6 +1289,30 @@ describe("asylum at USCIS", () => {
   });
 });
 
+describe("account updates", () => {
+  it("says a group under the floor has no figure, never nobody", async () => {
+    readUpdates.mockImplementation(async (g) => (g === "all" ? UPDATE_FIGURES : null));
+    expect(await readAccountUpdates({ office: "SFV", category: "EB-2" })).toMatchObject({
+      ok: true,
+      data: { group: { office: "SFV", category: "eb2" }, people: null, figures: null, why: expect.stringContaining("Fewer than 5 people") },
+    });
+    readUpdates.mockImplementation(async () => UPDATE_FIGURES);
+  });
+
+  it("refuses a pair that isn't counted together, and names the one that is", async () => {
+    for (const ask of [{ form: "I-485", office: "SFV" }, { category: "eb2", country: "India" }]) {
+      expect(await readAccountUpdates(ask)).toMatchObject({ ok: false, status: 400, message: expect.stringContaining("office with category") });
+    }
+  });
+
+  it("finds a country in any capitals, and answers unavailable before the build has made any figure", async () => {
+    expect(await readAccountUpdates({ country: "india" })).toMatchObject({ ok: true, data: { group: { country: "India" } } });
+    forgetKeptFigures();
+    readUpdates.mockImplementationOnce(async () => null).mockImplementationOnce(async () => null);
+    expect(await readAccountUpdates({ form: "I-485" })).toMatchObject({ ok: false, status: 503 });
+  });
+});
+
 describe("no answer holds a receipt number", () => {
   const reads: [string, () => Promise<ReadResult<unknown>>][] = [
     ["getReceiptBlocks", () => readReceiptBlocks()],
@@ -1293,6 +1325,7 @@ describe("no answer holds a receipt number", () => {
     ["getAirportWaits", () => readAirportWaits("JFK", "monday")],
     ["getImmigrationPrograms", () => readImmigrationPrograms("refugee-admissions")],
     ["getAccountNextCodes", () => readNextCodes("I-485")],
+    ["getAccountUpdates", () => readAccountUpdates()],
     ["getCitizenshipWaits", () => { getN400Counts.mockResolvedValue(N400_COUNTS); return readN400Offices({ office: "chicago" }); }],
     ["getConsulate", () => readConsulate("mumbai")],
     ["getTimelines", () => readTimelines()],
@@ -1314,7 +1347,7 @@ describe("no answer holds a receipt number", () => {
     expect(reads.map(([id]) => id).sort()).toEqual(figures.sort());
   });
 
-  it.each(["getAirportWaits", "getImmigrationPrograms", "getAccountNextCodes"])("%s answers in its published shape", async (id) => {
+  it.each(["getAirportWaits", "getImmigrationPrograms", "getAccountNextCodes", "getAccountUpdates"])("%s answers in its published shape", async (id) => {
     fits(id, await reads.find(([name]) => name === id)![1]());
   });
 
