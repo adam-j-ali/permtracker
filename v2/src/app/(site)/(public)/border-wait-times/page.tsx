@@ -96,7 +96,6 @@ export default async function BorderWaitTimesPage() {
           </h2>{" "}
           <BarRows
             className="mt-4"
-            inline
             label="The longest car waits at land crossings"
             rows={longest.map((r) => ({
               key: r.href,
