@@ -10,7 +10,8 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getLcaWageFilterOptions } from "@/lib/db/lcaWages";
-import { MIN_FOR_MEDIAN } from "@/lib/wageStats";
+import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
+import { MIN_FOR_MEDIAN, placeOffer } from "@/lib/wageStats";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -45,6 +46,17 @@ export const metadata: Metadata = withSocialCard({
 // the disclosure revalidation expires it sooner.
 export const revalidate = 604800;
 
+/** The offer the page draws before anyone types: the job most often filed for, placed by the same rule as the reader's. */
+const EXAMPLE = { soc: "15-1252", offer: 145_000 };
+
+async function offerExample(occupations: readonly { value: string; label: string }[]) {
+  const spread = await lcaWageSpread({ socCode: EXAMPLE.soc, state: null, fiscalYear: null, status: "certified" });
+  const placed = placeOffer(spread, EXAMPLE.offer);
+  const occupation = occupations.find((o) => o.value === EXAMPLE.soc)?.label;
+  if (!placed || !occupation) return null;
+  return { occupation, offer: EXAMPLE.offer, shown: { ...placed, p5: spread.stats.p5!, p95: spread.stats.p95! } };
+}
+
 const FAQS = [
   {
     q: "What am I being compared against?",
@@ -52,20 +64,21 @@ const FAQS = [
   },
   {
     q: "Does the site keep my salary?",
-    a: "No. The page fetches the wage distribution for the occupation and state you pick, and your number is placed in it by your browser. Nothing about the offer is sent, logged or stored.",
+    a: "No. The page fetches the wages filed for the occupation and state you pick, and your number is placed in it by your browser. Nothing about the offer is sent, logged or stored.",
   },
   {
     q: "Why is it ‘about’ the rank?",
-    a: "The distribution comes as a histogram, so the position inside one bin is interpolated. It's accurate to a point or two, which is as precise as a comparison across thousands of different jobs should ever claim to be.",
+    a: "The wages come grouped in bands, so the place inside a band is estimated. It's accurate to a point or two, which is as precise as a comparison across thousands of different jobs should ever claim to be.",
   },
   {
     q: "How does this relate to the prevailing wage level on my LCA?",
-    a: "Loosely. DOL sets Levels I to IV on the OES survey at roughly the 17th, 34th, 50th and 67th points of 100, counting everyone in the occupation. This page compares against what H-1B and PERM employers filed, which is a narrower and usually higher-paid population, so a Level II wage can sit below the median here.",
+    a: "Loosely. DOL sets Levels I to IV on the OES survey at roughly the 17th, 34th, 50th and 67th points of 100, counting everyone in the occupation. This page compares against what H-1B and PERM employers filed, which is a narrower and usually higher-paid population, so a Level II wage can sit below the middle wage here.",
   },
 ];
 
 export default async function CompareMyOfferPage() {
   const options = await getLcaWageFilterOptions(MIN_FOR_MEDIAN);
+  const example = await offerExample(options.occupations);
   const faqSchema = getFAQPageSchema(FAQS);
 
   return (
@@ -89,7 +102,7 @@ export default async function CompareMyOfferPage() {
         {/* The tool reads ?soc= (an occupation page's "Compare my offer" link names the job). The
             boundary keeps the page prerendered: its fallback is the tool itself with no query. */}
         <SearchParamsBoundary>
-          <CompareMyOffer occupations={options.occupations} states={options.states} />
+          <CompareMyOffer occupations={options.occupations} states={options.states} example={example} />
         </SearchParamsBoundary>
       </section>
 
@@ -108,7 +121,7 @@ export default async function CompareMyOfferPage() {
           {
             href: "/lca-wages",
             label: "H-1B salary explorer",
-            note: "The whole distribution the H-1B rank is read from, by occupation, state and year.",
+            note: "Every wage the H-1B rank is read from, by occupation, state and year.",
           },
           {
             href: "/perm-wages#explore",
