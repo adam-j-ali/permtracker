@@ -114,6 +114,23 @@ ADJUSTMENT_STEPS = frozenset({"i485_receipt", "biometrics", "transfer", "intervi
                               "i485_decided", "ead", "ap", "card_made", "card", "i485_noid_issued"})
 
 
+def _places(rec: dict, fields: dict, text: str | None) -> None:
+    """What the post's own words say about where the case is: its I-140's service center, its country of
+    chargeability and the consulate it goes to, each only beside a step it belongs to."""
+    if any(f.startswith("i140_") for f in fields):
+        center = offices.center_in_post(text)
+        if center:
+            rec["center"] = center
+    if fields.keys() & {"priority_date", "i140_receipt", "i140_decided", "i485_receipt", "i485_decided"}:
+        country = offices.chargeability_in_post(text)
+        if country:
+            rec["chargeability"] = country
+    if fields.keys() & {*post_dates.CONSULAR_STEPS, "i129f_filed", "i129f_approved"} and "post" not in rec:
+        consulate = offices.consulate_in_post(text)
+        if consulate:
+            rec["post"] = consulate
+
+
 def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, source: str = "telegram") -> dict:
     # A step a reader kept with an empty date ("") says nothing: the merge refused the whole post over it ("perm_audit
     # must be YYYY-MM-DD or YYYY-MM, got ''", Dec 20 2026).
@@ -136,6 +153,7 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
         code = offices.office_in_post(row.get("text"))
         if code:
             rec["office"] = code
+    _places(rec, fields, row.get("text"))
     # The case's basis from the post's own words, never another petition it mentions: a marriage or family case is
     # "Family" (the employment-based figures leave it out), an EB case whose spouse joined it stays employment-based,
     # and a post naming a family petition and an employment one as its own is counted in neither group.
@@ -206,8 +224,6 @@ def _hand_office(v: str, key: str) -> str:
 # Facebook groups among their sources (consular-posts and consular-posts/[post] say "community sheets").
 HAND_STATUSES = ("H-1B", "H-4", "L-1", "L-2", "F-1", "F-1 OPT", "F-1 STEM OPT", "J-1", "J-2", "O-1", "TN", "E-2",
                  "E-3", "H-1B1", "B-2", "Parole", "TPS", "Asylum pending", "None")
-HAND_CENTERS = {"tsc": "TSC", "texas": "TSC", "texas service center": "TSC",
-                "nsc": "NSC", "nebraska": "NSC", "nebraska service center": "NSC"}
 HAND_REFUSED = ("priority_note", "post", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
                 "consular_outcome", "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry",
                 "hold_reason")
@@ -264,9 +280,9 @@ def hand_record(row: dict, source: str, salt: str) -> dict:
         elif f == "nonimmigrant_status":
             v = _hand_status(v, key)
         elif f == "center":
-            if v.lower() not in HAND_CENTERS:
+            if v.lower() not in offices.CENTERS:
                 raise ValueError(f"post {key!r}: no I-140 service center is called {v!r}")
-            v = HAND_CENTERS[v.lower()]
+            v = offices.CENTERS[v.lower()]
         elif f == "visa_available" and v not in (True, False):
             raise ValueError(f"post {key!r}: visa_available must be true or false, got {v!r}")
         rec[f] = v
