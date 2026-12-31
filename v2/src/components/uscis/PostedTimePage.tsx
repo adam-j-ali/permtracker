@@ -213,6 +213,8 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
               </p>
             ) : undefined
           }
+          // Several rows have no one big figure, so the bars lead.
+          pictureFirst={!big}
           picture={<WaitBars label={`How long USCIS takes with ${subject.one}`} rows={bars} />}
           source={keepWhole(source)}
         >
