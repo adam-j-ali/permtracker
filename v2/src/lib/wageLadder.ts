@@ -341,7 +341,7 @@ export function payTip(l: Ladder, unit: string): string {
   return [
     l.label,
     l.p50 === null ? null : `Middle wage: ${formatDollars(l.p50)}`,
-    pair("Half between", l.p25, l.p75),
+    pair("Middle half", l.p25, l.p75),
     pair("Middle 80%", l.p10, l.p90),
     pair("Middle 90%", l.p5, l.p95),
     l.mean === null ? null : `Average: ${formatDollars(l.mean)}`,

@@ -82,7 +82,7 @@ import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "USCIS Processing Times by Form (Median)";
 const DESCRIPTION =
-  "The typical months USCIS took to decide every form last quarter, from its own quarterly data, with receipts, completions, pending and history to 2016.";
+  "The median months USCIS took to decide every form last quarter, from its own quarterly data, with receipts, completions, pending and history to 2016.";
 const PATH = "/uscis-processing-times";
 const SITE = SITE_URL;
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -134,11 +134,11 @@ const FAQS = [
   },
   {
     q: "Is this the same number as the USCIS processing-times page?",
-    a: "No. For each form and office, USCIS's processing-times page posts the time within which it finished 8 in 10 cases. The quarterly figures here are typical times: the months it took to decide half of the cases finished in a quarter. Both are USCIS's own, and they can be far apart.",
+    a: "No. For each form and office, USCIS's processing-times page posts the time within which it finished 8 in 10 cases. The quarterly figures here are medians: the months it took to decide half of the cases finished in a quarter. Both are USCIS's own, and they can be far apart.",
   },
   {
     q: "Which number should I plan around?",
-    a: "The typical time for a usual wait, and the posted time for a long one. A case that has passed the typical time isn't late. You can ask USCIS about it only after its case inquiry date, which uses the time to finish 93% of similar cases, so it's later than the posted time.",
+    a: "The median for a typical wait, and the posted time for a long one. A case that has passed the median isn't late. You can ask USCIS about it only after its case inquiry date, which uses the time to finish 93% of similar cases, so it's later than the posted time.",
   },
   {
     q: "Why do some forms show n/a?",
@@ -177,12 +177,12 @@ export default async function UscisProcessingTimesPage() {
   const faqSchema = getFAQPageSchema(FAQS);
   // USCIS's own table, transcribed: its creator is USCIS and its licence usa.gov's (datasetSchemaFor).
   const datasetSchema = datasetSchemaFor(SITE, DATASETS, {
-    name: "USCIS quarterly form performance data: typical processing times",
+    name: "USCIS quarterly form performance data: median processing times",
     description:
-      "Receipts, approvals, denials, completions, pending counts and typical months to a decision for every USCIS form, per fiscal quarter, from USCIS's quarterly performance workbooks.",
+      "Receipts, approvals, denials, completions, pending counts and median months to a decision for every USCIS form, per fiscal quarter, from USCIS's quarterly performance workbooks.",
     url: `${SITE}${PATH}`,
     ...(quarter ? { dateModified: quarter.quarterEnd, temporalCoverage: `${quarter.quarterStart}/${quarter.quarterEnd}` } : {}),
-    variableMeasured: ["forms received", "approved", "denied", "total completions", "pending", "typical processing months"],
+    variableMeasured: ["forms received", "approved", "denied", "total completions", "pending", "median processing months"],
   });
 
   const forms = quarter?.forms ?? [];
@@ -200,7 +200,7 @@ export default async function UscisProcessingTimesPage() {
   };
   const ledgerCandidates: Array<RecordFigure | null> = quarter
     ? [
-        i140?.medianMonths !== null && i140 ? { href: "#green-card-forms", value: i140.medianMonths!, label: "months to decide an I-140, the typical time that quarter", asOf: quarter.quarterEnd, asOfKind: "through" as const, trend: medianBefore(i140History, i140) } : null,
+        i140?.medianMonths !== null && i140 ? { href: "#green-card-forms", value: i140.medianMonths!, label: "months to decide an I-140, the median that quarter", asOf: quarter.quarterEnd, asOfKind: "through" as const, trend: medianBefore(i140History, i140) } : null,
         i485eb?.medianMonths !== null && i485eb ? { href: "#green-card-forms", value: i485eb.medianMonths!, label: "months for an employment-based I-485", asOf: quarter.quarterEnd, asOfKind: "through" as const, trend: medianBefore(i485History, i485eb) } : null,
         i765aos?.medianMonths !== null && i765aos ? { href: "#green-card-forms", value: i765aos.medianMonths!, label: "months for a work permit filed with a pending I-485", asOf: quarter.quarterEnd, asOfKind: "through" as const } : null,
         i131ap?.medianMonths !== null && i131ap ? { href: "#green-card-forms", value: i131ap.medianMonths!, label: "months for advance parole", asOf: quarter.quarterEnd, asOfKind: "through" as const } : null,
@@ -303,23 +303,23 @@ export default async function UscisProcessingTimesPage() {
               </ul>
             ) : null}{" "}
             <FormIndex forms={FORM_PAGES.map((f) => ({ form: f.form, slug: f.slug, figure: figureOf(f) }))} />{" "}
-            <MoreText gist="Half take less than USCIS's typical time, and 8 in 10 less than its longer time." className="mt-4">
+            <MoreText gist="Half take less than USCIS's median, and 8 in 10 less than its longer time." className="mt-4">
               <p className="text-sm leading-relaxed text-muted-foreground">
               <KeepWhole>
-                {`Half take less: USCIS's typical time, for cases decided in ${quarterLabel(quarter.fy, quarter.quarter)}. 8 in 10 take less: the longer time it posts${fresh ? `, ${formatAsOf(fresh.published)}` : ""}, shown where it prints no median. The I-918's median is to a first review, not a decision.`}
+                {`Half take less: USCIS's median, for cases decided in ${quarterLabel(quarter.fy, quarter.quarter)}. 8 in 10 take less: the longer time it posts${fresh ? `, ${formatAsOf(fresh.published)}` : ""}, shown where it prints no median. The I-918's median is to a first review, not a decision.`}
               </KeepWhole>
             </p>
             </MoreText>
           </section>{" "}
           <section id="green-card-forms" className="mt-12 scroll-mt-24 max-sm:mt-3">
-            <PhonePart title="Typical months to a decision" line={greenLine}>
+            <PhonePart title="Median months to a decision" line={greenLine}>
               <FigurePlate
-                title="Typical months to a decision"
+                title="Median months to a decision"
                 subject={`The employment green card's forms, ${quarterLabel(quarter.fy, quarter.quarter)}`}
                 caption={
                   <>
                     <KeepWhole>
-                      {"Each bar is the typical time USCIS printed for that form line: half the cases decided in the " +
+                      {"Each bar is the median USCIS printed for that form line: half the cases decided in the " +
                         "quarter took less, half took more. The employment-based I-485 and the I-140 are drawn in " +
                         "the accent."}
                     </KeepWhole>
@@ -327,15 +327,15 @@ export default async function UscisProcessingTimesPage() {
                 }
                 source={<><UscisQuarterlySource asOf={quarter.quarterEnd} />, received to completion, cases decided in the quarter.</>}
               >
-                <BarRows label="Typical months to a decision, by form" rows={barRows} />
+                <BarRows label="Median months to a decision, by form" rows={barRows} />
               </FigurePlate>
             </PhonePart>
           </section>{" "}
-          <RecordStrip record={ledger} label="USCIS's typical times and backlog" />
+          <RecordStrip record={ledger} label="USCIS's medians and backlog" />
 
           {i140 && i140.medianMonths !== null ? (
             <section id="median-or-80" className="mt-12 scroll-mt-24">
-              <PhonePart title="Typical or posted time" line={`The I-140: half take less than ${monthsPhrase(i140.medianMonths)}, and its posted times run from ${Math.min(...egovSubtypes.map((s) => s.months80))} to ${Math.max(...egovSubtypes.map((s) => s.months80))} months.`}>
+              <PhonePart title="Median or the posted time" line={`The I-140: half take less than ${monthsPhrase(i140.medianMonths)}, and its posted times run from ${Math.min(...egovSubtypes.map((s) => s.months80))} to ${Math.max(...egovSubtypes.map((s) => s.months80))} months.`}>
                 <FigurePlate
                   title="Two USCIS numbers for one form"
                   subject="The I-140: the quarterly median beside the processing-times page"
@@ -344,7 +344,7 @@ export default async function UscisProcessingTimesPage() {
                       <KeepWhole>
                         {"The processing-times page publishes one figure per subtype: the time USCIS took to finish " +
                           "80% of the petitions it decided over the past six months. It takes a question about a " +
-                          "case only after a later inquiry date. The quarterly file publishes one typical time over every I-140 " +
+                          "case only after a later inquiry date. The quarterly file publishes one median over every I-140 " +
                           "decided in the quarter. Both are USCIS's. Only the second says what the typical case took."}
                       </KeepWhole>
                     </>
@@ -361,7 +361,7 @@ export default async function UscisProcessingTimesPage() {
                 >
                   <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] [&>*]:min-w-0">
                     <div className="bg-sage p-5 border-2 border-border">
-                      <p className="text-sm font-bold text-muted-foreground"><KeepWhole>{"Quarterly typical time, all I-140s"}</KeepWhole></p>{" "}
+                      <p className="text-sm font-bold text-muted-foreground"><KeepWhole>{"Quarterly median, all I-140s"}</KeepWhole></p>{" "}
                       <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{monthsLabel(i140.medianMonths)}</p>{" "}
                       <p className="mt-2 text-sm text-muted-foreground">
                         months, over {(i140.completed ?? 0).toLocaleString("en-US")} petitions decided in the quarter
@@ -416,9 +416,9 @@ export default async function UscisProcessingTimesPage() {
 
           {factsheetSeries.length > 0 && historical ? (
             <section id="history" className="mt-12 scroll-mt-24 max-sm:mt-0">
-              <PhonePart title="Typical months since FY2016" line={historyLine} row>
+              <PhonePart title="Median months since FY2016" line={historyLine} row>
                 <FigurePlate
-                  title="Typical months, FY2016 to FY2024"
+                  title="Median months, FY2016 to FY2024"
                   subject="USCIS's historical factsheet, then its quarterly reports"
                   caption={
                     <>
@@ -458,7 +458,7 @@ export default async function UscisProcessingTimesPage() {
                     >
                       <PagedTable
                         className="mt-2"
-                        label="Typical times by quarter since the factsheet"
+                        label="Medians by quarter since the factsheet"
                         tableClassName="w-full max-w-lg text-sm"
                         headClassName="border-b-2 border-border text-left"
                         noun="quarters"
@@ -507,11 +507,11 @@ export default async function UscisProcessingTimesPage() {
             </section>
           ) : null}{" "}
           <section id="every-form" className="mt-12 scroll-mt-24 max-sm:mt-0">
-            <SectionFold headingId="every-form-h" title="Every form USCIS reports" line={`${forms.length} lines, each with its typical time and how many are pending.`}>
+            <SectionFold headingId="every-form-h" title="Every form USCIS reports" line={`${forms.length} lines, each with its median and how many are pending.`}>
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                 {forms.length} form lines in {categories.length} categories, as USCIS
                 groups them. Open a category for its table. The figures are the
-                quarter&apos;s, and the typical time (the median) is the months from receipt to decision.
+                quarter&apos;s, and the median is the months from receipt to decision.
               </p>{" "}
               <div className="mt-4 space-y-3">
                 {categories.map((cat) => {
