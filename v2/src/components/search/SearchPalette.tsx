@@ -827,7 +827,7 @@ export function SearchPalette({
               onSelect={() => go(`/uscis-receipt-blocks/${range}`, `receipts starting ${range}`, range, "receipt")}
               className={ACTION_ROW}
             >
-              Receipts starting {range}: what the sample checked
+              Receipts starting {range}: what we checked
             </Command.Item>
           ) : null}
           {monthPage && month ? (

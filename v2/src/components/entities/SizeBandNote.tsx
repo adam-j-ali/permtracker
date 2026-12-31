@@ -77,7 +77,7 @@ export function SizeBandNote({
           similar rate": rank is dense at the tail and sparse at the head, so
           the range is printed and the reader judges how alike they are. */}
       <h3 className="font-heading text-lg font-bold">Against the {subject} ranked nearest</h3>{" "}
-      <BarRows label={`Median wait, ${THIS_ENTITY[kind].toLowerCase()} against those ranked nearest`} className="mt-4" rows={rows} />{" "}
+      <BarRows label={`Typical wait, ${THIS_ENTITY[kind].toLowerCase()} against those ranked nearest`} className="mt-4" rows={rows} />{" "}
       <p className="mt-3 text-base text-soft">
         {delta == null
           ? `${THIS_ENTITY[kind]} has too few decided cases to place against them.`

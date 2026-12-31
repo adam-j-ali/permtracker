@@ -28,10 +28,10 @@ const STEPS: JobCodeStep[] = [
   },
   {
     title: "See the numbers",
-    text: "The case page shows the median wage offered for the code, how often DOL certifies it and the titles employers use.",
+    text: "The case page shows the typical wage offered for the code, how often DOL certifies it and the titles employers use.",
     url: "permtracker.app/cases",
     shots: TOUR_SHOTS["job-card"],
-    alt: "The case page's card for SOC 15-2041, Statisticians: the median wage offered in decided PERM cases, the share certified, and the job titles employers filed it under.",
+    alt: "The case page's card for SOC 15-2041, Statisticians: the typical wage offered in decided PERM cases, the share certified, and the job titles employers filed it under.",
   },
 ];
 

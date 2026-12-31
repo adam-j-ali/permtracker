@@ -63,7 +63,7 @@ export async function AccountCodeTimes() {
                 <td className="py-2 pr-4 text-right font-mono tabular-nums max-sm:hidden">{r.last30 !== null ? formatInt(r.last30) : `Under ${view.floor}`}{" "}</td>
                 <td className="py-2 font-mono tabular-nums">
                   {r.median !== null
-                    ? `Day ${formatInt(r.median)}${r.p25 !== null && r.p75 !== null && r.p25 !== r.p75 ? `, middle half ${formatInt(r.p25)} to ${formatInt(r.p75)}` : ""}`
+                    ? `Day ${formatInt(r.median)}${r.p25 !== null && r.p75 !== null && r.p25 !== r.p75 ? `, half between ${formatInt(r.p25)} and ${formatInt(r.p75)}` : ""}`
                     : `Fewer than ${view.floor} dated`}{" "}
                 </td>
               </tr>

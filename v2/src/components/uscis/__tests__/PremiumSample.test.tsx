@@ -75,7 +75,7 @@ describe("PremiumSample", () => {
 
   it("gives an I-140 page the refunds standing now, dated, and DHS's own count", async () => {
     render(await PremiumSample({ form: "I-140" }));
-    expect(para(/21 premium I-140s in our sample show .Premium Processing Fee Will Be Refunded. as their newest status, the refund dated by USCIS a median of 18 months before December 14, 2026, 14 of them over a year/)).toBeInTheDocument();
+    expect(para(/21 premium I-140s we check show .Premium Processing Fee Will Be Refunded. as their newest status, the refund dated by USCIS, half of them 18 months or more before December 14, 2026, 14 of them over a year/)).toBeInTheDocument();
     expect(para(/1,473 premium I-140 fees a year of 122,136 requests, DHS's own count/)).toBeInTheDocument();
   });
 

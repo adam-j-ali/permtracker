@@ -49,7 +49,7 @@ export function PwdToPerm({
         Wage determination to PERM filing
       </h3>{" "}
       <BarRows
-        label="Median days from the wage determination to the PERM's filing"
+        label="Typical days from the wage determination to the PERM's filing"
         className="mt-4"
         rows={[gapRow("mine", name, mine), gapRow("all", "Every PERM case", all, "blue")]}
       />{" "}

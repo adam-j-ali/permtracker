@@ -74,7 +74,7 @@ export function GroupIndexTable({
     },
     {
       key: "wage",
-      label: "Median wage",
+      label: "Typical wage",
       numeric: true,
       sortValue: (r) => r.medianWage,
       render: (r) => (r.medianWage == null ? "n/a" : `$${formatInt(Math.round(r.medianWage))}`),

@@ -30,14 +30,14 @@ export function OutcomeDaysSection({ rows }: { rows: OutcomeDays[] }) {
           label: NAMES[r.status],
           days: r.p50,
           tone: r.status,
-          tip: `${NAMES[r.status]}\nHalf within ${formatInt(r.p50)} days\nMiddle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days\n${formatInt(r.cases)} cases`,
+          tip: `${NAMES[r.status]}\nHalf within ${formatInt(r.p50)} days\nHalf between ${formatInt(r.p25)} and ${formatInt(r.p75)} days\n${formatInt(r.cases)} cases`,
         }))}
       />{" "}
       <ul className="mt-4 max-w-3xl space-y-2 text-base text-soft">
         {rows.map((r) => (
           <li key={r.status}>
             {" "}
-            {`${NAMES[r.status]}: the middle half took ${formatInt(r.p25)} to ${formatInt(r.p75)} days, over ${formatInt(r.cases)} cases filed ${monthYear(r.filedFrom)} to ${monthYear(r.filedTo)} and answered ${day(r.decidedFrom)} to ${day(r.decidedTo)}.`}
+            {`${NAMES[r.status]}: half took between ${formatInt(r.p25)} and ${formatInt(r.p75)} days, over ${formatInt(r.cases)} cases filed ${monthYear(r.filedFrom)} to ${monthYear(r.filedTo)} and answered ${day(r.decidedFrom)} to ${day(r.decidedTo)}.`}
           </li>
         ))}
       </ul>{" "}

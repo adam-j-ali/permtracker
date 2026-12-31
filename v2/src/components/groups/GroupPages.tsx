@@ -80,7 +80,7 @@ const COPY: Record<GroupKind, KindCopy> = {
     indexLede:
       "Every worksite city with 20 or more PERM decisions since FY2016: how many, how many were approved, what they paid and who filed them.",
     indexDescription:
-      "PERM decisions by worksite city since FY2016: approval rates, median certified wages and the employers and jobs behind them, from DOL's files.",
+      "PERM decisions by worksite city since FY2016: approval rates, typical certified wages and the employers and jobs behind them, from DOL's files.",
     noun: "cities",
     facetLabel: "State",
     detailTitle: (l) => `PERM Jobs in ${l}`,
@@ -94,7 +94,7 @@ const COPY: Record<GroupKind, KindCopy> = {
     indexLede:
       "Every industry, by the NAICS code the employer put on the form, with 20 or more PERM decisions since FY2016. The titles are the Census Bureau's.",
     indexDescription:
-      "PERM decisions by industry (the employer's NAICS code) since FY2016: approval rates, median certified wages, top sponsors and jobs, from DOL's files.",
+      "PERM decisions by industry (the employer's NAICS code) since FY2016: approval rates, typical certified wages, top sponsors and jobs, from DOL's files.",
     noun: "industries",
     facetLabel: "Sector",
     // People search these pages by code ("naics code 238340"), so the code is in
@@ -212,7 +212,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
                       r.label,
                       `${formatInt(r.total)} decisions`,
                       share !== null ? `${formatApprovalRate(share)} approved` : null,
-                      r.medianWage ? `Median wage $${formatInt(r.medianWage)}` : null,
+                      r.medianWage ? `Typical wage $${formatInt(r.medianWage)}` : null,
                     ]
                       .filter(Boolean)
                       .join("\n"),
@@ -237,7 +237,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
                       r.label,
                       `${formatInt(r.total)} decisions`,
                       share !== null ? `${formatApprovalRate(share)} approved` : null,
-                      r.medianWage ? `Median wage $${formatInt(r.medianWage)}` : null,
+                      r.medianWage ? `Typical wage $${formatInt(r.medianWage)}` : null,
                     ]
                       .filter(Boolean)
                       .join("\n"),

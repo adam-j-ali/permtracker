@@ -102,5 +102,5 @@ export async function ReportedMedianNow({ step, place, brief = false }: { step: 
   const cases = `${formatInt(s.n)} ${s.n === 1 ? "case" : "cases"}`;
   if (brief) return <>{`${days} (${cases})`}</>;
   const waiting = stillWaitingShort(s.open);
-  return <>{`${days} (the median of ${cases} that finished it in ${windowText(s.windowDays)}${averageWords(s) ? `, ${averageWords(s)}` : ""}${waiting ? `; ${waiting}` : ""})`}</>;
+  return <>{`${days} (half of the ${cases} that finished it took this or less in ${windowText(s.windowDays)}${averageWords(s) ? `, ${averageWords(s)}` : ""}${waiting ? `; ${waiting}` : ""})`}</>;
 }

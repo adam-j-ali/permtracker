@@ -29,7 +29,7 @@ function groupLead(view: TimingView): string {
   const g = view.group!;
   const placed = `DOL put this application in group ${g.letter} of ${g.of} in its ${g.season} lottery, and works the groups in order.`;
   if (g.days.basis === "this group's own decisions") {
-    return `${placed} Half of group ${g.letter}'s applications this season were decided by day ${view.days.typical} after filing, the middle half ${view.days.from} to ${view.days.to} days.`;
+    return `${placed} Half of group ${g.letter}'s applications this season were decided by day ${view.days.typical} after filing, half between day ${view.days.from} and day ${view.days.to}.`;
   }
   const more = g.morePercent === 0 ? "as many applications" : `${Math.abs(g.morePercent)}% ${g.morePercent > 0 ? "more" : "fewer"} applications`;
   const anchor = g.days.basis === "this season's group A" ? ", set from how fast this season's group A went," : "";
@@ -110,7 +110,7 @@ export function SeasonalTimingPanel({
       </div>{" "}
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft">
         <li>
-          <span className="mr-1 inline-block h-3 w-5 border border-data-warn-ink align-middle" style={{ background: stageFill(null) }} /> Middle half
+          <span className="mr-1 inline-block h-3 w-5 border border-data-warn-ink align-middle" style={{ background: stageFill(null) }} /> Half between
         </li>{" "}
         <li>
           <span className="mr-1 inline-block h-3 w-1 bg-foreground align-middle" /> Most often
@@ -140,7 +140,7 @@ export function SeasonalTimingPanel({
       {checked ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           Tested on {checked.cases.toLocaleString("en-US")} later {view.visa} decisions,{" "}
-          {formatShareOf(checked.share, 1)} landed inside the middle half drawn this way. A perfect estimate puts half there.
+          {formatShareOf(checked.share, 1)} landed inside the range drawn this way. A perfect estimate puts half there.
         </p>
       ) : null}{" "}
       {view.group ? (

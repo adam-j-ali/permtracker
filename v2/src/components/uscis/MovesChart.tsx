@@ -48,7 +48,7 @@ export function MovesChart({ days, kinds, what }: { days: readonly MovesChartDay
           parts: [{ value: d.counts[kind.key] ?? 0, fill: kind.fill }],
           top: formatInt(d.counts[kind.key] ?? 0),
         }))}
-        label={`${what} our sample saw each day, ${kind.name.toLowerCase()}`}
+        label={`${what} we saw each day, ${kind.name.toLowerCase()}`}
         first={days[0]!.words}
         last={days[days.length - 1]!.words}
         unit={kind.name.toLowerCase()}

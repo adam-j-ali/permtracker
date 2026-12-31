@@ -81,10 +81,10 @@ export function PremiumSpeed({ doc, className = "" }: { doc: PremiumSpeedDoc | n
         {v.weeks.length >= LINE_WEEKS ? (
           <SeriesLines
             className="mt-3"
-            label="Median business days to a premium I-140's approval, by week"
-            unit="Median business days"
+            label="Typical business days to a premium I-140's approval, by week"
+            unit="Typical business days"
             counts={["business day", "business days"]}
-            series={[{ key: "now", label: "Median", look: "blue" }]}
+            series={[{ key: "now", label: "Typical", look: "blue" }]}
             points={v.weeks.map((w) => ({ key: w.monday, label: `Week of ${longDate(w.monday)}`, tick: dayTicks(v.weeks.map((x) => x.monday))(w.monday), values: { now: w.median } }))}
           />
         ) : null}

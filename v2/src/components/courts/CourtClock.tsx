@@ -69,10 +69,10 @@ export function CourtClock({ courts, fy, fixed }: { courts: readonly ClockCourt[
             </p>{" "}
             <BarRows
               className="mt-4"
-              label="This case's days open beside the court's median"
+              label="This case's days open beside the court's typical time"
               rows={[
                 { key: "case", label: "This case", value: clock.days, text: `${formatInt(clock.days)} days`, tone: "primary" },
-                { key: "median", label: `${court.title} median`, value: clock.median, text: `${formatInt(clock.median)} days`, tone: "blue" },
+                { key: "median", label: `${court.title}, typical`, value: clock.median, text: `${formatInt(clock.median)} days`, tone: "blue" },
               ]}
             />{" "}
             <p className="mt-4 text-base leading-relaxed text-soft">
@@ -80,7 +80,7 @@ export function CourtClock({ courts, fy, fixed }: { courts: readonly ClockCourt[
             </p>
           </>
         ) : court && court.median === null ? (
-          <p className="text-base text-soft">{`This court decided too few cases in FY${fy} for a median.`}</p>
+          <p className="text-base text-soft">{`This court decided too few cases in FY${fy} for a typical time.`}</p>
         ) : ahead ? (
           <p className="text-base text-soft">That day is still ahead. Enter the day the case began.</p>
         ) : null}

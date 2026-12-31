@@ -82,7 +82,7 @@ export async function h1bMetadata(state: string): Promise<Metadata> {
   const path = state === NATION ? H1B_PATH : `${H1B_PATH}/${stateSlug(state)}`;
   const t = title(state);
   let description =
-    "The 100 busiest H-1B employers each fiscal year, nationally and by state, from DOL's certified LCAs and USCIS's approvals, with median pay.";
+    "The 100 busiest H-1B employers each fiscal year, nationally and by state, from DOL's certified LCAs and USCIS's approvals, with typical pay.";
   if (summary && state !== NATION) {
     const y = defaultYear(summary, state);
     const by: H1bBasis = hasBasis(y, "lca", state) ? "lca" : "uscis";
@@ -96,7 +96,7 @@ export async function h1bMetadata(state: string): Promise<Metadata> {
       `${lead} The 100 busiest H-1B employers in ${name} each year, from DOL's LCAs and USCIS's approvals.`,
       `${lead} The busiest H-1B employers in ${name}, from DOL and USCIS.`,
       // Without the lead, still over the audit's 110-character floor (Pennsylvania and New Jersey fell under it).
-      `The 100 busiest H-1B employers in ${name} each fiscal year, ranked by DOL's certified LCAs and USCIS's approvals, with median pay.`,
+      `The 100 busiest H-1B employers in ${name} each fiscal year, ranked by DOL's certified LCAs and USCIS's approvals, with typical pay.`,
       `The busiest H-1B employers in ${name} each fiscal year, from DOL's certified LCAs and USCIS's approvals.`,
     ]);
   }
@@ -149,7 +149,7 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         `Employers ranked by certified H-1B Labor Condition Applications (DOL${firstLca ? `, FY${firstLca} on` : ""}) and by H-1B approvals (USCIS's Employer Data Hub, FY2009 on), with positions, median yearly wage and approvals.`,
       url: `${SITE_URL}${path}`,
       temporalCoverage: summary ? `${summary.years[summary.years.length - 1]!.fy - 1}-10-01/..` : undefined,
-      variableMeasured: ["Certified H-1B LCAs", "Positions", "Median yearly wage", "USCIS H-1B approvals"],
+      variableMeasured: ["Certified H-1B LCAs", "Positions", "Typical yearly wage", "USCIS H-1B approvals"],
     }),
   ];
   if (listed.length > 0 && year) {
@@ -245,7 +245,7 @@ export async function H1bEmployersPage({ state }: { state: string }) {
             {"DOL's figures count certified LCAs for the H-1B class only (H-1B1 and E-3 left out), in the fiscal " +
               "year of DOL's decision, at the worksite's state. Positions are the workers each LCA covers. Median " +
               "pay is the middle yearly wage over the employer's certified LCAs, annualised from the unit DOL " +
-              "printed. An amount that can't be pay for its unit is left out, and a median of fewer than five " +
+              "printed. An amount that can't be pay for its unit is left out, and a typical wage over fewer than five " +
               "filings isn't shown. \"Senior roles\" is the share at wage level III or IV, over 20 or more leveled " +
               "LCAs."}
           </KeepWhole>

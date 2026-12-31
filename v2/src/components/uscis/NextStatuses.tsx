@@ -31,7 +31,7 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 export function windowLine(doc: NextStatusesDoc): string {
   const from = formatAsOf(doc.from) ?? doc.from;
   const to = formatAsOf(doc.as_of) ?? doc.as_of;
-  return `From the moves our sample saw in the ${formatDays(doc.days)} from ${from} to ${to}.`;
+  return `From the moves we saw in the ${formatDays(doc.days)} from ${from} to ${to}.`;
 }
 
 /** How the figures are counted, folded under them. */
@@ -39,10 +39,10 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
   return (
     <FinePrint summary="How we count what comes next" className={className}>
       <p>
-        {`The figures count the moves our sample saw in its last ${formatDays(doc.days)}. A status that usually lasts longer than that shows only its quicker cases so far.`}
+        {`The figures count the moves we saw in the last ${formatDays(doc.days)}. A status that usually lasts longer than that shows only its quicker cases so far.`}
       </p>{" "}
       <p className="mt-2">
-        These come from our large sample of USCIS receipts. When a
+        These come from the USCIS receipts we check. When a
         case&apos;s status changes, that&apos;s a move from the old status to the new one. Each case counts once for
         each status it leaves, and only moves made in the last {formatInt(doc.window)} days count, so the figures
         follow what USCIS does now.
@@ -102,7 +102,7 @@ export function NextList({ entry, from = 0, to }: { entry: NextEntry; from?: num
             </span>{" "}
             <p className="text-sm text-muted-foreground">
               {`${formatInt(s.n)} of ${formatInt(entry.moves)} cases`}
-              {s.median !== null ? `, a median of ${formatDays(s.median)} later, from the ${formatInt(s.timed)} we could time` : ""}{" "}
+              {s.median !== null ? `, half within ${formatDays(s.median)}, from the ${formatInt(s.timed)} we could time` : ""}{" "}
             </p>
           </li>
         );
@@ -129,7 +129,7 @@ export function NextStatusCard({ doc, form, status }: { doc: NextStatusesDoc | n
       {sentence ? <p className="mt-2 max-w-2xl text-lg leading-relaxed">{keepWhole(sentence)}</p> : null}{" "}
       {pooled && form ? (
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {keepWhole(`Too few ${form} cases have left this status in our sample for figures of their own, so these count every form together.`)}
+          {keepWhole(`Too few ${form} cases we check have left this status for figures of their own, so these count every form together.`)}
         </p>
       ) : null}{" "}
       <NextList entry={entry} to={more > 1 ? NEXT_SHOWN : undefined} />{" "}
@@ -152,7 +152,7 @@ function entryLine(e: NextEntry): string {
   const parts = e.next.map((s) => {
     const { share, low, high } = nextShare(s.n, e.moves);
     const margin = low && high && low !== high ? ` (likely ${low} to ${high})` : "";
-    const median = s.median !== null ? `, a median of ${formatDays(s.median)}` : "";
+    const median = s.median !== null ? `, half within ${formatDays(s.median)}` : "";
     return `${s.status ? `“${s.status}”` : "any other status"} ${share}${margin}${median}`;
   });
   return `${e.form}, after “${e.status}”: ${parts.join("; ")}. From ${formatInt(e.moves)} cases.`;

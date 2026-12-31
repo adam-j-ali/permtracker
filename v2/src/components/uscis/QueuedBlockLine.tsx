@@ -25,7 +25,7 @@ export async function QueuedBlockLine({ receipt }: { receipt: string }) {
   const received = numbersFollowDates(block) ? blockCoverage(figures?.[block], block).received : undefined;
   return (
     <p className="mt-3 max-w-2xl text-base leading-relaxed">
-      {`Block ${block}${received ? `, received about ${receivedSpan(received)}` : ""}: our sample has checked ${formatInt(mix.total)} cases there, ${formatInt(count("approved"))} approved and ${formatInt(count("waiting") + count("rfe"))} still open, as of ${formatAsOf(rows.as_of) ?? rows.as_of}.`}{" "}
+      {`Block ${block}${received ? `, received about ${receivedSpan(received)}` : ""}: we have checked ${formatInt(mix.total)} cases there, ${formatInt(count("approved"))} approved and ${formatInt(count("waiting") + count("rfe"))} still open, as of ${formatAsOf(rows.as_of) ?? rows.as_of}.`}{" "}
       <IntentLink href={`/uscis-receipt-blocks/${block}`} className="link inline-flex min-h-11 items-center font-semibold">
         See the block
       </IntentLink>

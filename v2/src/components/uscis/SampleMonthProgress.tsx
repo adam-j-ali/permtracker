@@ -182,12 +182,12 @@ export function SampleMonthProgress({
       {reached ? (
         <p className="max-w-3xl text-lg leading-relaxed">
           {keepWhole(
-            `That's the newest month with at least half its cases decided, out of ${formatInt(reached.reached.counted)} in our sample.${reached.next ? ` For ${monthWords(reached.next.month)}, ${shareOf(reached.next.decided, reached.next.counted)} are decided.` : ""}`,
+            `That's the newest month with at least half its cases decided, out of ${formatInt(reached.reached.counted)} we checked.${reached.next ? ` For ${monthWords(reached.next.month)}, ${shareOf(reached.next.decided, reached.next.counted)} are decided.` : ""}`,
           )}
         </p>
       ) : (
         <p className="max-w-3xl text-lg leading-relaxed">
-          {keepWhole(`No month has half its ${which} decided yet, among months with 30 or more cases in our sample.`)}
+          {keepWhole(`No month has half its ${which} decided yet, among months with 30 or more cases we checked.`)}
         </p>
       )}{" "}
       {mix ? (
@@ -236,7 +236,7 @@ export function SampleMonthProgress({
       {/* What is counted and when stays open under the chart; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
-          paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Only ${which} are in these months. ${note ? `${note} ` : ""}From our large sample of USCIS receipts, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
+          paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Only ${which} are in these months. ${note ? `${note} ` : ""}From the USCIS receipts we check, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
         )}{" "}
         <IntentLink href="/uscis-receipt-blocks" className="link font-bold">
           Where approvals stand, block by block

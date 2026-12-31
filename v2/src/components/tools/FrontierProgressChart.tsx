@@ -124,7 +124,7 @@ function FrontierSvg({
     x: px(xs[i]!),
     y: py(ys[i]!),
     label: `Decisions in ${formatMonth(p.decisionMonth)}`,
-    value: `Median filing month: ${formatMonth(p.medianFilingMonth)}`,
+    value: `Typical filing month: ${formatMonth(p.medianFilingMonth)}`,
     detail: `Across ${p.decisions.toLocaleString("en-US")} decisions`,
   }));
 
@@ -314,7 +314,7 @@ function FrontierTable({
       noun="months"
       columns={[
         { label: "Decisions in", className: FRONTIER_HEAD, keys: newestFirst.map((p) => p.decisionMonth), date: true, descending: true },
-        { label: "Median filing month", className: FRONTIER_HEAD, keys: newestFirst.map((p) => p.medianFilingMonth), date: true, descending: true },
+        { label: "Typical filing month", className: FRONTIER_HEAD, keys: newestFirst.map((p) => p.medianFilingMonth), date: true, descending: true },
         { label: "Advanced", className: `${FRONTIER_HEAD} text-right`, keys: newestFirst.map((p) => advance.get(p.decisionMonth) ?? null), descending: true },
         { label: "Decisions", className: `${FRONTIER_HEAD} text-right`, keys: newestFirst.map((p) => p.decisions), descending: true, fold: true },
       ]}

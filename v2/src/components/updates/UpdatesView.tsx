@@ -14,7 +14,7 @@ const STAGE: Record<string, string> = reported.updateStages;
 /** The one line that answers: how long to the first, and how long between two. */
 function answerLine(f: UpdateFigures): string {
   if (f.first && f.gap) {
-    return `Of those who noted updates, half had the first by day ${formatInt(f.first.median)} after filing. The middle gap between two was ${formatInt(f.gap.median)} days.`;
+    return `Of those who noted updates, half had the first by day ${formatInt(f.first.median)} after filing. Half of the gaps between two were ${formatInt(f.gap.median)} days or less.`;
   }
   return `${formatInt(f.people)} people who shared noted ${formatInt(f.updates)} account updates.`;
 }

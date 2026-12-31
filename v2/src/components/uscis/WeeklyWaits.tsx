@@ -119,10 +119,10 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
       </div>{" "}
       <SeriesLines
         className="mt-6"
-        label={`Median wait of ${w.form}s approved each week`}
-        unit={`Median wait, in ${unit[1]}`}
+        label={`Typical wait of ${w.form}s approved each week`}
+        unit={`Typical wait, in ${unit[1]}`}
         counts={unit}
-        series={[{ key: "now", label: "Median wait", look: "blue" }, ...(withYear ? [{ key: "ago", label: "A year earlier", look: "yellow" } as const] : [])]}
+        series={[{ key: "now", label: "Typical wait", look: "blue" }, ...(withYear ? [{ key: "ago", label: "A year earlier", look: "yellow" } as const] : [])]}
         points={weekly(drawn).map(([monday, x]) => ({
           key: monday,
           label: `Week of ${longDate(monday)}`,
@@ -141,9 +141,9 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
       <FinePrint summary="How we count this" className="mt-3">
         <p>
           <KeepWhole>
-            {`These are the ${w.form}s in our own large sample of USCIS receipts, by the approval day on USCIS's notice. Few approved cases still show the day USCIS received them, so most take it from the receipt numbers around them, which can be off by ${w.dated_within === 1 ? "a day or two" : `about ${w.dated_within} days`}.`}
+            {`These are the ${w.form}s on the USCIS receipts we check, by the approval day on USCIS's notice. Few approved cases still show the day USCIS received them, so most take it from the receipt numbers around them, which can be off by ${w.dated_within === 1 ? "a day or two" : `about ${w.dated_within} days`}.`}
           </KeepWhole>{" "}
-          {`"Give or take" is the wider side of the median's 95% range, or how far those days can be off when that's more. When one side is at least twice the other, we print the range. For the week shown the range is ${waitWords(w, week[3])} to ${waitWords(w, week[4])}. We call it a change only when the two weeks' ranges, as printed, don't meet. A week with fewer than ${formatInt(w.minWeek)} approvals isn't listed.`}
+          {`"Give or take" is the wider side of the typical wait's 95% range, or how far those days can be off when that's more. When one side is at least twice the other, we print the range. For the week shown the range is ${waitWords(w, week[3])} to ${waitWords(w, week[4])}. We call it a change only when the two weeks' ranges, as printed, don't meet. A week with fewer than ${formatInt(w.minWeek)} approvals isn't listed.`}
           {quarter && !split ? ` ${quarter}` : ""}
         </p>
       </FinePrint>

@@ -374,10 +374,10 @@ export function WageLevelsTool({
           {history.market?.median != null ? (
             <p className="max-w-3xl text-base leading-relaxed">
               <span className="font-bold">The market here: </span>
-              employers in this area report paying everyone in this job a median of{" "}
+              employers in this area report paying everyone in this job typically{" "}
               <span className="font-heading text-xl font-bold tabular-nums">{usd(history.market.median)}</span>
               {history.market.p25 != null && history.market.p75 != null
-                ? `, the middle half ${usd(history.market.p25)} to ${usd(history.market.p75)}`
+                ? `, half of them between ${usd(history.market.p25)} and ${usd(history.market.p75)}`
                 : ""}{" "}
               (BLS, {history.market.series}).
             </p>

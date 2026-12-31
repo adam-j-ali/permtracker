@@ -75,7 +75,7 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
         <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold gap-1.5">How it&apos;s worked out{" "}<FoldCaret /></summary>{" "}
         <p className="text-base leading-relaxed">
           <KeepWhole>
-            {`USCIS reports how many ${form}s are pending each month and how many it received. We take off the later ones still open, using the share our sample of receipts finds open in each filing month. To check it, we work out how many have been open over six months the same way: about ${roughCount(r.check.ours)}, where USCIS's own count is ${roughCount(r.check.uscis)}.${r.fewerThan ? " Past a year back it's only a ceiling." : ""}`}
+            {`USCIS reports how many ${form}s are pending each month and how many it received. We take off the later ones still open, using the share of the receipts we check that are still open in each filing month. To check it, we work out how many have been open over six months the same way: about ${roughCount(r.check.ours)}, where USCIS's own count is ${roughCount(r.check.uscis)}.${r.fewerThan ? " Past a year back it's only a ceiling." : ""}`}
           </KeepWhole>
         </p>{" "}
         <IntentLink href={`/uscis-processing-times/${form.toLowerCase()}`} className="link inline-flex min-h-11 items-center font-semibold">

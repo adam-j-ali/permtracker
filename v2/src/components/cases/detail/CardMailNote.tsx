@@ -23,7 +23,7 @@ export function CardMailNote({ caseData, className }: { caseData: Record<string,
       {mail && mail.median !== null ? (
         <p>
           <KeepWhole>
-            {`The card came a median of ${formatInt(mail.median)} days after approval${middle}, for ${formatInt(mail.n)} people who shared their dates in ${windowText(mail.windowDays)}.`}
+            {`Half got the card within ${formatInt(mail.median)} days of approval${middle}, for ${formatInt(mail.n)} people who shared their dates in ${windowText(mail.windowDays)}.`}
           </KeepWhole>
         </p>
       ) : null}{" "}

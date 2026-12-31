@@ -119,7 +119,7 @@ export function CaseEstimatePanel({
             <b className="font-semibold text-foreground">
               about {est.stageDuration.p50.toLocaleString("en-US")} days
             </b>
-            {" "}(the median).{" "}
+            {" "}(the typical one).{" "}
             <span className="text-muted-foreground">
               Measured over {est.stageDuration.eligible.toLocaleString("en-US")} cases followed from arrival: time
               at this stage. It isn&apos;t time to a decision.

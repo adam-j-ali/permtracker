@@ -58,7 +58,7 @@ export function PeriodView({
   const dates = receipts === "only" ? RECEIPT_DATES : CASE_DATES;
   const shown = grain ?? view.grain;
   const sample = receipts
-    ? "USCIS receipts are the ones our sample checked: counted by the month USCIS received each, or by the day the sample first saw it decided."
+    ? "USCIS receipts are the ones we checked: counted by the month USCIS received each, or by the day we first saw it decided."
     : null;
   const said = [note, sample].filter(Boolean).join(" ") || undefined;
   return (
@@ -90,7 +90,7 @@ export function PeriodView({
       grain={shown}
       onPick={onPick}
       note={said}
-      currentNote={`The hatched bar is the period still under way: its count grows as ${receipts === "only" ? "our sample checks more receipts" : filed ? "new filings show up in DOL's record" : "DOL decides more cases"}.`}
+      currentNote={`The hatched bar is the period still under way: its count grows as ${receipts === "only" ? "we check more receipts" : filed ? "new filings show up in DOL's record" : "DOL decides more cases"}.`}
       marked={marked}
     />
   );

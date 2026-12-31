@@ -66,7 +66,7 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
             <span className={`h-full ${CASE_STATUS_FILL.flat}`} style={{ width: `${(100 * (ahead.checked - ahead.open)) / ahead.checked}%` }} />
           </div>{" "}
           <p className="mt-2 text-base leading-relaxed">
-            {`Of the ${ahead.checked.toLocaleString("en-US")} lower ${form} numbers in block ${block} our sample checked, ${ahead.open.toLocaleString("en-US")} are still waiting or answering an evidence request, and ${(ahead.checked - ahead.open).toLocaleString("en-US")} are decided. Numbers we didn't check can be open too, and USCIS doesn't always decide in receipt order, so read it as a guide.`}
+            {`Of the ${ahead.checked.toLocaleString("en-US")} lower ${form} numbers in block ${block} we checked, ${ahead.open.toLocaleString("en-US")} are still waiting or answering an evidence request, and ${(ahead.checked - ahead.open).toLocaleString("en-US")} are decided. Numbers we didn't check can be open too, and USCIS doesn't always decide in receipt order, so read it as a guide.`}
           </p>
         </div>
       ) : null}{" "}

@@ -38,7 +38,7 @@ describe("StatePay", () => {
     fireEvent.click(screen.getByRole("button", { name: "Highest pay" }));
     // The small state is drawn, and its tails stay unsaid.
     const tip = container.querySelector<HTMLElement>('[data-tip^="ZZ"]')!.dataset.tip!;
-    expect(tip).toContain("Middle half");
+    expect(tip).toContain("Half between");
     expect(tip).not.toContain("90%");
   });
 

@@ -109,7 +109,7 @@ function SeasonalPart({ seasonal }: { seasonal: SeasonalRecord }) {
     { label: "Still open at DOL", value: seasonal.pending === null ? "no live read" : formatInt(seasonal.pending) },
   ];
   if (seasonal.workersCertified !== null) figures.push({ label: "Workers certified", value: formatInt(seasonal.workersCertified) });
-  if (seasonal.medianHourlyWage !== null) figures.push({ label: "Median wage offered", value: `$${seasonal.medianHourlyWage.toFixed(2)} an hour` });
+  if (seasonal.medianHourlyWage !== null) figures.push({ label: "Typical wage offered", value: `$${seasonal.medianHourlyWage.toFixed(2)} an hour` });
   return (
     <>
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 [&>*]:min-w-0 sm:grid-cols-2">

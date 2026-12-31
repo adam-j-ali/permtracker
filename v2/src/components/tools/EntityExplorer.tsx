@@ -42,7 +42,7 @@ const CONFIG = {
     noun: "employers",
     placeholder: "Microsoft, Deloitte, a hospital…",
     caption:
-      "Every PERM sponsor with filings, certifications, denials, approval rate and median processing days",
+      "Every PERM sponsor with filings, certifications, denials, approval rate and typical processing days",
     searchText: entitySearchText("employer"),
   },
   attorney: {
@@ -52,7 +52,7 @@ const CONFIG = {
     noun: "law firms",
     placeholder: "Fragomen, Berry Appleman…",
     caption:
-      "Every law firm filing PERM cases with volume, approval rate and median processing days",
+      "Every law firm filing PERM cases with volume, approval rate and typical processing days",
     searchText: entitySearchText("attorney"),
   },
   occupation: {
@@ -62,7 +62,7 @@ const CONFIG = {
     noun: "occupations",
     placeholder: "Software developers, 15-1252…",
     caption:
-      "Every PERM occupation with filings, median offered wage, approval rate and median processing days",
+      "Every PERM occupation with filings, typical offered wage, approval rate and typical processing days",
     searchText: entitySearchText("occupation"),
   },
 } as const;

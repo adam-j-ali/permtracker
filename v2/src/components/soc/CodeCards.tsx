@@ -59,7 +59,7 @@ function Card({ code, summary, total, top, pay }: { code: TitleCode; summary: Co
             {`Job Zone ${summary.zoneLabel}: ${summary.zoneName}`}
           </span>
         ) : null}{" "}
-        {pay ? <span className="border-2 border-border bg-sage px-2.5 py-1 text-sm">{`BLS median ${formatDollars(pay)} a year`}</span> : null}
+        {pay ? <span className="border-2 border-border bg-sage px-2.5 py-1 text-sm">{`BLS typical pay ${formatDollars(pay)} a year`}</span> : null}
       </div>
     </article>
   );

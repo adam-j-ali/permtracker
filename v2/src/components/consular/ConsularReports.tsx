@@ -114,7 +114,7 @@ function afterRow(c: ReportCategoryCell): BarRow {
     nullText: "Too few finished yet",
     text: a.median !== null ? countWords(a.median, "day") : "Too few finished yet",
     tone: "green",
-    tip: `${c.label}\n${a.median !== null ? `Median ${countWords(a.median, "day")} to the approval or the visa` : "Too few finished yet"}\n${counts}\n${SELF_REPORTED}`,
+    tip: `${c.label}\n${a.median !== null ? `Typically ${countWords(a.median, "day")} to the approval or the visa` : "Too few finished yet"}\n${counts}\n${SELF_REPORTED}`,
   };
 }
 
@@ -242,7 +242,7 @@ export function ConsularReports({
               icon={<ClockCountdownIcon weight="bold" />}
               label="NVC complete to interview, in reports here"
               value={`${formatInt(view.wait.median)} days`}
-              note={`Median of ${countWords(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${averageWords(view.wait) ? `: ${averageWords(view.wait)}` : ""}${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}.`}
+              note={`Typical over ${countWords(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${averageWords(view.wait) ? `: ${averageWords(view.wait)}` : ""}${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}.`}
             /> : null}
           </FigureRow>
 
@@ -426,7 +426,7 @@ export function ConsularReports({
             <FigurePlate
               title="From the interview to the visa"
               subject="Appointments in the last six months"
-              caption={`Days from the interview or the drop box to the approval or the visa, the median of the reports that finished, always beside the count still waiting: a median of the finished alone looks quicker than the wait is. A row shows once ${MIN_REPORTS} people have reported an appointment, and its median once ${MIN_REPORTS} have finished.`}
+              caption={`Days from the interview or the drop box to the approval or the visa, the typical time of the reports that finished, always beside the count still waiting: a typical time over the finished alone looks quicker than the wait is. A row shows once ${MIN_REPORTS} people have reported an appointment, and its median once ${MIN_REPORTS} have finished.`}
               className="mt-10"
             >
               <BarRows
@@ -451,7 +451,7 @@ export function ConsularReports({
       <FinePrint summary="What these reports can't tell you" className="mt-8">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
           <p>
-            <b>They aren&apos;t a sample of everyone.</b> People with a 221(g) or a refusal are likelier to say so than
+            <b>They don&apos;t speak for everyone.</b> People with a 221(g) or a refusal are likelier to say so than
             people whose visa came the next week. A share here is what the people who reported saw. It isn&apos;t the
             post&apos;s rate.
           </p>{" "}

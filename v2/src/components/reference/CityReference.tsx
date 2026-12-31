@@ -171,7 +171,7 @@ export async function CityReference({
           source="BLS Occupational Employment and Wage Statistics; DOL OFLC wage tables"
           className="mt-10"
         >
-          <PayBars rows={payBars(bands)} label={`Median pay in ${label}, by job`} />
+          <PayBars rows={payBars(bands)} label={`Typical pay in ${label}, by job`} />
           <PagedTable
             label={`Market pay and DOL wage levels in ${label}`}
             className="mt-6"
@@ -181,7 +181,7 @@ export async function CityReference({
             noun="jobs"
             columns={[
               { label: "Job", className: "py-2 pr-4 font-bold", keys: bands.map((b) => b.label) },
-              { label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.pay?.median ?? null), descending: true },
+              { label: "BLS typical", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.pay?.median ?? null), descending: true },
               ...["I", "II", "III", "IV"].map((l, i) => ({ label: `Level ${l}`, className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.levels?.[i] ?? null), descending: true, fold: true })),
             ]}
             rows={bands.map((b) => {

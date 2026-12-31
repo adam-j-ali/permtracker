@@ -104,7 +104,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
         </div>
       </ChartTips>{" "}
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-        {`Denied: ${formatInt(pair.denied.now)}, against ${formatInt(pair.denied.before)} the week before. These are the cases our sample checks, by the day on USCIS's own notice. The newest days wait until we've looked at nearly every open case again, so both weeks are whole.`}
+        {`Denied: ${formatInt(pair.denied.now)}, against ${formatInt(pair.denied.before)} the week before. These are the cases we check, by the day on USCIS's own notice. The newest days wait until we've looked at nearly every open case again, so both weeks are whole.`}
       </p>{" "}
       <div className="sr-only">
         <table>

@@ -60,7 +60,7 @@ export function StepTimeline({ lead }: { lead: RecruitmentSummary["lead"] }) {
           </Fragment>
         ))}
       </ol>{" "}
-      <p className="mt-3 text-sm text-muted-foreground">{`Each day is the median, over ${formatInt(steps[0]!.s.n)} cases.`}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{`Each day is the typical one, over ${formatInt(steps[0]!.s.n)} cases.`}</p>
     </div>
   );
 }

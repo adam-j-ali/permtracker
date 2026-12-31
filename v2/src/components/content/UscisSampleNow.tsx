@@ -43,13 +43,13 @@ export async function UscisSampleNow({ form }: { form: string }) {
         {keepWhole(
           reached
             ? `USCIS has decided at least half the ${withIoeNumbers(`${form}s`)} filed through ${monthWords(reached.reached.month)}: ${progressShare(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} checked cases.`
-            : `No month has half its ${withIoeNumbers(`${form}s`)} decided yet, among months with 30 or more cases in our sample.`,
+            : `No month has half its ${withIoeNumbers(`${form}s`)} decided yet, among months with 30 or more cases we checked.`,
         )}
       </p>{" "}
       <KindsBreakNote form={form} className="mt-3" />{" "}
       <figcaption className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {keepWhole(
-          `From our large sample of USCIS receipts, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. ${IOE_NUMBERS} only.${mix ? ` ${mix}` : ""}`,
+          `From the USCIS receipts we check, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. ${IOE_NUMBERS} only.${mix ? ` ${mix}` : ""}`,
         )}{" "}
         <IntentLink href={href} className="link">
           {keepWhole(`Every filing month for the ${form}`)}

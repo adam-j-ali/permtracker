@@ -207,7 +207,7 @@ export function I140QueueEstimator({
         {quarterlyMedian ? (
           <div className="bg-card p-6 sm:p-8">
             <p className="text-sm font-bold text-muted-foreground">
-              <KeepWhole>{"USCIS quarterly median, all I-140s"}</KeepWhole>
+              <KeepWhole>{"USCIS quarterly typical time, all I-140s"}</KeepWhole>
             </p>{" "}
             <p className="mt-2 font-heading text-2xl font-bold leading-none">
               {Number.isInteger(quarterlyMedian.months) ? quarterlyMedian.months : quarterlyMedian.months.toFixed(1)} months
@@ -215,9 +215,9 @@ export function I140QueueEstimator({
             <p className="mt-3 text-base leading-relaxed text-muted-foreground">
               <KeepWhole>{"Half of every I-140 decided in "}</KeepWhole>{quarterlyMedian.quarterLabel} took less
               {quarterlyMedian.completed !== null ? `, over ${quarterlyMedian.completed.toLocaleString("en-US")} decisions` : ""}.
-              This is one median across every subtype. The figure beside it covers 80% of cases, per subtype.{" "}
+              This is one typical time across every subtype. The figure beside it covers 80% of cases, per subtype.{" "}
               <IntentLink href="/uscis-processing-times" className="link">
-                Every form&apos;s median
+                Every form&apos;s typical time
               </IntentLink>
               .
             </p>

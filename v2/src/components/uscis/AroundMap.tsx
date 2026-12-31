@@ -110,7 +110,7 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
         {view.of > 0 ? (
           <AroundNumbers counts={view.counts} checked={view.of} span={span} />
         ) : (
-          <p className="text-base">{`Our sample has checked none of the ${formatInt(MAP_SPAN * 2)} numbers nearest yours.`}</p>
+          <p className="text-base">{`We haven't checked any of the ${formatInt(MAP_SPAN * 2)} numbers nearest yours.`}</p>
         )}{" "}
         {movedAll > 0 ? moves : null}
       </div>
@@ -153,12 +153,12 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
         {view.of > 0 ? (
           <AroundNumbers counts={view.counts} checked={view.of} span={span} form={form ? { name: form, ofChecked: view.checked } : undefined} />
         ) : (
-          <p className="text-base">Our sample checked none of these. A wider look may find some.</p>
+          <p className="text-base">We checked none of these. A wider look may find some.</p>
         )}{" "}
         {movedAll > 0 ? moves : null}
       </div>{" "}
       <div className="mt-5" aria-hidden="true">
-        <p className="mb-3 text-sm text-muted-foreground">A colored square is a number our sample checked. An empty one hasn&apos;t been checked.</p>{" "}
+        <p className="mb-3 text-sm text-muted-foreground">A colored square is a number we checked. An empty one hasn&apos;t been checked.</p>{" "}
         <p className="mb-1 text-sm text-muted-foreground">Lower numbers</p>
         {draw(rows.lower)}
         <p className="my-2 flex items-center gap-2 font-mono text-sm font-bold">

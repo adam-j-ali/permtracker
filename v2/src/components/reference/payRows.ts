@@ -20,11 +20,11 @@ const LEVEL_NAMES = ["I", "II", "III", "IV"] as const;
 function payTip(row: PayRow): string {
   const lines = [row.label];
   const add = (name: string, value: number | null | undefined) => value != null && lines.push(`${name}: ${formatDollars(value)}`);
-  add("10th percentile", row.pay?.p10);
-  add("25th percentile", row.pay?.p25);
-  add("Median", row.pay?.median);
-  add("75th percentile", row.pay?.p75);
-  add("90th percentile", row.pay?.p90);
+  add("1 in 10 earn less", row.pay?.p10);
+  add("1 in 4 earn less", row.pay?.p25);
+  add("Typical", row.pay?.median);
+  add("1 in 4 earn more", row.pay?.p75);
+  add("1 in 10 earn more", row.pay?.p90);
   (row.levels ?? []).forEach((v, i) => add(`DOL Level ${LEVEL_NAMES[i]}`, v));
   return lines.join("\n");
 }

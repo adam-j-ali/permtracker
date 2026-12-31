@@ -64,7 +64,7 @@ export function groupFigures(group: GroupSummary, years: readonly YearCount[], p
       ? { k: "Approval", v: formatApprovalRate(share), sub: tally, icon: "approval" }
       : { k: "Approval", v: "Not shown", sub: `${tally}: too few to rate`, icon: "approval" },
     {
-      k: "Median certified wage",
+      k: "Typical certified wage",
       v: group.medianWage == null ? "n/a" : `$${formatInt(Math.round(group.medianWage))}`,
       sub: group.medianWage == null ? "no wage on the decided cases" : "as filed, every year pooled",
       icon: "wage",

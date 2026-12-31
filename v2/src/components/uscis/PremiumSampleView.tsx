@@ -71,9 +71,9 @@ function checksLine(f: PremiumFormFigures | null, doc: PremiumClocksDoc, form: P
   // The period beside a share counted short of it, so 2% in 5 days on a 30-day clock reads as early, not as missed.
   const of = `, on a clock of ${PERIOD_WORDS[form]}`;
   if (s5 && s10) {
-    return `Of the premium ${form} clocks our sample watched begin, USCIS had approved, denied or asked for evidence on ${s5.share} within 5 business days and ${s10.share} within 10${of}.`;
+    return `Of the premium ${form} clocks we watched begin, USCIS had approved, denied or asked for evidence on ${s5.share} within 5 business days and ${s10.share} within 10${of}.`;
   }
-  if (s5) return `Of the premium ${form} clocks our sample watched begin, USCIS had approved, denied or asked for evidence on ${s5.share} within 5 business days${of}.`;
+  if (s5) return `Of the premium ${form} clocks we watched begin, USCIS had approved, denied or asked for evidence on ${s5.share} within 5 business days${of}.`;
   return null;
 }
 
@@ -89,7 +89,7 @@ function LeadFigures({ lead, form }: { lead: PremiumLead | null; form: PremiumFo
           icon={icon(HourglassMediumIcon)}
           label="Usually decided in"
           value={`${formatInt(lead.decidedIn.days)} business ${lead.decidedIn.days === 1 ? "day" : "days"}`}
-          note={`Half of the ${formatInt(lead.decidedIn.cases)} premium ${form}s our sample watched from the clock's start were approved or denied by then${
+          note={`Half of the ${formatInt(lead.decidedIn.cases)} premium ${form}s we watched from the clock's start were approved or denied by then${
             decidedRange(lead.decidedIn) ? ` (${decidedRange(lead.decidedIn)})` : ""
           }, a request for evidence and its answer counted in.`}
         />
@@ -148,7 +148,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
   return (
     <PageSection
       id="premium-sample"
-      title="Premium processing, in our sample"
+      title="Premium processing, on the receipts we check"
       foldOnPhone
       // On an I-129 page it's what people came for; elsewhere it opens when asked for.
       foldOnWide={form !== "I-129"}
@@ -159,7 +159,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
             ? `USCIS met the ${lead.period}-business-day clock in ${lead.met.share}.`
             : `DHS counts ${dhsShare} of premium ${form} fees refunded for a missed clock.`
       }
-      lede={tabled ? `Premium clocks our sample watched begin from ${from} to ${asOf}.` : undefined}
+      lede={tabled ? `Premium clocks we watched begin from ${from} to ${asOf}.` : undefined}
       className={className}
     >
       <LeadFigures lead={lead} form={form} />{" "}
@@ -176,15 +176,15 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
         {refunds && refunds.n > 0 && refunds.median_days !== null ? (
           <p className="mt-3 text-base leading-relaxed">
             <KeepWhole>
-              {`What a refund leads to: ${formatInt(refunds.n)} premium ${form}s in our sample show “Premium Processing Fee Will Be Refunded” as their newest status, the refund dated by USCIS a median of ${months(refunds.median_days)} before ${asOf}${refunds.over_a_year > 0 ? `, ${formatInt(refunds.over_a_year)} of them over a year` : ""}. A refund doesn't come with a decision, and these cases are still waiting.`}
+              {`What a refund leads to: ${formatInt(refunds.n)} premium ${form}s we check show “Premium Processing Fee Will Be Refunded” as their newest status, the refund dated by USCIS, half of them ${months(refunds.median_days)} or more before ${asOf}${refunds.over_a_year > 0 ? `, ${formatInt(refunds.over_a_year)} of them over a year` : ""}. A refund doesn't come with a decision, and these cases are still waiting.`}
             </KeepWhole>
           </p>
         ) : null}
       </div>{" "}
       {tabled ? (
-        <ScrollBox cue label="Premium clocks in our sample, by form" className="mt-6 border-t-2 border-[var(--object-border)]">
+        <ScrollBox cue label="Premium clocks we watched, by form" className="mt-6 border-t-2 border-[var(--object-border)]">
           <table className={`w-full ${decidedColumn ? "sm:min-w-[860px]" : "sm:min-w-[720px]"} border-collapse text-left text-base`}>
-            <caption className="sr-only">{`Premium clocks our sample watched begin from ${from} to ${asOf}, by form: ${decidedColumn ? "how long a premium case usually takes to be decided, " : ""}how many USCIS acted on within 5 and 10 business days and by the period's last day, how many of those it approved and asked for evidence on, and the refunds standing now`}</caption>
+            <caption className="sr-only">{`Premium clocks we watched begin from ${from} to ${asOf}, by form: ${decidedColumn ? "how long a premium case usually takes to be decided, " : ""}how many USCIS acted on within 5 and 10 business days and by the period's last day, how many of those it approved and asked for evidence on, and the refunds standing now`}</caption>
             <thead className="dark border-b border-black bg-[#141414] text-foreground">
               <tr>
                 <th scope="col" className="px-3 py-3 max-sm:px-2 text-sm font-bold">Form and its clock{" "}</th>
@@ -273,7 +273,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
       <FinePrint summary="How we count the premium clocks" className="mt-3">
         <p>
           <KeepWhole>
-            {`These come from our large sample of USCIS receipts, since ${from}. A clock begins at “Case Was Changed To A Premium Processing Case” or “Request For Premium Processing Services Was Received” (the I-129 and I-140), at “Premium Processing Clock Started for My Case”, and at each restart after an answer. The clock for an I-539 or an I-765 waits for every prerequisite, so only “Clock Started” or a restart begins theirs.`}
+            {`These come from the USCIS receipts we check, since ${from}. A clock begins at “Case Was Changed To A Premium Processing Case” or “Request For Premium Processing Services Was Received” (the I-129 and I-140), at “Premium Processing Clock Started for My Case”, and at each restart after an answer. The clock for an I-539 or an I-765 waits for every prerequisite, so only “Clock Started” or a restart begins theirs.`}
           </KeepWhole>
         </p>{" "}
         <p className="mt-2">
@@ -292,7 +292,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
           </KeepWhole>
         </p>{" "}
         <p className="mt-2">
-          {`The sample isn't every case. A premium case decided before our first look shows only its decision, so the sample can't count the cases that met the clock unseen, and can't give a refund rate the way DHS's count does. DHS's figures are from its tables 5 and 6, as filed on December 14, 2026.`}
+          {`We don't check every case. A premium case decided before our first look shows only its decision, so we can't count the cases that met the clock unseen, and can't give a refund rate the way DHS's count does. DHS's figures are from its tables 5 and 6, as filed on December 14, 2026.`}
         </p>
       </FinePrint>
     </PageSection>

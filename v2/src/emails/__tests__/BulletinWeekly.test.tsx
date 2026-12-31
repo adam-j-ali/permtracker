@@ -117,17 +117,17 @@ describe("the USCIS quarterly section (2026-09-22)", () => {
 
   it("renders the four medians the week the quarter lands, after the bulletin and before the notices", async () => {
     const html = await render(BulletinWeekly({ ...base, uscisQuarter: "FY2026 Q3", uscisMedians: medians }));
-    expect(words(html)).toContain("USCIS's quarterly medians, FY2026 Q3");
+    expect(words(html)).toContain("USCIS's quarterly typical times, FY2026 Q3");
     expect(words(html)).toContain("I-485 (employment): 6 months");
     expect(words(html)).toContain("I-131 advance parole: 5.8 months");
     expect(html).toContain("/uscis-processing-times");
-    expect(html.indexOf("visa bulletin")).toBeLessThan(html.indexOf("quarterly medians"));
+    expect(html.indexOf("visa bulletin")).toBeLessThan(html.indexOf("quarterly typical times"));
     expect(html).toContain("USCIS&#x27;s, the State Department&#x27;s");
   });
 
   it("is silent once the previous issue carried the quarter", async () => {
     const html = await render(BulletinWeekly({ ...base, uscisQuarter: "FY2026 Q3", uscisMedians: medians, uscisRepeat: true }));
-    expect(html).not.toContain("quarterly medians");
+    expect(html).not.toContain("quarterly typical times");
     expect(html).not.toContain("/uscis-processing-times");
   });
 });

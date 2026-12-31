@@ -36,7 +36,7 @@ export function MedianHistory({ years, series }: { years: readonly number[]; ser
       <SeriesLines
         key={`${one}|${two}`}
         className="mt-4"
-        label={`Median months each fiscal year, ${picked.map((s) => s.label).join(" and ")}`}
+        label={`Typical months each fiscal year, ${picked.map((s) => s.label).join(" and ")}`}
         unit="Months"
         counts={["month", "months"]}
         series={picked.map((s, i) => ({ key: s.label, label: s.label, look: i === 0 ? ("blue" as const) : ("yellow" as const) }))}

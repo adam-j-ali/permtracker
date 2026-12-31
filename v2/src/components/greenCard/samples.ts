@@ -98,7 +98,7 @@ export const PERM_WAITING: GreenCardHomeData = {
   next: [
     { key: "i140", label: "I-140", window: "April to August 2027", note: "USCIS's medians and its 80% figure" },
     { key: "visa", label: "Visa availability", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/i485-queue-position" },
-    { key: "i485", label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's employment-based medians, the last four quarters" },
+    { key: "i485", label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's typical employment-based times, the last four quarters" },
   ],
   doNow: null,
   alerts: [
@@ -183,7 +183,7 @@ export const I140_REGULAR: GreenCardHomeData = {
       window: null,
       note: "Add your country of birth to the case to date this step.",
       asks: "countryOfBirth",
-      usual: { figure: "6 to 8 months", source: "USCIS's employment-based medians, the last four quarters" },
+      usual: { figure: "6 to 8 months", source: "USCIS's typical employment-based times, the last four quarters" },
     },
   ],
   doNow: null,

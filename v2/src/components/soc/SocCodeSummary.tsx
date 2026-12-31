@@ -19,7 +19,7 @@ const TITLES_SHOWN = 3;
  * One SOC code at a glance, for the signed-in case page and the homepage's job band (the case form shows the
  * same facts as `SocCodeBrief`, below): its title, the job's median offered
  * wage and approval rate in DOL's PERM files, the titles other employers filed it under, and one line to the
- * code's own page, which says what's there: the median wage, how other employers title the position and how
+ * code's own page, which says what's there: the typical wage, how other employers title the position and how
  * often DOL approves it.
  *
  * The link opens a new tab in the app, so a form with unsaved edits is never left. A figure under the site's floors
@@ -52,7 +52,7 @@ export function SocCodeSummary({
       </div>
       <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)] [&>*]:min-w-0">
         <Stat
-          label="Median wage offered"
+          label="Typical wage offered"
           value={f?.medianWage != null ? formatDollars(f.medianWage) : null}
           note={f ? `in ${formatInt(f.decided)} decided PERM cases` : null}
           missing={f ? `Fewer than ${MIN_DECIDED_FOR_MEDIAN} decided cases` : "No PERM case under this code yet"}
@@ -78,7 +78,7 @@ export function SocCodeSummary({
       </div>
       <p className="border-t-2 border-border px-4 py-3 text-sm leading-relaxed">
         {/* Ends on the link: a period after its tap-sized box wrapped onto a line of its own on a phone. */}
-        For this position&apos;s median wage, how other employers title it and how often DOL approves it:{" "}
+        For this position&apos;s typical wage, how other employers title it and how often DOL approves it:{" "}
         <CodePageLink profile={profile} newTab={newTab} />
       </p>
     </section>
@@ -126,13 +126,13 @@ export function SocCodeBrief({ profile, className }: { profile: SocProfile; clas
         <p className="text-soft">No PERM case filed under this code yet.</p>
       ) : thin ? (
         <p className="text-soft">
-          {formatInt(f.decided)} decided PERM {f.decided === 1 ? "case" : "cases"}, too few for a median or an approval rate.
+          {formatInt(f.decided)} decided PERM {f.decided === 1 ? "case" : "cases"}, too few for a typical wage or an approval rate.
         </p>
       ) : (
         <p className="flex flex-wrap gap-x-5">
           {f.medianWage != null ? (
             <span>
-              <strong className="tabular-nums">{formatDollars(f.medianWage)}</strong> median wage offered
+              <strong className="tabular-nums">{formatDollars(f.medianWage)}</strong> typical wage offered
             </span>
           ) : null}{" "}
           {f.approvalRate != null ? (

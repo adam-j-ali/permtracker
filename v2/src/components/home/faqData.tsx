@@ -33,7 +33,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
   {
     question: "What exactly does PERM Tracker do?",
     answer:
-      "Two things, both free. Anyone waiting on a case can look up a PERM, prevailing wage or H-1B LCA number, pending ones included. They see the federal record and where DOL's queue stands, and they can get an email when the status changes. They can also search every filing by employer, law firm, state or occupation, with no account. Past PERM, a USCIS receipt number shows the last status our sample saw for it, with an email when it changes. For attorneys, paralegals and HR teams, and anyone following their own case, there's a case-management app. It computes every deadline per case, with reminders, calendar sync, import and encrypted client data, and keeps each case's USCIS receipts with one-click alerts, family-based cases included.",
+      "Two things, both free. Anyone waiting on a case can look up a PERM, prevailing wage or H-1B LCA number, pending ones included. They see the federal record and where DOL's queue stands, and they can get an email when the status changes. They can also search every filing by employer, law firm, state or occupation, with no account. Past PERM, a USCIS receipt number shows the last status we saw for it, with an email when it changes. For attorneys, paralegals and HR teams, and anyone following their own case, there's a case-management app. It computes every deadline per case, with reminders, calendar sync, import and encrypted client data, and keeps each case's USCIS receipts with one-click alerts, family-based cases included.",
     rich: (
       <>
         Two things, both free. Anyone waiting on a case can{" "}
@@ -42,7 +42,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
         stands, and they can get an email when the status changes. They can also search every filing by
         employer, law firm, state or occupation, with no account. Past PERM,{" "}
         <IntentLink href="/uscis-case-status" className="link">a USCIS receipt number</IntentLink>{" "}
-        shows the last status our sample saw for it, with an email when it changes. For attorneys,
+        shows the last status we saw for it, with an email when it changes. For attorneys,
         paralegals and HR teams, and anyone following their own case, there&apos;s{" "}
         <IntentLink href="/for-attorneys" className="link">a case-management app</IntentLink>. It computes every
         deadline per case, with reminders, calendar sync, import and encrypted client data, and keeps each
