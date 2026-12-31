@@ -119,6 +119,7 @@ test("PERM by the numbers draws every tile and the card sorter, which pauses", a
   for (const id of ["line", "decided", "holds", "filed", "jobs", "employers", "new-employers", "rfi", "wage-requests", "dol-page", "bulletins"]) {
     await expect(page.locator(`#${id}-h`), `tile #${id}`).toHaveCount(1);
   }
+  await openPart(page, "Visa bulletins in one table");
   await expect(page.getByRole("link", { name: /Download the files/ })).toHaveAttribute("href", "/open-data");
   // The sorter sits in the part that says how the page counts, shut until a reader opens it.
   await openPart(page, "How we count it");
@@ -239,7 +240,7 @@ test("a filing month says what moved since the last replayed day, and its first 
   const since = page.getByText(/^Since the end of/);
   if ((await since.count()) > 0) await expect(since.first()).toHaveText(/^Since the end of [A-Z][a-z]+day, [A-Z][a-z]{2} \d+/);
   // The end-of-month estimate carries its range, never a broken date.
-  await expect(page.getByText(/^[A-Z][a-z]{2} \d+ to [A-Z][a-z]{2} \d+, at DOL's recent pace$/)).toBeVisible();
+  await expect(page.getByText(/^Likely between [A-Z][a-z]{2} \d+(, \d{4})? and [A-Z][a-z]{2} \d+(, \d{4})?, at its recent pace\.$/)).toBeVisible();
   await expect(page.getByText("Invalid Date")).toHaveCount(0);
   let worked: string | null = null;
   for (const n of [10, 9, 11, 8, 12, 13]) {
@@ -298,7 +299,8 @@ test("the queue wall draws DOL's line day by day, ending now", async ({ page }) 
 
 test("PERM by the numbers draws filed and decided by month, and a period picks the months", async ({ page }) => {
   await page.goto("/perm-by-the-numbers");
-  const tile = page.locator("section", { has: page.getByRole("heading", { name: "Filed and decided, month by month" }) });
+  await openPart(page, "Filed and decided, month by month");
+  const tile = page.locator("#monthly");
   await expect(tile.getByRole("button", { name: /^Since \d{4}$/ })).toHaveAttribute("aria-pressed", "true");
   const filed = tile.locator("dd").first();
   const all = await filed.textContent();
@@ -322,6 +324,7 @@ test("today shows the reader's own bulletin line and looks further back at DOL's
   await expect(station.getByText(/^Dates for filing:/)).toBeVisible();
   // The decisions chart counts by day, week, month or year, the pick drawn as the site's choice, with the same days
   // a year earlier marked.
+  await openPart(page, "Every status, and decisions over time");
   const by = page.getByRole("group", { name: "Count decisions by" });
   await expect(by.getByRole("button", { name: "Days" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Mark the same days a year earlier" })).toHaveAttribute("aria-pressed", "true");
