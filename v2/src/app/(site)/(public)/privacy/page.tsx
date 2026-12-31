@@ -218,6 +218,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"Any update from the USCIS account behind a case that you type in: its day, its code if it had one, and the " +
+                    "receipt number it belongs to. We show it on the case with the updates read from the account. You can " +
+                    "remove each one, and they're deleted with the case or your account"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"The green card's own steps, if you enter them: whether the case goes through adjustment of " +
                     "status in the US or a visa at a consulate, the preference category and its kind (such as EB-2 " +
                     "or EB-3 other worker), and the dates of the I-485, the work permit, the travel document, the " +
@@ -694,6 +701,13 @@ export default function PrivacyPage() {
                   {"For a PERM case, the day an audit was answered, and the days a reconsideration or an appeal to the " +
                     "Board of Alien Labor Certification Appeals was asked for and answered. For an account made before " +
                     "this line was added, they count only if you say yes when we ask."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you save updates from your USCIS account to a case, the day, form and code of each one count too, " +
+                    "including updates with no new notice. For an account made before this line was added, they count " +
+                    "only if you say yes when we ask."}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -1472,8 +1486,8 @@ export default function PrivacyPage() {
                   {"The USCIS account reader reads what you paste into it in your own browser. Nothing you paste " +
                     "is sent to us or stored until you save it, and analytics never records it. Before anything can " +
                     "be saved with a timeline, it leaves out your name, A-Number, date of birth, address and receipt " +
-                    "number. It keeps only each update's day, form and code, and your I-485's service center and the " +
-                    "day USCIS received it. Those reach us only if you tick the box to save them with your timeline " +
+                    "number. It keeps only each update's day, form and code and the day USCIS last updated the case, even " +
+                    "with no new notice, and your I-485's service center and the day USCIS received it. Those reach us only if you tick the box to save them with your timeline " +
                     "and press Save"}
                 </KeepWhole>
               </li>{" "}
@@ -1487,7 +1501,7 @@ export default function PrivacyPage() {
               <li>
                 <KeepWhole>
                   {"If you're signed in and press Save to my case, the updates you pasted (each update's day, form " +
-                    "and code, and the receipt number they belong to) are saved to your own case, as if you had " +
+                    "and code and the day USCIS last updated the case, even with no new notice, and the receipt number they belong to) are saved to your own case, as if you had " +
                     "typed them in. If you manage cases for other people, or keep a case for your spouse or child, you " +
                     "can save what you paste to their case instead. It's kept with that case, seen by whoever can " +
                     "already see the case, and deleted with it. Paste only an account you're allowed to open. Updates " +

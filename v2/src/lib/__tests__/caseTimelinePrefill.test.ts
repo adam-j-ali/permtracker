@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { timelineFromCase, timelineRoadOf } from "@/lib/caseTimelinePrefill";
+import { timelineFromCase, timelineRoadOf, typedForTimeline } from "@/lib/caseTimelinePrefill";
 
 const TODAY = "2026-11-29";
 
@@ -197,5 +197,22 @@ describe("the case's road, for the share form", () => {
     for (const caseBasis of ["asylum", "tps", "daca", "n400", "o1", "opt", "i751"] as const) {
       expect(timelineRoadOf({ caseBasis }), caseBasis).toBeNull();
     }
+  });
+});
+
+describe("the updates typed in on a case", () => {
+  it("fill the form with each one's day, form and code, never one the account's reading saved nor a receipt number", () => {
+    const line = (on: string, code: string | null, typed?: boolean) => ({ on, code, meaning: "", silent: !code, ...(typed ? { typed } : {}) });
+    const saved = [
+      { receipt: "IOE0000000000", lines: [line("2026-05-02", null, true), line("2026-03-04", "IAF"), line("2026-01-09", "FTA0", true)] },
+      { receipt: "IOE0000000001", lines: [line("2026-02-02", null, true)] },
+      { receipt: "IOE0000000002", lines: [line("2026-02-03", null, true)] },
+    ];
+    const c = { i485ReceiptNumber: "IOE0000000000", i140ReceiptNumber: "IOE0000000001" };
+    expect(typedForTimeline(c, saved)).toEqual([
+      { on: "2026-01-09", form: "i485", code: "FTA0" },
+      { on: "2026-02-02", form: "i140" },
+      { on: "2026-05-02", form: "i485" },
+    ]);
   });
 });

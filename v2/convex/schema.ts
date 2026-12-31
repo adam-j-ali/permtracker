@@ -3754,6 +3754,8 @@ export default defineSchema({
     stamp: v.optional(v.string()),
     /** The silent updates seen (the timestamp moved with no new event or status), newest last (MAX_SILENT). */
     silentAt: v.optional(v.array(v.string())),
+    /** The updates the person typed in themselves (`addUpdate`), oldest first: one with no code is a silent update. */
+    typed: v.optional(v.array(v.object({ on: v.string(), code: v.optional(v.string()) }))),
     /**
      * Each notice USCIS generated for the case, as its account lists them: USCIS's title, the Eastern day, the form
      * when the notice names one. Shown on the case's road and timeline, labelled as from the person's USCIS account.
@@ -3772,7 +3774,8 @@ export default defineSchema({
     /** Whether the account showed a request for evidence open on the day it was read, and the date it gave. */
     evidence: v.optional(v.object({ open: v.boolean(), dueOn: v.optional(v.string()), on: v.string() })),
     firstReadAt: v.number(),
-    readAt: v.number(),
+    /** When the account was last read for it; none for a receipt that holds only typed updates. */
+    readAt: v.optional(v.number()),
     /** When the Chrome extension last saved it; none for a receipt only ever pasted. */
     extensionAt: v.optional(v.number()),
   })

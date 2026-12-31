@@ -814,7 +814,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           )}
           {mine ? null : (
             <div className="mt-6 empty:hidden">
-              <SavedAccountSection caseData={caseData as unknown as Record<string, unknown>} today={readerToday()} />
+              <SavedAccountSection caseId={caseData._id} caseData={caseData as unknown as Record<string, unknown>} today={readerToday()} />
             </div>
           )}
         </TabPanel>

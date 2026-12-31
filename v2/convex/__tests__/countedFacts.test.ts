@@ -10,7 +10,7 @@ import type { Id } from "../_generated/dataModel";
 import { ASYLUM_COUNTED_FIELDS, BALCA_ANSWER_COUNTED, COUNTED_FIELDS, NEVER_COUNTED, PERM_REVIEW_FIELDS, countedFacts } from "../lib/countedFacts";
 import { CASE_RECEIPT_FIELDS } from "../lib/caseReceipts";
 import { casesTable } from "../lib/casesTable";
-import { ASYLUM_FEE_VERSION, PERM_REVIEWS_VERSION, PUBLIC_FIGURES_VERSION } from "../lib/policyConsent";
+import { ACCOUNT_UPDATES_VERSION, ASYLUM_FEE_VERSION, PERM_REVIEWS_VERSION, PUBLIC_FIGURES_VERSION } from "../lib/policyConsent";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
 const SECRET = "test-watched-secret-0123456789";
@@ -59,7 +59,7 @@ async function world(accounts: Record<string, Account>, open = "on") {
   });
   const read = async () =>
     (await (await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } })).json()) as {
-      cases: { facts?: Record<string, unknown> }[];
+      cases: { facts?: Record<string, unknown>; updates?: unknown }[];
       asylum: Record<string, unknown>[];
     };
   const as = (name: string) => t.withIdentity({ subject: ids[name]!, email: `${name}@example.com` });
@@ -506,5 +506,59 @@ describe("a PERM's audit answer, reconsideration and appeal", () => {
     const { cases } = await older.read();
     expect(cases).toHaveLength(1);
     expect(JSON.stringify(cases)).not.toMatch(/2025-03-01|2025-07-10|2025-10-01|2025-10-20|2026-06-01/);
+  });
+});
+
+describe("the updates saved from a USCIS account", () => {
+  const RECEIPT = "IOE0000000000";
+  const CASE = { i485FilingDate: "2026-03-01", i485ReceiptNumber: RECEIPT };
+  const saved = async (accounts: Record<string, Account>, open = "on") => {
+    vi.stubEnv("ACCOUNT_UPDATES_COUNTED_OPEN", open);
+    const w = await world(accounts);
+    await w.t.run(async (ctx) => {
+      for (const userId of Object.values(w.ids)) {
+        await ctx.db.insert("uscisAccountReads", {
+          userId, receipt: RECEIPT, form: "I-485", status: "Case Was Received", updates: [{ on: "2026-03-04", code: "IAF" }],
+          silentAt: ["2026-06-02T02:30:00.000Z"], typed: [{ on: "2026-07-01" }], firstReadAt: 1, readAt: 1,
+        });
+      }
+    });
+    return w;
+  };
+  const updates = (rows: { updates?: unknown }[]) => rows.map((r) => r.updates);
+  const ALL = [{ on: "2026-03-04", form: "I-485", code: "IAF" }, { on: "2026-06-01", form: "I-485" }, { on: "2026-07-01", form: "I-485" }];
+
+  it("count as a day, a form and a code, from the start for an account made after the line and after a yes for one before", async () => {
+    const after = await saved({ after: { signup: ACCOUNT_UPDATES_VERSION, cases: [CASE] } });
+    const { cases } = await after.read();
+    expect(updates(cases)).toEqual([ALL]);
+    expect(JSON.stringify(cases)).not.toMatch(/IOE|Case Was/);
+    const before = await saved({ before: { ...NEW, cases: [CASE] } });
+    expect(updates((await before.read()).cases)).toEqual([undefined]);
+    await before.as("before").mutation(api.savedFactUses.answer, { use: "accountUpdates", yes: true });
+    expect(updates((await before.read()).cases)).toEqual([ALL]);
+  });
+
+  it("never count for an asylum case, a case that doesn't hold the receipt, an account whose cases don't count, or with the switch off", async () => {
+    const signup = ACCOUNT_UPDATES_VERSION;
+    const asylum = await saved({ a: { signup, cases: [{ caseBasis: "asylum", i589FilingDate: "2025-01-02", eadApprovalDate: "2025-08-01", eadReceiptNumber: RECEIPT }] } });
+    expect(updates((await asylum.read()).cases)).toEqual([undefined]);
+    const other = await saved({ a: { signup, cases: [{ i485FilingDate: "2026-03-01" }] } });
+    expect(updates((await other.read()).cases)).toEqual([undefined]);
+    const off = await saved({ a: { signup, profile: { countCaseDates: false }, cases: [CASE] } });
+    expect((await off.read()).cases).toEqual([]);
+    const closed = await saved({ a: { signup, cases: [CASE] } }, "");
+    expect(updates((await closed.read()).cases)).toEqual([undefined]);
+  });
+
+  it("one case two accounts keep sends each update once, from both", async () => {
+    const w = await saved({ firm: { signup: ACCOUNT_UPDATES_VERSION, cases: [CASE] }, client: { signup: ACCOUNT_UPDATES_VERSION, cases: [{ ...CASE, i485BiometricsDate: "2026-04-02" }] } });
+    await w.t.run(async (ctx) => {
+      const its = (await ctx.db.query("uscisAccountReads").collect()).find((r) => r.userId === w.ids.firm)!;
+      await ctx.db.patch(its._id, { typed: [{ on: "2026-08-08", code: "FTA0" }] });
+    });
+    const { cases } = await w.read();
+    expect(cases).toHaveLength(1);
+    expect(new Set(updates(cases).flat() as object[]).size).toBe(4);
   });
 });

@@ -120,4 +120,9 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd put each one's words and day in your reminders, by email and push, and in your Monday email. On a private case, or one with a court date, they say only “Your to-do”.",
     setting: "Your to-dos in reminders and the Monday email",
   },
+  accountUpdates: {
+    question: "Count these updates in the public figures?",
+    how: "We'd add each update's day, form and code to figures over at least five people, so everyone can see how often updates come and what follows. Never a name or a receipt number.",
+    setting: "Your USCIS account's updates in the public figures",
+  },
 };

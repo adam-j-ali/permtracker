@@ -37,7 +37,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { FORM_CHECK_ACTIONS } from "@convex/lib/formCheck";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
-import { FIELD_BOX } from "@/lib/fieldBox";
+import { FIELD_SELECT } from "@/lib/fieldBox";
 
 /**
  * "Share your interview": one report for one consulate, no account (convex/consularReports.ts).
@@ -101,8 +101,6 @@ function answers(form: Form, extrasOpen: boolean, petitionOpen: boolean): Form {
   ) as Form;
 }
 
-const selectCls =
-  `mt-1.5 block w-full ${FIELD_BOX}`;
 
 /** Years NVC's month can carry: 2020 to this year. */
 function years(): number[] {
@@ -382,7 +380,7 @@ export function ConsularReportForm({
                       <Label htmlFor={`${uid}-cat`}>Kind of visa</Label>
                       <select
                         id={`${uid}-cat`}
-                        className={selectCls}
+                        className={FIELD_SELECT}
                         value={form.category ?? ""}
                         onChange={(e) =>
                           set("category", e.target.value || null)
@@ -438,7 +436,7 @@ export function ConsularReportForm({
                           >
                             <select
                               aria-label="Month NVC said the case was complete"
-                              className={cn(selectCls, "mt-0")}
+                              className={cn(FIELD_SELECT, "mt-0")}
                               value={nvc.m}
                               onChange={(e) => setNvc({ m: e.target.value })}
                             >
@@ -454,7 +452,7 @@ export function ConsularReportForm({
                             </select>{" "}
                             <select
                               aria-label="Year NVC said the case was complete"
-                              className={cn(selectCls, "mt-0")}
+                              className={cn(FIELD_SELECT, "mt-0")}
                               value={nvc.y}
                               onChange={(e) => setNvc({ y: e.target.value })}
                             >
@@ -543,7 +541,7 @@ export function ConsularReportForm({
                       <Label htmlFor={`${uid}-outcome`}>Result</Label>
                       <select
                         id={`${uid}-outcome`}
-                        className={selectCls}
+                        className={FIELD_SELECT}
                         value={outcome}
                         onChange={(e) => set("outcome", e.target.value || null)}
                         required
@@ -760,7 +758,7 @@ function ChoiceField({
       <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
-        className={selectCls}
+        className={FIELD_SELECT}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || null)}
         aria-describedby={hint ? `${id}-hint` : undefined}
