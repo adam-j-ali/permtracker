@@ -199,6 +199,12 @@ const HIDDEN_FIELDS = new Set<string>([
   ...PERSONAL_ONLY_FIELDS,
 ]);
 
+/**
+ * Fields never said to be empty, on any case: some cases hold theirs back, and "not saved" on the others would tell the
+ * two apart.
+ */
+const NEVER_CALLED_EMPTY = new Set<string>([...HIDDEN_FIELDS, "caseBasis", "tags", ...LATER_DECISION_FIELDS, ...EMPLOYER_KEPT_FIELDS]);
+
 /** A case's files as the assistant reads them: what each is, never where it opens or how storage names it. */
 function filesInWords(documents: CaseDoc["documents"] | undefined) {
   return (documents ?? []).map(({ name, category, step, uploadedAt }) => ({ name, category, step, uploadedAt }));
@@ -545,9 +551,13 @@ export const queryCases = query({
       const cantFile = c.caseStatus === "closed" ? null : cantFileLine(c);
       const pending = waitsOn(c);
       const uscis = lastSaved(c);
-      const empty = (args.fields ?? []).filter((f) => f in casesTable.validator.fields && (c as Record<string, unknown>)[f] == null && !HIDDEN_FIELDS.has(f));
+      const asked = (args.fields ?? []).filter((f) => f in casesTable.validator.fields);
+      const heldBack = asked.filter((f) => HIDDEN_FIELDS.has(f));
+      const empty = asked.filter((f) => !NEVER_CALLED_EMPTY.has(f) && (c as Record<string, unknown>)[f] == null);
       const filed = {
         ...(empty.length > 0 ? { notSavedYet: empty } : {}),
+        // Named whether or not the case holds it, so the answer never says "none is saved" of something it can't see.
+        ...(heldBack.length > 0 ? { onTheCasePageOnly: heldBack } : {}),
         ...(uscis ? { lastUscisUpdate: uscis } : {}),
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
         deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),

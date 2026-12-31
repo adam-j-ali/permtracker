@@ -6,6 +6,7 @@ import {
 } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import { OWN_CASE_ROLE } from "../lib/audience";
+import { LATER_DECISION_FIELDS } from "../lib/laterDecisions";
 import { EMPLOYER_KEPT_FIELDS } from "../lib/perm/recruitment/employerKept";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
@@ -976,11 +977,13 @@ describe("queryCases", () => {
       });
 
       const result = await asUser.query(api.chatCaseData.queryCases, {
-        fields: ["employerName", "caseStatus", "i485FilingOffice"],
+        fields: ["employerName", "caseStatus", "i485FilingDate", "i485FieldOffice", "caseBasis", ...LATER_DECISION_FIELDS],
       });
 
-      // A field asked for with nothing in it is named, so an empty office isn't read as a question nobody asked.
-      expect(getCases(result)[0]!).toMatchObject({ notSavedYet: ["i485FilingOffice"] });
+      // An empty field is named, and so is one the assistant never sees, saved or not. One that's held back on some
+      // cases is never called empty on another: "not saved" here would tell an asylum case apart from this one.
+      expect(getCases(result)[0]!).toMatchObject({ onTheCasePageOnly: ["i485FieldOffice"] });
+      expect((getCases(result)[0] as { notSavedYet?: string[] }).notSavedYet).toEqual(["i485FilingDate"]);
 
       expect(getCases(result)[0]!).toHaveProperty("_id");
       expect(getCases(result)[0]!).toHaveProperty("employerName");
