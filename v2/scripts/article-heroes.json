@@ -2866,5 +2866,10 @@
     "drawing": "date",
     "credit": "Drawing: PERM Tracker",
     "alt": "A ruler with a green flag planted partway along it"
+  },
+  "guides/uscis-expedite-request": {
+    "drawing": "queue",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Boxes in line on a conveyor, one of them green"
   }
 }

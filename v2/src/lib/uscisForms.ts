@@ -95,6 +95,7 @@ const HUB = { href: "/uscis-processing-times", label: "Every form's median, side
 const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: K-1, spouse visa or green card in the US" };
 // The form a sponsored spouse fills in for the I-130.
 const I130A = { href: "/guides/form-i-130a", label: "Form I-130A: what your spouse fills in, and who signs it" };
+const EXPEDITE = { href: "/guides/uscis-expedite-request", label: "Ask USCIS to expedite: the five reasons, and how" };
 const DERIVED = { href: "/guides/naturalized-or-derived-citizen", label: "Naturalized or derived citizen: which one you are" };
 // A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
 const PAROLE = { href: "/humanitarian-parole", label: "Humanitarian parole: what's open and what ended" };
@@ -184,6 +185,7 @@ const PAGES: readonly FormPage[] = [
       REACHED,
       TIMELINE,
       N400_EARLY,
+      EXPEDITE,
     ],
     terms: "i-485 i485 adjustment of status green card application aos processing time backlog pending waiting how many",
   },
@@ -222,7 +224,7 @@ const PAGES: readonly FormPage[] = [
         factsheet: "Based on a pending asylum application",
       },
     ],
-    links: [{ href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE, PAROLE],
+    links: [{ href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE, PAROLE, EXPEDITE],
     terms: "i-765 i765 ead work permit employment authorization h-4 ead processing time backlog pending waiting how many",
   },
   {
@@ -269,6 +271,7 @@ const PAGES: readonly FormPage[] = [
       REACHED,
       TIMELINE,
       PAROLE,
+      EXPEDITE,
     ],
     terms: "i-131 i131 advance parole travel document reentry permit ap processing time backlog pending waiting how many",
   },
@@ -340,7 +343,7 @@ const PAGES: readonly FormPage[] = [
       { key: "other", label: "Every other relative", inSentence: "I-130s for every other relative (all categories together)", titles: ["Petition for Alien Relative (All Other Relative)"] },
       { key: "all-old", label: "Every relative (one row until FY2024)", inSentence: "I-130s", titles: ["Petition for Alien Relative"] },
     ],
-    links: [MARRIAGE, I130A, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, { href: "/immigration-appeals#visa-petitions", label: "Appeals of denied I-130s" }, HUB],
+    links: [MARRIAGE, I130A, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, { href: "/immigration-appeals#visa-petitions", label: "Appeals of denied I-130s" }, EXPEDITE, HUB],
     terms: "i-130 i130 family petition relative spouse parent processing time backlog pending waiting how many",
   },
   {

@@ -5,6 +5,7 @@
  *
  *     node scripts/draw_update_heroes.mjs            every update post
  *     node scripts/draw_update_heroes.mjs <slug>     one of them
+ *     node scripts/draw_update_heroes.mjs guides/<slug> <picture>   a guide with no photograph, drawn the same way
  *
  * It writes the file, its line in scripts/article-heroes.json, and the post's imageAlt and imageCredit. Then
  * `python3 scripts/make_hero_crops.py` and `node scripts/hero_blurs.mjs` make the copies. The corrections log has no picture.
@@ -18,6 +19,7 @@ import sharp from "sharp";
 
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
 const POSTS = join(ROOT, "content/changelog");
+const GUIDE = /^guides\/(.+)$/;
 const SPEC = join(ROOT, "scripts/article-heroes.json");
 const WHOLE = join(ROOT, "src/lib/content/whole-heroes.json");
 const WIDTH = 1600;
@@ -80,24 +82,28 @@ const only = process.argv.slice(2);
 const spec = JSON.parse(readFileSync(SPEC, "utf8"));
 const whole = new Set(JSON.parse(readFileSync(WHOLE, "utf8")));
 let drawn = 0;
-for (const file of readdirSync(POSTS).filter((f) => f.endsWith(".mdx"))) {
-  const slug = file.slice(0, -4);
-  const path = join(POSTS, file);
+const [first, chosen] = only;
+const guide = first?.match(GUIDE)?.[1];
+const targets = guide
+  ? [{ type: "guides", slug: guide }]
+  : readdirSync(POSTS).filter((f) => f.endsWith(".mdx")).map((f) => ({ type: "changelog", slug: f.slice(0, -4) }));
+for (const { type, slug } of targets) {
+  const path = join(ROOT, "content", type, `${slug}.mdx`);
   const text = readFileSync(path, "utf8");
-  const { picture } = matter(text).data;
-  if (!picture || (only.length && !only.includes(slug))) continue;
+  const picture = guide ? chosen : matter(text).data.picture;
+  if (!picture || (!guide && only.length && !only.includes(slug))) continue;
   if (!grounds[picture] || !SHOWS[picture]) throw new Error(`${slug}: no picture called "${picture}"`);
   const svg = readFileSync(join(ROOT, "public/images/bold", `${picture}.svg`), "utf8").replace(/viewBox="([^"]+)"/, (_, box) => {
     const [x, y, w, h] = box.split(" ").map(Number);
     return `viewBox="${[x - w * ROOM, y - h * ROOM, w * (1 + 2 * ROOM), h * (1 + 2 * ROOM)].join(" ")}"`;
   });
   const art = await sharp(Buffer.from(svg), { density: 420 }).resize({ width: Math.round(DRAWN * (1 + 2 * ROOM)) }).png().toBuffer({ resolveWithObject: true });
-  const src = `/images/content/heroes/changelog/${slug}.webp`;
+  const src = `/images/content/heroes/${type}/${slug}.webp`;
   await sharp({ create: { width: WIDTH, height: HEIGHT, channels: 3, background: grounds[picture] } })
     .composite([{ input: art.data, left: (WIDTH - art.info.width) / 2, top: Math.round((HEIGHT - art.info.height) / 2) }])
     .webp({ quality: 90 })
     .toFile(join(ROOT, "public", src));
-  spec[`changelog/${slug}`] = { drawing: picture, credit: CREDIT, alt: SHOWS[picture] };
+  spec[`${type}/${slug}`] = { drawing: picture, credit: CREDIT, alt: SHOWS[picture] };
   whole.delete(src);
   const line = (name, value) => (t) => {
     const at = new RegExp(`^${name}: .*$`, "m");

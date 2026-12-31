@@ -52,6 +52,7 @@ import { DateRows } from "@/components/content/DateRows";
 import { DayLine } from "@/components/content/DayLine";
 import { EventLine } from "@/components/content/EventLine";
 import { Fork } from "@/components/content/Fork";
+import { GuideQuestions } from "@/components/content/GuideQuestions";
 import { MarkedPaper } from "@/components/content/MarkedPaper";
 import { SampleDocument } from "@/components/content/SampleDocument";
 import { SideBySide } from "@/components/content/SideBySide";
@@ -243,6 +244,8 @@ export const mdxComponents: MDXComponents = {
   Fold,
   FoldList,
   ComparisonTable,
+  // A guide's questions, with their FAQPage data from the same list.
+  GuideQuestions,
   I485ReleasesNow,
   I485CountFollow,
   I485LineNow,
