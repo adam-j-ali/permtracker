@@ -296,6 +296,7 @@ describe("the wiring", () => {
       "@/components/tools/UscisReceiptForm",
       "@/components/tools/UscisStatusResult",
       "@/lib/uscis/receipt",
+      "./frame",
       "./UscisStatusShell",
     ]);
   });
