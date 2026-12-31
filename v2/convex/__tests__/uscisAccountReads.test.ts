@@ -448,7 +448,8 @@ describe("the same answers seen again", () => {
     await finishScheduledFunctions(t);
     let row = await t.run((ctx) => ctx.db.query("uscisAccountReads").first());
     expect(row?.stamp).toBe("2026-12-06T15:00:00.000Z");
-    expect(row?.silentAt).toEqual(["2026-12-06T15:00:00.000Z"]);
+    // The first read's own, already past every update, is kept with it; only the one after is told.
+    expect(row?.silentAt).toEqual(["2026-12-05T15:00:00.000Z", "2026-12-06T15:00:00.000Z"]);
     const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
     expect(notes.filter((n) => n.title === "USCIS updated your case without a new notice")).toHaveLength(1);
 
@@ -488,6 +489,28 @@ describe("saving a pasted account history to your own case", () => {
     const rows = await t.run((ctx) => ctx.db.query("uscisAccountReads").collect());
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ userId: a, receipt: R1, caseId });
+  });
+
+  it("finds a silent update from a paste: one already there is kept quietly, a later day is told in the app by its day", async () => {
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    await ownRoadAt(t, a, "i485");
+    await finishScheduledFunctions(t);
+    await clearNotifications(t);
+    const paste = (day: string) => as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received", { stamp: `${day}T12:00:00.000Z`, updates: [{ on: "2026-11-02", code: "FTA0" }] })] });
+    const notes = async () => (await t.run((ctx) => ctx.db.query("notifications").collect())).filter((n) => n.title === "USCIS updated your case without a new notice");
+    await paste("2026-11-20");
+    await finishScheduledFunctions(t);
+    expect((await t.run((ctx) => ctx.db.query("uscisAccountReads").first()))?.silentAt).toEqual(["2026-11-20T12:00:00.000Z"]);
+    expect(await notes()).toHaveLength(0);
+    for (const day of ["2026-12-08", "2026-12-08"]) await paste(day);
+    await finishScheduledFunctions(t);
+    expect((await t.run((ctx) => ctx.db.query("uscisAccountReads").first()))?.silentAt).toEqual(["2026-11-20T12:00:00.000Z", "2026-12-08T12:00:00.000Z"]);
+    const told = await notes();
+    expect(told).toHaveLength(1);
+    // A paste keeps the day alone, so no time is ever printed for it.
+    expect(told[0]!.message).toContain("was updated on December 8, 2026 with no new notice");
   });
 
   it("says where each receipt went, and puts one on the case the person picks when that case can take it", async () => {

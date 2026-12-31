@@ -24,7 +24,7 @@ export const LISTED_ROWS: readonly BoardRow[] = [
     stops: [{ id: "i485FiledOn", day: null, fromStart: 0, month: null }, { id: "greenCardOn", day: null, fromStart: 200, month: null }],
     permVerified: false, rfe: null,
     rfes: [{ form: "i485", outcome: "approved", issuedDay: 40, answeredDay: 60 }],
-    office: null, center: null, updates: { count: 1, codes: ["FTA0"], lastDay: 120 },
+    office: null, center: null, updates: { count: 1, silent: 0, codes: ["FTA0"], lastDay: 120 },
   },
   {
     filedMonth: "2025-03", category: "eb3", country: "row", route: "consular", applicant: "dependent", interview: "held", covered: null,

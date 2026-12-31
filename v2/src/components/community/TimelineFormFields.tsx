@@ -255,7 +255,7 @@ function CodeMeaningLine({ code }: { code: string }) {
 
 /**
  * The dated updates in a person's own USCIS account: each a date, the form it landed on and the code it showed. The
- * code is a pick from the codes filers name most, "Other" with a box to type it, or none when only a date moved. The
+ * code is a pick from the codes filers name most, "Other" with a box to type it, or none for a silent update. The
  * chosen code's meaning shows under it.
  */
 export function AccountUpdates({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
@@ -284,8 +284,8 @@ export function AccountUpdates({ uid, form, set }: { uid: string; form: Timeline
     <fieldset className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
       <legend className={legendCls}>Updates in your USCIS account</legend>
       <p className="-mt-1 text-sm leading-relaxed text-muted-foreground">
-        Each time your online account showed a new date: the day, the form it was on, and the code, if you saw one. Skip any
-        you aren&apos;t sure of.{" "}
+        Each time your online account showed a new date: the day, the form it was on, and the code, if you saw one. A new
+        date with no code and no new status is a silent update. Skip any you aren&apos;t sure of.{" "}
         <IntentLink href="/uscis-account-reader#codes" className="link">
           What each code means
         </IntentLink>
@@ -332,7 +332,7 @@ export function AccountUpdates({ uid, form, set }: { uid: string; form: Timeline
                       change(i, { code: v === OTHER || v === "" ? null : v });
                     }}
                   >
-                    <option value="">No code, only a new date</option>
+                    <option value="">No code: a silent update</option>
                     {ACCOUNT_CODES.map((c) => (
                       <option key={c} value={c}>
                         {c}

@@ -549,9 +549,9 @@ describe("account updates, the service center and the Supplement J date", () => 
         { on: "2026-06-01", form: "i485", code: "FTA0" },
       ],
     };
-    expect(toOfficeRow(r).updates).toEqual({ count: 2, codes: ["IAF", "FTA0"], lastDay: 91 });
+    expect(toOfficeRow(r).updates).toEqual({ count: 2, silent: 0, codes: ["IAF", "FTA0"], lastDay: 91 });
     expect(JSON.stringify(toOfficeRow(r))).not.toContain("2026-06-01");
-    expect(toBoardRow(r).updates).toEqual({ count: 2, codes: ["IAF", "FTA0"], lastDay: null });
+    expect(toBoardRow(r).updates).toEqual({ count: 2, silent: 0, codes: ["IAF", "FTA0"], lastDay: null });
   });
 
   it("hints at what to add, never refusing a save", () => {

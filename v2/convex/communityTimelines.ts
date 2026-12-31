@@ -662,7 +662,7 @@ const rowSince = (before: Doc<"communityTimelines">, now: number): number | unde
   listable(before) ? (before.listedAt ?? now) : undefined;
 
 const countV = v.object({ id: v.string(), label: v.string(), count: v.number() });
-const updatesV = v.union(v.null(), v.object({ count: v.number(), codes: v.array(v.string()), lastDay: v.union(v.number(), v.null()) }));
+const updatesV = v.union(v.null(), v.object({ count: v.number(), silent: v.number(), codes: v.array(v.string()), lastDay: v.union(v.number(), v.null()) }));
 const contactsV = v.union(v.null(), v.object({ count: v.number(), kinds: v.array(v.string()) }));
 const h4V = v.union(
   v.null(),

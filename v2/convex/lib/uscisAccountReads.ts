@@ -35,7 +35,7 @@ import { uscisStatusTitle } from "../../src/lib/uscis/statusGroups";
 import { officeByCode } from "../../src/lib/uscisOffices";
 import { addDaysToISO } from "./dateValidation";
 import { isCalendarDay } from "./perm/validators/dates";
-import { daysBetween } from "./time";
+import { daysBetween, easternDay } from "./time";
 
 export function noticesEnabled(env: string | undefined): boolean {
   return env === "on";
@@ -61,9 +61,10 @@ export function readingEnabled(env: string | undefined): boolean {
   return env === "on";
 }
 
-/** The most receipts one save carries, and the most updates and notices one receipt keeps. */
+/** The most receipts one save carries, and the most updates, silent updates and notices one receipt keeps. */
 export const MAX_READS = 20;
 export const MAX_UPDATES = 200;
+export const MAX_SILENT = 60;
 export const MAX_NOTICES = 50;
 
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
@@ -254,17 +255,35 @@ export function officeFill(
 }
 
 /**
- * A silent update: USCIS touched the case (its timestamp moved forward) with no new event and no new status. People
- * watch for these by hand; USCIS doesn't say what changed. Never on a first read, and never when anything else moved,
- * since that's an ordinary change, and never a timestamp already told. The new timestamp when it is one, else null.
+ * The day USCIS last touched a case when that's newer than its newest update: one answer alone shows this much of a
+ * silent update, with nothing to compare it with. Null with no update to be newer than.
+ */
+export function movedPastUpdates(movedOn: string | null | undefined, updates: readonly { on: string }[]): string | null {
+  const newest = updates.reduce((last, u) => (u.on > last ? u.on : last), "");
+  return movedOn && newest !== "" && movedOn > newest ? movedOn : null;
+}
+
+/** A day as a USCIS timestamp keeps it, for a paste, which keeps the day alone: noon in London is that day in every US zone. */
+export const dayStamp = (on: string): string => `${on}T12:00:00.000Z`;
+
+/** A first read's silent update: its timestamp, when its day is past every update the answer lists. */
+export function silentOnFirstRead(prev: { stamp?: string } | null, read: Pick<AccountRead, "stamp" | "updates">): string | null {
+  return !prev?.stamp && read.stamp && movedPastUpdates(easternDay(Date.parse(read.stamp)), read.updates) ? read.stamp : null;
+}
+
+/**
+ * A silent update: USCIS touched the case (its timestamp moved to a later day) with no new event and no new status.
+ * People watch for these by hand; USCIS doesn't say what changed. One a day, so the same day read again, by a paste that
+ * keeps no time or by the extension, is never a second. Never on a first read (`silentOnFirstRead` keeps that one and
+ * nobody is told of it as news), never when anything else moved, since that's an ordinary change. The new timestamp
+ * when it is one, else null.
  */
 export function silentUpdate(
-  prev: { stamp?: string; status?: string; updates: readonly { on: string; code?: string | null }[]; silentAt?: readonly string[] } | null,
+  prev: { stamp?: string; status?: string; updates: readonly { on: string; code?: string | null }[]; } | null,
   read: AccountRead,
 ): string | null {
   if (!prev?.stamp || !read.stamp) return null;
-  if (Date.parse(read.stamp) <= Date.parse(prev.stamp)) return null;
-  if (prev.silentAt?.includes(read.stamp)) return null;
+  if (easternDay(Date.parse(read.stamp)) <= easternDay(Date.parse(prev.stamp))) return null;
   if (read.status && prev.status && read.status !== prev.status) return null;
   const seen = new Set(prev.updates.map((u) => `${u.on}|${u.code ?? ""}`));
   if (read.updates.some((u) => !seen.has(`${u.on}|${u.code ?? ""}`))) return null;

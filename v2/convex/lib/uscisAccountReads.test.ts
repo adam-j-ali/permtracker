@@ -5,6 +5,7 @@ import {
   OFFICE_FIELD,
   USCIS_READING_CONSENT_TEXT,
   cleanRead,
+  dayStamp,
   easternStamp,
   estimateNow,
   isNoticeTitle,
@@ -16,6 +17,7 @@ import {
   noticesEnabled,
   officeFill,
   readingEnabled,
+  silentOnFirstRead,
   silentUpdate,
   staleRead,
 } from "./uscisAccountReads";
@@ -113,8 +115,22 @@ describe("silent updates", () => {
     expect(silentUpdate(prev, read({ stamp: null }))).toBeNull();
   });
 
-  it("is never a timestamp already told, and a read older than the newest seen is a stale replay", () => {
-    expect(silentUpdate({ ...prev, silentAt: ["2026-12-08T20:12:00.000Z"] }, read())).toBeNull();
+  it("is one a day: the same day read again, by a paste that keeps no time or by the extension, is no second one", () => {
+    expect(silentUpdate({ ...prev, stamp: dayStamp("2026-12-08") }, read())).toBeNull();
+    expect(silentUpdate({ ...prev, stamp: "2026-12-08T20:12:00.000Z" }, read({ stamp: dayStamp("2026-12-08") }))).toBeNull();
+    expect(silentUpdate({ ...prev, stamp: dayStamp("2026-12-01") }, read({ stamp: dayStamp("2026-12-08") }))).toBe(dayStamp("2026-12-08"));
+  });
+
+  it("is kept from a first read when USCIS's day is past every update, and only then", () => {
+    expect(silentOnFirstRead(null, read())).toBe("2026-12-08T20:12:00.000Z");
+    expect(silentOnFirstRead(prev, read())).toBeNull();
+    expect(silentOnFirstRead(null, read({ stamp: "2026-11-17T20:00:00.000Z" }))).toBeNull();
+    expect(silentOnFirstRead(null, read({ updates: [] }))).toBeNull();
+    // 9 PM on the 17th in New York is the 18th in London.
+    expect(silentOnFirstRead(null, read({ stamp: "2026-11-18T02:00:00.000Z" }))).toBeNull();
+  });
+
+  it("is never told for a read older than the newest seen: that's a stale replay", () => {
     expect(staleRead(prev, read({ stamp: "2026-11-30T15:00:00.000Z" }))).toBe(true);
     for (const r of [read(), read({ stamp: "2026-12-01T15:00:00.000Z" }), read({ stamp: null })]) expect(staleRead(prev, r)).toBe(false);
     expect(staleRead({ ...prev, stamp: undefined }, read())).toBe(false);

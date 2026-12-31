@@ -425,12 +425,13 @@ export function rfeText(e: { notice?: string | null; form: string; outcome: stri
 }
 
 /**
- * "Account updates: 2 (IAF, receipt letter emailed; FTA0, database checks received), the newest on day 124 from the
- * I-485 filing": a row's updates, each code with its meaning, or nothing.
+ * "Account updates: 5 (IAF, receipt letter emailed; FTA0, database checks received; 3 silent), the newest on day 124 from
+ * the I-485 filing": a row's updates, each code with its meaning, how many came with no code, or nothing.
  */
 export function updatesText(u: UpdatesSummary | null | undefined, from = "the I-485 filing"): string {
   if (!u || u.count === 0) return "";
-  const codes = u.codes.length > 0 ? ` (${u.codes.map((c) => codeWithMeaning(c, ", ")).join("; ")})` : "";
+  const said = [...u.codes.map((c) => codeWithMeaning(c, ", ")), ...(u.silent > 0 ? [`${u.silent} silent`] : [])];
+  const codes = said.length > 0 ? ` (${said.join("; ")})` : "";
   const when = u.lastDay !== null ? `, the newest on day ${u.lastDay.toLocaleString("en-US")} from ${from}` : "";
   return `Account updates: ${u.count}${codes}${when}`;
 }

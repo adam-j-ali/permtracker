@@ -1705,9 +1705,10 @@ export function summarizeRfes(records: readonly TimelineRecord[], rest: readonly
   };
 }
 
-/** A row's account updates for the public: how many, each code once, and the newest as days from the row's start. */
+/** A row's account updates for the public: how many, how many of them silent (a new date with no code), each code once, and the newest as days from the row's start. */
 export interface UpdatesSummary {
   count: number;
+  silent: number;
   codes: string[];
   /** Days from the row's own start (the PERM filing on the board, the I-485 filing on an office's list); null without one. */
   lastDay: number | null;
@@ -1719,7 +1720,7 @@ function updatesOf(r: TimelineRecord, origin: string | null): UpdatesSummary | n
   if (!last) return null;
   const codes = [...new Set(events.map((e) => e.code).filter((c): c is string => typeof c === "string"))];
   const day = origin ? daysBetweenOrNull(origin, last.on) : null;
-  return { count: events.length, codes, lastDay: day !== null && day >= 0 ? day : null };
+  return { count: events.length, silent: events.filter((e) => !e.code).length, codes, lastDay: day !== null && day >= 0 ? day : null };
 }
 
 /**

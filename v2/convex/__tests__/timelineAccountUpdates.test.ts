@@ -153,7 +153,7 @@ describe("what the public sees", () => {
     expect(board.thirdFta0).toEqual({ reported: 0, withCard: 0, medianToCard: null, waiting: 0 });
     const office = await t.query(api.communityTimelines.office, { office: HFD });
     expect(office.codes[0]).toMatchObject({ code: "FTA0" });
-    expect(office.rows[0]!.updates).toEqual({ count: 1, codes: ["FTA0"], lastDay: 124 });
+    expect(office.rows[0]!.updates).toEqual({ count: 1, silent: 0, codes: ["FTA0"], lastDay: 124 });
   });
 
   it("no code below the floor, and no center on a row below its floor", async () => {

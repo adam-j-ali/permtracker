@@ -3752,7 +3752,7 @@ export default defineSchema({
     filled: v.optional(v.array(v.string())),
     /** When USCIS last touched the case (its updatedAtTimestamp), as USCIS wrote it. */
     stamp: v.optional(v.string()),
-    /** The silent updates seen (the timestamp moved with no new event or status), newest last, at most 20. */
+    /** The silent updates seen (the timestamp moved with no new event or status), newest last (MAX_SILENT). */
     silentAt: v.optional(v.array(v.string())),
     /**
      * Each notice USCIS generated for the case, as its account lists them: USCIS's title, the Eastern day, the form

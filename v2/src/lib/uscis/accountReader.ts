@@ -31,6 +31,7 @@ import { MAX_SOURCE, splitAnswers, type SplitSource } from "@/lib/uscis/pastedAn
 import { RECEIPT_PREFIXES, decodeReceipt } from "@/lib/uscis/receipt";
 import { isCalendarDay } from "@convex/lib/perm/validators/dates";
 import { daysBetween } from "@convex/lib/time";
+import { dayStamp, movedPastUpdates } from "@convex/lib/uscisAccountReads";
 import type { StepKey } from "@convex/lib/uscisRoad";
 
 export interface ReadUpdate {
@@ -52,6 +53,8 @@ export interface ReadCase {
   /** The day USCIS received it, when the data says. */
   receivedOn: string | null;
   updates: ReadUpdate[];
+  /** The day USCIS last touched the case, when the data gives its timestamp. Past the newest update, it's a silent one. */
+  movedOn?: string | null;
   /** The case's status in the account's own words ("Case Was Received"), when the data names one. */
   status?: string | null;
   /**
@@ -417,20 +420,22 @@ const savedDay = (on: string | null): string | null => (on !== null && ISO_DAY.t
 
 /**
  * What the timeline form takes from a reading, and so all a save can send: every update's day, its form when the
- * timeline records that form, and its code, the newest MAX_ACCOUNT_EVENTS of them; and the I-485's center and the day
+ * timeline records that form, and its code, a silent one included with no code, the newest MAX_ACCOUNT_EVENTS of them;
+ * and the I-485's center and the day
  * USCIS received it. Never a receipt number, a name or anything else the paste held. Each piece is checked again here
  * (a real day from the floor on, a listed form and center, a code-shaped code), so a reading made any other way can't
  * carry more: an update with a day or a code that isn't one is left out whole.
  */
 export function timelineFrom(cases: readonly ReadCase[]): TimelineInput {
   const events = cases
-    .flatMap((c) =>
-      c.updates.flatMap((u) => {
+    .flatMap((c) => {
+      const silent = movedPastUpdates(c.movedOn, c.updates);
+      return [...c.updates, ...(silent ? [{ on: silent, code: null }] : [])].flatMap((u) => {
         const on = savedDay(u.on);
         if (on === null || (u.code !== null && !TYPED_CODE.test(u.code))) return [];
         return [{ on, form: savedForm(c.form), code: u.code }];
-      }),
-    )
+      });
+    })
     .sort((a, b) => a.on.localeCompare(b.on))
     .slice(-MAX_ACCOUNT_EVENTS);
   const i485 = cases.find((c) => savedForm(c.form) === "i485");
@@ -451,6 +456,8 @@ export interface PastedRead {
   status: string | null;
   receivedOn: string | null;
   updates: { on: string; code: string | null }[];
+  /** The day USCIS last touched the case, as the save keeps one (convex/lib/uscisAccountReads.ts dayStamp): never the time. */
+  stamp?: string;
   /** The USCIS office holding it, a code the office list holds, from a pasted receipt detail (src/lib/uscis/pastedOffice.ts). */
   office?: string | null;
   /** USCIS's own estimate, the notices it lists and an open request for evidence (src/lib/uscis/pastedDetails.ts). */
@@ -481,6 +488,7 @@ export function savedReads(cases: readonly ReadCase[]): PastedRead[] {
           status: c.status ?? null,
           receivedOn: c.receivedOn,
           updates: c.updates.slice(0, MAX_PASTED_UPDATES).map((u) => ({ on: u.on, code: u.code })),
+          ...(c.movedOn ? { stamp: dayStamp(c.movedOn) } : {}),
         }]
       : [],
   );

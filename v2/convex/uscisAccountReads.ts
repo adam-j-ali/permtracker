@@ -18,6 +18,7 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import {
   MAX_READS,
+  MAX_SILENT,
   OFFICE_FIELD,
   USCIS_READING_CONSENT_VERSION,
   USCIS_READING_VERSIONS,
@@ -32,6 +33,7 @@ import {
   noticesEnabled,
   officeFill,
   readingEnabled,
+  silentOnFirstRead,
   silentUpdate,
   staleRead,
   type AccountEstimate,
@@ -46,6 +48,7 @@ import { openRoads } from "./lib/roadSwitches";
 import { ACCOUNT_READING_SOURCE, stopReadingWatch } from "./lib/uscisWatchStore";
 import { readUserCases } from "./lib/userCases";
 import { addsRefusals, withoutDates } from "./lib/fillGuard";
+import { longDate } from "./lib/months";
 import { easternDay } from "./lib/time";
 
 const result = v.object({ ok: v.boolean(), message: v.string() });
@@ -246,6 +249,8 @@ export async function saveReads(
 
     const statusChanged = !stale && !!existing?.status && !!read.status && existing.status !== read.status;
     const silent = existing && !stale ? silentUpdate(existing, read) : null;
+    // One that was already there when the person first saved the case: kept with the rest, never raised as news.
+    const alreadySilent = silentOnFirstRead(existing ?? null, read);
     const updates = mergeUpdates(
       (existing?.updates ?? []).map((u) => ({ on: u.on, code: u.code ?? null })),
       read.updates,
@@ -267,7 +272,7 @@ export async function saveReads(
       ...(how.paste ? {} : { extensionAt: now }),
       ...(statusChanged ? { previousStatus: existing!.status, changedAt: now } : {}),
       ...(stamp ? { stamp } : {}),
-      ...(silent ? { silentAt: [...(existing?.silentAt ?? []), silent].slice(-20) } : {}),
+      ...(silent || alreadySilent ? { silentAt: [...(existing?.silentAt ?? []), (silent ?? alreadySilent)!].slice(-MAX_SILENT) } : {}),
       ...(notices && notices.length > 0 ? { notices } : {}),
       ...(office ? { office } : {}),
       ...(estimates
@@ -311,12 +316,13 @@ export async function saveReads(
       if (caseDoc && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
         await raiseCaseNotice(ctx, caseDoc, {
           title: "USCIS updated your case without a new notice",
-          message: `${ACCOUNT_NOTE_LEAD}${read.form ?? "the case"} ${maskedReceipt(read.receipt)} was updated on ${easternStamp(silent)} with no new notice or status. People call this a silent update; USCIS doesn't say what changed.`,
+          message: `${ACCOUNT_NOTE_LEAD}${read.form ?? "the case"} ${maskedReceipt(read.receipt)} was updated on ${how.paste ? longDate(easternDay(Date.parse(silent))) : easternStamp(silent)} with no new notice or status. People call this a silent update; USCIS doesn't say what changed.`,
           previousStatus: read.status ?? existing!.status ?? "",
           newStatus: read.status ?? existing!.status ?? "",
           isFinal: false,
           changeType: "progress",
-          email: !(email && (await receiptAlertOn(ctx, email, read.receipt))),
+          // Somebody pasting is looking at it now: the note stays in the app.
+          email: !how.paste && !(email && (await receiptAlertOn(ctx, email, read.receipt))),
         });
       }
       silentCount++;
@@ -623,7 +629,7 @@ export const updatesMine = query({
  * The updates the Chrome extension saved for the receipts on the person's own case, for the timeline they share: each
  * one's day, form and code and nothing else, never the receipt number. The share form offers them behind a box that
  * starts unticked (src/components/community/ShareTimeline.tsx). Left out: what came from a paste (it has its own box and
- * its own line), an update USCIS made with no notice, and one on a form a timeline doesn't record.
+ * its own line) and one on a form a timeline doesn't record. A silent update goes with its day and no code.
  *
  * Empty until the Privacy Policy names it: ACCOUNT_TIMELINE_OPEN=on.
  */
@@ -642,7 +648,10 @@ export const forTimeline = query({
         // The extension reads an account's whole list, so what's dated after its last reading came some other way.
         const until = r.extensionAt === undefined ? null : easternDay(r.extensionAt);
         if (!held.has(r.receipt) || !form || !until) return [];
-        return r.updates.filter((u) => u.on <= until).map((u) => ({ on: u.on, form, ...(u.code ? { code: u.code } : {}) }));
+        const silent = (r.silentAt ?? []).map((at) => ({ on: easternDay(Date.parse(at)) }));
+        return mergeUpdates(r.updates.map((u) => ({ on: u.on, code: u.code ?? null })), silent.map((u) => ({ on: u.on, code: null })))
+          .filter((u) => u.on <= until)
+          .map((u) => ({ on: u.on, form, ...(u.code ? { code: u.code } : {}) }));
       })
       .sort((a, b) => a.on.localeCompare(b.on))
       .slice(-MAX_ACCOUNT_EVENTS);

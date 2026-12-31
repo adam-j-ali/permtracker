@@ -11,7 +11,7 @@
  * the notices' titles and dates and an open request (pastedDetails.ts).
  */
 import { addDaysToISO } from "@convex/lib/dateValidation";
-import { estimateDays as days, estimateStep as stepName } from "@convex/lib/uscisAccountReads";
+import { estimateDays as days, estimateStep as stepName, movedPastUpdates } from "@convex/lib/uscisAccountReads";
 
 import { appointmentsIn, caseStamp, estimateIn, evidenceIn, noticesIn, noticesInDocuments } from "@/lib/extension/uscisRequest";
 
@@ -146,8 +146,14 @@ function lettersIn(values: readonly unknown[]): { receipt: string | null; letter
   return [...by].map(([receipt, kept]) => ({ receipt, letters: [...kept.values()].sort((a, b) => b.on.localeCompare(a.on)) }));
 }
 
+/**
+ * Whether what a paste saves, to a case or to a shared timeline, carries the day USCIS last touched it, and so its silent
+ * update. Off until the Privacy Policy's paste lines name that day; the reading on the page shows it either way.
+ */
+export const PASTE_SILENT_SAVE: boolean = false;
+
 /** Read everything a paste and its files hold. An estimate counts from its file's day, else `copiedOn`. Never throws. */
-export function readPaste(sources: readonly PasteSource[], copiedOn: string): PasteReading {
+export function readPaste(sources: readonly PasteSource[], copiedOn: string, silentSave: boolean = PASTE_SILENT_SAVE): PasteReading {
   const splits = sources.map((source): SplitSource => {
     if (source.problem || source.text.length > MAX_SOURCE) return { answers: [], rest: "" };
     const split = splitAnswers(source);
@@ -165,9 +171,10 @@ export function readPaste(sources: readonly PasteSource[], copiedOn: string): Pa
     const stamps = bodies.flatMap((b) => caseStamp(b, c.receiptNumber!) ?? []);
     const stamp = stamps.reduce<string | undefined>((last, s) => (last && Date.parse(last) >= Date.parse(s) ? last : s), undefined);
     const on = easternDay(stamp);
-    const newest = c.updates.at(-1)?.on ?? null;
-    if (on) touched.set(mask(c.receiptNumber), { on, silent: newest !== null && on > newest, at: momentOf(stamp) });
+    if (silentSave) c.movedOn = on;
+    if (on) touched.set(mask(c.receiptNumber), { on, silent: movedPastUpdates(on, c.updates) !== null, at: momentOf(stamp) });
   }
+  if (silentSave) for (const c of shown) c.movedOn = (c.receipt && touched.get(c.receipt)?.on) || null;
 
   // An estimate names no receipt. Its address or file name does, or the one case pasted with it, when both started the
   // same day; any other stands alone, never guessed onto a case.

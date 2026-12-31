@@ -43,7 +43,7 @@ describe("the account updates", () => {
     fireEvent.click(within(updates()).getByRole("button", { name: "Add an account update" }));
     const first = screen.getByRole("group", { name: "Account update 1" });
     const code = within(first).getByLabelText("Code") as HTMLSelectElement;
-    expect([...code.options].map((o) => o.textContent)).toEqual(["No code, only a new date", ...ACCOUNT_CODES, "Other (type the code)"]);
+    expect([...code.options].map((o) => o.textContent)).toEqual(["No code: a silent update", ...ACCOUNT_CODES, "Other (type the code)"]);
     fireEvent.change(within(first).getByLabelText("Date it showed"), { target: { value: "2026-05-04" } });
     fireEvent.change(within(first).getByLabelText("Form"), { target: { value: "i485" } });
     fireEvent.change(code, { target: { value: "FTA0" } });
