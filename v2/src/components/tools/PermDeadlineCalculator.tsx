@@ -146,7 +146,7 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
 
       <div className="border-t-2 border-border p-6 sm:p-8 lg:col-start-1 lg:row-start-1 lg:border-t-0">
         <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
+          <div className="sm:col-span-2">
             <Label htmlFor={pwdId} className="text-sm font-bold">
               Prevailing wage determination date
             </Label>
@@ -162,14 +162,10 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
             />
           </div>
           <div>
-            <Label htmlFor={recruitId} className="text-sm font-bold">
+            <Label htmlFor={recruitId} className="block text-sm font-bold">
               First recruitment step{" "}
               <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
-            {/* The shared DateInput, not a raw <input type="date">. It carries
-                min-w-0 on the control and its wrapper, which is what stops a
-                date field overflowing its grid track on iOS, where the
-                intrinsic width is wider than on Blink. */}
             <DateInput
               id={recruitId}
               value={firstRecruitment}
@@ -178,25 +174,22 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
             />
           </div>
           <div>
-            <Label htmlFor={lastRecruitId} className="text-sm font-bold">
+            <Label htmlFor={lastRecruitId} className="block text-sm font-bold">
               Last recruitment step{" "}
               <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
-            {/* The shared DateInput, not a raw <input type="date">. It carries
-                min-w-0 on the control and its wrapper, which is what stops a
-                date field overflowing its grid track on iOS, where the
-                intrinsic width is wider than on Blink. */}
             <DateInput
               id={lastRecruitId}
               value={lastRecruitment}
               onChange={(e) => setLastRecruitment(e.target.value)}
+              aria-describedby={`${lastRecruitId}-rule`}
               className="mt-2"
             />
-            <p className="mt-2 text-sm text-muted-foreground">
-              Needed for the date the filing window opens. Use the last day of the job order, the newspaper ads and
-              the notice. An extra step counts from the day it began. Leave out the last one to begin.
-            </p>
-          </div>
+          </div>{" "}
+          <p id={`${lastRecruitId}-rule`} className="-mt-2 text-sm text-muted-foreground sm:col-span-2">
+            For the day the filing window opens, enter the last day of the job order, the newspaper ads and the notice,
+            whichever ended last. An extra step counts from the day it began. Leave out the extra step that began last.
+          </p>{" "}
           <div className="flex items-start gap-3 sm:col-span-2">
             <Checkbox
               id={noSundayId}
