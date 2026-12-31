@@ -14,6 +14,13 @@ export const CLIENT_LINK_KEY_PREFIX = "pcl_";
 export const TEAM_KEY_PREFIX = "ptm_";
 export type InviteKeyPrefix = typeof CLIENT_LINK_KEY_PREFIX | typeof TEAM_KEY_PREFIX;
 
+/** The signed-in pages an invitation opens, its key after the `#`. */
+export const CLIENT_ACCEPT_PATH = "/cases/shared/accept";
+export const TEAM_ACCEPT_PATH = "/cases/team/accept";
+
+/** Whether a page is one an invitation opens or leads to: the two above, and the shared case itself. */
+export const isInvitationPage = (pathname: string): boolean => pathname === TEAM_ACCEPT_PATH || pathname.startsWith("/cases/shared/");
+
 /** Random base62 characters after the prefix: about 238 bits. */
 export const INVITE_KEY_BODY = 40;
 

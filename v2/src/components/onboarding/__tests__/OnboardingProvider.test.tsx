@@ -33,6 +33,7 @@ function Probe() {
       <p data-testid="side">{o.side ?? "unknown"}</p>
       <p data-testid="phases">{o.tourPhases ? o.tourPhases.map((p) => p.label).join(",") : "none"}</p>
       <p data-testid="phase">{o.tourPhase ?? "none"}</p>
+      <p data-testid="setup">{o.showWizard ? "open" : "shut"}</p>
       <button type="button" onClick={o.advanceTourPhase}>
         advance
       </button>
@@ -79,6 +80,24 @@ describe("OnboardingProvider's tour, by side", () => {
       </OnboardingProvider>,
     );
     expect(screen.getByTestId("phase")).toHaveTextContent("dashboard");
+  });
+
+  it("keeps setup off an invitation and the case it shares, and opens it on the next page", () => {
+    state.onboarding = { ...MID_TOUR, onboardingStep: null, onboardingCompletedAt: null };
+    state.profile = { _id: "p", jobTitle: "Immigration Attorney", createdAt: NEW, _creationTime: NEW };
+    const at = (pathname: string) => {
+      state.pathname = pathname;
+      const { unmount } = render(
+        <OnboardingProvider>
+          <Probe />
+        </OnboardingProvider>,
+      );
+      const setup = screen.getByTestId("setup").textContent;
+      unmount();
+      return setup;
+    };
+    expect(["/cases/team/accept", "/cases/shared/accept", "/cases/shared/abc"].map(at)).toEqual(["shut", "shut", "shut"]);
+    expect(["/dashboard", "/cases", "/cases/abc"].map(at)).toEqual(["open", "open", "open"]);
   });
 
   it("runs the green card home's tour for a new account that skipped the role question, and ends it after its one part", async () => {

@@ -9,7 +9,7 @@ import type { Doc } from "../_generated/dataModel";
 import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
-import { CLIENT_LINK_KEY_PREFIX, hashInviteKey, isInviteKey, newInviteKey } from "./inviteKeys";
+import { CLIENT_ACCEPT_PATH, CLIENT_LINK_KEY_PREFIX, hashInviteKey, isInviteKey, newInviteKey } from "./inviteKeys";
 import { clientSuggestsOpen } from "./suggestedDates";
 import { pickFields } from "./pickFields";
 import { MS_PER_DAY } from "./time";
@@ -146,9 +146,6 @@ export const isClientLinkKey = (text: string): boolean => isInviteKey(CLIENT_LIN
 
 /** What's stored for a key. */
 export const hashClientLinkKey = (key: string): Promise<string> => hashInviteKey(KEY_PURPOSE, key);
-
-/** The signed-in page an invitation opens. */
-export const CLIENT_ACCEPT_PATH = "/cases/shared/accept";
 
 /** The invitation's link. The key rides after the `#`, so a browser never sends it to a server (./inviteKeys.ts). */
 export function clientAcceptUrl(key: string): string {

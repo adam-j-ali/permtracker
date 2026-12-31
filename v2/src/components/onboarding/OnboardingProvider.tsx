@@ -12,6 +12,7 @@ import {
 import { useQuery, useMutation } from "convex/react";
 import { usePathname } from "next/navigation";
 import { api } from "@convex/_generated/api";
+import { isInvitationPage } from "@convex/lib/inviteKeys";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
@@ -122,13 +123,14 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     return false;
   }, [isLoading, onboardingState]);
 
-  // Show wizard when: not skipping AND step is null or a wizard step
+  // Show wizard when: not skipping AND step is null or a wizard step. Never over an invitation or the case it shares:
+  // the person came for that, and setup waits for the next page they open.
   const showWizard = useMemo(() => {
-    if (wizardDismissed) return false;
+    if (wizardDismissed || isInvitationPage(pathname)) return false;
     if (shouldSkipOnboarding) return false;
     if (step === null) return true;
     return ["welcome", "role", "create_case", "value_preview", "completion"].includes(step);
-  }, [wizardDismissed, shouldSkipOnboarding, step]);
+  }, [wizardDismissed, pathname, shouldSkipOnboarding, step]);
 
   // Tour is active when tourActive is true (not page-restricted — tour handles navigation)
   const showTour = tourActive;

@@ -5,7 +5,7 @@
  * @module
  */
 import type { Id } from "../_generated/dataModel";
-import { hashInviteKey, isInviteKey, newInviteKey, TEAM_KEY_PREFIX } from "./inviteKeys";
+import { hashInviteKey, isInviteKey, newInviteKey, TEAM_ACCEPT_PATH, TEAM_KEY_PREFIX } from "./inviteKeys";
 import { inviterAtStart } from "./clientCaseLinks";
 import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
@@ -34,8 +34,6 @@ export const newTeamKey = (randomBytes: (n: number) => Uint8Array): string => ne
 export const isTeamKey = (text: string): boolean => isInviteKey(TEAM_KEY_PREFIX, text);
 export const hashTeamKey = (key: string): Promise<string> => hashInviteKey(KEY_PURPOSE, key);
 
-/** The signed-in page an invitation opens, its key after the `#` (./inviteKeys.ts). */
-export const TEAM_ACCEPT_PATH = "/cases/team/accept";
 export const teamAcceptUrl = (key: string): string => `${SITE_URL}${TEAM_ACCEPT_PATH}#${key}`;
 
 /** What a colleague can do and never can: said by the invitation, its page and Settings, in the Privacy Policy's terms. */
