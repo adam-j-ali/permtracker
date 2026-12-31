@@ -4,16 +4,18 @@
 WHY. Ahrefs' free Site Audit reads at most 5,000 pages a crawl, and the sitemap lists about 182,700 (Nov 21 2026).
 Its crawl of that night saw under 3% of the site, met the front door's limits and counted the gaps its own cap left
 as problems. This reads every sitemap page through nginx on the server (127.0.0.1:8081, the same front door
-cloudflared talks to, so no Cloudflare and no network), a seventh of the sitemap each night, so the whole site is
-read every week with no outside limit; employer pages (about 535,000 of 556,000, Nov 26 2026) a 35th a night, so each
-is read every five weeks.
+cloudflared talks to, so no Cloudflare and no network). Each week it reads a plan it can finish: every page but the
+employer pages (about 540,000 of 565,000, Dec 31 2026), and the same 1 in EMPLOYER_SAMPLE of those, so one week
+compares with the next. Reading every employer page took five weeks and a busy server left even that unfinished (63% of
+the sitemap in the week ending Dec 27 2026). A night reads the pages that failed last time, then those the sitemap says
+changed since their last read, then its seventh of the plan.
 
 FOR EACH PAGE it records the HTTP status (a redirect's target too, followed on the site only), the time to the last
 byte, the HTML's size, the title and description and their lengths, the canonical, the robots rules (meta tags and
 the X-Robots-Tag header), the JSON-LD blocks that don't parse or name no @type (the site's own schema tests are
 TypeScript, so this parses and checks the types only), and every link to another page of the site, as a path.
 
-EACH NIGHT, after its pages, it works out over the sitemap's pages read in the last 8 days: the pages that don't
+EACH NIGHT, after its pages, it works out over the plan's pages read in the last 8 days: the pages that don't
 answer 200, the orphans (no page read links to them), titles over 60 or under 20 characters, descriptions under 110
 or over 160 (the owner's lines, Nov 21 2026), pages over 1.5 MB of HTML, pages that took over 2 seconds, and
 noindex or canonical-elsewhere pages in the sitemap. On Sunday night, the week's last, that is the weekly report.
@@ -22,8 +24,8 @@ KEEPING OUT OF THE WAY. Two requests at a time and at most four a second, from 9
 the 8:10 PM sweep and before the 1 to 5 AM deploys, backups and the 4:10 AM sweep. Before each page it waits while
 a deploy is under way, a DOL sweep is running or the server's load is past one and a half per CPU. A refusal (429
 or 503) is asked again after the wait the server names, and a page the front door kept refusing counts as
-"unread". Every night opens with the pages that failed last time: an employer page's turn comes once in 35 nights, and
-three that timed out on Dec 6 and 12 2026 were still in the report on Dec 25, loading fine. A night that runs out of time leaves the rest to the next nights, which read any page more than a week old
+"unread". Every night opens with the pages that failed last time, so one that timed out once isn't in the report all
+week. A night that runs out of time leaves the rest to the next nights, which read any page more than a week old
 after their own seventh, the oldest first.
 
 STATE lives in the database (lib_db): `site_audit_pages` (one row per page, its latest read) and `site_audit_links`
@@ -118,13 +120,12 @@ NOISY_SHARE = 0.10
 NIGHTS = 7
 DAY_MS = 86_400_000
 RESULT_DAYS = 8                      # a page's read counts in the report this long; a full pass is 7 nights
-STRAGGLER_AFTER_MS = 7 * DAY_MS + 6 * 3_600_000  # older than a week and a night's window: its own night was missed
-# Employer pages are read over five weeks (Nov 26 2026): about 535,000 of the sitemap's 556,000, so a seventh of them a
-# night was more than a night can read at four a second, and a week's report read a sliver. A 35th of them and a
-# seventh of the rest is about 18,000 pages a night. Their reads count for their own cycle, which closes on a Sunday.
-LONG_NIGHTS = 35
-LONG_FAMILY = re.compile(r"^/perm-employers/[^/]+$")
-LONG_EPOCH = dt.date(2026, 11, 23)   # a Monday: the long cycle's first night, so its last is a Sunday
+# The one kind of page too many to read whole, and the share of it the plan holds: about 11,000 employer pages beside
+# 25,000 others is some 5,000 a night, which a night that waits hours for a busy server still reads.
+SAMPLED_FAMILY = re.compile(r"^/perm-employers/[^/]+$")
+EMPLOYER_SAMPLE = 50
+CHANGED_FIRST = 1000                 # changed pages read ahead of the night's seventh, so they never crowd it out
+LINK_DAYS = 36                       # a link seen this recently still counts against "no page links to it"
 COMPLETE_SHARE = 0.95                # a week that read less of the sitemap is reported without a comparison
 KEEP_DAYS = 45                       # rows unread this long are removed (past the long cycle and its night)
 WEEKS_KEPT = 8
@@ -176,43 +177,45 @@ def norm_path(href: str | None, base: str = "/") -> str | None:
     return path.rstrip("/") or "/"
 
 
-def cycle_of(path: str) -> int:
-    """How many nights a page's cycle runs: an employer's page LONG_NIGHTS, every other page NIGHTS."""
-    return LONG_NIGHTS if LONG_FAMILY.match(path) else NIGHTS
+def _hash(path: str) -> int:
+    return int.from_bytes(hashlib.sha1(path.encode()).digest()[:4], "big")
 
 
-def result_days(path: str) -> int:
-    """How long a page's read counts in the report: its cycle and the night after."""
-    return cycle_of(path) + 1
+def in_plan(path: str) -> bool:
+    """Whether the weekly plan reads this page: every page but an employer's, and a fixed share of those."""
+    return not SAMPLED_FAMILY.match(path) or _hash(path) % EMPLOYER_SAMPLE == 0
 
 
 def slice_of(path: str) -> int:
-    """The night of its cycle a page is read on, from its path alone, so it never moves when other pages come and go."""
-    return int.from_bytes(hashlib.sha1(path.encode()).digest()[:4], "big") % cycle_of(path)
+    """The night of the week a page is read on, from its path alone, so it never moves when other pages come and go."""
+    return _hash(path) % NIGHTS
 
 
-def night_of(day: dt.date, cycle: int = NIGHTS) -> int:
-    """Tonight's slice of a cycle: for the week, Monday 0 to Sunday 6, so Sunday's night closes it; for the long cycle,
-    the nights since LONG_EPOCH, which also closes on a Sunday."""
-    return day.weekday() if cycle == NIGHTS else (day - LONG_EPOCH).days % cycle
+def night_of(day: dt.date) -> int:
+    """Tonight's slice: Monday 0 to Sunday 6, so Sunday's night closes the week."""
+    return day.weekday()
 
 
-def plan_night(sitemap: list[str], last_read: dict[str, int], day: dt.date, now_ms: int, *,
+def plan_night(sitemap: dict[str, str], last_read: dict[str, int], day: dt.date, now_ms: int, *,
                stragglers: bool = True, failed: frozenset[str] = frozenset()) -> tuple[list[str], list[str]]:
-    """The pages that answered with an error or a refusal last time, then tonight's slice of each cycle in sitemap order,
-    then the pages a missed night left behind, the never-read and oldest first: a page is behind once its read is older
-    than its own cycle and a night's window."""
-    nights = {c: night_of(day, c) for c in (NIGHTS, LONG_NIGHTS)}
-    cycles = {p: cycle_of(p) for p in sitemap}
-    on = {p: slice_of(p) == nights[cycles[p]] for p in sitemap}
-    again = [p for p in sitemap if p in failed][:FAILED_FIRST]
-    on.update(dict.fromkeys(again, True))
-    first = set(again)
-    tonight = again + [p for p in sitemap if on[p] and p not in first]
+    """What to read tonight, of the plan's pages in `sitemap` (path to lastmod, "" for none): the pages that answered
+    with an error or a refusal last time, then those changed since their last read, then tonight's seventh; and the
+    pages a missed night left behind, the never-read and oldest first."""
+    plan = [p for p in sitemap if in_plan(p)]
+    night = night_of(day)
+
+    def changed(p: str) -> bool:
+        read = last_read.get(p)
+        return bool(sitemap[p]) and read is not None and sitemap[p][:10] > dt.datetime.fromtimestamp(read / 1000, ET).date().isoformat()
+
+    again = [p for p in plan if p in failed][:FAILED_FIRST]
+    moved = [p for p in plan if p not in failed and changed(p)][:CHANGED_FIRST]
+    tonight = list(dict.fromkeys(again + moved + [p for p in plan if slice_of(p) == night]))
     if not stragglers:
         return tonight, []
-    late = {c: now_ms - (c * DAY_MS + 6 * 3_600_000) for c in (NIGHTS, LONG_NIGHTS)}
-    behind = [p for p in sitemap if not on[p] and (last_read.get(p) or 0) < late[cycles[p]]]
+    on = set(tonight)
+    late = now_ms - (NIGHTS * DAY_MS + 6 * 3_600_000)
+    behind = [p for p in plan if p not in on and (last_read.get(p) or 0) < late]
     behind.sort(key=lambda p: last_read.get(p) or 0)
     return tonight, behind
 
@@ -711,16 +714,20 @@ def write_batch(db, recs: list[dict], now_ms: int) -> None:
 
 
 def load_reads(db) -> dict[str, tuple[int, list[str]]]:
-    """Every page's latest read: when, and its problems. Read in pages of READ_PAGE rows by path."""
+    """Every page's latest read: when, and its problems. Read in pages of READ_PAGE rows by path. A long title stored
+    before the name-alone rule reached its page is judged by the rule as it stands, not by the day it was read."""
     from lib_db import query_rows  # noqa: PLC0415
 
     out: dict[str, tuple[int, list[str]]] = {}
     after = ""
     while True:
-        rows = query_rows(db, f"SELECT path, checked_at, problems FROM {PAGES} WHERE path > ? ORDER BY path LIMIT ?",
+        rows = query_rows(db, f"SELECT path, checked_at, problems, title FROM {PAGES} WHERE path > ? ORDER BY path LIMIT ?",
                           [after, READ_PAGE])
-        for path, at, probs in rows:
-            out[path] = (int(at), [x for x in (probs or "").split(",") if x])
+        for path, at, probs, title in rows:
+            found = [x for x in (probs or "").split(",") if x]
+            if name_alone({"path": path, "title": title}):
+                found = [x for x in found if x != "title_long"]
+            out[path] = (int(at), found)
         if len(rows) < READ_PAGE:
             return out
         after = rows[-1][0]
@@ -761,27 +768,29 @@ def prune(db, before_ms: int, *, step: int = 2000) -> dict[str, int]:
 
 
 def build_report(sitemap: list[str], reads: dict[str, tuple[int, list[str]]], linked: set[str], now_ms: int) -> dict:
-    """Each family's count and first examples over the sitemap's pages, from each page's reads within its cycle."""
-    cutoffs = {c: now_ms - (c + 1) * DAY_MS for c in (NIGHTS, LONG_NIGHTS)}
+    """Each family's count and first examples over the plan's pages in `sitemap`, from their reads of the last
+    RESULT_DAYS. A sampled page is never called unlinked: the pages that would link to it are mostly unread."""
+    plan = [p for p in sitemap if in_plan(p)]
+    cutoff = now_ms - RESULT_DAYS * DAY_MS
     counts: Counter = Counter()
     examples: dict[str, list[dict]] = {}
     read = 0
-    for p in sitemap:
+    for p in plan:
         got = reads.get(p)
-        if got is None or got[0] < cutoffs[cycle_of(p)]:
+        if got is None or got[0] < cutoff:
             fams = ["unread"]
         else:
             read += 1
             fams = list(got[1])
-        if p not in linked:
+        if p not in linked and not SAMPLED_FAMILY.match(p):
             fams.append("orphan")
         for f in fams:
             counts[f] += 1
             ex = examples.setdefault(f, [])
             if len(ex) < EXAMPLES:
                 ex.append({"path": p})
-    n = len(sitemap)
-    return {"at": now_ms, "sitemap": n, "read": read, "unread": n - read, "coverage": round(read / n, 4) if n else 0.0,
+    n = len(plan)
+    return {"at": now_ms, "listed": len(sitemap), "sitemap": n, "read": read, "unread": n - read, "coverage": round(read / n, 4) if n else 0.0,
             "counts": {k: counts[k] for k in FAMILIES if counts[k]},
             "examples": {k: examples[k] for k in FAMILIES if counts[k]}}
 
@@ -859,7 +868,7 @@ def examples_text(fam: str, entry: dict, k: int = 3) -> str:
 def compose_mail(entry: dict, *, baseline: bool) -> tuple[str, str]:
     """The owner's email: what grew (or, the first time, everything found), in plain sentences."""
     week = dt.date.fromisoformat(entry["week"]).strftime("%A, %b %-d")
-    read = f"It read {entry['read']:,} of the sitemap's {entry['sitemap']:,} pages through the server's own front door."
+    read = f"It read {entry['read']:,} of its plan's {entry['sitemap']:,} pages through the server's own front door."
     finished = f"The last night finished {_when(entry['finishedAt'])}."
     counts = entry.get("counts") or {}
     before = entry.get("before") or {}
@@ -870,7 +879,7 @@ def compose_mail(entry: dict, *, baseline: bool) -> tuple[str, str]:
     if baseline:
         subject = "PERM Tracker site audit: the first full week"
         found = "\n".join(f"- {FAMILIES[f]}: {counts[f]:,}.{examples_text(f, entry)}" for f in FAMILIES if f in counts)
-        text = (f"The site audit has read the whole sitemap for the first time, in the week of nightly reads that "
+        text = (f"The site audit has read its whole plan for the first time, in the week of nightly reads that "
                 f"ended {week}. {finished} {read}\n\n"
                 + (f"What it found:\n{found}\n\n" if found else "It found nothing wrong.\n\n")
                 + "From now on it emails only when one of these counts grows or a new kind of problem appears.\n\n"
@@ -893,12 +902,14 @@ def finish_week(doc: dict | None, report: dict, week: str, now_ms: int) -> tuple
     doc = dict(doc or {})
     weeks = [w for w in (doc.get("weeks") or []) if w.get("week") != week]
     complete = report["sitemap"] > 0 and report["unread"] <= report["sitemap"] * (1 - COMPLETE_SHARE)
-    prior = next((w for w in sorted(weeks, key=lambda w: w["week"], reverse=True) if w.get("complete")), None)
+    # Only a week read on the same plan compares: a count over another set of pages says nothing about this one.
+    prior = next((w for w in sorted(weeks, key=lambda w: w["week"], reverse=True)
+                  if w.get("complete") and w.get("sample") == EMPLOYER_SAMPLE), None)
     rises = alert_rises(prior["counts"], report["counts"]) if complete and prior else []
-    entry = {**report, "week": week, "complete": complete, "finishedAt": now_ms, "rises": rises,
+    entry = {**report, "sample": EMPLOYER_SAMPLE, "week": week, "complete": complete, "finishedAt": now_ms, "rises": rises,
              "comparedWith": prior["week"] if complete and prior else None,
              "before": prior["counts"] if complete and prior else None}
-    weeks.append({"week": week, "complete": complete, "counts": report["counts"], "sitemap": report["sitemap"],
+    weeks.append({"week": week, "sample": EMPLOYER_SAMPLE, "complete": complete, "counts": report["counts"], "sitemap": report["sitemap"],
                   "read": report["read"], "unread": report["unread"]})
     doc["weeks"] = sorted(weeks, key=lambda w: w["week"])[-WEEKS_KEPT:]
     doc["latestWeek"] = entry
@@ -977,18 +988,29 @@ class SitemapUnreadable(RuntimeError):
     pass
 
 
-def _locs(xml: str) -> list[str]:
-    return [html_mod.unescape(m.strip()) for m in re.findall(r"<loc>(.*?)</loc>", xml, re.S)]
+def _locs(xml: str) -> list[tuple[str, str]]:
+    """Each entry's address and lastmod ("" for none), in order."""
+    out = []
+    for block in re.findall(r"<(?:url|sitemap)>(.*?)</(?:url|sitemap)>", xml, re.S):
+        loc = re.search(r"<loc>(.*?)</loc>", block, re.S)
+        mod = re.search(r"<lastmod>(.*?)</lastmod>", block, re.S)
+        if loc:
+            out.append((html_mod.unescape(loc[1].strip()), mod[1].strip() if mod else ""))
+    return out
 
 
-def read_sitemap(get_text) -> list[str]:
-    """Every page the sitemap lists, as paths, in its order, each once. `get_text(path)` answers one file."""
+def read_sitemap(get_text) -> dict[str, str]:
+    """Every page the sitemap lists, as path to lastmod, in its order, each once. `get_text(path)` answers one file."""
     root = get_text("/sitemap.xml")
     locs = _locs(root)
     if "<sitemapindex" in root:
-        children = [p for p in (norm_path(c) for c in locs) if p]
-        locs = [loc for child in children for loc in _locs(get_text(child))]
-    paths = list(dict.fromkeys(p for p in (norm_path(loc) for loc in locs) if p))
+        children = [p for p in (norm_path(c) for c, _ in locs) if p]
+        locs = [entry for child in children for entry in _locs(get_text(child))]
+    paths: dict[str, str] = {}
+    for loc, mod in locs:
+        p = norm_path(loc)
+        if p:
+            paths.setdefault(p, mod)
     if not paths:
         raise SitemapUnreadable("the sitemap listed no page of this site")
     return paths
@@ -1034,7 +1056,7 @@ def run_night(db, up: Upstream, *, day: dt.date, seconds: float, workers: int = 
     todo = tonight + behind
     if limit is not None:
         todo = todo[:limit]
-    log(f"sitemap {len(sitemap):,} pages; tonight's seventh ({night_of(day)}) {len(tonight):,}, "
+    log(f"sitemap {len(sitemap):,} pages, {sum(map(in_plan, sitemap)):,} in the plan; tonight's seventh ({night_of(day)}) {len(tonight):,}, "
         f"{len(behind):,} behind; reading up to {len(todo):,} until {_when(started_ms + int(seconds * 1000))}")
 
     buf: list[dict] = []
@@ -1069,7 +1091,7 @@ def run_night(db, up: Upstream, *, day: dt.date, seconds: float, workers: int = 
     stats = crawl(todo, fetch, deadline=deadline, workers=workers, rate=rate, quiet=quiet, on_result=on_result)
     flush()
     now_ms = clock_ms()
-    linked = load_linked(db, now_ms - (LONG_NIGHTS + 1) * DAY_MS)
+    linked = load_linked(db, now_ms - LINK_DAYS * DAY_MS)
     report = add_details(db, build_report(sitemap, reads, linked, now_ms))
     night = {"day": day.isoformat(), "weekday": day.strftime("%A"), "slice": night_of(day), "startedAt": started_ms,
              "finishedAt": now_ms, "sitemap": len(sitemap), "planned": len(tonight), "behind": len(behind),
@@ -1084,7 +1106,7 @@ def run_night(db, up: Upstream, *, day: dt.date, seconds: float, workers: int = 
     doc.update(version=1, updatedAt=now_ms, night=night, current=report,
                rules={"titleMin": TITLE_MIN, "titleMax": TITLE_MAX, "descMin": DESC_MIN, "descMax": DESC_MAX,
                       "bigBytes": BIG_BYTES, "slowMs": SLOW_MS, "resultDays": RESULT_DAYS,
-                      "longDays": LONG_NIGHTS + 1})
+                      "employerSample": EMPLOYER_SAMPLE})
     mail = None
     if weekly if weekly is not None else night_of(day) == NIGHTS - 1:
         doc, mail = finish_week(doc, report, day.isoformat(), now_ms)
@@ -1132,12 +1154,12 @@ def _upstream(args) -> Upstream:
 
 def _families_of(db, sitemap: list[str], fam: str, now_ms: int) -> list[str]:
     reads = load_reads(db)
-    linked = load_linked(db, now_ms - (LONG_NIGHTS + 1) * DAY_MS) if fam == "orphan" else set()
+    linked = load_linked(db, now_ms - LINK_DAYS * DAY_MS) if fam == "orphan" else set()
     out = []
-    for p in sitemap:
+    for p in filter(in_plan, sitemap):
         got = reads.get(p)
-        fresh = got is not None and got[0] >= now_ms - result_days(p) * DAY_MS
-        if (fam == "unread" and not fresh) or (fam == "orphan" and p not in linked) or (fresh and fam in got[1]):
+        fresh = got is not None and got[0] >= now_ms - RESULT_DAYS * DAY_MS
+        if (fam == "unread" and not fresh) or (fam == "orphan" and p not in linked and not SAMPLED_FAMILY.match(p)) or (fresh and fam in got[1]):
             out.append(p)
     return out
 
@@ -1197,9 +1219,9 @@ def main() -> int:
             for p in _families_of(db, sitemap, args.list, now_ms):
                 print(p)
             return 0
-        report = add_details(db, build_report(sitemap, load_reads(db), load_linked(db, now_ms - (LONG_NIGHTS + 1) * DAY_MS), now_ms))
-        print(f"{report['read']:,} of {report['sitemap']:,} sitemap pages read within their cycle "
-              f"(the last {RESULT_DAYS} days, an employer page's last {LONG_NIGHTS + 1})")
+        report = add_details(db, build_report(sitemap, load_reads(db), load_linked(db, now_ms - LINK_DAYS * DAY_MS), now_ms))
+        print(f"{report['read']:,} of the plan's {report['sitemap']:,} pages read in the last {RESULT_DAYS} days "
+              f"({report['listed']:,} in the sitemap)")
         for fam, n in report["counts"].items():
             print(f"  {FAMILIES[fam]}: {n:,}.{examples_text(fam, report)}")
         return 0
