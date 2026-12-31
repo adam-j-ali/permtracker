@@ -511,7 +511,7 @@ export function MasterSearch({
           ) : null}{" "}
           {/* A line's room for the chips the address names, until it's read. */}
           <div className={cn(dol && "mt-5", "flex flex-wrap items-center gap-2", !ready && "[[data-arrived]_&]:min-h-11")}>
-            <FilterChips query={query} names={names} counts={chipCounts} onChange={(q) => show(q)} />
+            <FilterChips query={query} names={names} counts={chipCounts} counting={live && dol && !counts.settled && !counts.failed} onChange={(q) => show(q)} />
           </div>{" "}
           {/* Words that name an immigration court, a judge or a nationality: its page, or its decisions in this search. A
               search of the court decisions offers these and no employer, which its rows never name. */}

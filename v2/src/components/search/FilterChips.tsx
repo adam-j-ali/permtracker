@@ -11,16 +11,22 @@ import { formatInt } from "@/lib/format";
  * The filters a search holds, each a chip that takes it off in one press, with the cases each value holds where the
  * counts are known, and one press to clear them all. The sort and the page size stay: they aren't filters.
  */
+/** The chips that carry a count of cases, by the chip's id. */
+const COUNTED = /^(program|group):/;
+
 export function FilterChips({
   query,
   names,
   counts = {},
+  counting = false,
   onChange,
 }: {
   query: SearchQuery;
   names: ChipNames;
   /** Cases per chip, by the chip's id ("program:perm", "group:approved"), where a count is known. */
   counts?: Record<string, number>;
+  /** The counts are still being asked for: each program and status chip keeps a count's room. */
+  counting?: boolean;
   onChange: (next: SearchQuery) => void;
 }) {
   const chips = chipsOf(query, names);
@@ -40,7 +46,11 @@ export function FilterChips({
                 <span className="sr-only">Remove</span>{" "}
                 {keepWhole(c.label)}
               </span>{" "}
-              {counts[c.id] !== undefined ? <span className="font-mono tabular-nums text-soft">{formatInt(counts[c.id]!)}</span> : null}{" "}
+              {counts[c.id] !== undefined ? (
+                <span className="font-mono tabular-nums text-soft">{formatInt(counts[c.id]!)}</span>
+              ) : counting && COUNTED.test(c.id) ? (
+                <span aria-hidden="true" className="invisible font-mono">00,000</span>
+              ) : null}{" "}
               <XIcon aria-hidden="true" className="size-4" weight="bold" />
             </button>{" "}
           </li>
