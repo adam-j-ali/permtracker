@@ -181,8 +181,22 @@ def security_section_says_what_is_open() -> None:
     waiting = dm.security_verdict([], [], [pr], now)
     check(waiting["status"] == "ok" and "1 update pull request waiting" in waiting["summary"],
           "update pull requests alone don't warn")
-    dep = {"security_advisory": {"severity": "high"}, "dependency": {"package": {"name": "next"}}}
-    check(dm.security_verdict([], [dep], [], now)["status"] == "fail", "a high Dependabot alert fails")
+    # By what can be done today: the workspace's seven-day wait for a new release decides between a warning and a fail.
+    dep = {"security_advisory": {"severity": "high", "ghsa_id": "GHSA-1111-2222-3333"}, "dependency": {"package": {"name": "next"}},
+           "security_vulnerability": {"first_patched_version": {"identifier": "16.5.1"}}}
+    def judged_at(published_on: str | None, alerts=(dep,)):
+        out = None if published_on is None else dt.datetime.fromisoformat(published_on + "T12:00:00+00:00")
+        return dm.security_verdict([], list(alerts), [], now, published=lambda module, version: out)
+    check(dm.release_wait() == dt.timedelta(days=7), "the wait is the workspace file's minimumReleaseAge")
+    waiting_fix = judged_at("2026-10-23")
+    check(waiting_fix["status"] == "warn" and "next 16.5.1 can go in Fri Oct 30" in waiting_fix["summary"],
+          f"a fix inside the wait warns and names the day ({waiting_fix['summary']})")
+    due = judged_at("2026-10-01")
+    check(due["status"] == "fail" and "could have gone in since Thu Oct 8" in due["summary"],
+          f"a fix that could have gone in fails ({due['summary']})")
+    check(judged_at(None)["status"] == "warn", "an unread publish day warns, never passes")
+    unfixed = judged_at("2026-10-01", [dep | {"security_vulnerability": {"first_patched_version": None}}])
+    check(unfixed["status"] == "warn" and "no fixed version published" in unfixed["summary"], "no fix published warns")
     low = {"security_advisory": {"severity": "low"}, "dependency": {"package": {"name": "braces"}}}
     check(dm.security_verdict([], [low], [], now)["status"] == "warn", "a low Dependabot alert warns")
     # An alert for an advisory accepted on purpose is a line until its date, then warns again.
@@ -209,7 +223,10 @@ def audit_findings_are_sorted() -> None:
     now = dt.datetime(2026, 10, 24, 12, tzinfo=dt.timezone.utc)
     def doc(*advisories: tuple[str, str, str]) -> str:
         return json.dumps({"actions": [], "metadata": {}, "advisories": {
-            str(i): {"github_advisory_id": gid, "severity": sev, "module_name": mod} for i, (gid, sev, mod) in enumerate(advisories)}})
+            str(i): {"github_advisory_id": gid, "severity": sev, "module_name": mod, "patched_versions": ">=9.0.0"}
+            for i, (gid, sev, mod) in enumerate(advisories)}})
+    def long_out(module: str, version: str) -> dt.datetime:
+        return dt.datetime(2026, 10, 1, tzinfo=dt.timezone.utc)
     crit = ("GHSA-mchm-gjx6-7h55", "critical", "@sentry/nextjs")
     mod = ("GHSA-aaaa-bbbb-cccc", "moderate", "dompurify")
     dev = ("GHSA-f2ph-cmg5-wxc8", "critical", "storybook")
@@ -223,8 +240,8 @@ def audit_findings_are_sorted() -> None:
     check(sec["status"] == "warn" and "pnpm audit: nothing found." in sec["lines"],
           f"a clean audit is a line on a day with another warning ({sec['lines']})")
     shipped = {"prod": dm.audit_findings(doc(crit)), "full": dm.audit_findings(doc(crit, dev))}
-    sec = dm.security_verdict([], [], [], now, shipped)
-    check(sec["status"] == "fail" and "@sentry/nextjs critical (GHSA-mchm-gjx6-7h55)" in sec["summary"],
+    sec = dm.security_verdict([], [], [], now, shipped, long_out)
+    check(sec["status"] == "fail" and "@sentry/nextjs 9.0.0" in sec["summary"] and "critical GHSA-mchm-gjx6-7h55" in sec["summary"],
           f"a critical advisory in what the site ships fails and is named ({sec['summary']})")
     check(any("test and build tools only: storybook critical" in ln for ln in sec["lines"]),
           "an advisory only the tools reach is its own line")
@@ -233,7 +250,8 @@ def audit_findings_are_sorted() -> None:
     check(sec["status"] == "ok" and "nothing in what the site ships" in sec["summary"],
           f"tools alone don't warn, and the summary says so ({sec['summary']})")
     moderate = {"prod": dm.audit_findings(doc(mod)), "full": dm.audit_findings(doc(mod))}
-    check(dm.security_verdict([], [], [], now, moderate)["status"] == "warn", "a moderate advisory in what ships warns")
+    check(dm.security_verdict([], [], [], now, moderate, long_out)["status"] == "fail",
+          "a moderate one with a fix that could have gone in fails too: the age of the fix decides, not the severity")
     dm.ACCEPTED_ADVISORIES["GHSA-mchm-gjx6-7h55"] = ("not reachable here", "2026-11-01")
     try:
         sec = dm.security_verdict([], [], [], now, shipped)
