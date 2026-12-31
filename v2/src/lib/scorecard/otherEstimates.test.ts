@@ -27,7 +27,7 @@ describe("otherEstimateRows", () => {
     );
     expect(rows.map((r) => r.model)).toEqual(["pwd-queue", "H-2A-start", "H-2B-filed-season"]);
     expect(rows[0]).toMatchObject({ label: "Wage-request month", range: "the month", tested: null, inRangeShare: 0.4 });
-    expect(rows[2]).toMatchObject({ range: "the middle half", tested: { share: 0.427, cases: 15225 } });
+    expect(rows[2]).toMatchObject({ range: "a range meant to hold half", tested: { share: 0.427, cases: 15225 } });
   });
 
   it("quotes the backtest only beside the method the backtest grades", () => {

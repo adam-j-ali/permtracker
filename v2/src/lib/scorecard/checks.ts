@@ -185,7 +185,7 @@ export function estimateChecks(input: ChecksInput): CheckRow[] {
       out.push({
         key,
         estimate: `When DOL decides ${visa === "CW-1" ? "a" : "an"} ${visa} application`,
-        result: `${formatShare(c.share)} inside the middle half of the window`,
+        result: `${formatShare(c.share)} inside a window meant to hold half`,
         basis: `${formatInt(c.cases)} certifications, each dated from DOL's earlier ones`,
       });
     }

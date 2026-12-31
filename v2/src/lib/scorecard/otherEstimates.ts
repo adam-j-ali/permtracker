@@ -22,7 +22,7 @@ export interface OtherEstimateRow {
   /** Share of graded cases decided inside the printed range. */
   inRangeShare: number | null;
   /** What the range is: a named month, a middle half that should hold half, or the printed range. */
-  range: "the month" | "the middle half" | "the printed range";
+  range: "the month" | "a range meant to hold half" | "the printed range";
   /** The page method's result on past filings, from the weekly backtest; null when there is none. */
   tested: { share: number; cases: number } | null;
 }
@@ -86,7 +86,7 @@ export function otherEstimateRows(
       graded,
       typicalMissDays,
       inRangeShare: inBandShare,
-      range: "the middle half",
+      range: "a range meant to hold half",
       tested: check ? { share: check.share, cases: check.cases } : null,
     });
   }
@@ -99,7 +99,7 @@ export function otherEstimateRows(
       graded: release.graded,
       typicalMissDays: release.typicalMissDays,
       inRangeShare: release.inBandShare,
-      range: "the middle half",
+      range: "a range meant to hold half",
       tested: null,
     });
   }
