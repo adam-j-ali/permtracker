@@ -5,7 +5,8 @@ import { BarRowsSearch } from "@/components/data/BarRowsSearch";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { LinkRows } from "@/components/data/LinkRows";
 import { PageSection } from "@/components/data/PageSection";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { SivSection } from "@/components/refugees/SivSection";
 import { getSiv } from "@/lib/db/siv";
 import { SIV_DATASET, type SivYear } from "@/lib/siv";
@@ -123,7 +124,7 @@ export default async function RefugeeAdmissionsPage() {
       {doc && year ? (
         <>
           <PageSection id="years" title="Admitted each fiscal year" lede="Refugees admitted, against each year's ceiling. A year runs October to September.">
-            <ColumnChart
+            <ColumnChartClient
               columns={columns(doc)}
               tone="blue"
               label="Refugees admitted each fiscal year, with each year's ceiling"
@@ -136,7 +137,7 @@ export default async function RefugeeAdmissionsPage() {
           </PageSection>{" "}
           {months.length && lastYear ? (
             <PageSection id="months" title="Admitted each month" lede={`All of FY${lastYear.fy}, then FY${year.fy} so far in green.`}>
-              <ColumnChart
+              <ColumnChartClient
                 columns={monthColumns}
                 tone="blue"
                 label={`Refugees admitted each month, FY${lastYear.fy} and FY${year.fy}`}

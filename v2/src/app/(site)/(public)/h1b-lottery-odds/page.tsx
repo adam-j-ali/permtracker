@@ -5,6 +5,7 @@
  * carries its sources and the date it was read.
  */
 
+import { twoPlaces } from "@/components/data/linePath";
 import { NextTool } from "@/components/tools/NextTool";
 import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
@@ -174,9 +175,9 @@ function YearBars({ wide, className }: { wide: boolean; className: string }) {
     <svg viewBox={`0 0 ${W} ${H}`} className={`w-full text-foreground ${className}`} role="img" aria-labelledby={titleId}>
       <title id={titleId}>{`Eligible and selected H-1B registrations, FY${years[0]!.fy} to FY${newest.fy}`}</title>
       {years.map((y, i) => {
-        const x = PAD.l + i * slot + (slot - bw) / 2;
-        const he = (plotH * y.eligible) / max;
-        const hs = (plotH * y.selected) / max;
+        const x = twoPlaces(PAD.l + i * slot + (slot - bw) / 2);
+        const he = twoPlaces((plotH * y.eligible) / max);
+        const hs = twoPlaces((plotH * y.selected) / max);
         return (
           <g key={y.fy}>
             <ChartHit
@@ -189,20 +190,20 @@ function YearBars({ wide, className }: { wide: boolean; className: string }) {
               ]
                 .filter(Boolean)
                 .join("\n")}
-              x={PAD.l + i * slot}
-              width={slot}
+              x={twoPlaces(PAD.l + i * slot)}
+              width={twoPlaces(slot)}
               y={PAD.t}
               height={plotH}
             >
               {/* Eligible in the soft waiting yellow with its own edge,
                   selected in green inside it (round 3: no black or grey marks). */}
-              <rect x={x} y={H - PAD.b - he} width={bw} height={he} className="fill-soft-wait stroke-data-warn" strokeWidth={2} />
-              <rect x={x} y={H - PAD.b - hs} width={bw} height={hs} className="fill-chart-green stroke-data-good-ink" strokeWidth={2} />
+              <rect x={x} y={twoPlaces(H - PAD.b - he)} width={twoPlaces(bw)} height={he} className="fill-soft-wait stroke-data-warn" strokeWidth={2} />
+              <rect x={x} y={twoPlaces(H - PAD.b - hs)} width={twoPlaces(bw)} height={hs} className="fill-chart-green stroke-data-good-ink" strokeWidth={2} />
             </ChartHit>
-            <text x={x + bw / 2} y={H - PAD.b - he - 10} fontSize={type} textAnchor="middle" className="fill-foreground font-bold">
+            <text x={twoPlaces(x + bw / 2)} y={twoPlaces(H - PAD.b - he - 10)} fontSize={type} textAnchor="middle" className="fill-foreground font-bold">
               {`${formatPercent(perRegistrationRate(y), 1)} `}
             </text>
-            <text x={x + bw / 2} y={H - 10} fontSize={type} textAnchor="middle" className="fill-foreground">
+            <text x={twoPlaces(x + bw / 2)} y={H - 10} fontSize={type} textAnchor="middle" className="fill-foreground">
               {wide ? `FY${y.fy} ` : `FY${String(y.fy).slice(2)} `}
             </text>
           </g>

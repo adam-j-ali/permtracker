@@ -1,5 +1,6 @@
 import { PageSection } from "@/components/data/PageSection";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { formatInt } from "@/lib/format";
 import { SIV_REPORTS_PAGE, type SivYear } from "@/lib/siv";
 
@@ -26,7 +27,7 @@ export function SivSection({ years }: { years: readonly SivYear[] }) {
       }
     >
       <h3 className="mb-3 font-heading text-lg font-bold">Petitions approved</h3>
-      <ColumnChart
+      <ColumnChartClient
         columns={columns(years, (y) => y.total.approved, (y) =>
           `${formatInt(y.total.approved)} approved\n${formatInt(y.total.filed)} filed\n${formatInt(y.total.denied)} denied\nAfghans ${formatInt(y.afghan.approved)}, Iraqis ${formatInt(y.iraqi.approved)}`)}
         label="Afghan and Iraqi special immigrant petitions approved, by fiscal year"
@@ -37,7 +38,7 @@ export function SivSection({ years }: { years: readonly SivYear[] }) {
       {issued.length ? (
         <>
           <h3 className="mt-8 mb-3 font-heading text-lg font-bold">Visas and green cards to the applicants and their families</h3>
-          <ColumnChart
+          <ColumnChartClient
             columns={columns(issued, (y) => y.total.visas! + y.total.familyVisas!, (y) =>
               `${formatInt(y.total.visas!)} to applicants\n${formatInt(y.total.familyVisas!)} to family members`)}
             label="Special immigrant visas issued or status granted, by fiscal year"

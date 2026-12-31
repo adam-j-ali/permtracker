@@ -1,6 +1,7 @@
 import { BarRows } from "@/components/data/BarRows";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -24,7 +25,7 @@ function Before({ before }: { before: NonNullable<UpdateFigures["before"]> }) {
     return { key: label, value: n, label, tip: `${label} an approval\n${formatInt(n)} updates`, top: formatInt(n) };
   });
   return (
-    <ColumnChart
+    <ColumnChartClient
       columns={columns}
       tone="blue"
       label="Updates in each two weeks before an approval"
@@ -141,7 +142,7 @@ export function UpdatesView({ figures: f, full = false, heading = "h2" }: { figu
       {daysShown ? (
         <section id="silent-days" className="mt-8 scroll-mt-28">
           <H className={SECTION_TITLE}>Which days people saw updates</H>{" "}
-          <ColumnChart
+          <ColumnChartClient
             columns={f.days.map((d, i) => ({
               key: d.day,
               value: d.people,
