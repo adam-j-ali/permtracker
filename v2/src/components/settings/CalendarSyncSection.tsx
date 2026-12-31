@@ -42,6 +42,7 @@ import { analytics } from "@/lib/analytics";
 import { useMutation, useAction, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { ToneBadge } from "@/components/ui/badge";
@@ -106,12 +107,12 @@ function ToggleRow({ id, label, description, checked, onCheckedChange, disabled 
   return (
     <div className="flex items-center justify-between gap-4 border-b border-border py-3">
       <div className="min-w-0 flex-1 space-y-0.5">
-        <Label htmlFor={id} className={cn("text-base font-semibold", disabled && "text-muted-foreground")}>
+        <Label id={switchLabelId(id)} htmlFor={id} className={cn("text-base font-semibold", disabled && "text-muted-foreground")}>
           {keepWhole(label)}
         </Label>{" "}
-        <p className="text-sm text-muted-foreground">{keepWhole(description)}</p>
+        <SwitchNote id={id}>{keepWhole(description)}</SwitchNote>
       </div>{" "}
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+      <Switch id={id} {...switchNaming(id)} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>
   );
 }

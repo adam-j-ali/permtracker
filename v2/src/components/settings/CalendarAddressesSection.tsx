@@ -10,6 +10,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { handleOperationError } from "@/lib/errors";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
@@ -79,15 +80,16 @@ export function CalendarAddressesSection() {
       {todosOpen && profile ? (
         <div className="flex min-h-11 items-center justify-between gap-4">
           <div>
-            <Label htmlFor="calendar-todos" className="text-sm font-medium text-foreground">
+            <Label id={switchLabelId("calendar-todos")} htmlFor="calendar-todos" className="text-sm font-medium text-foreground">
               Put my to-dos on calendar addresses
             </Label>{" "}
-            <p className="text-sm text-muted-foreground">
+            <SwitchNote id="calendar-todos">
               Each to-do&apos;s words and day go on the address. On a case that&apos;s private or has a court date, it says only &ldquo;Your to-do&rdquo;.
-            </p>
+            </SwitchNote>
           </div>{" "}
           <Switch
             id="calendar-todos"
+            {...switchNaming("calendar-todos")}
             checked={profile.calendarSyncTodos === true}
             onCheckedChange={(on) => void updateProfile({ calendarSyncTodos: on }).catch((error: unknown) => handleOperationError(error, { userMessage: "Couldn’t save that. Try again." }))}
           />

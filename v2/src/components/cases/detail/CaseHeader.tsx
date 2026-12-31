@@ -9,7 +9,7 @@ import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { Badge, ToneBadge } from "@/components/ui/badge";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
-import { normaliseCaseNumber } from "@/lib/caseNumberShape";
+import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { nowStepLabel } from "@/lib/caseRoadView";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { caseRoadOf, caseTypeOf, petitionFormOf, shownProgress } from "@/lib/perm";
@@ -93,11 +93,11 @@ export function CaseHeader({
       <div className="flex flex-wrap items-center gap-2">
         {staffChips}
         {caseData.caseNumber ? (
-          normaliseCaseNumber(caseData.caseNumber) ? (
+          dolCasePageHref(caseData.caseNumber) ? (
             /* A well-formed DOL case number links to its live federal record on the public lookup page, in a new tab so
                the working context stays put. */
             <a
-              href={`/perm-case-status?case=${encodeURIComponent(normaliseCaseNumber(caseData.caseNumber)!)}`}
+              href={dolCasePageHref(caseData.caseNumber)!}
               target="_blank"
               rel="noopener"
               title={`${caseData.caseNumber}: check DOL's live status`}
@@ -135,7 +135,7 @@ export function CaseHeader({
             {isClosed ? null : <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />}
           </>
         )}
-        {caseData.liveStatus && !liveChipHidden ? <LiveStatusChip status={caseData.liveStatus} /> : null}
+        {caseData.liveStatus && !liveChipHidden ? <LiveStatusChip status={caseData.liveStatus} href={dolCasePageHref(caseData.caseNumber)} /> : null}
         {caseData.isProfessionalOccupation && road === "perm" && kind === "green-card" && !mine ? (
           <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">
             Professional

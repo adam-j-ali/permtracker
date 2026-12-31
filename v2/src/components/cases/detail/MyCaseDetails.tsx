@@ -144,6 +144,8 @@ import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRf
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { TrendChip } from "@/components/data/FigureRow";
 import { StepPosted } from "@/components/timeline/StepBeside";
+import { caseRoadOf } from "@/lib/perm";
+import { myStepAnchor } from "@/lib/cases/stepLink";
 import { HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
 import { stepTrend } from "@/components/timeline/stepPace";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
@@ -313,6 +315,7 @@ export function MyCaseDetails({
             {road.steps.map((s, i) => (
               <RoadStep
                 key={s.key}
+                anchor={myStepAnchor(s.key, caseRoadOf(roadData) === "family")}
                 caseId={caseId}
                 caseData={roadData}
                 employer={employer}
@@ -743,6 +746,7 @@ const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-13
 
 /** One step of the road: its days as a leg, pressed to change them, then its other facts and what the step asks. */
 function RoadStep({
+  anchor,
   caseId,
   caseData,
   step,
@@ -779,6 +783,8 @@ function RoadStep({
   saved?: SavedByField;
   /** The case set beside people at the same point, on the step the road is at. */
   point?: UpdatesPoint | null;
+  /** The panel's anchor, where a road's station links to it (stepAnchor). */
+  anchor: string;
   /** Our checks' figures for the case's receipts (useReceiptFigures). */
   samples?: MyReceiptsPayload | null;
   /** The ways in open to add them; null where nothing is offered. */
@@ -900,6 +906,8 @@ function RoadStep({
   );
   return (
     <StepFrame
+      id={anchor}
+      onArrive={() => setExpanded(true)}
       picture={pictureOf(step)}
       color={road?.color ?? "var(--chart-blue)"}
       title={step.title}

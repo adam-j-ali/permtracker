@@ -15,6 +15,7 @@ export function TipBox({
   mark,
   chart,
   onOutside,
+  within,
   children,
 }: {
   /** The first is the heading. */
@@ -24,6 +25,8 @@ export function TipBox({
   /** The chart it belongs to: a tap outside both puts it away, and a scroll inside moves it. */
   chart: () => Element | null;
   onOutside: () => void;
+  /** A box it stays inside, left to right, as well as inside the screen. */
+  within?: () => Element | null;
   /** Under the lines: the link to the mark's page. */
   children?: ReactNode;
 }) {
@@ -42,11 +45,11 @@ export function TipBox({
     tip.style.visibility = scroller && (middle < scroller.left - 1 || middle > scroller.right + 1) ? "hidden" : "visible";
     const width = document.documentElement.clientWidth;
     const header = document.elementFromPoint?.(width / 2, 4)?.closest("header");
-    const at = placeTip(box, { width: tip.offsetWidth, height: tip.offsetHeight }, { width, height: window.innerHeight, top: header?.getBoundingClientRect().bottom ?? 0 });
+    const at = placeTip(box, { width: tip.offsetWidth, height: tip.offsetHeight }, { width, height: window.innerHeight, top: header?.getBoundingClientRect().bottom ?? 0 }, within?.()?.getBoundingClientRect());
     const page = (tip.offsetParent ?? document.documentElement).getBoundingClientRect();
     // Moved, never laid out again: a new left and top on every mark counts as the page jumping.
     tip.style.transform = `translate(${Math.round(at.left - page.left)}px, ${Math.round(at.top - page.top)}px)`;
-  }, [mark, chart]);
+  }, [mark, chart, within]);
 
   // Every draw is a new mark or new words, so a new size.
   useLayoutEffect(place);

@@ -23,6 +23,7 @@
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Switch } from "@/components/ui/switch";
+import { SwitchNote, switchLabelId, switchNaming } from "@/components/ui/switch-note";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
@@ -77,21 +78,22 @@ export default function DeadlineEnforcementToggle() {
     >
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
-          <Label htmlFor="deadline-enforcement-toggle" className="text-sm font-medium text-foreground">
+          <Label id={switchLabelId("deadline-enforcement-toggle")} htmlFor="deadline-enforcement-toggle" className="text-sm font-medium text-foreground">
             Auto-close cases with expired deadlines
           </Label>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <SwitchNote id="deadline-enforcement-toggle" className="mt-1">
             {isEnabled
               ? "On. Cases are checked each morning and when you open the dashboard."
               : "Off. Cases stay open, and a case whose wage determination expired says it can be closed."}
-          </p>
+          </SwitchNote>
         </div>
         <Switch
           id="deadline-enforcement-toggle"
           checked={isEnabled}
           onCheckedChange={handleToggle}
           disabled={isUpdating}
-          aria-describedby="enforcement-description"
+          {...switchNaming("deadline-enforcement-toggle")}
+          aria-describedby={`${switchNaming("deadline-enforcement-toggle")["aria-describedby"]} enforcement-description`}
         />
       </div>
 

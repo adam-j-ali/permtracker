@@ -71,7 +71,7 @@ function LegRow({ l, point, note, editHref, paceOnTheWay, last, today, Heading, 
 }
 
 /** A case the reader keeps for someone else, from its dates alone: the same panels, with what the page says of a step under it. */
-export function DatedSteps({ legs, today, label, noteOf }: { legs: readonly PlainLeg[]; today: string; label: string; noteOf: (key: string) => ReactNode }) {
+export function DatedSteps({ legs, today, label, noteOf, idOf }: { legs: readonly PlainLeg[]; today: string; label: string; noteOf: (key: string) => ReactNode; /** Each row's id, where a link goes to one. */ idOf?: (key: string) => string }) {
   return (
     <ol aria-label={label}>
       {legs.map(({ step: s, leg, color, here }, i) => {
@@ -80,6 +80,7 @@ export function DatedSteps({ legs, today, label, noteOf }: { legs: readonly Plai
         return (
           <StepFrame
             key={s.key}
+            id={idOf?.(s.key)}
             picture={pictureOf(s)}
             color={color}
             title={s.title}

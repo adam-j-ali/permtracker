@@ -7,18 +7,19 @@
  *   when they share a stage, plain when they don't.
  * - Placed at a percentage, clamped 12px inside each edge so a square is
  *   never half hidden.
- * - Hover or tap lists every date it holds; click opens the case.
+ * - Hover or tap lists every date it holds; click opens the case where the
+ *   timeline holds several, and on one case's own timeline shows the tip.
  */
 
 "use client";
 
 import * as React from "react";
+import { TipBox } from "@/components/data/TipBox";
 import { cn } from "@/lib/utils";
 import { formatISODate } from "@/lib/utils/date";
 import { clampPosition } from "@/lib/timeline/positioning";
 import { Z_INDEX } from "@/lib/timeline/constants";
 import { STAGE_ON_FILL, type Milestone } from "@/lib/timeline/types";
-import { keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
 // Types
@@ -70,27 +71,36 @@ export function TimelineMilestoneMarker({
   const all = [milestone, ...grouped];
   const oneStage = all.every((m) => m.stage === milestone.stage);
   const [isHovered, setIsHovered] = React.useState(false);
+  const mark = React.useRef<HTMLDivElement>(null);
 
-  // Handle click navigation
+  const self = React.useCallback(() => mark.current, []);
+  const hide = React.useCallback(() => setIsHovered(false), []);
+  const timeline = React.useCallback(() => mark.current?.closest(".scroll-box") ?? null, []);
+  // One date is its name and day; several are counted, then each on its own line.
+  const tipLines =
+    all.length === 1 ? [milestone.label, formatISODate(milestone.date)] : [`${all.length} dates`, ...all.map((m) => `${m.label}: ${formatISODate(m.date)}`)];
+
+  // With nowhere to go, a press shows what a hover does.
   const handleClick = React.useCallback(() => {
-    if (onNavigate) {
-      if (caseId) onNavigate(caseId);
-    }
+    if (!onNavigate) setIsHovered(true);
+    else if (caseId) onNavigate(caseId);
   }, [onNavigate, caseId]);
 
   // Handle keyboard navigation (Enter/Space)
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
-      if ((event.key === "Enter" || event.key === " ") && onNavigate) {
+      if (event.key === "Escape") setIsHovered(false);
+      if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        if (caseId) onNavigate(caseId);
+        handleClick();
       }
     },
-    [onNavigate, caseId]
+    [handleClick]
   );
 
   return (
     <div
+      ref={mark}
       className={cn(
         // Kept a square's half-width inside each edge, or a date at the start
         // of the range is half hidden under the sticky names.
@@ -98,6 +108,8 @@ export function TimelineMilestoneMarker({
         // The clamp lives in the class and the position in --x, because an
         // inline clamp() is dropped by some renderers (happy-dom among them).
         "absolute top-1/2 cursor-pointer left-[clamp(12px,var(--x),calc(100%_-_12px))]",
+        // A thumb's 44px around a square of 16 or 22.
+        "after:absolute after:-inset-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className
       )}
       style={{
@@ -111,8 +123,8 @@ export function TimelineMilestoneMarker({
       onMouseLeave={() => setIsHovered(false)}
       onFocus={() => setIsHovered(true)}
       onBlur={() => setIsHovered(false)}
-      tabIndex={onNavigate ? 0 : undefined}
-      role={onNavigate ? "button" : "img"}
+      tabIndex={0}
+      role="button"
       aria-label={`${all.map((m) => `${m.label}: ${formatISODate(m.date)}`).join("; ")}${onNavigate ? " - Click to view case" : ""}`}
     >
       {/* Milestone marker: a square, like every other mark in the app */}
@@ -141,34 +153,8 @@ export function TimelineMilestoneMarker({
         )}
       </div>
 
-      {/* Tooltip - animated fade-in with spring */}
-      <>
-        {isHovered && (
-          <div
-            className={cn(
-              "absolute bottom-full left-1/2 mb-3",
-              "px-2 py-1.5 bg-foreground text-background text-sm font-medium",
-              "whitespace-nowrap",
-              "pointer-events-none z-50",
-              "border border-foreground"
-            )}
-          >
-            <div className="space-y-1">
-              {all.map((m) => (
-                <div key={`${m.field}-${m.date}`}>
-                  <div className="font-semibold">{keepWhole(m.label)}</div>
-                  <div className="text-sm opacity-80">{formatISODate(m.date)}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Arrow pointer */}
-            <div
-              className="absolute top-full left-1/2 -translate-x-1/2 border border-transparent border-t-foreground"
-            />
-          </div>
-        )}
-      </>
+      {/* Drawn at the end of the page: inside the timeline's scrolling box a tall tip was cut off at the top. */}
+      {isHovered ? <TipBox lines={tipLines} mark={self} chart={self} within={timeline} onOutside={hide} /> : null}
     </div>
   );
 }
