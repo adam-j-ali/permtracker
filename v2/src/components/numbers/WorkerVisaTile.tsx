@@ -24,13 +24,11 @@ export function WorkerVisaTile({ visas, className }: { visas: WorkerVisas; class
   return (
     <Tile
       id="visas"
-      kicker="Which visa PERM workers held"
-      figure={formatShareOf(latest.h1b, latest.total)}
-      claim={`of PERM decisions in FY${latest.fiscalYear} were for workers on an H-1B`}
+      claim="Which visa PERM workers held"
       sub={`${formatInt(latest.h1b)} of ${formatInt(latest.total)} decisions, by the visa each worker held when the case was filed.`}
       foot={`Counted from DOL's PERM disclosure files by the date DOL decided each case. A case with no visa named counts as not stated.`}
       more={{ href: "/perm-countries", label: "PERM by country of citizenship" }}
-      foldOnPhone="Show each visa and each year"
+      closed={{ title: "Which visa PERM workers held", line: `${formatShareOf(latest.h1b, latest.total)} of FY${latest.fiscalYear} decisions were for workers on an H-1B.` }}
       className={className}
     >
       <div className="grid grid-cols-1 gap-8 [&>*]:min-w-0 lg:grid-cols-2">

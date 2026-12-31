@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Fragment } from "react";
 
 import { groundColor, RingChart, RingFigure } from "@/components/data/RingChart";
@@ -195,7 +196,7 @@ export function StageLegend({
  * The whole line as a ring, each queue its share, with the cases waiting in its middle: for a page asking what the
  * waiting cases are doing. A month beside other months stays a bar.
  */
-export function StageRing({ stages, label, tipHeading, className }: { stages: readonly StageGroup[]; label: string; tipHeading?: string; className?: string }) {
+export function StageRing({ stages, label, tipHeading, className, center }: { stages: readonly StageGroup[]; label: string; tipHeading?: string; className?: string; center?: ReactNode }) {
   const own = stages.reduce((n, s) => n + s.count, 0);
   return (
     <RingChart
@@ -210,7 +211,7 @@ export function StageRing({ stages, label, tipHeading, className }: { stages: re
           : [];
       })}
     >
-      <RingFigure figure={formatInt(own)} words="waiting" />
+      {center ?? <RingFigure figure={formatInt(own)} words="waiting" />}
     </RingChart>
   );
 }
