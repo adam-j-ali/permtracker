@@ -521,7 +521,7 @@ export function createTools(
 
     let prepared: Prepared;
     try {
-      prepared = await prepareAction(toolName, params, token, said, { words: justSaid, missed: missedName });
+      prepared = await prepareAction(toolName, params, token, said, { words: justSaid, missed: missedName, unseen: !requiresConfirmation(toolName, actionMode) });
     } catch (error) {
       captureError(error);
       return buildToolError(toolName, error);

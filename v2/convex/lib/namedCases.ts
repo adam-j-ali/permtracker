@@ -41,9 +41,9 @@ function saysEmployer(said: Said, c: CaseNameParts): boolean {
   return (name.length > 1 && saysPhrase(said, name)) || (first.length >= 4 && !COMMON.has(first.toLowerCase()) && saysName(said, first));
 }
 
-/** The cases `text` names, by worker when it names one, else by employer. */
-export function casesNamedIn<C extends CaseNameParts>(text: string, cases: readonly C[]): C[] {
+/** The cases `text` names, and by what: a worker's name when it says one, else the employer's. */
+export function casesNamedIn<C extends CaseNameParts>(text: string, cases: readonly C[]): { by: "worker" | "employer"; cases: C[] } {
   const said = saidOf(text);
   const byWorker = cases.filter((c) => saysWorker(said, c));
-  return byWorker.length > 0 ? byWorker : cases.filter((c) => saysEmployer(said, c));
+  return byWorker.length > 0 ? { by: "worker", cases: byWorker } : { by: "employer", cases: cases.filter((c) => saysEmployer(said, c)) };
 }

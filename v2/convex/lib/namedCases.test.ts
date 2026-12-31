@@ -6,7 +6,7 @@ const LINDGREN = { id: 2, employerName: "Meridian Microsystems, Inc.", beneficia
 const VENTER = { id: 3, employerName: "Northwind Analytics", beneficiaryIdentifier: "P. Venter" };
 const NOBODY = { id: 4, employerName: "United Freight LLC", beneficiaryIdentifier: "[NEEDS ENTRY]" };
 const ALL = [PETROV, LINDGREN, VENTER, NOBODY];
-const ids = (text: string) => casesNamedIn(text, ALL).map((c) => c.id);
+const ids = (text: string) => casesNamedIn(text, ALL).cases.map((c) => c.id);
 
 describe("casesNamedIn", () => {
   it("goes by the worker, in full or by last name, before the employer", () => {

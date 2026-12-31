@@ -755,6 +755,14 @@ describe('the case a message names', () => {
     expect(JSON.stringify(out)).toContain('no case of theirs matches');
   });
 
+  it("is asked about when its employer has several and no card would show which", async () => {
+    const several = { thisOne: true, oneOfSeveral: true, others: [other] };
+    fetchQuery.mockResolvedValue(several);
+    expect(await prepareAction('archiveCase', { caseId: ID }, 't', '', { ...meant, unseen: true })).toMatchObject({ kind: 'answer', response: { changed: false } });
+    fetchQuery.mockReset().mockResolvedValueOnce(several).mockResolvedValueOnce(caseDoc());
+    expect(await prepareAction('archiveCase', { caseId: ID }, 't', '', meant)).toMatchObject({ kind: 'plan' });
+  });
+
   it('goes ahead when the message names this one, or nobody', async () => {
     for (const thisOne of [true, false]) {
       fetchQuery.mockReset().mockResolvedValueOnce({ thisOne, others: [] }).mockResolvedValueOnce(caseDoc());

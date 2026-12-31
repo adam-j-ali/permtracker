@@ -260,14 +260,17 @@ export const casesNamed = query({
   args: { caseId: v.id("cases"), words: v.string() },
   returns: v.object({
     thisOne: v.boolean(),
+    /** Named by an employer that has more than one case, so the words alone don't say which. */
+    oneOfSeveral: v.boolean(),
     others: v.array(v.object({ caseId: v.id("cases"), employerName: v.string(), beneficiaryIdentifier: v.string(), positionTitle: v.string() })),
   }),
   handler: async (ctx, args) => {
     const account = await casesAccountOrNull(ctx);
-    if (!account || !args.words.trim()) return { thisOne: false, others: [] };
-    const named = casesNamedIn(args.words.slice(0, 4_000), (await readAccountCases(ctx, account)).cases);
+    if (!account || !args.words.trim()) return { thisOne: false, oneOfSeveral: false, others: [] };
+    const { by, cases: named } = casesNamedIn(args.words.slice(0, 4_000), (await readAccountCases(ctx, account)).cases);
     return {
       thisOne: named.some((c) => c._id === args.caseId),
+      oneOfSeveral: by === "employer" && named.length > 1,
       others: named
         .filter((c) => c._id !== args.caseId)
         .slice(0, 5)

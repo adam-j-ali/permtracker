@@ -1657,6 +1657,8 @@ export interface MeantCase {
   words: string;
   /** The name the assistant last looked for in this reply and found no case under. */
   missed?: string;
+  /** The change is made without a card, so nobody sees which case it's for before it's saved. */
+  unseen?: boolean;
 }
 
 /** The answer when a change to one case isn't for the case the person named: the open page's case taken for another. */
@@ -1664,14 +1666,16 @@ async function notTheirCase(params: unknown, token: string, meant: MeantCase): P
   const caseId = (params as { caseId?: unknown } | null)?.caseId;
   if (!meant.words.trim() || typeof caseId !== 'string' || !CONVEX_ID.test(caseId)) return null;
   const named = await fetchQuery(api.chatCaseData.casesNamed, { caseId: caseId as Id<'cases'>, words: meant.words }, { token }).catch(orNull('casesNamed'));
-  if (!named || named.thisOne) return null;
+  if (!named || (named.thisOne && !(meant.unseen && named.oneOfSeveral))) return null;
   const nothing = { changed: false, needsInfo: true };
   if (named.others.length > 0) {
     return {
       kind: 'answer',
       response: {
         ...nothing,
-        message: "Nothing was changed: this caseId isn't the case the person named. Make the change on the one they named, or ask which when there are several.",
+        message: named.thisOne
+          ? 'Nothing was changed: that employer has more than one case here. Ask which one they mean.'
+          : "Nothing was changed: this caseId isn't the case the person named. Make the change on the one they named, or ask which when there are several.",
         theyNamed: named.others.map((c) => ({ caseId: c.caseId, case: caseLabel(c) })),
       },
     };
