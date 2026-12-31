@@ -8,6 +8,7 @@ import { AsylumCourtClockNote } from "@/components/cases/detail/AsylumCourtClock
 import { CourtCountNote } from "@/components/tools/CourtCountNote";
 import { CourtHearingsInput, blankHearing, type CourtDays } from "@/components/tools/CourtHearingsInput";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { ExampleLine } from "@/components/tools/ExampleLine";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -233,9 +234,7 @@ export function AsylumClockCalculator() {
         </p>
       ) : null}{" "}
       {showExample ? (
-        <p data-card-hide className="mt-6 text-base leading-relaxed text-soft">
-          <KeepWhole>{`For example: a complete application received ${shortDayOf(EXAMPLE.filedOn)} and a clock that never stopped. You could file Form I-765 from ${datedDay(example.applyOn!)}, and USCIS could issue the card from ${datedDay(example.cardOn!)}. This holds only if nothing stops the clock. Enter your filing date and this becomes yours.`}</KeepWhole>
-        </p>
+        <ExampleLine data-card-hide className="mt-6">{`a complete application received ${shortDayOf(EXAMPLE.filedOn)} and a clock that never stopped. You could file Form I-765 from ${datedDay(example.applyOn!)}, and USCIS could issue the card from ${datedDay(example.cardOn!)}. This holds only if nothing stops the clock. Enter your filing date and this becomes yours.`}</ExampleLine>
       ) : null}{" "}
       <DateRuler
         className={showExample ? "mt-3" : "mt-6"}

@@ -29,6 +29,7 @@ import {
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { longDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ExampleLine } from "@/components/tools/ExampleLine";
 import { cn } from "@/lib/utils";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
@@ -288,11 +289,11 @@ export function JobChangeCheck({ className }: { className?: string }) {
           <p className="sr-only" aria-live="polite">
             {result?.findings.map((f) => `${f.title}: ${f.headline}.`).join(" ")}
           </p>{" "}
-          <p className="mt-2 text-base leading-relaxed text-soft">
-            {result
-              ? "From your answers."
-              : keepWhole("For example: laid off on H-1B, with an I-140 approved 180 days ago or more and no new job yet. Answer the questions about your case and this becomes yours.")}
-          </p>{" "}
+          {result ? (
+            <p className="mt-2 text-base leading-relaxed text-soft">From your answers.</p>
+          ) : (
+            <ExampleLine className="mt-2">{"laid off on H-1B, with an I-140 approved 180 days ago or more and no new job yet. Answer the questions about your case and this becomes yours."}</ExampleLine>
+          )}{" "}
           <ul className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0">
             {pictured.map((f) => {
               const v = verdictOf(f);

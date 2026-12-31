@@ -39,6 +39,7 @@ import { permDeadlines, type PermDeadlines } from "@/lib/permDeadlines";
 import { DateInput } from "@/components/forms/DateInput";
 import { DeadlineWindowDiagram } from "./DeadlineWindowDiagram";
 import { DateRuler, type RulerMark } from "./DateRuler";
+import { ExampleLine } from "./ExampleLine";
 import { SaveDatesAsCase } from "./SaveDatesAsCase";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -135,11 +136,11 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
             Your PERM deadlines
           </h2>
         </div>{" "}
-        <p className="mt-2 text-base leading-relaxed text-soft">
-          {theirs
-            ? "From your dates."
-            : `For example: a wage decided ${shortDayOf(EXAMPLE.pwdDate)} and recruitment from ${shortDayOf(EXAMPLE.firstRecruitment)} to ${shortDayOf(EXAMPLE.lastRecruitment)}. Enter your prevailing wage determination date and this becomes yours.`}
-        </p>{" "}
+        {theirs ? (
+          <p className="mt-2 text-base leading-relaxed text-soft">From your dates.</p>
+        ) : (
+          <ExampleLine className="mt-2">{`a wage decided ${shortDayOf(EXAMPLE.pwdDate)} and recruitment from ${shortDayOf(EXAMPLE.firstRecruitment)} to ${shortDayOf(EXAMPLE.lastRecruitment)}. Enter your prevailing wage determination date and this becomes yours.`}</ExampleLine>
+        )}{" "}
         <DeadlineLine pwdDate={theirs ? pwdDate : EXAMPLE.pwdDate} rows={theirs ? result.rows : example.rows} />
       </div>{" "}
 

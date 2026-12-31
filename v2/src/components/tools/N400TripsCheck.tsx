@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { longDate, shortDayOf } from "@convex/lib/months";
 
 import { AnswerJump } from "./AnswerJump";
+import { ExampleLine } from "./ExampleLine";
 import { PasteTrips } from "./n400/PasteTrips";
 import { TripBar } from "./n400/TripBar";
 import { TripList } from "./n400/TripList";
@@ -97,9 +98,7 @@ function Example({ path }: { path: NaturalizationPath }) {
   const trips = EXAMPLE_TRIPS.map((t) => `${shortDayOf(t.left)} to ${shortDayOf(t.returned)}`).join(" and ");
   return (
     <>
-      <p className="mb-3 text-base leading-relaxed text-soft">
-        <KeepWhole>{`For example: filing on ${shortDayOf(EXAMPLE_FILING)}, with trips from ${trips}. This holds only if there were no other trips in those years. Add your own and this becomes yours.`}</KeepWhole>
-      </p>{" "}
+      <ExampleLine className="mb-3">{`filing on ${shortDayOf(EXAMPLE_FILING)}, with trips from ${trips}. This holds only if there were no other trips in those years. Add your own and this becomes yours.`}</ExampleLine>{" "}
       <Answer check={check} path={path} filingOn={EXAMPLE_FILING} trips={EXAMPLE_TRIPS} full />
     </>
   );

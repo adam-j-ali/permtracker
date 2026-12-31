@@ -12,6 +12,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { AnswerJump } from "@/components/tools/AnswerJump";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { CspaAgeBar } from "@/components/tools/CspaAgeBar";
+import { ExampleLine } from "@/components/tools/ExampleLine";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
@@ -264,9 +265,7 @@ export function CspaCalculator({
           </>
         ) : (
           <>
-            <p className="text-base leading-relaxed text-soft">
-              <KeepWhole>{`For example: born ${shortDayOf(EXAMPLE.birth)}, the parent's I-140 filed ${shortDayOf(EXAMPLE.filed)} and approved ${shortDayOf(EXAMPLE.approved)}, a visa from ${shortDayOf(example.counted!.availableFrom)}. Enter your dates and this becomes yours.`}</KeepWhole>
-            </p>{" "}
+            <ExampleLine>{`born ${shortDayOf(EXAMPLE.birth)}, the parent's I-140 filed ${shortDayOf(EXAMPLE.filed)} and approved ${shortDayOf(EXAMPLE.approved)}, a visa from ${shortDayOf(example.counted!.availableFrom)}. Enter your dates and this becomes yours.`}</ExampleLine>{" "}
             <p className={cn("mt-3 flex items-center gap-3 border-2 border-border p-4 font-heading text-2xl font-bold", TONE.good.box)}>
               <CheckCircleIcon size={28} weight="bold" className="shrink-0" aria-hidden="true" />{" "}
               <span>{example.counted!.underTwentyOne ? "Counts as under 21" : "21 or over"}</span>

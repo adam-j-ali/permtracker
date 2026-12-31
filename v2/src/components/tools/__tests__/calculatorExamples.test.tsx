@@ -7,6 +7,7 @@ import { annualFeeDue, asylumClock } from "@/lib/asylumClock";
 import { clockMarks, datedDay } from "@/lib/asylumClockWords";
 import { n400TripsCheck } from "@/lib/perm";
 import { presenceAnswer, unlawfulPresence } from "@/lib/unlawfulPresence";
+import { lowerFirst } from "@convex/lib/format";
 import { longDate, weekdayName } from "@convex/lib/months";
 
 import { AnnualAsylumFeeCheck } from "../AnnualAsylumFeeCheck";
@@ -30,7 +31,7 @@ describe("a calculator's worked example", () => {
   it("is the annual fee's next due day, until a filing day is typed", () => {
     render(<AnnualAsylumFeeCheck />);
     const next = annualFeeDue("2025-03-14", "2026-10-15");
-    expect(shown()).toContain(`The next fee falls due on ${weekdayName(next)}, ${longDate(next)}.`);
+    expect(shown()).toContain(`In this example, the next fee falls due on ${weekdayName(next)}, ${longDate(next)}.`);
     set("Day you filed for asylum", "2025-06-02");
     expect(shown()).not.toContain("For example");
   });
@@ -54,7 +55,7 @@ describe("a calculator's worked example", () => {
     const result = unlawfulPresence({ cameIn: "dated", from: "2025-03-31", left: "2025-12-15", stops: [], today: "2026-10-15" })!;
     const said = presenceAnswer(result, "2025-12-15")!;
     expect(result.kind).toBe("bar");
-    expect(shown()).toContain(said.verdict);
+    expect(shown()).toContain(`In this example, ${lowerFirst(said.verdict)}`);
     expect(shown()).toContain("This holds only if none of the things in the list below is true.");
     set("I-94 end date", "2025-03-01");
     expect(shown()).not.toContain("For example");

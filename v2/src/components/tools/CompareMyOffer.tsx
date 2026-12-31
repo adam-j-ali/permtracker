@@ -13,6 +13,7 @@ import { socGroup } from "@/lib/socCode";
 import { MIN_FOR_MEDIAN, placeOffer, type OfferPayload as Payload, type PlacedOffer as Placed } from "@/lib/wageStats";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 import { buttonVariants } from "@/components/ui/button";
+import { ExampleLine } from "@/components/tools/ExampleLine";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
@@ -213,7 +214,7 @@ export function CompareMyOffer({ occupations, states, example }: Props) {
           </div>
         ) : example ? (
           <div className="bg-tint p-5 border-2 border-border">
-            <p className={label}>{`For example: ${example.occupation}, every state`} </p>{" "}
+            <ExampleLine className="mb-2">{`${example.occupation}, every state`}</ExampleLine>{" "}
             <OfferAnswer shown={example.shown} offer={example.offer} noun={PROGRAM.lca.noun} who={example.occupation} />{" "}
             <p className="mt-2 text-base text-soft">Enter your offer and this becomes yours.</p>
           </div>

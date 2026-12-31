@@ -5,6 +5,7 @@ import { ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { ExampleLine } from "@/components/tools/ExampleLine";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -90,10 +91,8 @@ export function AnnualAsylumFeeCheck() {
         ) : null}{" "}
         {showExample ? (
           <div className="space-y-2 text-base leading-relaxed">
-            <p className="text-soft">
-              <KeepWhole>{`For example, on ${longDate(EXAMPLE.today)}, for someone who filed on ${longDate(EXAMPLE.filedOn)}. Enter your day and this becomes yours.`}</KeepWhole>
-            </p>{" "}
-            <p className="font-heading text-2xl font-bold leading-snug">{`The next fee falls due on ${weekdayName(example.next)}, ${longDate(example.next)}.`}</p>{" "}
+            <ExampleLine>{`on ${longDate(EXAMPLE.today)}, for someone who filed on ${longDate(EXAMPLE.filedOn)}. Enter your day and this becomes yours.`}</ExampleLine>{" "}
+            <p className="font-heading text-2xl font-bold leading-snug">{`In this example, the next fee falls due on ${weekdayName(example.next)}, ${longDate(example.next)}.`}</p>{" "}
             <p>
               <KeepWhole>{`It's $${ANNUAL_FEE.dollars}, only if the application is still pending then. USCIS sends a notice, and there are ${ASYLUM_RULES.feeNoticeDays} days from its date to pay.`}</KeepWhole>
             </p>

@@ -6,12 +6,14 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { DateInput } from "@/components/forms/DateInput";
 import { AnswerJump } from "@/components/tools/AnswerJump";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { ExampleLine } from "@/components/tools/ExampleLine";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { readerToday } from "@/lib/readerToday";
 import { PRESENCE_NOTES, PRESENCE_STOPS, presenceAnswer, unlawfulPresence, type PresenceInput, type PresenceResult, type PresenceStop } from "@/lib/unlawfulPresence";
+import { lowerFirst } from "@convex/lib/format";
 import { shortDayOf } from "@convex/lib/months";
 
 /**
@@ -87,10 +89,8 @@ export function UnlawfulPresenceCalculator() {
       <div id={ANSWER_ID} tabIndex={-1} data-answer aria-live="polite" className="mb-6 empty:hidden">
         {showExample ? (
           <div className="space-y-2 text-base leading-relaxed">
-            <p className="text-soft">
-              <KeepWhole>{`For example: an I-94 that ended ${shortDayOf(EXAMPLE.from)}, and leaving on ${shortDayOf(EXAMPLE.left!)}. Enter your dates and this becomes yours.`}</KeepWhole>
-            </p>{" "}
-            <p className="font-heading text-2xl font-bold leading-snug">{keepWhole(example.said.verdict)}</p>{" "}
+            <ExampleLine>{`an I-94 that ended ${shortDayOf(EXAMPLE.from)}, and leaving on ${shortDayOf(EXAMPLE.left!)}. Enter your dates and this becomes yours.`}</ExampleLine>{" "}
+            <p className="font-heading text-2xl font-bold leading-snug">{keepWhole(`In this example, ${lowerFirst(example.said.verdict)}`)}</p>{" "}
             <p>{keepWhole(example.said.more[0]!)}</p>{" "}
             <p>
               <KeepWhole>{"This holds only if none of the things in the list below is true."}</KeepWhole>
