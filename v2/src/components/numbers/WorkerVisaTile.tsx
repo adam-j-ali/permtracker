@@ -3,7 +3,7 @@ import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { Tile } from "@/components/numbers/Tile";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { fiscalSpan, type WorkerVisas } from "@/lib/db/workerVisas";
-import { formatInt, formatShare, formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 
 /** The kinds named on the chart; the rest are one row. */
 const NAMED = 6;
@@ -56,7 +56,7 @@ export function WorkerVisaTile({ visas, className }: { visas: WorkerVisas; class
             unit="Share for H-1B holders"
             first={`FY${span[0]}`}
             last={`FY${span[1]}`}
-            format={(v) => formatShare(v / 100)}
+            format={(v) => `${Math.round(v * 10) / 10}%`}
             columns={years.map((y, i) => ({
               key: y.fiscalYear,
               value: y.total > 0 ? (y.h1b / y.total) * 100 : 0,
