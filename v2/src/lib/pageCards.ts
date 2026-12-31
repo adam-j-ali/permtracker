@@ -1,10 +1,10 @@
 /**
  * The page social cards: one 1200x630 JPEG per public page, in public/og/.
  *
- * Rendered by scripts/make-page-cards.mjs from a real screenshot of the page,
- * framed as the site draws an object, beside the page's name and over the
- * site's black footer. No live figure is set in type on a card, because a
- * static image of a number that moves weekly is wrong by the second week.
+ * Rendered by scripts/make-page-cards.mjs from one of the site's colour
+ * pictures, or a screenshot that still reads at a phone's size, beside the
+ * page's name and over the site's black footer. No live figure is set in type
+ * on a card: a number that moves weekly is wrong by the second week.
  *
  * Every slug here must have a file, and every page that names a slug here must
  * exist; social-cards.test.ts holds both. `home` is also what the root
@@ -67,7 +67,10 @@ export const PAGE_CARD_ALT = {
   "immigration-by-state": "Immigration offices and courts by state. The USCIS field offices, immigration courts and asylum office that serve each state.",
   "n400-by-field-office": "N-400 processing time by field office. When a citizenship application is likely decided, by the day it was filed and the USCIS office it's at.",
   "uscis-service-centers": "USCIS service centers. Which center has your case, and each center's posted processing times.",
-  "i485-by-field-office": "The I-485 by field office. What each USCIS office received, approved, denied and still holds, employment-based first, from USCIS's quarterly count.",
+  "i485-by-field-office": "I-485s by field office. How long each USCIS office takes with green card cases, and what people there report.",
+  "visa-refusals": "Why visas are refused. The most common reasons, and which refusals get cleared.",
+  "niw-processing-time": "NIW processing time. How long an NIW petition takes, with and without premium processing.",
+  "o1-visa-processing-time": "O-1 visa processing time. How long an O-1 petition takes, with and without premium processing.",
   "i140-awaiting-visa": "Approved and waiting for a visa number. USCIS's count of approved I-140, I-360 and I-526 petitions by category and country of birth, with the change since the last count.",
   "layoffs": "Layoff notices against PERM sponsors. WARN Act filings as the state printed them, matched to the employers in DOL's PERM files.",
   "perm-attorneys-browse": "Every law firm on a PERM filing, A to Z. Browse the firms named in DOL's disclosure files by name.",

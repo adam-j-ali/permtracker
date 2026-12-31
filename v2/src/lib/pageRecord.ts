@@ -976,6 +976,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/visa-refusals",
+    card: "visa-refusals",
     sitemap: 25,
     llms: "data",
     about:
@@ -1025,6 +1026,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/niw-processing-time",
+    card: "niw-processing-time",
     sitemap: 19,
     llms: "data",
     about:
@@ -1032,6 +1034,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/o1-visa-processing-time",
+    card: "o1-visa-processing-time",
     sitemap: 18,
     llms: "data",
     about:

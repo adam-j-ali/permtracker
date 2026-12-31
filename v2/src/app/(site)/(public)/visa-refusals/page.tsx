@@ -27,6 +27,7 @@ import { refusalSummary, refusalsByCode, refusalsYear } from "@/lib/db/visaRefus
 import { formatInt } from "@/lib/format";
 import { countMoved } from "@/lib/quarterReport";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { withSocialCard } from "@/lib/socialCard";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import {
@@ -61,14 +62,15 @@ const DESCRIPTION =
 const PATH = "/visa-refusals";
 const STATE_REPORTS = "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-statistics/annual-reports.html";
 
-// The page's social card is still to be drawn (scripts/page-cards.json has its entry); until its JPEG
-// exists the site's own card stands in, and withSocialCard(..., "visa-refusals") wires it once it does.
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: PATH },
-  openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
-};
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  },
+  "visa-refusals",
+);
 
 /** One column a year of one field; the newest year in lime. A year without the ground is a gap. */
 function yearColumns(points: readonly RefusalRow[], years: readonly number[], field: RefusalField, what: string, names: readonly RefusalRow[]): Column[] {

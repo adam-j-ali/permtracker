@@ -47,7 +47,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
   },
-  "uscis-processing-times",
+  "niw-processing-time",
 );
 
 // USCIS posts about once a month and the posted-times loader runs twice a day, expiring this page when it loads a

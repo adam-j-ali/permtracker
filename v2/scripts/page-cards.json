@@ -58,16 +58,8 @@
   "slug": "status",
   "path": "/status",
   "title": "Site status",
-  "label": "Whether the site is running and each data source it reads is on schedule, with when each was last read.",
-  "shot": "status.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1108
-  ],
-  "mask": "figures",
-  "css": "#verdict > span, #verdict + p, section[aria-labelledby=verdict] dd, section[aria-labelledby=verdict] > p:last-child{color:transparent!important;background:#E2E2E2!important;text-shadow:none!important} #verdict svg{visibility:hidden!important} section[aria-labelledby=verdict] dt span[aria-hidden]{background:#E2E2E2!important}"
+  "label": "Is the site up, and is every source on time?",
+  "picture": "plug"
  },
  {
   "slug": "api-terms",
@@ -94,19 +86,8 @@
   "slug": "wage-violations",
   "path": "/wage-violations",
   "title": "H-1B, H-2A and H-2B wage violations",
-  "label": "DOL's Wage and Hour cases under the visa programs, by year and employer.",
-  "shot": "wage-violations.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1598
-  ],
-  "viewport": 1440,
-  "maxWidth": 1180,
-  "mask": "figures",
-  "fromEl": "#h1b dl",
-  "css": "#h1b h3, #h1b ol, [data-shell-column] > section[aria-label='Check your case'] {display:none!important}"
+  "label": "Employers the Labor Department found breaking pay rules, year by year.",
+  "picture": "scales"
  },
  {
   "slug": "email-preferences",
@@ -195,45 +176,15 @@
   "slug": "green-card-line",
   "path": "/tools/i485-queue-position?category=EB2&country=india&pd=2014-06-15",
   "title": "Your place in the green card line",
-  "label": "A priority date against both bulletin charts, and the people and I-485s ahead of it.",
-  "shot": "green-card-line.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1496
-  ],
-  "from": "Your place in the green card line",
-  "viewport": 1440,
-  "maxWidth": 1100,
-  "mask": "figures"
+  "label": "How many people are ahead of your priority date, by category and country.",
+  "picture": "queue"
  },
  {
   "slug": "eb2-vs-eb3",
   "path": "/tools/eb2-vs-eb3",
   "title": "EB-2 or EB-3",
-  "label": "Both lines side by side for one priority date: the cutoffs and the people ahead.",
-  "shot": "eb2-vs-eb3.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "Country of chargeability",
-    "India"
-   ],
-   [
-    "Priority date",
-    "2014-06-15"
-   ]
-  ],
-  "from": "Compare the two lines",
-  "viewport": 1440,
-  "maxWidth": 1100,
-  "mask": "figures"
+  "label": "Which line is shorter for your priority date, and how many people are ahead.",
+  "picture": "scales"
  },
  {
   "slug": "which-uscis-form",
@@ -272,114 +223,57 @@
   "slug": "uscis-decisions",
   "path": "/uscis-decisions",
   "title": "USCIS decisions by day",
-  "label": "Every case our sample saw USCIS approve, deny or ask for evidence, by form, center and receipt month.",
-  "shot": "uscis-decisions.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   836
-  ],
-  "mask": "figures"
+  "label": "What USCIS approved, denied and asked about each day, form by form.",
+  "picture": "stamp"
  },
  {
   "slug": "immigration-appeals",
   "path": "/immigration-appeals",
   "title": "Immigration appeals",
-  "label": "How long an appeal to the Board of Immigration Appeals takes, what's waiting and how appeals end.",
-  "mask": "figures",
-  "shot": "immigration-appeals.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ]
+  "label": "How long an appeal to the Board of Immigration Appeals takes, and how appeals end.",
+  "picture": "scales"
  },
  {
   "slug": "immigration-courts",
   "path": "/immigration-courts",
   "title": "Immigration court backlog",
-  "label": "Cases waiting at each US immigration court, its decisions, its wait and how they ended.",
-  "shot": "immigration-courts.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1016
-  ],
-  "mask": "figures"
+  "label": "How many cases wait at each immigration court, how long they take and how they end.",
+  "picture": "court"
  },
  {
   "slug": "ice-detention",
   "path": "/ice-detention",
   "title": "ICE detention",
-  "label": "People held in ICE detention on an average day, month by month, and every facility.",
-  "shot": "ice-detention.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   968
-  ],
-  "mask": "figures"
+  "label": "How many people ICE holds on an average day, and where.",
+  "picture": "map"
  },
  {
   "slug": "border-wait-times",
   "path": "/border-wait-times",
   "title": "Border wait times",
-  "label": "CBP's latest wait at every US land crossing with Canada and Mexico, by lane.",
-  "shot": "border-wait-times.png",
-  "mask": "figures",
-  "from": "Crossing while a case is pending",
-  "crop": [
-   0,
-   0,
-   1504,
-   820
-  ]
+  "label": "How long the line is at every land crossing with Canada and Mexico, lane by lane.",
+  "picture": "map"
  },
  {
   "slug": "border-encounters",
   "path": "/border-encounters",
   "title": "Border encounters",
-  "label": "CBP's encounters at the US borders each month, by border, group and country.",
-  "shot": "border-encounters.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1000
-  ],
-  "mask": "figures"
+  "label": "How many encounters CBP counted at the border each month, by place, group and country.",
+  "picture": "map"
  },
  {
   "slug": "immigration-judges",
   "path": "/immigration-judges",
   "title": "Immigration judges",
-  "label": "Each US immigration judge's decisions in the newest fiscal year and how they ended.",
-  "shot": "immigration-judges.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   884
-  ],
-  "mask": "figures"
+  "label": "How each immigration judge's cases ended in the newest fiscal year.",
+  "picture": "gavel"
  },
  {
   "slug": "self-petition",
   "path": "/self-petition",
   "title": "Green card without an employer",
-  "label": "EB-2 NIW and EB-1A: the green cards you file yourself, with no PERM, and how often USCIS approves each.",
-  "shot": "self-petition.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   950
-  ],
-  "mask": "figures"
+  "label": "EB-2 NIW and EB-1A: the green cards you file yourself, and how often USCIS approves them.",
+  "picture": "certificate"
  },
  {
   "slug": "h1b-lottery-odds",
@@ -412,17 +306,9 @@
  {
   "slug": "nvc-processing-times",
   "path": "/nvc-processing-times",
-  "fromEl": "#yours",
   "title": "NVC processing times",
-  "label": "How far behind the National Visa Center is on new cases, documents and questions, week by week.",
-  "shot": "nvc-processing-times.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1114
-  ],
-  "mask": "figures"
+  "label": "Where the National Visa Center is now with new cases, documents and questions.",
+  "picture": "queue"
  },
  {
   "slug": "ceac-visa-status",
@@ -442,31 +328,15 @@
   "slug": "221g-administrative-processing",
   "path": "/221g-administrative-processing",
   "title": "221(g) administrative processing",
-  "label": "What a 221(g) means after a visa interview, how long it can take and when the passport comes back.",
-  "shot": "221g-administrative-processing.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1100
-  ],
-  "mask": "figures"
+  "label": "What a 221(g) means, how long it can take and when the passport comes back.",
+  "picture": "stamp"
  },
  {
   "slug": "consular-posts",
   "path": "/consular-posts",
   "title": "US consulates",
-  "label": "How far back each consulate is scheduling employment cases, from State's own table.",
-  "shot": "consular-posts.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1008
-  ],
-  "fromEl": "main figure",
-  "css": "main figure li p.text-sm{display:none!important}main figure li > span.font-mono{color:transparent!important;background:#E2E2E2!important;text-shadow:none!important}",
-  "mask": "figures"
+  "label": "Which month each US consulate is scheduling green card interviews for.",
+  "picture": "globe"
  },
  {
   "slug": "visa-issuances",
@@ -479,17 +349,8 @@
   "slug": "green-card-timelines",
   "path": "/green-card-timelines",
   "title": "Reported green card timelines",
-  "label": "PERM dates checked against DOL; the I-140 and I-485 as people report them.",
-  "shot": "green-card-timelines.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   808
-  ],
-  "from": "How long each step took",
-  "mask": "figures",
-  "script": "for (const root of document.querySelectorAll('li[data-source-kind=community] summary')) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const hits = []; for (let n = w.nextNode(); n; n = w.nextNode()) if (/\\d/.test(n.nodeValue)) hits.push(n); for (const n of hits) { const frag = document.createDocumentFragment(); n.nodeValue.split(/((?<![\\w-])(?<!9 in )(?!9 in 10)\\d[\\d,]*(?![\\w-]))/).forEach((part, i) => { if (i % 2) { const bar = document.createElement('span'); bar.setAttribute('style', 'color:transparent!important;background:#E2E2E2!important'); bar.textContent = part; frag.append(bar); } else frag.append(part); }); n.replaceWith(frag); } }"
+  "label": "How long each green card step took for the people who've been through it.",
+  "picture": "after"
  },
  {
   "slug": "uscis-processing-times",
@@ -516,46 +377,22 @@
   "slug": "i485-by-field-office",
   "path": "/i485-by-field-office",
   "title": "I-485s by field office",
-  "label": "What each USCIS office received, approved, denied and still holds.",
-  "shot": "i485-by-field-office.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1558
-  ],
-  "viewport": 1440,
-  "from": "Find your office",
-  "mask": "figures",
-  "css": "section[data-embed=i485-by-field-office] > p:has(a[href*=service-center-operations]){display:none!important}"
+  "label": "How long each USCIS office takes with green card cases, and what people there report.",
+  "picture": "map"
  },
  {
   "slug": "i140-awaiting-visa",
   "path": "/i140-awaiting-visa",
   "title": "Approved, waiting for a visa",
-  "label": "Approved I-140s waiting for a visa number, by category and country.",
-  "shot": "i140-awaiting-visa.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ],
-  "mask": "figures"
+  "label": "How many approved I-140s wait for a visa number, by category and country.",
+  "picture": "queue"
  },
  {
   "slug": "layoffs",
   "path": "/layoffs",
   "title": "Layoff notices",
-  "label": "State WARN filings matched to the employers in DOL's PERM files.",
-  "shot": "layoffs.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   818
-  ],
-  "mask": "figures"
+  "label": "Layoff notices from employers that sponsor green cards, state by state.",
+  "picture": "belongings"
  },
  {
   "slug": "perm-attorneys-browse",
@@ -575,16 +412,8 @@
   "slug": "perm-cases",
   "path": "/perm-cases",
   "title": "PERM cases",
-  "label": "Every decided PERM case by employer, job, wage and outcome.",
-  "shot": "perm-cases.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1236
-  ],
-  "viewport": 1280,
-  "mask": "figures"
+  "label": "Every PERM case DOL has decided, by employer, job, pay and result.",
+  "picture": "find"
  },
  {
   "slug": "perm-deadline-calculator",
@@ -768,31 +597,15 @@
   "slug": "compare",
   "path": "/compare",
   "title": "PERM trackers compared",
-  "label": "PERM case trackers and green card sites, each read on its own pages: which programs they cover, where their data comes from and what they cost.",
-  "shot": "compare.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1288
-  ],
-  "viewport": 1024,
-  "mask": "figures"
+  "label": "What each PERM tracker covers, where its data comes from and what it costs.",
+  "picture": "scales"
  },
  {
   "slug": "compare-apps",
   "path": "/compare/uscis-apps",
   "title": "USCIS case tracker apps compared",
-  "label": "USCIS case tracker apps and sites, each read on its own pages: which work on a phone, are free or in Spanish, and what a plan costs.",
-  "shot": "compare-apps.png",
-  "script": "for (const p of document.querySelectorAll(\"main p, main span\")) if (!p.children.length && /\\$\\d/.test(p.textContent)) p.style.visibility = \"hidden\"",
-  "crop": [
-   0,
-   0,
-   2048,
-   1222
-  ],
-  "mask": "figures"
+  "label": "Phone or web, free or paid, English or Spanish: the USCIS case apps side by side.",
+  "picture": "phones"
  },
  {
   "slug": "today",
@@ -883,15 +696,8 @@
   "slug": "press",
   "path": "/press",
   "title": "For journalists",
-  "label": "What DOL's records can tell a reporter, and how to credit them.",
-  "shot": "press.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1178
-  ],
-  "mask": "figures"
+  "label": "What the government's records can tell a reporter, and how to credit them.",
+  "picture": "news"
  },
  {
   "slug": "reviews",
@@ -935,16 +741,8 @@
   "slug": "case-search",
   "path": "/case-search",
   "title": "Find a case",
-  "label": "Every PERM, wage request, LCA and seasonal filing an employer has made, in one search.",
-  "shot": "case-search.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1380
-  ],
-  "viewport": 1280,
-  "mask": "figures"
+  "label": "Any PERM, wage, H-1B or seasonal case, by employer, number or job.",
+  "picture": "find"
  },
  {
   "slug": "changelog",
@@ -999,15 +797,8 @@
   "slug": "for-employers",
   "path": "/for-employers",
   "title": "For employers",
-  "label": "Every PERM case your company has at DOL, and an email on the day one changes.",
-  "mask": "figures",
-  "shot": "for-employers.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   1296
-  ]
+  "label": "Every PERM case your company has at DOL, and an email the day one changes.",
+  "picture": "employer"
  },
  {
   "slug": "guides",
@@ -1050,16 +841,8 @@
   "slug": "lca-cases",
   "path": "/lca-cases",
   "title": "Find an H-1B LCA",
-  "label": "Every LCA by number, title or employer, with DOL's daily status.",
-  "shot": "lca-cases.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1146
-  ],
-  "viewport": 1280,
-  "mask": "figures"
+  "label": "Look up any H-1B LCA by its number, the job or the employer.",
+  "picture": "find"
  },
  {
   "slug": "methodology",
@@ -1085,16 +868,8 @@
   "slug": "perm-attorneys",
   "path": "/perm-attorneys",
   "title": "Law firms",
-  "label": "Every firm named on a PERM filing, with its record from DOL's files.",
-  "shot": "perm-attorneys.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1356
-  ],
-  "viewport": 1280,
-  "mask": "figures"
+  "label": "Which law firms file PERM cases, how many, and how they turned out.",
+  "picture": "practice"
  },
  {
   "slug": "perm-by-state",
@@ -1121,32 +896,15 @@
   "slug": "perm-denial-risk",
   "path": "/perm-denial-risk",
   "title": "What gets denied",
-  "label": "Denial rates by job, worksite and wage, from DOL's own files.",
-  "shot": "perm-denial-risk.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1534
-  ],
-  "from": "Which wage bands hold the denials",
-  "viewport": 1440,
-  "mask": "figures"
+  "label": "Which jobs, places and pay levels DOL turns down most.",
+  "picture": "stamp"
  },
  {
   "slug": "perm-employers",
   "path": "/perm-employers",
   "title": "Employers",
-  "label": "Each employer's PERM filings, approval rate and cases waiting today.",
-  "shot": "perm-employers.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1380
-  ],
-  "viewport": 1280,
-  "mask": "figures"
+  "label": "How many PERM cases each employer files, how many are certified and how many wait.",
+  "picture": "employer"
  },
  {
   "slug": "perm-queue",
@@ -1189,16 +947,8 @@
   "slug": "lca-wages",
   "path": "/lca-wages",
   "title": "H-1B salaries",
-  "label": "What H-1B jobs pay, by occupation and state, from certified LCAs.",
-  "shot": "lca-wages.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1000
-  ],
-  "from": "Where the wages land",
-  "mask": "figures"
+  "label": "What H-1B jobs pay, by employer, job and state.",
+  "picture": "coins"
  },
  {
   "slug": "h1b-employers",
@@ -1232,30 +982,15 @@
   "slug": "seasonal-cases",
   "path": "/seasonal-cases",
   "title": "Find an H-2A, H-2B or CW-1 filing",
-  "label": "By employer, with DOL's status and when it usually decides.",
-  "shot": "seasonal-cases.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   908
-  ],
-  "mask": "figures"
+  "label": "Look up a farm or seasonal work filing, and see where it stands.",
+  "picture": "crate"
  },
  {
   "slug": "pwd-cases",
   "path": "/pwd-cases",
   "title": "Find a wage request",
-  "label": "Pending wage requests from DOL's daily check, by employer.",
-  "shot": "pwd-cases.png",
-  "crop": [
-   0,
-   0,
-   2016,
-   1236
-  ],
-  "viewport": 1280,
-  "mask": "figures"
+  "label": "Look up a prevailing wage request by employer, and see how long DOL takes.",
+  "picture": "folder"
  },
  {
   "slug": "security",
@@ -1317,16 +1052,8 @@
   "slug": "uscis-receipt-blocks",
   "path": "/uscis-receipt-blocks",
   "title": "USCIS receipt blocks",
-  "label": "Where USCIS approvals are, block by block, from receipt numbers checked on USCIS's own page.",
-  "shot": "uscis-receipt-blocks.png",
-  "crop": [
-   0,
-   0,
-   2336,
-   1478
-  ],
-  "viewport": 1440,
-  "mask": "figures"
+  "label": "How far USCIS has got with the receipt numbers near yours.",
+  "picture": "bars"
  },
  {
   "slug": "terms",
@@ -1368,10 +1095,8 @@
   "slug": "visa-refusals",
   "path": "/visa-refusals",
   "title": "Why visas are refused",
-  "label": "Visa refusals by ground of the law, year by year, from the State Department's own yearly tables: public charge first.",
-  "shot": "visa-refusals.png",
-  "from": "Public charge, year by year",
-  "mask": "figures"
+  "label": "The most common reasons, and which refusals get cleared.",
+  "picture": "stamp"
  },
  {
   "slug": "uscis-first-in-first-out",
@@ -1384,32 +1109,22 @@
   "slug": "opt-tracker",
   "path": "/opt-tracker",
   "title": "OPT tracker",
-  "label": "USCIS's posted time for OPT and STEM OPT work permits, and how many are filed, approved and waiting each quarter.",
-  "shot": "opt-tracker.png",
-  "css": "main header ~ .shadow-hard-sm, main header p{display:none!important}",
-  "mask": "figures",
-  "crop": [
-   0,
-   0,
-   1504,
-   1008
-  ]
+  "label": "How long OPT and STEM OPT work permits take, and how many people wait.",
+  "picture": "cap"
  },
  {
   "slug": "niw-processing-time",
   "path": "/niw-processing-time",
   "title": "NIW processing time",
-  "label": "USCIS's posted time for NIW petitions at each service center, every posting since 2022, premium processing and people's reports.",
-  "shot": "niw-processing-time.png",
-  "mask": "figures"
+  "label": "How long an NIW petition takes, with and without premium processing.",
+  "picture": "certificate"
  },
  {
   "slug": "o1-visa-processing-time",
   "path": "/o1-visa-processing-time",
   "title": "O-1 visa processing time",
-  "label": "USCIS's posted time for O petitions at each service center, every posting since 2022, and premium processing.",
-  "shot": "o1-visa-processing-time.png",
-  "mask": "figures"
+  "label": "How long an O-1 petition takes, with and without premium processing.",
+  "picture": "podium"
  },
  {
   "slug": "perm-case-alerts",
@@ -1431,16 +1146,8 @@
   "slug": "perm-layoff-disclosures",
   "path": "/perm-layoff-disclosures",
   "title": "Layoffs reported on PERM applications",
-  "label": "Each employer's answer to the layoff question on its PERM applications, from DOL's files.",
-  "shot": "perm-layoff-disclosures.png",
-  "from": "The question, as DOL asks it",
-  "crop": [
-   0,
-   0,
-   1504,
-   1004
-  ],
-  "mask": "figures"
+  "label": "What employers told DOL about layoffs when they filed a PERM case.",
+  "picture": "belongings"
  },
  {
   "slug": "h1b-cap-exempt-employers",
@@ -1476,59 +1183,29 @@
   "slug": "soc-codes",
   "path": "/soc-codes",
   "title": "Find a job's SOC code",
-  "label": "A job title in, the occupation codes employers filed it under in DOL's files out, with how often.",
-  "shot": "soc-codes.png",
-  "from": "The most filed job titles",
-  "crop": [
-   0,
-   0,
-   1504,
-   1020
-  ],
-  "mask": "figures"
+  "label": "Type a job title and see the occupation codes employers filed it under.",
+  "picture": "books"
  },
  {
   "slug": "bright-outlook-jobs",
   "path": "/bright-outlook-jobs",
   "title": "Fast-growing jobs that get sponsored",
-  "label": "O*NET's Bright Outlook jobs, with BLS growth to 2035 and the PERM cases and H-1B LCAs filed for each.",
-  "shot": "bright-outlook-jobs.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1016
-  ],
-  "from": "The ones employers sponsor most",
-  "mask": "figures"
+  "label": "The fastest-growing jobs that employers also sponsor for visas and green cards.",
+  "picture": "podium"
  },
  {
   "slug": "extension",
   "path": "/extension",
   "title": "PERM Tracker for Chrome",
-  "label": "A free Chrome extension: case and receipt lookups, your saved cases, and an employer's sponsor record on the job posting.",
-  "mask": "figures",
-  "shot": "extension.png",
-  "crop": [
-   0,
-   0,
-   2048,
-   982
-  ]
+  "label": "Look up a case, a receipt or an employer's sponsor record from your toolbar.",
+  "picture": "plug"
  },
  {
   "slug": "opt-employers",
   "path": "/opt-employers",
   "title": "Top OPT and CPT employers",
-  "label": "The employers with the most F-1 students on OPT, STEM OPT and CPT, from ICE's own top-200 lists.",
-  "mask": "figures",
-  "shot": "opt-employers.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   948
-  ]
+  "label": "Where the most F-1 students work on OPT, STEM OPT and CPT.",
+  "picture": "cap"
  },
  {
   "slug": "uscis-case-statuses",
@@ -1552,18 +1229,18 @@
   ]
  },
  {
-   "slug": "humanitarian-parole",
-   "path": "/humanitarian-parole",
-   "title": "Humanitarian parole",
-   "label": "Which parole programs ended, which requests USCIS still takes, and what comes next for someone already paroled.",
-   "picture": "plane"
+  "slug": "humanitarian-parole",
+  "path": "/humanitarian-parole",
+  "title": "Humanitarian parole",
+  "label": "Which parole programs ended, which requests USCIS still takes, and what comes next for someone already paroled.",
+  "picture": "plane"
  },
  {
-   "slug": "refugee-admissions",
-   "path": "/refugee-admissions",
-   "title": "Refugee admissions",
-   "label": "The FY2027 ceiling, arrivals each month and by nationality, and what a refugee can file next.",
-   "picture": "belongings"
+  "slug": "refugee-admissions",
+  "path": "/refugee-admissions",
+  "title": "Refugee admissions",
+  "label": "The FY2027 ceiling, arrivals each month and by nationality, and what a refugee can file next.",
+  "picture": "belongings"
  },
  {
   "slug": "refugee-asylee-green-cards",
@@ -1573,10 +1250,10 @@
   "picture": "belongings"
  },
  {
-   "slug": "diversity-visa",
-   "path": "/diversity-visa",
-   "title": "Diversity visa lottery",
-   "label": "Issuances paused, no new registration open, and visas issued by month and country.",
-   "picture": "globe"
+  "slug": "diversity-visa",
+  "path": "/diversity-visa",
+  "title": "Diversity visa lottery",
+  "label": "Issuances paused, no new registration open, and visas issued by month and country.",
+  "picture": "globe"
  }
 ]
