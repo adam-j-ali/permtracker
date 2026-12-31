@@ -17,7 +17,8 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getSampleMonths, getSampleNext } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
-import { CASE_STATUS_BAR, CASE_STATUS_MARK } from "@/lib/statusTone";
+import { CASE_STATUS_MARK } from "@/lib/statusTone";
+import { StatusFinder } from "@/components/uscis/StatusFinder";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { mainPath, ROAD_START } from "@/lib/uscisNext";
 import { statusHref, statusMeans } from "@/lib/uscisStatusPages";
@@ -74,14 +75,12 @@ const ASYLUM_ROWS = ASYLUM_TITLES.flatMap((title) => {
   return group ? [{ title, group }] : [];
 });
 
-/** The kind's colour as a bar: the full colour, so the drawing reads on paper and in the dark (the heading's band is a tint). */
 export default async function UscisCaseStatusesPage() {
   const [nextDoc, monthsDoc] = await Promise.all([
     getSampleNext().catch(softFail("uscis-case-statuses.getSampleNext", null)),
     getSampleMonths().catch(softFail("uscis-case-statuses.getSampleMonths", null)),
   ]);
   const base = SITE_URL;
-  const mostWordings = Math.max(...USCIS_STATUS_GROUPS.map((g) => kindTitles(g).length));
   const termSet = {
     "@context": "https://schema.org",
     "@type": "DefinedTermSet" as const,
@@ -110,6 +109,17 @@ export default async function UscisCaseStatusesPage() {
       keepWhole(t)
     );
   };
+  // The box's list: every wording, its kind, and where reading more about it lands.
+  const finderKinds = USCIS_STATUS_GROUPS.map((g) => ({ name: g.name, tint: SAMPLE_GROUP_TINT[g.key] ?? "flat" }));
+  const finderRows = USCIS_STATUS_GROUPS.flatMap((g, kind) =>
+    g.titles.map((title) => ({
+      title,
+      kind,
+      means: statusMeans({ title, group: g }),
+      todo: whatToDo(title) ?? g.next,
+      href: statusHref(nextDoc, title) ?? `#${statusAnchor(title)}`,
+    })),
+  );
   // The I-130's usual road from its receipt, from the moves the sample watched: asked as a picture, step by step.
   const i130Road = mainPath(nextDoc, "I-130", ROAD_START);
 
@@ -141,48 +151,31 @@ export default async function UscisCaseStatusesPage() {
           <span className="text-soft">explains why statuses read the way they do and what one can&apos;t tell you.</span>
         </p>
       </header>{" "}
-      {/* The ten kinds every status comes down to: the page's answer, each a jump to its statuses. */}
-      <nav aria-label="The ten kinds" className="mt-8" data-answer="">
-        <ul className="grid grid-cols-2 gap-2 lg:grid-cols-5 [&>*]:min-w-0">
-          {USCIS_STATUS_GROUPS.map((g) => (
-            <li key={g.key}>
-              <a href={`#${g.key}`} className="flex h-full min-h-11 flex-col gap-1 border-2 border-border bg-card px-3 py-2 hover:border-foreground hover:bg-tint">
-                <span className="text-base font-bold leading-snug">{keepWhole(g.name)}</span>{" "}
-                <span className="text-sm text-soft">{`${kindTitles(g).length} ${kindTitles(g).length === 1 ? "wording" : "wordings"}`}</span>{" "}
-                {/* How many of USCIS's wordings fall in this kind, in the kind's own colour. */}
-                <span aria-hidden="true" className="mt-auto block h-2.5 w-full bg-sage">
-                  <span className={`block h-full ${CASE_STATUS_BAR[SAMPLE_GROUP_TINT[g.key] ?? "flat"]}`} style={{ width: `${(kindTitles(g).length / mostWordings) * 100}%` }} />
-                </span>
-              </a>{" "}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-base">
-          <a href="#asylum" className="link inline-flex min-h-11 items-center font-bold">
-            Asylum applications are worded differently
-          </a>
-        </p>
-      </nav>{" "}
-      <div className="mt-10 grid grid-cols-1 gap-8 max-sm:gap-0">
+      <section aria-label="Find your status" className="mt-8" data-answer="">
+        <StatusFinder kinds={finderKinds} rows={finderRows} />
+      </section>{" "}
+      {/* The ten kinds every status comes down to, each a tile that opens into its statuses. */}
+      <p className="mt-10 font-heading text-lg font-bold">Or open one of the ten kinds</p>{" "}
+      <div className="mt-3 grid grid-flow-dense grid-cols-2 gap-2 lg:grid-cols-5 [&>*]:min-w-0">
         {USCIS_STATUS_GROUPS.map((g) => {
           const asking = askingLines(kindTitles(g));
           const rest = kindTitles(g).filter((t) => !ownNext(t));
           return (
-          <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6 max-sm:border-t-0 max-sm:pt-0">
+          <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 has-[>details[open]]:col-span-full">
             {/* The kind's colour is the one a status wears everywhere (approved green, denied red, waiting yellow,
                 withdrawn purple), an ink band for the rest; the words name it, so colour never says it alone. */}
             <PhoneFold
               anchored
-              row
+              shutOn="both"
+              className={`h-full border-2 border-foreground ${headingBand(g.key)} open:bg-background open:text-foreground [&>summary]:h-full [&>summary]:px-3 [&>summary]:py-2`}
               title={
-                <hgroup className="min-w-0 flex-1">
-                  <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 ${SECTION_TITLE} ${headingBand(g.key)}`}>
-                    {keepWhole(g.name)}
-                  </h2>{" "}
-                  <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>
-                </hgroup>
+                <h2 id={`${g.key}-title`} className="min-w-0 flex-1 font-heading text-base font-bold leading-snug">
+                  {keepWhole(g.name)}
+                </h2>
               }
             >
+            <div className="px-3 pb-3">
+            <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>{" "}
             <p className="mt-2 max-w-2xl text-base text-soft">
               <b className="text-foreground">What to do:</b> {keepWhole(g.next)}
             </p>{" "}
@@ -221,11 +214,17 @@ export default async function UscisCaseStatusesPage() {
                 <ListPages listId={`${g.key}-wordings`} total={rest.length} perPage={20} phonePerPage={10} paramKey={g.key} noun="wordings" />
               </details>
             ) : null}
+            </div>
             </PhoneFold>
           </section>
           );
         })}
       </div>{" "}
+      <p className="mt-3 text-base">
+        <a href="#asylum" className="link inline-flex min-h-11 items-center font-bold">
+          Asylum applications are worded differently
+        </a>
+      </p>{" "}
       <section id="asylum" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="asylum-h">
         <SectionFold headingId="asylum-h" title={<KeepWhole>{"Asylum applications (Form I-589)"}</KeepWhole>} line="What each asylum wording means, and what to do.">
           <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
