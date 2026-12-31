@@ -70,6 +70,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   airportWaits: 'autonomous',
   immigrationPrograms: 'autonomous',
   accountNextCodes: 'autonomous',
+  accountUpdates: 'autonomous',
   n400Offices: 'autonomous',
   consulates: 'autonomous',
   immigrationCourts: 'autonomous',

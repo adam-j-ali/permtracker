@@ -19,7 +19,7 @@
  */
 
 export const DEFAULT_BASE_URL = "https://permtracker.app/v1";
-export const VERSION = "0.12.0";
+export const VERSION = "0.13.0";
 
 /** The calculations that describe one person: sent by POST, so what they take is never in an address. */
 const POSTED_DATES = ["/dates/cspa_age", "/dates/asylum_clock", "/dates/unlawful_presence", "/dates/job_change"];
@@ -616,6 +616,11 @@ export class PermTracker {
   /** What usually came next in other people's USCIS accounts after a code, on a form. */
   accountNextCodes(by: { form?: string; code?: string } = {}): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/next-codes", { form: by.form, code: by.code });
+  }
+
+  /** How often USCIS account updates come and what came next, for one form, office, center, category, country or code (office may add category). */
+  accountUpdates(by: { form?: string; office?: string; center?: string; category?: string; country?: string; code?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/account-updates", { form: by.form, office: by.office, center: by.center, category: by.category, country: by.country, code: by.code });
   }
 
   /** Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice states. */

@@ -188,6 +188,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **borderWaits**: CBP's wait at a US land crossing with Canada or Mexico, with CBP's hour. Say the hour, and never forecast a wait
 - **airportWaits**: How long passport control took at a US airport, with the usual wait by arrival hour. Say the days it covers, and never forecast a wait
 - **immigrationPrograms**: Where the diversity visa lottery, refugee admissions and humanitarian parole stand. Say the day each was read
+- **accountUpdates**: How often silent updates and codes came, how many before an approval and what came after one. Ask for the person's own office and category when their case has one; with no figure there, ask again with less. Say how many people and the day. Never give a day for theirs, and never say an update means an approval is near
 - **accountNextCodes**: What usually came next in other people's USCIS accounts after a code. Say how many people, and never that it will happen to them
 - **consulates**: A consulate's interview line and visas issued. With no consulate named: the days the National Visa Center (NVC) is working through this week, and what each status on State's visa status page (CEAC) means and what comes next
 - **immigrationCourts**: An immigration court's or judge's waiting cases and past decisions

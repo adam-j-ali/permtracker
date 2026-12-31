@@ -38,6 +38,7 @@ const figures = {
   readAirportWaits: vi.fn(),
   readImmigrationPrograms: vi.fn(),
   readNextCodes: vi.fn(),
+  readAccountUpdates: vi.fn(),
   readAccuracy: vi.fn(),
   readUscisRfeRates: vi.fn(),
   readUscisQuarterlyFigures: vi.fn(),
@@ -67,6 +68,15 @@ const say = (text: string) => ({
   finishReason: { unified: "stop" as const, raw: "stop" },
   usage,
   warnings: [],
+});
+
+describe("what the chat is told about account updates", () => {
+  it("says an update is no sign of an approval and gives no day for theirs", async () => {
+    const { SYSTEM_PROMPT } = await import("@/lib/ai/system-prompt");
+    expect(chatRecordWords.accountUpdates).toContain("gives no day for anyone's next update or decision");
+    expect(chatRecordWords.accountUpdates).toContain("doesn't mean an approval is near");
+    expect(SYSTEM_PROMPT).toContain("never say an update means an approval is near");
+  });
 });
 
 describe("the names a tool's count is filed under", () => {

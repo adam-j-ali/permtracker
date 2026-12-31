@@ -558,9 +558,9 @@
     "/uscis-account-reader",
     "/uscis-silent-updates"
    ],
-   "api": "/uscis/next-codes",
-   "tool": "get_uscis_figures about=next_codes",
-   "assistant": "accountNextCodes",
+   "api": "/uscis/next-codes /uscis/account-updates",
+   "tool": "get_uscis_figures about=next_codes about=account_updates",
+   "assistant": "accountNextCodes accountUpdates",
    "plugin": "no: command",
    "telegram": "no: local",
    "extension": "account"

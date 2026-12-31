@@ -1663,6 +1663,14 @@ export const AccountNextCodesInputSchema = z.object({
   form: z.string().max(12).optional().describe('I-485, I-765 or I-140.'),
   code: z.string().max(8).optional().describe('The account code the person saw, like FTA0.'),
 });
+export const AccountUpdatesInputSchema = z.object({
+  form: z.string().max(12).optional().describe('I-485, I-765 or I-140.'),
+  office: z.string().max(60).optional().describe("A USCIS office's three-letter code. May go with category."),
+  center: z.string().max(3).optional().describe('NSC or TSC.'),
+  category: z.string().max(40).optional().describe('A green card category, like eb2 or eb2-niw.'),
+  country: z.string().max(60).optional().describe('A country of birth.'),
+  code: z.string().max(8).optional().describe('silent, or an account code like FTA0.'),
+});
 export const EstimateAccuracyInputSchema = z.object({});
 export const MyRoadInputSchema = z.object({});
 export const MY_ROAD_DESCRIPTION = "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, their priority date against the newest visa bulletin, when their PERM can be filed, every deadline still ahead with its day, how others like them did, and what to do now. Call it first for any question about their own case.";

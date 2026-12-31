@@ -32,6 +32,7 @@ export const TOOL_DISPLAY_NAMES: Record<(typeof CHAT_TOOL_NAMES)[number], string
   airportWaits: 'Airport waits',
   immigrationPrograms: 'Visa and parole programs',
   accountNextCodes: 'Account codes',
+  accountUpdates: 'Account updates',
   n400Offices: 'N-400 waits by office',
   consulates: 'Consulates',
   reportedTimelines: 'Reported timelines',

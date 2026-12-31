@@ -29,7 +29,7 @@ from typing import Any, Callable, Optional, Sequence
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
 # The calculations that describe one person: sent by POST, so what they take is never in an address.
 _POSTED_DATES = ("/dates/cspa_age", "/dates/asylum_clock", "/dates/unlawful_presence", "/dates/job_change")
@@ -240,6 +240,11 @@ class PermTracker:
     def account_next_codes(self, form: Optional[str] = None, code: Optional[str] = None) -> Answer:
         """What usually came next in other people's USCIS accounts after a code."""
         return self.get("/uscis/next-codes", {"form": form, "code": code})
+
+    def account_updates(self, form: Optional[str] = None, office: Optional[str] = None, center: Optional[str] = None,
+                        category: Optional[str] = None, country: Optional[str] = None, code: Optional[str] = None) -> Answer:
+        """How often USCIS account updates come and what came next, for one group (office may add category)."""
+        return self.get("/uscis/account-updates", {"form": form, "office": office, "center": center, "category": category, "country": country, "code": code})
 
     def uscis_charts(self) -> Answer:
         """Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice

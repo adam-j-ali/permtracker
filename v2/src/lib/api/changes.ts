@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.41.0",
+    date: "2026-12-30",
+    changes: [
+      "A new endpoint, /uscis/account-updates: how often updates come in a USCIS account, silent ones and codes, what came next and how many came before an approval, by form, office, center, category, country or code. Assistants get it from get_uscis_figures with about: account_updates.",
+    ],
+  },
+  {
     version: "1.40.0",
     date: "2026-12-30",
     changes: [
