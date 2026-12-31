@@ -5,6 +5,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, EnvelopeSimpleIcon, HandPalmIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { SplitBar } from "@/components/data/FigureVisual";
 import { PageSection } from "@/components/data/PageSection";
 import { FiledOnDay } from "@/components/queue/FiledOnDay";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
@@ -182,6 +183,7 @@ export function DailyUpdateView({
   // The day in progress prints the one reading's counts and time; a whole day prints its own list's.
   const reading = !final && soFar?.today && soFar.today.day === day ? soFar.today.counts : null;
   const counts = reading ?? { certified: perm.certified, denied: perm.denied, withdrawn: perm.withdrawn };
+  const decided = counts.certified + counts.denied + counts.withdrawn;
   const weekday = weekdayName(day) ?? "";
   const dayLabel = longDate(day) ?? day;
   const closed = dolClosedName(day);
@@ -246,6 +248,25 @@ export function DailyUpdateView({
             );
           })}
         </p>
+      ) : null}{" "}
+      {/* The day in one figure and one bar, before the four it's made of. */}
+      {decided > 0 ? (
+        <div className="mt-6 max-w-3xl">
+          <p className="text-base font-semibold">
+            <span className="font-heading text-4xl font-bold tabular-nums sm:text-5xl">{formatInt(decided)}</span>{" "}
+            {`PERM ${decided === 1 ? "case" : "cases"} decided${final ? "" : " so far"}`}
+          </p>{" "}
+          <SplitBar
+            className="mt-3 h-6 max-w-none"
+            label={`${formatInt(counts.certified)} certified, ${formatInt(counts.denied)} denied, ${formatInt(counts.withdrawn)} withdrawn`}
+            parts={[
+              { value: counts.certified, tone: "good" },
+              { value: counts.denied, tone: "bad" },
+              { value: counts.withdrawn, tone: "withdrawn" },
+            ]}
+          />{" "}
+          <p className="mt-1 text-sm text-soft">Certified, denied, then withdrawn, left to right.</p>
+        </div>
       ) : null}{" "}
       {/* #counts is where the page's social card is framed from (scripts/page-cards.json): the figures, masked. */}
       <FigureRow id="counts" className="mt-6 scroll-mt-24">
