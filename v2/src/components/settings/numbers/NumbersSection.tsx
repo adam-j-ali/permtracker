@@ -15,7 +15,6 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
 import { caseHref } from "@/lib/caseLinks";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
 import { numberPlace, type AccountNumberList, type AccountNumberRow, type NumberStatusesPayload } from "@/lib/numberStatuses";
@@ -45,7 +44,6 @@ function byCase(rows: readonly AccountNumberRow[]): { key: string; rows: Account
  * reaches the person, with the switch for each alert, the way to its case or its record, and the way to remove it.
  */
 export function NumbersSection({ waiting }: { /** The account is someone's own case, not an office's. */ waiting: boolean }) {
-  const { isSigningOut } = useAuthContext();
   const [typed, setTyped] = useState("");
   const search = useDebounce(typed.trim());
   const [at, setAt] = useState({ search: "", page: 1 });
@@ -56,7 +54,7 @@ export function NumbersSection({ waiting }: { /** The account is someone's own c
   // A new search opens on its first page.
   const page = at.search === search ? at.page : 1;
   const { value: list, refreshing } = useKeptWhileLoading(
-    useQuery(api.accountNumbers.list, isSigningOut ? "skip" : { search, page, perPage: size, browser: browser.address?.hash }),
+    useQuery(api.accountNumbers.list, { search, page, perPage: size, browser: browser.address?.hash }),
   );
   const read = useNumberStatuses(list, { search, page, perPage: size });
 

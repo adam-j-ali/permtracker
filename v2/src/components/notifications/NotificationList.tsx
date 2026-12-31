@@ -29,7 +29,6 @@ import { casePathFor } from "@/lib/notificationPath";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { MS_PER_DAY } from "@/lib/time";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Pager } from "@/components/ui/pager";
 import { RowsPerPage, useListSize } from "@/components/ui/pagination";
@@ -289,8 +288,7 @@ export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
   };
 
   // With no case at all nothing can land on any tab, so every one says what will and how to start.
-  const { isSigningOut } = useAuthContext();
-  const summary = useQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
+  const summary = useQuery(api.dashboard.getSummary);
   const noCases = holdsNoCase(summary);
   const { title, description } = noCases
     ? { title: "No notifications", description: "Add a case, and its deadline reminders and status changes land here." }
@@ -320,7 +318,6 @@ export default function NotificationList({
   className,
 }: NotificationListProps) {
   const router = useRouter();
-  const { isSigningOut } = useAuthContext();
 
   // Pages, not an endless list (the owner's call, Oct 21 2026): a page sized for the screen, or the size the reader
   // picked, the server's cursor for each page kept in a stack so Previous goes back exactly. A new tab or a new size
@@ -350,7 +347,7 @@ export default function NotificationList({
   // Query notifications with cursor
   const result = useQuery(
     api.notifications.getNotifications,
-    isSigningOut ? "skip" : { limit: list.size, cursor, filters: getFilters() }
+    { limit: list.size, cursor, filters: getFilters() }
   );
 
   // A new tab or a new page size starts at the first page.

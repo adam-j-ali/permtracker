@@ -31,7 +31,6 @@ import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { useAuthContext } from '@/lib/contexts/AuthContext';
 import { type PageContext, serializePageContext } from '@/lib/ai/page-context';
 import { rateLimitFrom, formatWait, HISTORY_FOR_MODEL, type CutShort } from '@/lib/ai/limits';
 import { summarizeToolResult } from '@/components/chat/tool-result-summary';
@@ -218,7 +217,6 @@ export function useChatWithPersistence(options: UseChatWithPersistenceOptions = 
   // A failure before the request was sent (a new conversation couldn't be made).
   const [localError, setLocalError] = useState<Error | null>(null);
 
-  const { isSigningOut } = useAuthContext();
   const streamStartTime = useRef<number | null>(null);
   const conversationIdRef = useRef<Id<'conversations'> | null>(conversationId);
   // The conversation the request in flight belongs to, fixed when it's sent:
@@ -239,14 +237,13 @@ export function useChatWithPersistence(options: UseChatWithPersistenceOptions = 
     conversationIdRef.current = conversationId;
   }, [conversationId]);
 
-  // Skip queries during sign-out to prevent "not authenticated" errors
   const conversation = useQuery(
     api.conversations.get,
-    conversationId && !isSigningOut ? { id: conversationId } : 'skip'
+    conversationId ? { id: conversationId } : 'skip'
   );
   const persistedMessages = useQuery(
     api.conversationMessages.list,
-    conversationId && !isSigningOut ? { conversationId } : 'skip'
+    conversationId ? { conversationId } : 'skip'
   );
 
   const {
@@ -641,7 +638,7 @@ export function useChatWithPersistence(options: UseChatWithPersistenceOptions = 
     error: localError ?? error,
     streamingContent,
     // The saved conversation's messages are still on their way (an empty panel isn't an empty conversation).
-    historyLoading: Boolean(conversationId) && !isSigningOut && persistedMessages === undefined,
+    historyLoading: Boolean(conversationId) && persistedMessages === undefined,
 
     // Actions
     setInput,

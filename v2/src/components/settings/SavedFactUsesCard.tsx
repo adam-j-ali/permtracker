@@ -9,7 +9,6 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { SAVED_FACT_WORDS } from "@/lib/savedFactUses";
 import { captureError } from "@/lib/sentry";
@@ -28,8 +27,7 @@ export default function SavedFactUsesCard() {
 }
 
 function Uses() {
-  const { isSigningOut } = useAuthContext();
-  const mine = useQuery(api.savedFactUses.mine, isSigningOut ? "skip" : {});
+  const mine = useQuery(api.savedFactUses.mine, {});
   const save = useMutation(api.savedFactUses.answer);
   const [busy, setBusy] = useState<SavedFactUse | null>(null);
   if (!mine || mine.length === 0) return null;

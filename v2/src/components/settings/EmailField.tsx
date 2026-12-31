@@ -12,7 +12,6 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { takeEmailedCode } from "@/lib/auth/emailedCode";
 import { CODE_BOX_LENGTH } from "@/lib/auth/signup-validation";
 import { plainError } from "@/lib/caseWriteErrors";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { captureError } from "@/lib/sentry";
 import { toast } from "@/lib/toast";
@@ -45,8 +44,7 @@ function EmailBox({ email, googlePhoto, hint }: EmailFieldProps & { hint?: strin
 }
 
 function Email({ email, googlePhoto }: EmailFieldProps) {
-  const { isSigningOut } = useAuthContext();
-  const mine = useQuery(api.emailMove.mine, isSigningOut ? "skip" : {});
+  const mine = useQuery(api.emailMove.mine, {});
   const [changing, setChanging] = useState(false);
   // The button in the code's email brought the code (src/lib/auth/emailedCode.ts). The account knows the new address.
   const [linked, setLinked] = useState<string | null>(null);

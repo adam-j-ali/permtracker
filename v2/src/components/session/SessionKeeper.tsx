@@ -29,7 +29,7 @@ const ASK_AGAIN_MS = 5_000;
 /**
  * Keeps a signed-in tab honest about its session, in the app's layout:
  * - 30 minutes without activity in any tab signs the person out, after a two-minute warning (useIdleClock), and so does
- *   opening the app again after them (openIdleClock), unless they ticked "Keep me signed in" for this session (keepSignedIn.ts), which never holds for the admin account;
+ *   opening the app again after them (openIdleClock), unless they ticked "Keep me signed in" for this session (keepSignedIn.ts);
  * - a session ended somewhere else (another tab, a password reset, a locked account) takes this tab to sign-in with the
  *   reason, and back to the same page after. In this browser the library drops the token once a session is truly over;
  *   on another device the database says so first, and our server is asked before anyone is sent away;
@@ -44,14 +44,7 @@ export function SessionKeeper() {
   const wasIn = useRef(false);
   const signedIn = token !== null && leavingWhy === null;
   // Null until this session's own answer is read.
-  const [asked, setAsked] = useState<boolean | null>(null);
-  const admin = useQuery(api.users.isAdmin, asked && signedIn ? {} : "skip");
-  const kept = asked === true && admin?.isAdmin === false;
-  // Nobody is signed out or kept before the server has said whether it's the admin's account.
-  const known = asked === false || (asked === true && admin !== undefined);
-  useEffect(() => {
-    if (admin?.isAdmin) stopKeeping();
-  }, [admin]);
+  const [kept, setKept] = useState<boolean | null>(null);
 
   const ended = useCallback(
     (page: string) => {
@@ -77,7 +70,7 @@ export function SessionKeeper() {
       const isNew = held !== session.current;
       session.current = held;
       wasIn.current = true;
-      if (isNew) setAsked(keepsSession(held));
+      if (isNew) setKept(keepsSession(held));
       const note = signOutNote();
       if (!isNew || !held || note?.session !== held) return;
       if (note.tries < MOST_TRIES) {
@@ -132,7 +125,7 @@ export function SessionKeeper() {
   }, [signedIn, kept, recordActivity]);
 
   const held = useMemo(() => sessionOf(token), [token]);
-  const { secondsLeft, stay } = useIdleClock({ enabled: signedIn && known, session: held, kept, onOver: useCallback(() => void leave("idle"), [leave]) });
+  const { secondsLeft, stay } = useIdleClock({ enabled: signedIn && kept !== null, session: held, kept: kept === true, onOver: useCallback(() => void leave("idle"), [leave]) });
 
-  return <SessionBox secondsLeft={secondsLeft} leaving={leavingWhy} onStay={stay} onSignOut={() => void leave("chosen")} />;
+  return <SessionBox secondsLeft={secondsLeft} onStay={stay} onSignOut={() => void leave("chosen")} />;
 }

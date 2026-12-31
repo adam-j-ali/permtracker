@@ -14,7 +14,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { useMutation, useQuery } from "convex/react";
 import { EyeSlashIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import {
   PRIVACY_MASK_SHORTCUT,
@@ -63,8 +62,7 @@ export function usePrivacyMask(): { on: boolean; turn: (next: boolean) => Promis
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function PrivacyMask() {
-  const { isSigningOut } = useAuthContext();
-  const profile = useQuery(api.users.currentUserProfile, isSigningOut ? "skip" : undefined);
+  const profile = useQuery(api.users.currentUserProfile);
   const { on, turn, toggle } = usePrivacyMask();
   // What screen readers hear after a switch: the note below appears silently on a reload.
   const [said, setSaid] = useState("");

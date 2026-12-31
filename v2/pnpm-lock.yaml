@@ -38,7 +38,7 @@ overrides:
 
 patchedDependencies:
   '@convex-dev/auth@0.0.100':
-    hash: 0b375f79766f35cd2b46ebbdabb7197bb8d693893f505e97a0d5654251d96041
+    hash: efe90273ee00d239c78edaa4afc01901b1203808446867731a54321e515f55c3
     path: patches/@convex-dev__auth@0.0.100.patch
 
 importers:
@@ -62,7 +62,7 @@ importers:
         version: 0.41.3
       '@convex-dev/auth':
         specifier: ^0.0.100
-        version: 0.0.100(patch_hash=0b375f79766f35cd2b46ebbdabb7197bb8d693893f505e97a0d5654251d96041)(@auth/core@0.41.3)(convex@1.52.0(react@19.3.1))(react@19.3.1)
+        version: 0.0.100(patch_hash=efe90273ee00d239c78edaa4afc01901b1203808446867731a54321e515f55c3)(@auth/core@0.41.3)(convex@1.52.0(react@19.3.1))(react@19.3.1)
       '@convex-dev/rag':
         specifier: ^0.7.10
         version: 0.7.10(@standard-schema/spec@1.1.0)(ai@7.1.17(zod@4.6.7))(convex-helpers@0.1.133(@standard-schema/spec@1.1.0)(convex@1.52.0(react@19.3.1))(prettier@3.10.1)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7))(convex@1.52.0(react@19.3.1))(prettier@3.10.1)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7)
@@ -6769,7 +6769,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@convex-dev/auth@0.0.100(patch_hash=0b375f79766f35cd2b46ebbdabb7197bb8d693893f505e97a0d5654251d96041)(@auth/core@0.41.3)(convex@1.52.0(react@19.3.1))(react@19.3.1)':
+  '@convex-dev/auth@0.0.100(patch_hash=efe90273ee00d239c78edaa4afc01901b1203808446867731a54321e515f55c3)(@auth/core@0.41.3)(convex@1.52.0(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@auth/core': 0.41.3
       '@oslojs/crypto': 1.0.1

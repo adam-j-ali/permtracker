@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The switch for people's own words in the search, mocked on (Dec 31 2026).
+  "src/lib/search/__tests__/recordGroupRows.test.ts",
   // Next's cache call mocked: how soon a page drawn with a fallback asks to be drawn again is what's checked (Dec 31 2026).
   "src/lib/__tests__/softRead.test.ts",
   // The reads mocked and a withheld entry in the environment (Dec 31 2026).

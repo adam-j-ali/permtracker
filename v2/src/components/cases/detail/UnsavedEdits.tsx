@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useId, useState, typ
 
 import { UnsavedChangesDialog } from "@/components/ui/unsaved-changes-dialog";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 
 const Report = createContext<(id: string, unsaved: boolean, inTab: boolean) => void>(() => {});
 const LeaveTab = createContext<(go: () => void) => void>((go) => go());
@@ -16,7 +15,6 @@ const InTab = createContext(false);
  * closed many times on one visit, and the held entry would add to the history each time.
  */
 export function UnsavedEdits({ children }: { children: ReactNode }) {
-  const { isSigningOut } = useAuthContext();
   const [unsaved, setUnsaved] = useState<ReadonlyMap<string, boolean>>(new Map());
   const report = useCallback((id: string, on: boolean, inTab: boolean) => {
     setUnsaved((was) => {
@@ -27,7 +25,7 @@ export function UnsavedEdits({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
-  const { setDirty, shouldShowDialog, requestNavigation, confirmNavigation, cancelNavigation } = useUnsavedChanges({ disabled: isSigningOut, holdBack: false });
+  const { setDirty, shouldShowDialog, requestNavigation, confirmNavigation, cancelNavigation } = useUnsavedChanges({ holdBack: false });
   useEffect(() => setDirty(unsaved.size > 0), [unsaved, setDirty]);
   const inTab = [...unsaved.values()].includes(true);
   const leaveTab = useCallback((go: () => void) => (inTab ? void requestNavigation(go) : go()), [inTab, requestNavigation]);

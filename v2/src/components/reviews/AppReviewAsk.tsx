@@ -13,7 +13,6 @@ import { useFocusNext } from "@/components/ui/use-focus-next";
 import { someoneIsAsking } from "@/hooks/useAskTurn";
 import { analytics } from "@/lib/analytics";
 import { reviewUrlWithRating } from "@/lib/constants/externalLinks";
-import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 import { readerToday } from "@/lib/readerToday";
 import { GOOD_NEWS_EVENT } from "@/lib/reviews/goodNews";
 import { goQuiet, isBusy, isFormPage, isTheMoment, keepAsk, mayAskAccount, readAsk, withDay, withShowing } from "@/lib/reviews/whenToAsk";
@@ -40,7 +39,6 @@ export function AppReviewAsk() {
 function Ask() {
   const path = usePathname();
   const onboarding = useOnboardingOptional();
-  const leaving = useAuthContextOptional()?.isSigningOut ?? false;
   const settingUp = !onboarding || onboarding.isLoading || onboarding.showWizard || onboarding.showTour || onboarding.tourPhase !== null;
 
   const box = useRef<HTMLElement>(null);
@@ -69,7 +67,7 @@ function Ask() {
   }, [path]);
 
   useEffect(() => {
-    if (over || leaving) return;
+    if (over) return;
     const tick = () => {
       if (document.visibilityState !== "visible") return;
       secondsHere.current += 1;
@@ -86,7 +84,7 @@ function Ask() {
     };
     const id = window.setInterval(tick, TICK_MS);
     return () => window.clearInterval(id);
-  }, [path, open, over, leaving, settingUp]);
+  }, [path, open, over, settingUp]);
 
   useEffect(() => {
     if (!due || open || over || !account) return;
@@ -109,7 +107,7 @@ function Ask() {
     if (rated !== null && path !== ratedOn.current) setOver(true);
   }, [path, rated]);
 
-  if (!open || over || leaving || busy || isFormPage(path)) return null;
+  if (!open || over || busy || isFormPage(path)) return null;
 
   return (
     <AskBox

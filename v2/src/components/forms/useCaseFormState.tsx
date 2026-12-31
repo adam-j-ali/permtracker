@@ -9,7 +9,6 @@ import { useFormCalculations } from "@/hooks/useFormCalculations";
 import { useFormErrors } from "@/hooks/useFormErrors";
 import { useFormSubmission } from "@/hooks/useFormSubmission";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { caseFormSchema, validateStatusSelection, type CaseFormData } from "@/lib/forms/case-form-schema";
 import { getAllDateConstraints } from "@/lib/forms/date-constraints";
 import { zod4Resolver } from "@/lib/forms/zod4-resolver";
@@ -75,7 +74,6 @@ export interface CaseFormStateOptions {
  * it, so both keep every rule and send only what changed.
  */
 export function useCaseFormState({ mode, side = "firm", caseId, initialData, onSuccess, onRefused, savedMessage, leavesOnSave = true }: CaseFormStateOptions) {
-  const { isSigningOut } = useAuthContext();
 
   // ============================================================================
   // REACT HOOK FORM SETUP
@@ -182,7 +180,6 @@ export function useCaseFormState({ mode, side = "firm", caseId, initialData, onS
   const [formSubmitting, setFormSubmitting] = useState(false);
   const { isDirty, setDirty, shouldShowDialog, requestNavigation, confirmNavigation, cancelNavigation, markNavigating } = useUnsavedChanges({
     isSubmitting: rhfIsSubmitting || formSubmitting,
-    disabled: isSigningOut,
     holdBack: leavesOnSave,
   });
 
@@ -203,7 +200,7 @@ export function useCaseFormState({ mode, side = "firm", caseId, initialData, onS
   }, [formData, setDirty, trackDirty, startJson]);
 
   // The unsaved values kept in this tab, for the idle sign-out or a reload (convex/lib/caseDrafts.ts).
-  const draft = useCaseDraft({ caseId, base: startJson, json: JSON.stringify(formData), isDirty, paused: rhfIsSubmitting || formSubmitting || isSigningOut });
+  const draft = useCaseDraft({ caseId, base: startJson, json: JSON.stringify(formData), isDirty, paused: rhfIsSubmitting || formSubmitting });
   const takeDraft = () => {
     if (!draft.offer) return;
     draft.touch();

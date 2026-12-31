@@ -31,6 +31,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { Preloader, PRELOADER_BOOT, PRELOADER_CSS } from "@/components/home/Preloader";
 import { EMAILED_CODE_BOOT } from "@/lib/auth/emailedCode";
 import { PRIVACY_MASK_BOOT } from "@/lib/privacyMask";
+import { TIME_UP_BOOT } from "@/lib/auth/timeUpBoot";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
 
@@ -191,6 +192,8 @@ export default async function RootLayout({
           {/* The privacy mask for screen sharing, on a signed-in page this browser last masked, before it paints
               (src/lib/privacyMask.ts). Gated on location.pathname, as the curtain's is. */}
           <script dangerouslySetInnerHTML={{ __html: PRIVACY_MASK_BOOT }} />
+          {/* A page of the app opened after its session's time ran out shows the way out, never the account (src/lib/auth/timeUpBoot.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: TIME_UP_BOOT }} />
           {/* Folds that start shut are shut as the page arrives, so nothing moves once React is up (src/lib/foldStart.ts). */}
           <script dangerouslySetInnerHTML={{ __html: FOLD_BOOT }} />
           {/* A picture that fails to load falls back to its original (src/lib/imageLoader.ts). */}

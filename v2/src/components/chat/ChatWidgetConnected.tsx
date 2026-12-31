@@ -34,7 +34,6 @@ import { type ActionMode } from './ActionModeToggle';
 import { useChatWithPersistence } from '@/hooks/useChatWithPersistence';
 import { useToolOrchestrator } from '@/hooks/useToolOrchestrator';
 import { useCaseDeletedToast } from '@/hooks/useCaseDeletedToast';
-import { useAuthContext } from '@/lib/contexts/AuthContext';
 import { useAdminAuth } from '@/lib/admin/adminAuth';
 import { usePageContext } from '@/lib/ai/page-context';
 import { useOnboardingOptional } from '@/components/onboarding/OnboardingProvider';
@@ -55,7 +54,6 @@ function ConnectedWidget() {
   const [historyUsed, setHistoryUsed] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [actionModeLoading, setActionModeLoading] = useState(false);
-  const { isSigningOut } = useAuthContext();
 
   const side = useOnboardingOptional()?.side ?? null;
   const { isAdmin } = useAdminAuth();
@@ -69,7 +67,7 @@ function ConnectedWidget() {
   // Get current action mode from user profile
   const actionMode = useQuery(
     api.users.getActionMode,
-    isSigningOut ? 'skip' : {}
+    {}
   ) as ActionMode | undefined;
 
   // Mutation to update action mode
@@ -77,7 +75,7 @@ function ConnectedWidget() {
 
   // The chat's one-time "I agree" (Privacy Policy section 6). Until it's given the card replaces the message box; a
   // read still loading shows the box, and the server refuses a message sent before the yes.
-  const chatConsent = useQuery(api.users.getAiChatConsent, isSigningOut ? 'skip' : {});
+  const chatConsent = useQuery(api.users.getAiChatConsent, {});
   const acceptAiChat = useMutation(api.users.acceptAiChat);
 
   // Mutation to persist tool execution results (for page refresh resilience)

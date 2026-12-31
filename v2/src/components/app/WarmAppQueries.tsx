@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { defaultCaseListQueryArgs } from "@/app/(authenticated)/cases/cases-storage";
 import { whenIdle } from "@/lib/whenIdle";
 
@@ -25,12 +24,10 @@ import { whenIdle } from "@/lib/whenIdle";
  * own held the page back until the slowest of them was read. These start once the account is in and the page is idle.
  */
 export function WarmAppQueries() {
-  const { isSigningOut } = useAuthContext();
   const accountIn = useQuery(api.users.currentUserProfile) !== undefined;
   const [settled, setSettled] = useState(false);
   useEffect(() => (accountIn ? whenIdle(() => setSettled(true)) : undefined), [accountIn]);
-  const off = isSigningOut || !settled;
-  const skip = off ? "skip" : undefined;
+  const skip = settled ? undefined : "skip";
   // DeadlineHeroWidget, SummaryTilesGrid, AutoClosureAlertBanner
   useQuery(api.dashboard.getDeadlines, skip);
   useQuery(api.dashboard.getSummary, skip);
@@ -56,6 +53,6 @@ export function WarmAppQueries() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- storage is re-read per navigation
     [pathname],
   );
-  useQuery(api.cases.listFiltered, off ? "skip" : caseListArgs);
+  useQuery(api.cases.listFiltered, skip ?? caseListArgs);
   return null;
 }

@@ -11,7 +11,6 @@
 import { useQuery } from "convex/react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { USER_CASES_MAX } from "@convex/lib/userCases";
 
@@ -23,10 +22,9 @@ export function CaseCapNotice({
   /** Pass it when the page already knows (the case list's own read says so). */
   truncated?: boolean;
 }) {
-  const { isSigningOut } = useAuthContext();
   const coverage = useQuery(
     api.cases.readCoverage,
-    isSigningOut || truncated !== undefined ? "skip" : {}
+    truncated !== undefined ? "skip" : {}
   );
   const isTruncated = truncated ?? coverage?.truncated ?? false;
   if (!isTruncated) return null;

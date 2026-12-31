@@ -28,6 +28,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { isLeaving } from "@/lib/auth/leaving";
 import { guardUnsaved } from "@/lib/forms/unsavedGuard";
 
 export interface UseUnsavedChangesOptions {
@@ -41,11 +42,6 @@ export interface UseUnsavedChangesOptions {
    */
   isSubmitting?: boolean;
 
-  /**
-   * Force-disable all unsaved changes protection (e.g. during sign-out).
-   * When true, beforeunload and popstate handlers are skipped.
-   */
-  disabled?: boolean;
 
   /** Whether Back asks too, by holding a copy of this page in the history (default: true). */
   holdBack?: boolean;
@@ -138,7 +134,6 @@ export function useUnsavedChanges(
   const {
     initialDirty = false,
     isSubmitting = false,
-    disabled = false,
     holdBack = true,
     message = "You have unsaved changes. Are you sure you want to leave?",
   } = options;
@@ -166,21 +161,15 @@ export function useUnsavedChanges(
   // Track whether navigation was successfully initiated (prevents cleanup interference)
   const navigationInitiatedRef = useRef(false);
 
-  // Keep disabled in a ref so handlers can check current value
-  const disabledRef = useRef(disabled);
-  useEffect(() => {
-    disabledRef.current = disabled;
-  }, [disabled]);
-
   // Warn before browser close/refresh
   useEffect(() => {
     // Don't add warning if navigation is already in progress
     if (navigationInitiatedRef.current) return;
-    if (!isDirty || isSubmitting || disabled) return;
+    if (!isDirty || isSubmitting) return;
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      // Re-check refs at fire time — markNavigating(), isSubmitting, or disabled may have changed
-      if (navigationInitiatedRef.current || isSubmittingRef.current || disabledRef.current) return;
+      // Re-check refs at fire time — markNavigating() or isSubmitting may have changed
+      if (navigationInitiatedRef.current || isSubmittingRef.current) return;
       e.preventDefault();
       // Modern browsers ignore custom messages but require returnValue to be set
       e.returnValue = message;
@@ -189,14 +178,14 @@ export function useUnsavedChanges(
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isDirty, isSubmitting, disabled, message]);
+  }, [isDirty, isSubmitting, message]);
 
   // Intercept browser back/forward navigation
   useEffect(() => {
     // CRITICAL: Don't re-setup if navigation is already in progress
     // This prevents pushing a new history state that would interfere with router.push()
     if (navigationInitiatedRef.current) return;
-    if (!isDirty || isSubmitting || disabled || !holdBack) return;
+    if (!isDirty || isSubmitting || !holdBack) return;
 
     // Push a duplicate state to enable interception
     // This allows us to detect when user tries to navigate away
@@ -210,8 +199,8 @@ export function useUnsavedChanges(
         return;
       }
 
-      // Re-check refs — markNavigating() or disabled may have changed since effect setup
-      if (navigationInitiatedRef.current || isSubmittingRef.current || disabledRef.current) return;
+      // Re-check refs — markNavigating() may have changed since effect setup
+      if (navigationInitiatedRef.current || isSubmittingRef.current) return;
 
       // Where Back landed: this page's own first entry, or an address further back.
       const wanted = window.location.href;
@@ -248,22 +237,24 @@ export function useUnsavedChanges(
       if (
         window.history.state?.unsavedChangesGuard &&
         !isSubmittingRef.current &&
-        !navigationInitiatedRef.current
+        !navigationInitiatedRef.current &&
+        // A step back would cancel the trip to sign-in and leave an empty page.
+        !isLeaving()
       ) {
         window.history.back();
       }
     };
-  }, [isDirty, isSubmitting, disabled, holdBack]);
+  }, [isDirty, isSubmitting, holdBack]);
 
   // In-app links. Back and refresh were guarded and a click on a link wasn't: the header, the logo, the
   // breadcrumb or a link inside the form left at once, and the form's work went with it. Caught at the document,
   // before the router sees the click, and sent through the same dialog.
   useEffect(() => {
     if (navigationInitiatedRef.current) return;
-    if (!isDirty || isSubmitting || disabled) return;
+    if (!isDirty || isSubmitting) return;
 
     const onClick = (e: MouseEvent) => {
-      if (navigationInitiatedRef.current || isSubmittingRef.current || disabledRef.current) return;
+      if (navigationInitiatedRef.current || isSubmittingRef.current) return;
       const href = linkThatLeaves(e, window.location.href);
       if (!href) return;
       e.preventDefault();
@@ -281,11 +272,11 @@ export function useUnsavedChanges(
 
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [isDirty, isSubmitting, disabled]);
+  }, [isDirty, isSubmitting]);
 
   // Signing out by hand isn't a link: the account menu asks through this form's dialog while there's work to lose.
   useEffect(() => {
-    if (!isDirty || isSubmitting || disabled) return;
+    if (!isDirty || isSubmitting) return;
     return guardUnsaved((leave) => {
       setShouldShowDialog(true);
       setPendingNavigation(() => () => {
@@ -293,7 +284,7 @@ export function useUnsavedChanges(
         leave();
       });
     });
-  }, [isDirty, isSubmitting, disabled]);
+  }, [isDirty, isSubmitting]);
 
   // Set dirty state
   const setDirty = useCallback((dirty: boolean) => {
