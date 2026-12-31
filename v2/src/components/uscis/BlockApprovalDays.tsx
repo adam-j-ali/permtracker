@@ -76,7 +76,9 @@ export function BlockApprovalDays({
             {formatInt(now)}
             <span className="font-sans text-lg font-bold tracking-normal"> approved</span>
           </p>{" "}
-          <p className="mt-2 text-base">{`In the 7 days to ${words(weekTo)}, the newest we've finished checking.`}</p>{" "}
+          <p className="mt-2 text-base">
+            {`In the 7 days to ${words(weekTo)}, the newest week we've finished checking.${days.to > weekTo ? " The figure at the top of the page counts a newer 7 days that are still filling." : ""}`}
+          </p>{" "}
           <TrendChip
             className="mt-2"
             trend={
