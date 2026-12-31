@@ -32,7 +32,8 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { MonthlyDecisionBars } from "@/components/data/MonthlyDecisionBars";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -922,7 +923,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <h3 className="mt-10 font-heading text-xl font-bold">
             <KeepWhole>{`How long the ${filed.form}s approved each month had waited`}</KeepWhole>
           </h3>{" "}
-          <ColumnChart
+          <ColumnChartClient
             className="mt-4 max-w-3xl"
             label={`Median days the ${filed.form}s approved each month had waited`}
             unit="days"
@@ -1925,7 +1926,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                       <Fragment key={line.key}>
                         <li className={wide && lines.length > 1 ? "object min-w-0 p-4 sm:p-5 md:col-span-2" : "object min-w-0 p-4 sm:p-5"}>
                           <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
-                          <ColumnChart
+                          <ColumnChartClient
                             columns={cols}
                             label={`${page.form}, ${line.label}: median months${line.review ? "" : " to a decision"}${whole.length > 0 ? ", each fiscal year and then" : ","} each quarter`}
                             first={cols[0]!.key}
@@ -1970,7 +1971,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   <Fragment key={key}>
                     <li className="object min-w-0 p-4 sm:p-5">
                       <p className="font-heading text-lg font-bold">{title}{" "}</p>{" "}
-                      <ColumnChart
+                      <ColumnChartClient
                         columns={countColumns(totals.map((t) => ({ slot: t.slot, value: t[key] })), noun, quarterHref)}
                         tone={tone}
                         label={`${page.form}: ${title.toLowerCase()}, each quarter`}
@@ -2336,7 +2337,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               <Fragment key={line.key}>
                 <li className="object min-w-0 p-4 sm:p-5">
                   <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
-                  <ColumnChart
+                  <ColumnChartClient
                     columns={cols}
                     label={`${page.form}, ${line.label}: median months each fiscal year, FY2016 to FY2024`}
                     first={cols[0]!.label}
