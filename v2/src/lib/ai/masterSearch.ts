@@ -26,6 +26,8 @@ import { timeDateOf } from "@/lib/search/recordTime";
 const ROWS = 10;
 /** Lists named for one question. */
 const LISTS = 6;
+/** A list sent by name is read when its words fit at least this share as well as the best list's do. */
+const NEAR_ENOUGH = 0.35;
 /** Choices written out for a filter, and once a value was wrong; a longer list is counted. */
 const CHOICES = 14;
 const CHOICES_AFTER_A_MISS = 60;
@@ -186,18 +188,19 @@ function indexed() {
   return kept;
 }
 
-/** The lists that fit a question, best first: a word few lists hold counts for more than one they all hold. */
-export function listsFor(about: string): string[] {
+/** How well each list fits a question, best first: a word few lists hold counts for more than one they all hold. */
+function scoresFor(about: string): { key: string; score: number }[] {
   const lists = indexed();
   const asked = [...new Set(wordsOf(about).flatMap((w) => [w, ...(MEANS[w] ? wordsOf(MEANS[w]) : [])]))];
   const rare = new Map(asked.map((w) => [w, Math.log(1 + lists.length / (1 + lists.filter((l) => l.words.has(w)).length))]));
   return lists
     .map((l) => ({ key: l.key, score: asked.reduce((sum, w) => sum + (l.words.get(w) ?? 0) * rare.get(w)!, 0) }))
     .filter((l) => l.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, LISTS)
-    .map((l) => l.key);
+    .sort((a, b) => b.score - a.score);
 }
+
+/** The lists that fit a question, best first. */
+export const listsFor = (about: string): string[] => scoresFor(about).slice(0, LISTS).map((l) => l.key);
 
 function describe(key: string, choices = CHOICES): Record<string, unknown> {
   const c = CASES.find((x) => x.key === key);
@@ -383,9 +386,9 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
     return { lists: found.map(describe), suggestion: "Ask again with one list, its filters, and by, period or compare." };
   }
   // A list sent with words that fit others and not it: a guess at the name, so the lists that do fit are given.
-  const fits = ask.about ? listsFor(ask.about) : [];
-  if (fits.length > 0 && !fits.includes(known)) {
-    return { error: `Not read: "${known}" isn't a list those words fit.`, lists: fits.slice(0, 3).map((key) => describe(key)), suggestion: "Ask again with the list that fits. To read the one you sent, leave about out." };
+  const scores = ask.about ? scoresFor(ask.about) : [];
+  if (scores.length > 0 && (scores.find((l) => l.key === known)?.score ?? 0) < scores[0]!.score * NEAR_ENOUGH) {
+    return { error: `Not read: "${known}" isn't a list those words fit.`, lists: scores.slice(0, 3).map((l) => describe(l.key)), suggestion: "Ask again with the list that fits. To read the one you sent, leave about out." };
   }
   const { filters, named, missing } = recordSet(known) ? { filters: filtersOf(ask.filters), named: {}, missing: null } : await withNames(filtersOf(ask.filters));
   if (missing) return { error: missing, suggestion: "Ask them for the name as DOL prints it, or look it up with the employer and law firm search." };

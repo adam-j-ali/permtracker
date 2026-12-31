@@ -13,7 +13,10 @@ export const API_CHANGES: readonly ApiChange[] = [
   {
     version: "1.43.0",
     date: "2026-12-31",
-    changes: ["Each month of a consulate's monthlyIssuances now carries its total, beside the visas by category."],
+    changes: [
+      "Each month of a consulate's monthlyIssuances now carries its total, beside the visas by category.",
+      "/timelines: an I-140 group's rfeShare is now of the petitions decided in its window whose source asks everyone, with rfeOf saying how many. Posts mention an RFE only when one came, and had read as 100% for some groups.",
+    ],
   },
   {
     version: "1.42.0",

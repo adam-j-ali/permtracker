@@ -1616,6 +1616,7 @@ export const ReceiptSampleInputSchema = z.object({
 });
 export const ConsulatesInputSchema = z.object({
   slug: z.string().max(120).optional().describe("One consulate: its slug from the list, its city or its country. Leave out for every consulate."),
+  interviewFor: z.enum(["work", "student", "visitor"]).optional().describe("Which consulates have the shortest wait for a temporary visa's interview: work for H-1B, L, O or P; student for F, M or J; visitor for B-1 or B-2. Without slug."),
 });
 export const ImmigrationCourtsInputSchema = z.object({
   court: z.string().max(120).optional().describe("One immigration court, by its city or name. Every court when all are left out."),

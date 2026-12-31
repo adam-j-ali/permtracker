@@ -353,6 +353,9 @@ EB1_KINDS = ("EB-1A", "EB-1B", "EB-1C")
 THIN_KINDS = {**{k: "EB-1" for k in EB1_KINDS}, "EB-3 EW": "EB-3"}
 # A petition people file for themselves: its priority date is the day its I-140 was filed.
 SELF_PETITIONS = ("EB-2 NIW", "EB-1A")
+# Whether an RFE or a NOID came is told both ways by the sources that ask it of everyone. A post says so only when one
+# came: counted with the rest, a kind nobody but posts reported read "100% got an RFE".
+RFE_ASKED = frozenset({"visastats"})
 I140_PREMIUMS = ("with filing", "after filing", "yes", "none", "not given")
 
 
@@ -737,7 +740,8 @@ def waiting(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> dict:
 
 def i140_figures(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> list[dict]:
     """The I-140s by category and kind of premium: decided in the window, the share approved, the median days and the
-    share with an RFE. The window is the steps' rule, by the day of the decision. `quiet` join each count by fives."""
+    share with an RFE, of those decided in the window whose source asks (RFE_ASKED). The window is the steps' rule, by
+    the day of the decision. `quiet` join each count by fives."""
     def grouped(rows: list[dict]) -> dict[tuple[str, str], list[dict]]:
         by: dict[tuple[str, str], list[dict]] = {}
         for c in rows:
@@ -779,7 +783,8 @@ def i140_figures(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> l
             window, (seen, unseen) = (RECENT_DAYS, recent) if total(recent) >= PREFER else (WIDE_DAYS, wide)
             pool = seen + fives(unseen)
             waits = waits_of(seen) + fives(waits_of(unseen))
-            told = [c for c in group if c.get("i140_rfe") in ("rfe", "noid", "none")] + fives([c for c in hidden if c.get("i140_rfe") in ("rfe", "noid", "none")])
+            # The rows that leave premium out are mostly people writing about their RFE: no share is drawn from them.
+            told = [] if premium == "not given" else [c["i140_rfe"] for c in pool if c.get("i140_rfe") and RFE_ASKED.intersection(c.get("sources") or ())]
             approved = sum(1 for c in pool if c["i140_decision"] == "approved")
             out.append({
                 "category": category, "premium": premium, "reported": reported, "decidedAllTime": total(within_days(None)),
@@ -788,7 +793,8 @@ def i140_figures(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> l
                 "medianDays": round(statistics.median(waits)) if len(waits) >= FLOOR else None,
                 "meanDays": _average(waits)["mean"] if len(waits) >= FLOOR else None,
                 "p90Days": _average(waits)["p90"] if len(waits) >= FLOOR else None,
-                "rfeShare": sum(1 for c in told if c["i140_rfe"] != "none") / len(told) if len(told) >= FLOOR else None,
+                "rfeShare": sum(1 for r in told if r != "none") / len(told) if len(told) >= FLOOR else None,
+                "rfeOf": len(told),
             })
     return out
 

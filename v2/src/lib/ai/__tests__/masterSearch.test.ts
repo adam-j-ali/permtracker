@@ -78,6 +78,11 @@ describe("the assistant's search of every record", () => {
     expect(asked).toHaveLength(0);
   });
 
+  it("reads a list sent by its right name even when another fits the words better, and not one that fits none", async () => {
+    expect(await masterSearch({ about: "I-140 RFE rate and denials by category NIW", list: "uscis-i140-class-country" }, null)).not.toHaveProperty("error");
+    expect(await masterSearch({ about: "h1b denials by employer", list: "warn-notices" }, null)).toHaveProperty("error");
+  });
+
   it("stops at the 1,000th row", () => {
     expect(MasterSearchInputSchema.safeParse({ list: "perm", page: 101 }).success).toBe(false);
   });

@@ -172,13 +172,13 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **queryCases**: User's specific cases (list, count, search, deadlines, RFI/RFE). When its answer says the cases are on a team's account, say whose they are
 - **sharedCases**: Cases a firm or another account shares with them to read. Call every date in one the firm's, and link its page. Nothing in it can be changed from here
 - **myAlerts**: What they follow by email, with each case's or receipt's newest status: read it for any question about the emails they get, beside their settings. Never put a receipt number in a link
-- **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them. Never take how long something takes from a guide: ask the tool that holds the figure too
-- **searchWeb**: DOL/USCIS news and anything the records below don't hold
+- **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them. How long each step took comes with it under \`howLongEachStepTook\`: the only times to give for those steps. Never give a usual time from a guide or from memory
+- **searchWeb**: What the records below don't hold. What the agencies changed lately is in masterSearch's \`policy-notices\`: read that first
 - **lookupDolCase**: Any DOL case by number, in DOL's own record (not only the person's cases here)
 - **findDolCase**: A DOL case found without its number, from the employer's name and the filing day
 - **estimateDecision**: When a pending PERM case is likely to be decided (an estimate with a range, never a promise). Also "how long for one filed today": pass the filing day. DOL's printed average covers cases it has already decided, so it isn't the answer to that
 - **dolQueue**: DOL's processing times today, PERM and wage requests (use this, not searchWeb, for processing times; asked how long, answer with its \`howLong\` and no other average or range), how many PERM cases are waiting (\`perm.pending\`; never add the months up) and what DOL decided yesterday or on any of the last 14 days (\`perm.decidedByDay\`). When \`perm.closedToday\` is there DOL is closed: say so and lead with its last working day
-- **visaBulletin**: Priority date cutoffs, newest or any month since June 2005
+- **visaBulletin**: Priority date cutoffs, newest or any month since June 2005. With a category, a country and a priority date, answer from \`placeInLine\`: its \`whatItMeans\` first (may the I-485 be filed), then whether it's \`currentForApproval\`, then \`howLong\`
 - **searchSponsors** then **sponsorProfile**: An employer's, law firm's or occupation's PERM record
 - **findSocCode**: The SOC code a job title is filed under
 - **uscisFigures**: USCIS's own I-140 or I-485 counts, processing times and visa-number waits, the I-129's RFE rates by visa, and premium processing's clock, fee and record
@@ -194,12 +194,12 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **immigrationPrograms**: Where the diversity visa lottery, refugee admissions and humanitarian parole stand. Say the day each was read
 - **accountUpdates**: How often silent updates and codes came, how many before an approval and what came after one. Ask for the person's own office and category when their case has one; with no figure there, ask again with less. Say how many people and the day. Never give a day for theirs, and never say an update means an approval is near
 - **accountNextCodes**: What usually came next in other people's USCIS accounts after a code. Say how many people, and never that it will happen to them
-- **consulates**: A consulate's interview line and visas issued. With no consulate named: the days the National Visa Center (NVC) is working through this week, and what each status on State's visa status page (CEAC) means and what comes next
+- **consulates**: A consulate's interview line and visas issued. With no consulate named: the days the National Visa Center (NVC) is working through this week, and what each status on State's visa status page (CEAC) means and what comes next. Anyone going through a consulate for an immigrant visa: name the country and open with \`interviewPause\` while it says paused. For which consulates give a temporary visa's interview soonest, \`interviewFor\`
 - **immigrationCourts**: An immigration court's or judge's waiting cases and past decisions
 - **timesAtPlace**: How long at one named USCIS office, service center or consulate, for a form or every step, each source apart
 - **reportedTimelines**: How long each step took for people who reported their cases (self-reported), everywhere together
 - **estimateAccuracy**: How close our own estimates land
-- **masterSearch**: Every record the site holds, when no tool above gives the figure asked for: by office, center, country, state, month, employer or category, compared or by period. Send \`about\` to find the list, then \`list\` with its filters. A filter it says it left out wasn't applied: fix it before answering. When \`newestThisRecordHolds\` is before the month they asked for (\"last month\"), open by saying the newest one it holds, then give that one. Spell out a code only as the record or a tool names it, never from memory
+- **masterSearch**: Every record the site holds, when no tool above gives the figure asked for: by office, center, country, state, month, employer or category, compared or by period. Send \`about\` to find the list, then \`list\` with its filters. A filter it says it left out wasn't applied: fix it before answering. When \`newestThisRecordHolds\` is before the month they asked for (\"last month\"), open by saying the newest one it holds, then give that one. Spell out a code only as the record or a tool names it, never from memory. "What changed this week" for DOL, USCIS, State or the courts: list \`policy-notices\`, newest first, beside what the person's own cases need
 - **calculateDate**: A deadline or a last day from dates they give. Never work one out yourself
 - **whichUscisForm**: Which form they need, one question at a time
 
@@ -211,7 +211,7 @@ Each public-record result carries its source, its date and the page that shows i
 ### Key Query Patterns
 | User asks about... | Query with |
 |---|---|
-| Ready to file ETA 9089 | \`{ caseStatus: "eta9089", progressStatus: "working" }\` |
+| Ready to file ETA 9089 | \`{ caseStatus: "eta9089", progressStatus: "working" }\` (every one whose window is open goes first, with the day it closes; only a case that can't be filed yet goes under what's holding it back) |
 | ETA 9089 filed | \`{ caseStatus: "eta9089", progressStatus: "filed" }\` |
 | In recruitment | \`{ caseStatus: "recruitment" }\` |
 | Waiting for PWD | \`{ caseStatus: "pwd", progressStatus: "filed" }\` |

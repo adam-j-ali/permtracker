@@ -23,6 +23,7 @@ import {
   formatYears,
   rangeText,
   roundPeople,
+  yearsText,
   type LineCategory,
   type LineSnapshot,
 } from "@/lib/greenCardLine";
@@ -41,12 +42,6 @@ const EYEBROW_CLASS = "text-sm font-semibold text-muted-foreground";
 
 // The line's number words live with its model (pure), so the place-in-line answer reads them on the server too.
 export { formatYears, rangeText, roundPeople };
-
-function yearsText(low: number, high: number): string {
-  const a = formatYears(low);
-  const b = formatYears(high);
-  return a === b ? a : `${a} to ${b}`;
-}
 
 export interface GreenCardLineProps {
   snapshot: LineSnapshot;

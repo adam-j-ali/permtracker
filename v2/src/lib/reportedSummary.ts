@@ -110,7 +110,9 @@ export interface I140Summary {
   /** The same waits' average, and the days nine in ten were decided within; absent before Dec 21 2026. */
   meanDays?: number | null;
   p90Days?: number | null;
+  /** Got an RFE or a NOID, of those decided in the window whose source asks it of everyone (`rfeOf` of them). */
   rfeShare: number | null;
+  rfeOf?: number;
 }
 
 /** The I-130s people reported filing in one month: from 5 people. */

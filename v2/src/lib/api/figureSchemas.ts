@@ -1779,7 +1779,8 @@ export const TimelinesSchema = z
             decided: count("Decided in the window."),
             approvedShare: z.number().nullable().describe("The share of those approved, 0 to 1."),
             medianDays: z.number().nullable().describe("The median days to a decision."),
-            rfeShare: z.number().nullable().describe("The share that got a request for evidence or a notice of intent to deny, 0 to 1."),
+            rfeShare: z.number().nullable().describe("The share that got a request for evidence or a notice of intent to deny, 0 to 1, of the rfeOf decided petitions whose source asks everyone."),
+            rfeOf: z.number().int().optional().describe("How many decided petitions the RFE share is of."),
           })
           .describe("One category and premium choice."),
       )

@@ -61,6 +61,12 @@ export function formatYears(y: number): string {
   return y < 10 ? y.toFixed(1) : String(Math.round(y));
 }
 
+/** A range of years; one figure when both ends round alike. */
+export function yearsText(low: number, high: number): string {
+  const [a, b] = [formatYears(low), formatYears(high)];
+  return a === b ? a : `${a} to ${b}`;
+}
+
 /** A range of people, rounded; one figure when both ends round alike. */
 export function rangeText(low: number, high: number): string {
   const a = roundPeople(low);

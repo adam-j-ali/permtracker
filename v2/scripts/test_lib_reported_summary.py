@@ -432,6 +432,13 @@ def main() -> int:
     check(fig["windowDays"] == rs.RECENT_DAYS and fig["decided"] == 25 and fig["decidedAllTime"] == 125
           and abs(fig["approvedShare"] - 0.8) < 1e-9 and fig["medianDays"] == 270-12, "the I-140s over the window, old ones out")
 
+    # The RFE share is of decided cases whose source asks everyone: a post mentions an RFE only when one came.
+    sheet = [dict(c, sources=["visastats"]) for c in nv[:25]]
+    posts = [dict(c, sources=["reddit"], i140_rfe="rfe") for c in nv[:25]]
+    waiting = [{"category": "EB-2 NIW", "premium": "none", "i140_receipt": ago(90), "i140_rfe": "none", "sources": ["visastats"]}] * 50
+    of = lambda rows: next((x["rfeShare"], x["rfeOf"]) for x in rs.i140_figures(rows, TODAY) if x["premium"] == "none")  # noqa: E731
+    check(of(sheet + posts + waiting) == (12 / 25, 25) and of(posts) == (None, 0), f"posts and waiting cases never raise or lower it: {of(sheet + posts + waiting)}")
+
     # EB-1's kinds: apart once there are enough of one, and a small one counts with the EB-1s that name no kind.
     kinds = [{"category": cat, "premium": "yes", "i140_receipt": ago(60 + k), "i140_decided": ago(30), "i140_decision": "approved"}
              for cat, n in (("EB-1A", 6), ("EB-1C", 1), ("EB-1", 5)) for k in range(n)]

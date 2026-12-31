@@ -5,6 +5,7 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 
 const reads = {
   readAccountUpdates: vi.fn(),
+  readUscisI140: vi.fn(),
   readCourt: vi.fn(),
   readCourts: vi.fn(),
   readJudge: vi.fn(),
@@ -20,9 +21,13 @@ vi.mock("@/lib/api/reads", () => ({ readBulletin: vi.fn(async () => ok({ month: 
 const readLine = vi.fn();
 vi.mock("@/lib/greenCard/lineAhead", async () => ({ ...(await vi.importActual<object>("@/lib/greenCard/lineAhead")), readLine: (...a: unknown[]) => readLine(...a) }));
 vi.mock("@/lib/db/greenCardLine", () => ({ getLineSnapshot: vi.fn() }));
+const readBulletinLine = vi.fn();
+vi.mock("@/lib/greenCard/lineStanding", async () => ({ ...(await vi.importActual<object>("@/lib/greenCard/lineStanding")), readBulletinLine: (...a: unknown[]) => readBulletinLine(...a) }));
+const getVisaWaits = vi.fn();
+vi.mock("@/lib/db/visaWaits", () => ({ getVisaWaits: () => getVisaWaits() }));
 
 const ok = (data: object) => ({ ok: true as const, data, meta: { source: "S", asOf: "2026-12-30", url: "https://permtracker.app/x" } });
-const { accountUpdates, asTables, bulletin, courts, forModel, processingTimes, sampleStepWords } = await import("../record-reads");
+const { accountUpdates, asTables, bulletin, bulletinRow, consulates, courts, forModel, processingTimes, sampleStepWords, stepTimesNamed, uscisFigures } = await import("../record-reads");
 
 beforeEach(() => Object.values(reads).forEach((f) => f.mockReset()));
 
@@ -69,16 +74,62 @@ describe("USCIS's posted time with ours beside it", () => {
   });
 });
 
-describe("a place in line beside the bulletin", () => {
-  it("says a current date has nobody ahead, and a count as an estimate", async () => {
+describe("a date said in the chat against the bulletin", () => {
+  const reading = (finalAction: string, datesForFiling: string) => ({ line: { set: "employment", category: "EB2", country: "india", months: [{ month: "2027-01", finalAction, datesForFiling }] }, uscisChart: null, uscisCharts: [] });
+  const ask = { category: "EB-2", country: "India", priorityDate: "2014-06-01" };
+
+  it("never calls a date current on the filing chart alone current for approval, and gives the line tool's own range", async () => {
+    readBulletinLine.mockResolvedValue(reading("01MAR14", "15JAN15"));
+    readLine.mockResolvedValue({
+      kind: "estimate", bulletinMonth: "2027-01", peopleAhead: { low: 38_000, mid: 42_000, high: 47_000 }, supply: { fy: 2024, perYear: 4000 }, awaitingAsOf: "2026-09",
+      check: { scaled: { low: 13_000, high: 16_000 } },
+    });
+    const r = await bulletin(ask);
+    const place = r.ok ? (r.data.placeInLine as Record<string, string>) : {};
+    expect(place).toMatchObject({ currentForApproval: false, currentForFiling: true });
+    expect(place.whoIsAhead).toContain("13,000 to 47,000 people");
+    expect(place.howLong).toMatch(/^3\.\d to 12 years/);
+    expect(place.basis).toContain("September 2026");
+    expect(readLine).toHaveBeenCalledWith({ category: "EB2", country: "india", priorityDate: "2014-06-01" });
+  });
+
+  it("says nobody is ahead of a date that's current", async () => {
+    readBulletinLine.mockResolvedValue(reading("01MAR14", "15JAN15"));
     readLine.mockResolvedValue({ kind: "current", bulletinMonth: "2027-01" });
-    const ask = { category: "EB-2", country: "India", priorityDate: "2014-02-10" };
-    const now = await bulletin(ask);
-    expect(JSON.stringify(now)).toContain("Nobody is ahead: February 10, 2014 is current");
-    expect(readLine).toHaveBeenCalledWith({ category: "EB2", country: "india", priorityDate: "2014-02-10" });
-    readLine.mockResolvedValue({ kind: "estimate", peopleAhead: { low: 100_000, mid: 120_000, high: 150_000 }, supply: { fy: 2024, perYear: 3000 }, awaitingAsOf: "2026-06-30" });
-    expect(JSON.stringify(await bulletin({ ...ask, priorityDate: "2020-02-10" }))).toMatch(/are ahead of February 10, 2020/);
-    expect(JSON.stringify(await bulletin({ ...ask, category: "EB-5" }))).toContain("counted for EB-2, EB-3 and other workers alone");
+    expect(JSON.stringify(await bulletin({ ...ask, priorityDate: "2014-02-10" }))).toContain("Nobody: February 10, 2014 is current");
+  });
+
+  it("knows the bulletin's rows by the names people use, and says when one isn't a row", async () => {
+    expect(["EB-2", "NIW", "EB2-NIW", "EB-1A", "EB-3 other workers", "f2a", "EB-5"].map(bulletinRow)).toEqual(["EB2", "EB2", "EB2", "EB1", "EW3", "F2A", "EB5"]);
+    expect(JSON.stringify(await bulletin({ ...ask, category: "IR-5" }))).toContain("isn't one of the visa bulletin's categories");
+  });
+});
+
+describe("figures that come with an answer so none is made up", () => {
+  it("brings each step's time beside a guide, for the forms the question names", async () => {
+    reads.readStepTimes.mockResolvedValue(ok({ watchingDays: 35, steps: [{ ...step, to: "bio", toLabel: "Biometrics", medianDays: 12 }, step] }));
+    reads.readTimelines.mockResolvedValue(ok({ steps: [{ id: "i485-bio", label: "I-485 filed to biometrics", cases: 797, medianDays: 31, p25Days: 25, p75Days: 48, windowDays: 365, allTime: false }] }));
+    const [found] = (await stepTimesNamed("what happens after biometrics on an I-485"))!;
+    expect(JSON.stringify(found)).toContain("half within 31 days");
+    // A step with no middle yet is left out, never given as a time.
+    expect((found!.ourReceiptSample as { says: string[] }).says).toHaveLength(1);
+    expect(await stepTimesNamed("can I travel")).toBeNull();
+  });
+
+  it("gives the I-140's denied share, and people's evidence requests only where enough were asked", async () => {
+    reads.readUscisI140.mockResolvedValue(ok({ quarter: { subtypes: [{ code: "NIW", approved: 3714, denied: 4727 }] } }));
+    reads.readTimelines.mockResolvedValue(ok({ i140: [{ category: "EB-2 NIW", premium: "after filing", rfeShare: 0.66, rfeOf: 68, windowDays: 183 }, { category: "EB-3", premium: "yes", rfeShare: null, rfeOf: 1, windowDays: 183 }] }));
+    const r = await uscisFigures({ form: "I-140" });
+    expect(r.ok && (r.data.quarter as { subtypes: { deniedShare: number }[] }).subtypes[0]!.deniedShare).toBeCloseTo(0.56, 2);
+    expect(r.ok && (r.data.evidenceRequests as { says: string[] }).says).toEqual(["EB-2 NIW, premium added later: 66% of the 68 people's cases decided in 183 days got an RFE or a notice of intent to deny."]);
+  });
+
+  it("names the consulates with the soonest interview for a kind of visa", async () => {
+    const cell = (post: string, days: number, waitText: string) => ({ post, visaClass: "H,L,O,P,Q", measure: "next", waitText, kind: "value", amount: days / 30, unit: "month", bound: null, days });
+    getVisaWaits.mockResolvedValue({ readings: ["2026-12-18"], newest: [cell("Dubai", 135, "4.5 Months"), cell("Dhaka", 30, "1 Month"), cell("Accra", 30, "1 Month")], history: [] });
+    const r = await consulates({ interviewFor: "work" });
+    expect(r.ok && r.data.shortest).toBe("1 month at 2 consulates, among them Accra, Dhaka.");
+    expect(r.ok && r.data.whereMostPeopleAsk).toEqual(["Dhaka: 1 month"]);
   });
 });
 

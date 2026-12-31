@@ -124,8 +124,6 @@ import { findCases, findGroups, readCase, readEntity, readEstimate, readGroup, r
 import { lookupSoc } from '@/lib/api/socLookup';
 import {
   readAccuracy,
-  readConsulate,
-  readConsulates,
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
@@ -137,18 +135,9 @@ import {
   readImmigrationPrograms,
   readNextCodes,
   readN400Offices,
-  readUscisAsylum,
-  readUscisI130,
-  readUscisI140,
-  readUscisI485,
-  readUscisDecisions,
-  readUscisMonthSoFar,
   readH1bLimit,
-  readUscisPremium,
   readLcaWages,
   readWageLevels,
-  readUscisRfeRates,
-  readUscisQuarterlyFigures,
 } from '@/lib/api/figureReads';
 import { chatRecordWords } from '@/lib/api/readWords';
 import { getToolPermission, type ActionMode } from '@/lib/ai/tool-permissions';
@@ -156,7 +145,7 @@ import { executeWithCache, createCacheStats, type CacheableToolName } from '@/li
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
-import { accountUpdates, bulletin, courts, forModel, processingTimes, timesAtPlace } from './record-reads';
+import { accountUpdates, asTables, bulletin, consulates, courts, forModel, processingTimes, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { caseForAssistant } from '@convex/lib/caseForAssistant';
@@ -696,7 +685,8 @@ export function createTools(
         };
         chatDebug(`[Chat API] searchKnowledge result (${duration}ms):`, preview);
         chatDebug(`[Chat API] searchKnowledge context preview:`, truncateForLog(typedResult?.context || ''));
-        return withGuides(result, params.query);
+        const [guided, howLongEachStepTook] = await Promise.all([withGuides(result, params.query), stepTimesNamed(params.query)]);
+        return howLongEachStepTook && guided && typeof guided === 'object' ? { ...guided, howLongEachStepTook: asTables(howLongEachStepTook) } : guided;
       },
     },
 
@@ -907,8 +897,7 @@ AUTONOMOUS: No confirmation needed.`,
     uscisFigures: {
       description: chatRecordWords.uscisFigures,
       inputSchema: UscisFiguresInputSchema,
-      execute: async ({ form, visa, premium, thisMonth, time, family }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129' | 'I-589'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string; family?: string }) =>
-        publicRecord(() => (family ? readUscisQuarterlyFigures(family) : time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-589' ? readUscisAsylum() : form === 'I-485' ? readUscisI485() : readUscisI140())),
+      execute: async (ask: z.infer<typeof UscisFiguresInputSchema>) => publicRecord(() => uscisFigures(ask)),
     },
 
     h1bSixYearLimit: {
@@ -1010,7 +999,7 @@ AUTONOMOUS: No confirmation needed.`,
     consulates: {
       description: chatRecordWords.consulates,
       inputSchema: ConsulatesInputSchema,
-      execute: async ({ slug }: { slug?: string }) => publicRecord(() => (slug ? readConsulate(slug) : readConsulates()), slug ? undefined : "listConsulates"),
+      execute: async (ask: z.infer<typeof ConsulatesInputSchema>) => publicRecord(() => consulates(ask), ask.slug || ask.interviewFor ? undefined : "listConsulates"),
     },
 
     immigrationCourts: {

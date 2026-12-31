@@ -5,31 +5,51 @@
  */
 import "server-only";
 
+import { deniedShareOfDecisions } from "@convex/lib/approval";
+import { isAlertCategory, isFamilyLine, linePath } from "@convex/lib/bulletinLineNames";
 import { formatInt, formatShareOf } from "@convex/lib/format";
-import { longDate, monthLabel } from "@convex/lib/months";
+import { longDate, monthYear } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { ANSWER_LIMIT, compact } from "@/lib/api/compact";
 import {
   readAccountUpdates,
+  readConsulate,
+  readConsulates,
   readCourt,
   readCourts,
   readJudge,
   readJudges,
   readStepTimes,
   readTimelines,
+  readUscisAsylum,
+  readUscisDecisions,
+  readUscisI130,
+  readUscisI140,
+  readUscisI485,
+  readUscisMonthSoFar,
+  readUscisPremium,
   readUscisProcessingTimes,
+  readUscisQuarterlyFigures,
+  readUscisRfeRates,
   type AccountUpdatesAsk,
   formName,
 } from "@/lib/api/figureReads";
 import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
 import { readBulletin, type ReadResult } from "@/lib/api/reads";
+import { getVisaWaits } from "@/lib/db/visaWaits";
 import { formatDollars } from "@/lib/format";
 import { FAMILY_FORMS, FORM_STEPS } from "@/lib/formSteps";
 import { peopleAheadOf, readLine } from "@/lib/greenCard/lineAhead";
-import { LINE_CATEGORY_LABEL, LINE_COUNTRY_LABEL, rangeText, type LineCategory } from "@/lib/greenCardLine";
+import { lineStanding, readBulletinLine } from "@/lib/greenCard/lineStanding";
+import { yearsText, type LineCategory } from "@/lib/greenCardLine";
+import type { CaseBulletinLine } from "@/lib/perm";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
+import { PREMIUM_LABELS } from "@/lib/reportedI140";
+import type { I140Summary } from "@/lib/reportedSummary";
 import { captureError } from "@/lib/sentry";
+import { easternDay } from "@/lib/time";
 import { isCenter, officeByCode, officeKey } from "@/lib/uscisOffices";
+import { FEATURED, NEXT_INTERVIEWS, waitWords } from "@/lib/visaWaits";
 
 type Data = Record<string, unknown>;
 type Read = ReadResult<Data>;
@@ -97,18 +117,20 @@ type Reported = { id: string; label: string; cases: number; medianDays: number |
 const reportedWords = (s: Reported): string =>
   `${s.label}: half within ${formatInt(s.medianDays!)} days${s.p25Days !== null && s.p75Days !== null ? `, the middle half between ${formatInt(s.p25Days)} and ${formatInt(s.p75Days)}` : ""} (${formatInt(s.cases)} people${s.allTime ? "" : `, the last ${s.windowDays} days`}).`;
 
+/** A read the answer can go without: null when it couldn't be made, told to us and never to the person as "none". */
+async function part(read: () => Promise<Read>): Promise<Extract<Read, { ok: true }> | null> {
+  try {
+    const r = await read();
+    if (!r.ok && r.status >= 500) throw new Error(r.message);
+    return r.ok ? r : null;
+  } catch (error) {
+    captureError(error);
+    return null;
+  }
+}
+
 /** Our own figures for a form, each named, or what couldn't be read. Null for a form we hold nothing on. */
 export async function oursFor(form: string): Promise<Data | null> {
-  const part = async (read: () => Promise<Read>): Promise<Extract<Read, { ok: true }> | null> => {
-    try {
-      const r = await read();
-      if (!r.ok && r.status >= 500) throw new Error(r.message);
-      return r.ok ? r : null;
-    } catch (error) {
-      captureError(error);
-      return null;
-    }
-  };
   const [sample, people] = await Promise.all([
     part(() => readStepTimes({ form, office: null })),
     part(() => readTimelines({ basis: FAMILY_FORMS.has(form) ? "family" : null })),
@@ -123,6 +145,37 @@ export async function oursFor(form: string): Promise<Data | null> {
     ...(decided.length ? { ourReceiptSample: { says: timed.length ? timed : [`No time to a decision yet: our sample has followed these receipts for ${watched} days, too short for this form.`], source: sample!.meta.source, asOf: sample!.meta.asOf, page: sample!.meta.url } } : {}),
     ...(reported.length ? { peoplesOwnReports: { cases: FAMILY_FORMS.has(form) ? "family-based" : "employment-based", says: reported.map(reportedWords), source: people!.meta.source, asOf: people!.meta.asOf, page: people!.meta.url } } : {}),
     howToSay: "Give USCIS's posted time and ours, each named with its day. USCIS's posted time is how long it took to decide 8 in 10; howLong gives its middle. Never average them.",
+  };
+}
+
+const FAMILY_WORDS = /\b(family|marriage|married|spouse|husband|wife|parents?|relatives?)\b/i;
+
+/**
+ * How long each step took, for the forms a question about how things work names. The guides hold no times, and a model
+ * asked for them filled the gap from memory ("biometrics typically 3 to 6 weeks"), so the figures come with the guides.
+ */
+export async function stepTimesNamed(question: string): Promise<Data[] | null> {
+  const forms = [...new Set([...question.matchAll(/\b([ING])-?(\d{3,4}[A-Z]?)\b/gi)].map((m) => `${m[1]}-${m[2]}`.toUpperCase()))].slice(0, 2);
+  const read = await Promise.all(forms.map((form) => stepTimesOf(form, FAMILY_FORMS.has(form) || FAMILY_WORDS.test(question))));
+  const held = read.filter((r) => r !== null);
+  return held.length ? held : null;
+}
+
+async function stepTimesOf(form: string, family: boolean): Promise<Data | null> {
+  const [sample, people] = await Promise.all([
+    part(() => readStepTimes({ form, office: null })),
+    FORM_STEPS[form] ? part(() => readTimelines({ basis: family ? "family" : null })) : null,
+  ]);
+  const watched = (sample?.data.watchingDays as number | undefined) ?? 0;
+  const steps = new Set(FORM_STEPS[form] ?? []);
+  const reported = ((people?.data.steps ?? []) as Reported[]).filter((s) => steps.has(s.id) && s.medianDays !== null).map(reportedWords);
+  const sampled = ((sample?.data.steps ?? []) as Step[]).filter((s) => s.medianDays !== null).flatMap((s) => sampleStepWords(s, watched) ?? []);
+  if (reported.length + sampled.length === 0) return null;
+  return {
+    form,
+    ...(reported.length ? { peoplesOwnReports: { cases: family ? "family-based" : "employment-based", says: reported, asOf: people!.meta.asOf, page: people!.meta.url } } : {}),
+    ...(sampled.length ? { ourReceiptSample: { says: sampled, asOf: sample!.meta.asOf, page: sample!.meta.url } } : {}),
+    howToSay: "These are the only times to give for this form's steps, each with its source. A step that isn't here has no figure: say so, and never give a usual time from memory.",
   };
 }
 
@@ -177,6 +230,64 @@ async function postedAndOurs(ask: PostedAsk): Promise<Read> {
   return ours ? { ...posted, data: { ...posted.data, ours } } : posted;
 }
 
+// ── USCIS's own figures for a form ───────────────────────────────────────────
+
+export interface FiguresAsk {
+  form?: "I-130" | "I-140" | "I-485" | "I-129" | "I-589";
+  visa?: string;
+  premium?: boolean;
+  thisMonth?: boolean;
+  time?: string;
+  family?: string;
+}
+
+const PREMIUM_ALONE = "This is premium processing alone. For approvals, denials, RFEs and what's waiting, ask again with the form and without premium.";
+
+export const uscisFigures = async (ask: FiguresAsk): Promise<Read> => named8In10(await figuresFor(ask));
+
+async function figuresFor({ form, visa, premium, thisMonth, time, family }: FiguresAsk): Promise<Read> {
+  if (family) return readUscisQuarterlyFigures(family);
+  if (time) return form === "I-129" ? readUscisRfeRates(visa ?? null, time) : readUscisDecisions(form ?? null, time);
+  if (premium) {
+    const clock = await readUscisPremium(null);
+    return clock.ok ? { ...clock, data: { ...clock.data, covers: PREMIUM_ALONE } } : clock;
+  }
+  if (thisMonth) return readUscisMonthSoFar(form ?? null);
+  if (form === "I-129") return readUscisRfeRates(visa ?? null);
+  if (form === "I-130") return readUscisI130();
+  if (form === "I-589") return readUscisAsylum();
+  if (form === "I-485") return readUscisI485();
+  return i140Figures();
+}
+
+type Quarter = { subtypes?: { approved: number | null; denied: number | null }[] };
+
+/** The I-140's counts with the denied share worked out, and how many people said they got an RFE: USCIS's files don't. */
+async function i140Figures(): Promise<Read> {
+  const [counts, people] = await Promise.all([readUscisI140(), part(() => readTimelines({}))]);
+  if (!counts.ok) return counts;
+  const quarter = counts.data.quarter as Quarter | null | undefined;
+  const denied = (s: { approved: number | null; denied: number | null }) => ({ ...s, deniedShare: s.approved === null || s.denied === null ? null : deniedShareOfDecisions(s.approved, s.denied) });
+  const asked = ((people?.data.i140 ?? []) as I140Summary[]).filter((g) => g.rfeShare !== null && g.rfeOf);
+  return {
+    ...counts,
+    data: {
+      ...counts.data,
+      ...(quarter?.subtypes ? { quarter: { ...quarter, subtypes: quarter.subtypes.map(denied) } } : {}),
+      ...(asked.length
+        ? {
+            evidenceRequests: {
+              says: asked.map((g) => `${g.category}, ${PREMIUM_LABELS[g.premium].toLowerCase()}: ${formatShareOf(g.rfeShare!, 1)} of the ${formatInt(g.rfeOf!)} people's cases decided in ${g.windowDays} days got an RFE or a notice of intent to deny.`),
+              basis: "USCIS's files give no RFE count for the I-140. These are people's own reports, so say they're from a small group who chose to share.",
+              source: people!.meta.source,
+              asOf: people!.meta.asOf,
+            },
+          }
+        : {}),
+    },
+  };
+}
+
 // ── A visa bulletin, and one person's place in its line ──────────────────────
 
 export interface BulletinAsk {
@@ -186,32 +297,42 @@ export interface BulletinAsk {
   priorityDate?: string;
 }
 
-const lineCategory = (raw: string): LineCategory | null => {
+/** The bulletin's own row for a category as people say it: "EB-2", "NIW", "EB-1A", "F2A", "EB-3 other workers". */
+export function bulletinRow(raw: string): string | null {
   const said = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return said === "EB2" || said === "EB3" || said === "EW3" ? said : said === "NIW" || said === "EB2NIW" ? "EB2" : null;
-};
+  if (said.includes("NIW") || said.includes("NATIONALINTEREST")) return "EB2";
+  if (said.includes("OTHERWORKER") || said === "EB3OTHER") return "EW3";
+  const row = /^(EB5R|EB5HU|EB5I|EB[1-5]|EW3|CRW|F1|F2A|F2B|F3|F4)/.exec(said)?.[1] ?? null;
+  return row && isAlertCategory(row) ? row : null;
+}
 /** The four countries with lines of their own; every other is in the rest-of-world line. */
 const lineCountry = (raw: string) => {
   const said = raw.toLowerCase();
   return (["india", "china", "philippines", "mexico"] as const).find((c) => said.includes(c)) ?? "worldwide";
 };
 
+const COUNTED_LINES: ReadonlySet<string> = new Set<LineCategory>(["EB2", "EB3", "EW3"]);
+
+/** Where a date said in the chat stands on both charts, and the people ahead of it where they're counted. */
 async function placeInLine({ category, country, priorityDate }: { category: string; country: string; priorityDate: string }): Promise<Data> {
-  const cat = lineCategory(category);
-  if (!cat) return { note: "People ahead are counted for EB-2, EB-3 and other workers alone. For another category, read its cutoff above against their priority date." };
-  const line = lineCountry(country);
-  const page = `${SITE_URL}/tools/i485-queue-position`;
-  const named = `${LINE_CATEGORY_LABEL[cat]}, ${LINE_COUNTRY_LABEL[line]}`;
-  const r = await readLine({ category: cat, country: line, priorityDate });
-  const day = longDate(priorityDate) ?? priorityDate;
-  if (r.kind === "no-data") return { line: named, note: r.reason, page };
-  if (r.kind === "current") return { line: named, says: `Nobody is ahead: ${day} is current in the ${monthLabel(r.bulletinMonth)} bulletin, so a green card can be given now.`, page };
-  const people = peopleAheadOf(r);
+  const row = bulletinRow(category);
+  if (!row) return { note: `"${category}" isn't one of the visa bulletin's categories: EB-1 to EB-5, F1, F2A, F2B, F3 or F4. An immediate relative of a US citizen waits in no line.` };
+  const line = { set: isFamilyLine(row) ? "family" : "employment", category: row, country: lineCountry(country) } as CaseBulletinLine;
+  const [reading, ahead] = await Promise.all([
+    readBulletinLine(line),
+    COUNTED_LINES.has(row) ? readLine({ category: row as LineCategory, country: line.country, priorityDate }) : null,
+  ]);
+  const people = ahead ? peopleAheadOf(ahead) : null;
+  const standing = lineStanding({ priorityDate, line, path: null, i485Filed: false }, reading, easternDay(), people);
   return {
-    line: named,
-    says: `${rangeText(r.peopleAhead.low, r.peopleAhead.high)} people, families counted, are ahead of ${day}.${people ? ` The line got ${formatInt(people.perYear)} green cards in FY${people.fy}.` : ""}`,
-    basis: `An estimate from USCIS's counts as of ${longDate(r.awaitingAsOf) ?? r.awaitingAsOf} and the State Department's visas.`,
-    page,
+    ...standing,
+    ...(people && ahead?.kind === "estimate"
+      ? {
+          howLong: `${yearsText(people.peopleAhead.low / people.perYear, people.peopleAhead.high / people.perYear)} years at FY${people.fy}'s pace, when the line got ${formatInt(people.perYear)} green cards. The yearly number moves, so it's a rough guide and no date.`,
+          basis: `An estimate from USCIS's counts as of ${longDate(ahead.awaitingAsOf) ?? monthYear(ahead.awaitingAsOf) ?? ahead.awaitingAsOf} and the State Department's visas.`,
+        }
+      : {}),
+    page: COUNTED_LINES.has(row) ? `${SITE_URL}/tools/i485-queue-position` : `${SITE_URL}${linePath(row, line.country)}`,
   };
 }
 
@@ -220,6 +341,44 @@ export async function bulletin(ask: BulletinAsk): Promise<Read> {
   if (!read.ok || !ask.category || !ask.country || !ask.priorityDate) return read;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ask.priorityDate)) return { ...read, data: { ...read.data, placeInLine: { note: "priorityDate must be YYYY-MM-DD." } } };
   return { ...read, data: { ...read.data, placeInLine: await placeInLine({ category: ask.category, country: ask.country, priorityDate: ask.priorityDate }) } };
+}
+
+// ── A consulate, or how soon each one gives a temporary visa's interview ─────
+
+export interface ConsulatesAsk {
+  slug?: string;
+  interviewFor?: (typeof NEXT_INTERVIEWS)[number]["id"];
+}
+
+/** Consulates named beside the shortest wait, which dozens share, and at the longest end. */
+const NAMED = 10;
+const LONGEST = 5;
+
+export async function consulates({ slug, interviewFor }: ConsulatesAsk): Promise<Read> {
+  if (slug) return readConsulate(slug);
+  const kind = NEXT_INTERVIEWS.find((k) => k.id === interviewFor);
+  if (!kind) return readConsulates();
+  const waits = await getVisaWaits();
+  const asOf = waits?.readings.at(-1);
+  if (!waits || !asOf) return { ok: false, status: 503, code: "unavailable", message: "State's table of visa interview waits couldn't be read just now." };
+  const timed = waits.newest
+    .filter((c) => c.measure === "next" && c.visaClass === kind.visaClass && c.days !== null)
+    .sort((a, b) => a.days! - b.days! || a.post.localeCompare(b.post));
+  const said = (cells: typeof timed) => cells.map((c) => `${c.post}: ${waitWords(c).toLowerCase()}`);
+  const soonest = timed.filter((c) => c.days === timed[0]?.days);
+  const askedMost = new Set(FEATURED.flatMap((f) => f.posts));
+  return {
+    ok: true,
+    data: {
+      visa: `${kind.label} (${kind.visaClass.replaceAll(",", ", ")})`,
+      consulatesWithAFigure: timed.length,
+      shortest: soonest.length ? `${waitWords(soonest[0]!)} at ${soonest.length} consulates, among them ${soonest.slice(0, NAMED).map((c) => c.post).join(", ")}.` : null,
+      whereMostPeopleAsk: said(timed.filter((c) => askedMost.has(c.post))),
+      longest: said(timed.slice(-LONGEST).reverse()),
+      howToSay: "The wait for the next interview appointment, as State printed it, for every visa of this kind together. A consulate may see only people who live in its country: say to check that first.",
+    },
+    meta: { source: "U.S. Department of State: Global Visa Wait Times, its newest monthly table.", asOf, url: `${SITE_URL}/visa-wait-times` },
+  };
 }
 
 // ── Account updates, by the narrowest group that has figures ─────────────────

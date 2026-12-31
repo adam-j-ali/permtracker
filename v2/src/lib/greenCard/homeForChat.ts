@@ -3,9 +3,8 @@ import "server-only";
 import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
-import { lineName } from "@convex/lib/bulletinLineNames";
 import { withoutCourtDetails } from "@convex/lib/courtHearings";
-import { longDate, monthYear } from "@convex/lib/months";
+import { longDate } from "@convex/lib/months";
 import { greenCardPathOf } from "@convex/lib/perm";
 import { i539AnswerDue } from "@convex/lib/i539";
 import { eta9089Filed, i485Filed } from "@convex/lib/perm/filed";
@@ -13,7 +12,6 @@ import { caseRoadView } from "@convex/lib/road/caseRoadView";
 import { bulletinLineOf, hasNoGreenCard, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, petitionFormOf, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
 import { requestsLeft } from "@convex/lib/perm/openRequests";
 import { REQUEST_NOTICE_NAMES, requestNoticeOf, rfeFormOf, rfeFormWords, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
-import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { GET as consularScheduling } from "@/app/api/consular-scheduling/route";
 import { GET as myReceipts } from "@/app/api/my-receipts/route";
 import { GET as nvcTimes } from "@/app/api/nvc-times/route";
@@ -29,10 +27,9 @@ import { readHomeFigures } from "@/lib/db/homeFigures";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { nvcWaitOf } from "@/lib/nvcOwnDay";
 import { unseenRequestLine } from "@/lib/ai/ownRequests";
-import { bulletinsOf } from "@/lib/bulletinLineHistory";
 import { inquiryHref } from "@/lib/inquiryHref";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
-import { casePriorityDate, estimatePriorityDate, type ChartKind } from "@/lib/perm";
+import { casePriorityDate } from "@/lib/perm";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { rangeText } from "@/lib/greenCardLine";
 import { recruitmentAnswer } from "@/lib/recruitment/answer";
@@ -40,12 +37,13 @@ import { softFail } from "@/lib/softRead";
 import { SITE_URL } from "@/lib/constants/site";
 import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
 import { easternDay } from "@/lib/time";
-import { bulletinSentence, chartsOf, i485FilingSentence, lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
+import { withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
 
 import { buildGreenCardHome, mainCaseOf, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "./build";
 import { deadlineLine, inDays, roadDeadlines, type DoNowCase } from "./doNow";
 import { consulateAsk, lineAsk } from "./forecast";
 import { answerSaid } from "./answer";
+import { lineStanding, readBulletinLine } from "./lineStanding";
 import { placeWords, type GreenCardHomeData } from "./home";
 
 /**
@@ -184,43 +182,16 @@ export function withWhatDecides(words: ReturnType<typeof homeWords>, c: HomeCase
 }
 
 /**
- * The case's priority date against the newest bulletin's two charts, in words: what "is my priority date current?" and
- * "who's ahead of me?" are answered from. Null when the case holds no priority date or waits for none; without a category or a country of
- * birth, or a bulletin that could be read, it says which is missing instead of a verdict. `people` is the count ahead, when
- * the line's model has one.
+ * Where a saved case's priority date stands. Null when the case holds none or waits for none; without a category or a
+ * country of birth it says which is missing.
  */
 export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null, today: string, people: PlanAnswer["line"] = null): Record<string, unknown> | null {
   const f = c as unknown as Parameters<typeof bulletinLineOf>[0] & Parameters<typeof casePriorityDate>[0];
   const own = casePriorityDate(f);
   if (!own || immediateRelative(c)) return null;
-  const yours = longDate(own.date) ?? own.date;
   const line = bulletinLineOf(f);
-  if (!line) return { yours, missing: "The case doesn't hold both the green card category and the country of birth, so its line in the visa bulletin isn't known." };
-  const name = lineName(line.category, line.country);
-  if (!reading?.line) return { yours, line: name, missing: "The visa bulletin couldn't be read just now." };
-  const bulletins = bulletinsOf(reading.line);
-  const read = (chart: ChartKind) => estimatePriorityDate({ priorityDate: own.date, category: line.category, country: line.country, chart, bulletins });
-  const [finalAction, datesForFiling] = [read("finalAction"), read("datesForFiling")];
-  if (!finalAction.latest || !finalAction.asOfBulletin) return { yours, line: name, missing: "The newest visa bulletin prints no date for this line." };
-  const said = ({ latest }: typeof finalAction) =>
-    !latest ? null : latest.kind === "date" ? longDate(latest.iso) : latest.kind === "current" ? "Current (everyone)" : "Unavailable (no one)";
-  const month = monthYear(finalAction.asOfBulletin) ?? finalAction.asOfBulletin;
-  const path = greenCardPathOf(c as never);
-  const current = { finalAction: finalAction.isCurrent, datesForFiling: datesForFiling.isCurrent };
-  const charts = chartsOf(reading);
-  return {
-    yours,
-    line: name,
-    bulletin: month,
-    finalActionCutoff: said(finalAction),
-    currentForApproval: current.finalAction,
-    datesForFilingCutoff: said(datesForFiling),
-    currentForFiling: current.datesForFiling,
-    whatItMeans:
-      bulletinSentence({ path: path ?? undefined, i485Filed: i485Filed(c as never), month, current }) ??
-      i485FilingSentence({ bulletins, charts, category: line.category, country: line.country, priorityDate: own.date, today, pathPicked: !!path }),
-    ...(current.finalAction ? { whoIsAhead: `Nobody: ${yours} is current in the ${month} bulletin's Final Action chart, so this case no longer waits for a visa number.` } : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.${people ? ` That's ${rangeText(people.peopleAhead.low, people.peopleAhead.high)} people, families counted, worked out from what USCIS and the State Department publish.` : ""}` }),
-  };
+  if (!line) return { yours: longDate(own.date) ?? own.date, missing: "The case doesn't hold both the green card category and the country of birth, so its line in the visa bulletin isn't known." };
+  return lineStanding({ priorityDate: own.date, line, path: greenCardPathOf(c as never) ?? null, i485Filed: i485Filed(c as never) }, reading, today, people);
 }
 
 /** One of the site's own routes, asked in this process: its body, or null when it couldn't be read (named in `unread`). */
@@ -263,8 +234,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
   const line = main ? lineAsk(main) : null;
   const lineHref = line ? planQueryHref({ line }) : null;
   const post = main ? consulateAsk(main) : null;
-  const visaKey = main ? lineKeyOf(main) : null;
-  const [visaSet, visaCategory, visaCountry] = visaKey ? visaKey.split("|") : [];
+  const visaLine = main ? bulletinLineOf(main as unknown as Parameters<typeof bulletinLineOf>[0]) : null;
   const asked = stepFiguresQuery(null, main?.caseBasis);
   const inquiry = main ? inquiryAsks(main as unknown as Parameters<typeof inquiryAsks>[0], today) : [];
   const [server, figures, steps, lineAhead, scheduling, nvc, visa, inquiries] = await Promise.all([
@@ -274,7 +244,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     lineHref ? ask<PlanAnswer>("the green card line", planLine, lineHref, unread) : null,
     post ? ask<PostScheduling>("the consulate's scheduling", consularScheduling, `/api/consular-scheduling?post=${encodeURIComponent(post.post)}`, unread) : null,
     main && nvcWaitOf(main, today) ? ask<{ readings: NvcReading[] }>("the National Visa Center's dates", nvcTimes, "/api/nvc-times", unread) : null,
-    visaKey ? ask<LineReading>("the visa bulletin", bulletinLine, `/api/bulletin-line?set=${visaSet}&category=${visaCategory}&country=${visaCountry}`, unread) : null,
+    visaLine ? readBulletinLine(visaLine).then((r) => r ?? (unread.add("the visa bulletin"), null)) : null,
     Promise.all(
       inquiry.map(async (a): Promise<StepInquiry | null> => {
         const got = await ask<PostedCutoffs>("USCIS's cutoff for asking", uscisInquiry, inquiryHref(a), unread);
