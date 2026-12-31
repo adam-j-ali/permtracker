@@ -2222,6 +2222,12 @@ input[type="week"] {
   .print-sheet { display: block; }
 }
 
+/* A page of the app opened after its session's time ran out (src/lib/auth/timeUpBoot.ts): the way out, never the
+   account. */
+.time-up-only { display: none; }
+html[data-time-up] .time-up-only { display: grid; }
+html[data-time-up] [data-app-body] { display: none; }
+
 /* THE PRIVACY MASK (src/lib/privacyMask.ts). While <html> carries .privacy-mask, everything marked data-private (a
    client's name, an employer on a case, a case or receipt number, an email address) is blurred, so a shared screen
    shows the app without them. The blur is a text shadow on transparent text, never `filter`: a filter makes its

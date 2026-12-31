@@ -18,14 +18,12 @@ import { Switch } from "@/components/ui/switch";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 export default function CountCasesToggle() {
-  const { isSigningOut } = useAuthContext();
   const [isUpdating, setIsUpdating] = useState(false);
-  const counting = useQuery(api.users.caseCounting, isSigningOut ? "skip" : undefined);
+  const counting = useQuery(api.users.caseCounting);
   const setCountCaseDates = useMutation(api.users.setCountCaseDates);
 
   const handleToggle = async (checked: boolean) => {

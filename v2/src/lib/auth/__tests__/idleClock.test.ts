@@ -59,7 +59,10 @@ describe("the idle clock every tab shares", () => {
     startIdleClock(NOW);
     localStorage.setItem("pt:keep-signed-in", JSON.stringify({ session: "s1" }));
     expect(timeIsUp(NOW + 60 * MIN, true)).toBe(false);
+    // Signed in on a public page with the box ticked, the app not opened yet.
     localStorage.setItem("pt:keep-signed-in", JSON.stringify({ asked: NOW }));
+    expect(timeIsUp(NOW + 60 * MIN, true)).toBe(false);
+    localStorage.removeItem("pt:keep-signed-in");
     expect(timeIsUp(NOW + 60 * MIN, true)).toBe(true);
   });
 

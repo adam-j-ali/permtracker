@@ -54,7 +54,7 @@ export default function AdminDashboardClient({
   /** Google's searches by our name, with the AI answers check and the linking sites. */
   googleSearch?: GoogleSearch | null;
 }) {
-  const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
+  const { isAdmin, isLoading: authLoading } = useAdminAuth();
 
   // Server-side pagination state
   const [page, setPage] = useState(0);
@@ -64,7 +64,7 @@ export default function AdminDashboardClient({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
-  const skip = isSigningOut || authLoading || !isAdmin;
+  const skip = authLoading || !isAdmin;
   const signals = useQuery(api.adminSignals.getSignals, skip ? "skip" : {});
   const delivery = useQuery(api.adminDelivery.getDelivery, skip ? "skip" : {});
   const firmClaims = useQuery(api.firmClaims.listForAdmin, skip ? "skip" : {});
@@ -81,7 +81,7 @@ export default function AdminDashboardClient({
 
   const dashboardData = useQuery(
     api.admin.getAdminDashboardData,
-    isSigningOut || authLoading || !isAdmin ? "skip" : {
+    authLoading || !isAdmin ? "skip" : {
       page,
       pageSize: usersPer.size,
       sortBy: sortField,

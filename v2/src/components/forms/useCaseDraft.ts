@@ -10,7 +10,7 @@ import { draftFor, draftKey, dropDraft, keepDraft, type CaseDraft } from "@/lib/
 /**
  * Keeps the case form's unsaved values in the tab while CASE_DRAFTS_OPEN is on, and holds the draft an earlier visit
  * left until the person takes it or discards it; nothing is written over it before then. `paused` while the form is
- * saving or signing out. Nothing is kept until someone has touched the form: the dates it works out on its own aren't
+ * saving. Nothing is kept until someone has touched the form: the dates it works out on its own aren't
  * a half-entered case.
  */
 export function useCaseDraft({ caseId, base, json, isDirty, paused }: { caseId?: string; base: string | null; json: string; isDirty: boolean; paused: boolean }) {

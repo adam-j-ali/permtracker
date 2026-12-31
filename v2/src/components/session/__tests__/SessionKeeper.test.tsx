@@ -17,13 +17,13 @@ vi.mock("@convex-dev/auth/react", () => ({
 }));
 const server = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_KEEP_SIGNED_IN = "on";
-  return { admin: false, open: true, taken: true, beat: vi.fn(async () => {}) };
+  return { open: true, taken: true, beat: vi.fn(async () => {}) };
 });
 vi.mock("convex/react", () => ({
   useMutation: () => server.beat,
   useConvexAuth: () => ({ isAuthenticated: server.taken }),
   useQuery: (query: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    args === "skip" ? undefined : getFunctionName(query) === "auth:isAuthenticated" ? server.open : { isAdmin: server.admin },
+    args !== "skip" && getFunctionName(query) === "auth:isAuthenticated" ? server.open : undefined,
 }));
 
 import { SessionKeeper } from "../SessionKeeper";
@@ -113,23 +113,15 @@ describe("a signed-in tab and its session", () => {
       expect(auth.signOut).not.toHaveBeenCalled();
     });
 
-    it("opens on a device asked to stay signed in, and never for the admin account", async () => {
-      server.admin = false;
+    it("opens on a device asked to stay signed in", async () => {
       askToKeep(true);
       await openedAfter(5 * 60 * MIN);
       expect(auth.signOut).not.toHaveBeenCalled();
-      server.admin = true;
-      sleep(5 * 60 * MIN);
-      render(page());
-      await pass(100);
-      expect(auth.signOut).toHaveBeenCalledTimes(1);
-      server.admin = false;
     });
   });
 
   describe("a device asked to stay signed in", () => {
     beforeEach(() => {
-      server.admin = false;
       server.beat.mockClear();
       askToKeep(true);
     });
@@ -145,13 +137,6 @@ describe("a signed-in tab and its session", () => {
       await act(async () => void fireEvent.pointerDown(window));
       await pass(5 * MIN);
       expect(server.beat).toHaveBeenCalledTimes(beats + 1);
-    });
-
-    it("counts the 30 minutes for the admin account all the same", async () => {
-      server.admin = true;
-      render(page());
-      await pass(30 * MIN);
-      expect(auth.signOut).toHaveBeenCalledTimes(1);
     });
 
     it("is one session's: the next person to sign in here has 30 minutes", async () => {

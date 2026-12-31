@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { toast as sonnerToast } from "sonner";
-import { toast, updateToastAuthState, getToastAuthState } from "../toast";
+import { setLeaving } from "../auth/leaving";
+import { toast } from "../toast";
 
 // Mock sonner
 vi.mock("sonner", () => ({
@@ -30,29 +31,12 @@ describe("Auth-Aware Toast", () => {
     vi.mocked(sonnerToast.custom).mockReturnValue("toast-id-custom");
     vi.mocked(sonnerToast.message).mockReturnValue("toast-id-message");
     vi.mocked(sonnerToast.promise).mockImplementation((promise) => promise as never);
-    updateToastAuthState(false);
-  });
-
-  describe("updateToastAuthState", () => {
-    it("updates the signing out state to true", () => {
-      updateToastAuthState(true);
-      expect(getToastAuthState()).toBe(true);
-    });
-
-    it("updates the signing out state to false", () => {
-      updateToastAuthState(true);
-      updateToastAuthState(false);
-      expect(getToastAuthState()).toBe(false);
-    });
-
-    it("defaults to false (toasts allowed)", () => {
-      expect(getToastAuthState()).toBe(false);
-    });
+    setLeaving(false);
   });
 
   describe("when NOT signing out (normal operation)", () => {
     beforeEach(() => {
-      updateToastAuthState(false);
+      setLeaving(false);
     });
 
     it("forwards default toast to sonner", () => {
@@ -133,7 +117,7 @@ describe("Auth-Aware Toast", () => {
 
   describe("when signing out", () => {
     beforeEach(() => {
-      updateToastAuthState(true);
+      setLeaving(true);
     });
 
     it("suppresses default toast", () => {
@@ -216,12 +200,12 @@ describe("Auth-Aware Toast", () => {
   describe("state transitions", () => {
     it("allows toasts after signing out completes", () => {
       // Start signing out
-      updateToastAuthState(true);
+      setLeaving(true);
       toast.success("During sign out");
       expect(sonnerToast.success).not.toHaveBeenCalled();
 
       // Sign out completes
-      updateToastAuthState(false);
+      setLeaving(false);
       toast.success("After sign out");
       expect(sonnerToast.success).toHaveBeenCalledWith(
         "After sign out",
@@ -235,7 +219,7 @@ describe("Auth-Aware Toast", () => {
       expect(sonnerToast.success).toHaveBeenCalledTimes(1);
 
       // Sign out begins
-      updateToastAuthState(true);
+      setLeaving(true);
 
       // Subsequent toasts suppressed
       toast.success("Second toast");

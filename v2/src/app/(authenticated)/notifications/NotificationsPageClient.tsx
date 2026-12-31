@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import {
   NotificationTabs,
   NotificationList,
@@ -16,16 +15,13 @@ import Link from "next/link";
 import { PageHeading } from "../components/PageHeading";
 
 export function NotificationsPageClient() {
-  const { isSigningOut } = useAuthContext();
 
   // Active tab state
   const [activeTab, setActiveTab] = useState<NotificationTabType>("all");
 
   // Get notification stats for tab counts
   const stats = useQuery(
-    api.notifications.getNotificationStats,
-    isSigningOut ? "skip" : undefined
-  );
+    api.notifications.getNotificationStats);
 
   // Calculate tab counts from stats. None until they load: a 0 on a tab is a count, so it isn't shown for
   // one we haven't read yet (owner, Nov 2 2026).

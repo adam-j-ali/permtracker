@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { liftTimeUp } from "@/lib/auth/timeUpBoot";
 import { IDLE_CLOCK_KEY, IDLE_WARNING_MS, idleTimeLeft, noteActivity, onActivity, openIdleClock, startIdleClock } from "@/lib/auth/idleClock";
 
 /**
@@ -26,6 +27,7 @@ export function useIdleClock({ enabled, session, kept = false, onOver }: { enabl
     if (!enabled) return;
     if (kept) {
       openIdleClock(session, Date.now(), false);
+      liftTimeUp();
       return onActivity(() => startIdleClock(Date.now()));
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -38,6 +40,7 @@ export function useIdleClock({ enabled, session, kept = false, onOver }: { enabl
         over.current();
         return;
       }
+      liftTimeUp();
       warned = left <= IDLE_WARNING_MS;
       setSecondsLeft(warned ? Math.ceil(left / 1000) : null);
       timer = setTimeout(read, warned ? left % 1000 || 1000 : left - IDLE_WARNING_MS);

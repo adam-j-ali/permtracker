@@ -6,7 +6,6 @@ import { getFunctionName, type FunctionArgs, type FunctionReference, type Functi
 
 import { api } from "@convex/_generated/api";
 import { firstReadKey, firstValue, spendFirstRead, type FirstReads } from "@/lib/firstReadKey";
-import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 import { readerToday } from "@/lib/readerToday";
 
 const Context = createContext<FirstReads | null>(null);
@@ -23,17 +22,14 @@ export function useFirstQuery<Query extends FunctionReference<"query">>(
   args?: FunctionArgs<Query> | "skip",
 ): FunctionReturnType<Query> | undefined {
   const reads = useContext(Context);
-  const signingOut = useAuthContextOptional()?.isSigningOut === true;
   const live = useQuery(query, args as never);
   const me = useQuery(api.users.currentUser, reads ? {} : "skip");
   const name = firstReadKey(getFunctionName(query), args === "skip" ? undefined : args);
   const answered = live !== undefined;
   useEffect(() => {
-    if (!reads) return;
-    if (signingOut) spendFirstRead(reads);
-    else if (answered) spendFirstRead(reads, name);
-  }, [reads, name, answered, signingOut]);
-  if (answered || args === "skip" || signingOut) return live;
+    if (reads && answered) spendFirstRead(reads, name);
+  }, [reads, name, answered]);
+  if (answered || args === "skip") return live;
   return firstValue(reads, name, me === undefined ? undefined : (me?._id ?? null)) as FunctionReturnType<Query> | undefined;
 }
 

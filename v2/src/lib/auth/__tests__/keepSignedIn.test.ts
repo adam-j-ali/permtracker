@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_KEEP_SIGNED_IN = "on";
 });
-import { askToKeep, dropOldAsk, keepsSession, stopKeeping } from "../keepSignedIn";
+import { askToKeep, dropOldAsk, keepsSession, someoneKept, stopKeeping } from "../keepSignedIn";
 
 const NOW = 1_800_000_000_000;
 
@@ -21,9 +21,25 @@ describe("keeping a session on this device", () => {
     expect(keepsSession("s1", NOW + 60_000)).toBe(false);
   });
 
-  it("forgets an ask nobody finished: 15 minutes on, on another sign-in page, or unticked", () => {
+  it("holds for someone who signs in on a public page and opens the app hours later", () => {
     askToKeep(true, NOW);
-    expect(keepsSession("s1", NOW + 15 * 60_000)).toBe(false);
+    expect(keepsSession("s1", NOW + 5 * 60 * 60_000)).toBe(true);
+  });
+
+  it("holds by the cookie alone once a phone has cleared the page's storage, and for that session only", () => {
+    askToKeep(true, NOW);
+    keepsSession("s1", NOW);
+    localStorage.clear();
+    expect(someoneKept()).toBe(true);
+    expect(keepsSession("s1", NOW + 9 * 86_400_000)).toBe(true);
+    expect(keepsSession("s2", NOW + 9 * 86_400_000)).toBe(false);
+  });
+
+  it("forgets an ask nobody finished, and a cookie left alone, on the next sign-in page, or unticked", () => {
+    askToKeep(true, NOW);
+    localStorage.clear();
+    dropOldAsk();
+    expect(keepsSession("s1", NOW + 1000)).toBe(false);
     askToKeep(true, NOW);
     dropOldAsk();
     expect(keepsSession("s1", NOW + 1000)).toBe(false);

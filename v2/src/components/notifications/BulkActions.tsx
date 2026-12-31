@@ -22,7 +22,6 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -44,7 +43,6 @@ interface BulkActionsProps {
 }
 
 export default function BulkActions({ className }: BulkActionsProps) {
-  const { isSigningOut } = useAuthContext();
 
   // State
   const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
@@ -53,9 +51,7 @@ export default function BulkActions({ className }: BulkActionsProps) {
 
   // Query for stats to know if there are any notifications
   const stats = useQuery(
-    api.notifications.getNotificationStats,
-    isSigningOut ? "skip" : undefined
-  );
+    api.notifications.getNotificationStats);
 
   // Mutations
   const { markAllAsRead } = useNotificationActions();

@@ -28,20 +28,16 @@ import { useEffect, useRef } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { captureError } from "@/lib/sentry";
-import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 
 export function PendingTermsHandler() {
   const { isAuthenticated } = useConvexAuth();
-  // While signing out (including right after "Delete now" purged the
-  // account) a missing profile is expected, not a failure to repair.
-  const isSigningOut = useAuthContextOptional()?.isSigningOut ?? false;
   const ensureProfile = useMutation(api.users.ensureUserProfile);
-  const profile = useQuery(api.users.currentUserProfile, isSigningOut ? "skip" : {});
+  const profile = useQuery(api.users.currentUserProfile, {});
   const hasCreatedProfile = useRef(false);
 
   useEffect(() => {
-    // Wait for profile query to load (it is skipped while signing out)
-    if (isSigningOut || profile === undefined) return;
+    // Wait for profile query to load
+    if (profile === undefined) return;
 
     // If profile is null and user is authenticated, create the missing profile.
     // This is a safety net for callback failures (e.g., account re-creation after deletion).
@@ -58,7 +54,7 @@ export function PendingTermsHandler() {
           hasCreatedProfile.current = false;
         });
     }
-  }, [profile, isAuthenticated, ensureProfile, isSigningOut]);
+  }, [profile, isAuthenticated, ensureProfile]);
 
   return null;
 }

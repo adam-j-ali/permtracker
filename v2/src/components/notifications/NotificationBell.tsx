@@ -17,7 +17,6 @@
 import { BellIcon } from "@phosphor-icons/react";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -33,14 +32,10 @@ interface NotificationBellProps {
 }
 
 export default function NotificationBell({ className, children }: NotificationBellProps) {
-  const { isSigningOut } = useAuthContext();
 
   // Real-time subscription to unread count
-  // Returns 0 during sign-out for graceful degradation
   const unreadCount = useQuery(
-    api.notifications.getUnreadCount,
-    isSigningOut ? "skip" : undefined
-  );
+    api.notifications.getUnreadCount);
 
   // Format count for display (99+ if over 99)
   const displayCount = unreadCount !== undefined

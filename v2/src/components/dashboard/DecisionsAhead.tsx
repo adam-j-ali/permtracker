@@ -18,7 +18,6 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { needsStepFigures, type RoadWindow } from "@/lib/caseRoadView";
 import { whenWords } from "@/lib/greenCard/whenWords";
 import { decisionsAhead, decisionsAnswer, decisionScale, type DecisionAhead, type DecisionScale } from "@/lib/cases/decisionsAhead";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
@@ -124,8 +123,7 @@ function Key({ span, mark }: { span: boolean; mark: string | null }) {
  * a case has one.
  */
 export function DecisionsAhead(): ReactNode {
-  const { isSigningOut } = useAuthContext();
-  const rows = useQuery(api.dashboard.getWaitingCases, isSigningOut ? "skip" : undefined);
+  const rows = useQuery(api.dashboard.getWaitingCases);
   return rows && rows.length > 0 ? <DecisionsList rows={rows} /> : null;
 }
 

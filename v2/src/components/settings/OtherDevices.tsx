@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { plainError } from "@/lib/caseWriteErrors";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { pushAddressHere } from "@/lib/pushSubscription";
 import { api } from "@convex/_generated/api";
@@ -16,8 +15,7 @@ import { SettingsCard } from "./SettingsCard";
  * signed in. Nothing is drawn until the server says where else the account is open.
  */
 export default function OtherDevices() {
-  const { isSigningOut } = useAuthContext();
-  const read = useQueryState({ query: api.accountLock.elsewhere, args: isSigningOut ? "skip" : {} });
+  const read = useQueryState({ query: api.accountLock.elsewhere, args: {} });
   const signOut = useMutation(api.accountLock.signOutElsewhere);
   const result = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
