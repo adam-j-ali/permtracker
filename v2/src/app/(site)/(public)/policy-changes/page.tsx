@@ -141,8 +141,8 @@ export default async function PolicyChangesPage() {
   const inRegister = ledger.rules + ledger.proposed + ledger.notices + ledger.presidential;
   const newestRegister = feed.register.map((d) => d.publicationDate).sort().at(-1);
   const explainers = docExplainers();
-  // A card says what changed and when, so it takes documents whose row prints a date that matters.
-  const newest = feed.register.filter((d) => d.status !== "withdrawn" && dateLine(d, today)).slice(0, NEWEST_CARDS);
+  // A card says what changed, when and for whom, so it takes documents whose row prints a date and that touch someone.
+  const newest = feed.register.filter((d) => d.status !== "withdrawn" && dateLine(d, today) && audiencesOf(d).length > 0).slice(0, NEWEST_CARDS);
   const rest = feed.register.filter((d) => !newest.includes(d));
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
