@@ -18,6 +18,8 @@ import { CrumbData } from "@/components/seo/CrumbData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { ExampleReceipt } from "@/components/uscis/ExampleReceipt";
+import { easternDay } from "@/lib/time";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -143,8 +145,11 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
           <KeepWhole>{`Type your receipt number for its last status, an email when it changes, and how ${form}s filed near it are moving.`}</KeepWhole>
         </p>
       </header>{" "}
-      <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
-        <UscisReceiptForm defaultValue="" live={uscisPublic()} />
+      <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <div className="border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
+          <UscisReceiptForm defaultValue="" live={uscisPublic()} />
+        </div>{" "}
+        <ExampleReceipt today={easternDay()} form={form} statuses={road.map((s) => s.status)} />
       </div>{" "}
       <UscisStatusAlso live={uscisPublic()} />{" "}
       <p className="mt-4 max-w-2xl text-base leading-relaxed">

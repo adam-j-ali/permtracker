@@ -23,7 +23,7 @@ import type { ApprovalDay } from "@convex/lib/blockApprovals";
  */
 
 /** "an" before a form whose first letter is said with a vowel sound (an I-765, an N-400), "a" otherwise (a G-28). */
-function articleFor(form: string): string {
+export function articleFor(form: string): string {
   return /^[AEFHILMNORSX]/i.test(form) ? "an" : "a";
 }
 
