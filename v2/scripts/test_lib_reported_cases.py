@@ -315,6 +315,11 @@ def main() -> int:
     check(not rc.lone_step(rc.merge([post])[0], {("reddit", "a#i90")}), "two days are a wait")
 
     print(f"{failures} failed")
+    # A later post that names only the month of a day already held keeps the day, with no correction noted.
+    folded = rc.fold_people([rec("reddit", "a", person="p", i485_receipt="2026-06-12"),
+                             rec("reddit", "b", person="p", i485_receipt="2026-06")])
+    check(folded[0]["i485_receipt"] == "2026-06-12" and not folded[0]["conflicts"], f"the day stands: {folded}")
+
     return 1 if failures else 0
 
 

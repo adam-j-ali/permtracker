@@ -459,6 +459,8 @@ def fold_people(records: list[dict]) -> list[dict]:
                 if v is None:
                     continue
                 old = folded.get(f)
+                if f in DATE_FIELDS and old is not None and MONTH_RE.match(v) and old.startswith(v):
+                    continue  # a later post naming only the month adds nothing: the day already held stands
                 if old is not None and old != v and not (f in DECISION_FIELDS and progress(f, old) < progress(f, v)):
                     if not (f in DATE_FIELDS and MONTH_RE.match(old) and v.startswith(old)):
                         folded["conflicts"].append({"field": f, "values": [old, v]})
