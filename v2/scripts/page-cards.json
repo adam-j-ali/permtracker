@@ -1286,6 +1286,13 @@
   "from": "What that means here"
  },
  {
+  "slug": "uscis-silent-updates",
+  "path": "/uscis-silent-updates",
+  "title": "USCIS silent updates",
+  "label": "How often they come, and what comes next.",
+  "picture": "plug"
+ },
+ {
   "slug": "uscis-account-reader",
   "path": "/uscis-account-reader",
   "title": "USCIS API case tracker",

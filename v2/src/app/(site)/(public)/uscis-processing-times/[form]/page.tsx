@@ -10,6 +10,7 @@
  * `src/lib/uscisForms.ts`.
  */
 
+import { UpdatesHere } from "@/components/updates/UpdatesHere";
 import { hasStepTimes, measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { pendingI140s } from "@/lib/uscisI140Shape";
@@ -2457,6 +2458,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       end={
         <>
+      {page.form === "I-485" || page.form === "I-140" ? <UpdatesHere group={{ form: page.form }} /> : null}{" "}
       <SilentUpdateLink className="mt-10 max-w-3xl" />{" "}
       <PageSection id="next" title="Where to go next" foldOnPhone foldOnWide foldLine="Tools for your own case, and every other form.">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">

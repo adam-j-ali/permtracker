@@ -147,6 +147,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   ],
   "/uscis-decisions": ["uscis approval rate"],
   "/uscis-filing-fees": ["uscis fees"],
+  "/uscis-silent-updates": ["uscis silent update how often", "silent update then approval"],
   "/uscis-first-in-first-out": ["first in first out uscis", "is uscis first come first serve"],
   "/uscis-form-editions": ["uscis form edition dates", "is my form edition still accepted", "form edition date"],
   "/uscis-processing-times": ["how long does uscis take"],

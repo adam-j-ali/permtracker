@@ -14,7 +14,6 @@ import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { AccountCodeTimes } from "@/components/uscis/AccountCodeTimes";
 import { NextCodesTable } from "@/components/uscis/NextCodesTable";
-import { SilentUpdateDays } from "@/components/uscis/SilentUpdateDays";
 import { getOpenOdds } from "@/lib/db/uscisDecisions";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { filedWithYouOf, outlooksOf } from "@/lib/filedWithYou";
@@ -254,7 +253,6 @@ export default async function UscisAccountReaderPage() {
       <NextCodesTable />{" "}
       {/* When people saw each code, from the timelines they shared (the hourly summary). */}
       <AccountCodeTimes />{" "}
-      <SilentUpdateDays />{" "}
 
       <section className="mt-12" aria-labelledby="next-h">
         <h2 id="next-h" className={SECTION_TITLE}>
@@ -262,6 +260,7 @@ export default async function UscisAccountReaderPage() {
         </h2>{" "}
         <ul className="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2 [&>*]:min-w-0">
           {[
+            { href: "/uscis-silent-updates", label: "How often silent updates come, and what comes next" },
             { href: "/green-card-timelines", label: "Green card timelines people shared" },
             { href: "/i485-by-field-office", label: "I-485s at each USCIS office" },
             { href: "/uscis-case-status", label: "Check a USCIS case by receipt number" },
@@ -278,7 +277,7 @@ export default async function UscisAccountReaderPage() {
         </ul>
       </section>{" "}
 
-      {/* The code and silent-update figures come from the hourly build of what people reported. */}
+      {/* The code figures come from the hourly build of what people reported. */}
       <DataProvenance datasets={["reported-cases"]} />{" "}
       <PageBasics page="uscis-account-reader" entries={ENTRIES} />
     </div>

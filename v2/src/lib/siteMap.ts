@@ -103,6 +103,7 @@ export type DataSection =
   | "niw-time"
   | "i485-offices"
   | "state-offices"
+  | "uscis-silent-updates"
   | "uscis-account-reader"
   | "nvc-waiting-list"
   | "nvc-times"
@@ -293,8 +294,6 @@ export const SECTIONS: DataNavSection[] = [
   // Approved I-140s waiting for a visa number are the line itself (moved Dec 9 2026, when the I-140 group took the NIW
   // page at its ten).
   s("awaiting-visa", "Visa availability", "I-140s awaiting a visa", "/i140-awaiting-visa"),
-  // Every step files a form; it sits with the step where the person files the most of them, and "Your case" is full.
-  t("which-uscis-form", "I-485", "Which USCIS form do I need", "/tools/which-uscis-form", "A few questions, then the form and its fee."),
   s("i485-offices", "I-485", "I-485 by field office", "/i485-by-field-office"),
   // The I-140 group is at its ten, so the centers sit with the I-485's offices, which list them too.
   s("service-centers", "I-485", "USCIS service centers", "/uscis-service-centers"),
@@ -305,6 +304,7 @@ export const SECTIONS: DataNavSection[] = [
   s("first-in", "I-485", "First in, first out?", "/uscis-first-in-first-out"),
   // The work permit rides on the I-485, so the check of its extension sits with the I-765's time.
   t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
+  s("uscis-silent-updates", "I-485", "USCIS silent updates", "/uscis-silent-updates"),
   s("uscis-account-reader", "I-485", "USCIS API case tracker", "/uscis-account-reader"),
   s("nvc-times", "Consulate", "NVC processing times", "/nvc-processing-times"),
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
@@ -357,6 +357,8 @@ export const SECTIONS: DataNavSection[] = [
   // Wage violations sit with the wages (Dec 7 2026): Other visas reached its ten pages with the asylum clock.
   s("wage-violations", "Wages", "Visa wage violations", "/wage-violations"),
 
+  // Every form is filed from somewhere on the road; the I-485 group and "Your case" are full.
+  t("which-uscis-form", "Other visas", "Which USCIS form do I need", "/tools/which-uscis-form", "A few questions, then the form and its fee."),
   s("lca-cases", "Other visas", "H-1B LCAs", "/lca-cases"),
   s("h1b-lottery", "Other visas", "H-1B lottery odds", "/h1b-lottery-odds"),
   t("six-year-limit", "Other visas", "H-1B six-year limit", "/tools/h1b-six-year-limit", "The end of six years and the 365-day rule."),

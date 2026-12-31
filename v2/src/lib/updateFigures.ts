@@ -112,3 +112,68 @@ export function parseUpdateFigures(body: string | null): UpdateFigures | null {
     after: after && isNumber(after.days) && isNumber(after.of) && isNumber(after.share) ? { days: after.days, of: after.of, share: after.share } : null,
   };
 }
+
+/** The address a pick is written in: `/uscis-silent-updates?office=SFV&category=eb2`, and the same for /api/updates. */
+export const UPDATES_PATH = "/uscis-silent-updates";
+
+const ASKED: Record<string, RegExp> = {
+  kind: /^(?:silent|[A-Z][A-Z0-9]{1,5})$/,
+  form: /^I-\d{3}[A-Z]?$/,
+  category: /^[a-z0-9-]{2,30}$/,
+  country: /^[A-Za-z0-9 .,'()-]{2,60}$/,
+  center: /^[A-Z]{3}$/,
+  office: /^[A-Z]{3}$/,
+};
+
+/**
+ * The group an address asks for: an office (alone or with a category), else one of the others. Only one is counted, so
+ * the first of these that's set wins. Null when a value isn't one this can be.
+ */
+export function parseUpdatesAsk(params: { get: (name: string) => string | null }): UpdatesGroup | null {
+  const got: Record<string, string> = {};
+  for (const [name, shape] of Object.entries(ASKED)) {
+    const value = params.get(name);
+    if (!value) continue;
+    if (!shape.test(value)) return null;
+    got[name] = value;
+  }
+  const { office, category, country, center, form, kind } = got;
+  if (office) return category ? { office, category } : { office };
+  if (category) return { category };
+  if (country) return { country };
+  if (center) return { center };
+  if (form) return { form };
+  return kind ? { code: kind } : "all";
+}
+
+/** A group's pick as address words; "" for everyone. */
+export function updatesQuery(group: UpdatesGroup): string {
+  if (group === "all") return "";
+  return new URLSearchParams("code" in group ? { kind: group.code } : (group as Record<string, string>)).toString();
+}
+
+export const updatesHref = (group: UpdatesGroup): string => (group === "all" ? UPDATES_PATH : `${UPDATES_PATH}?${updatesQuery(group)}`);
+
+const percentOf = (share: number): number => Math.round(share * 100);
+
+/** What happened after an update, each share over the updates that can be followed that long. */
+export function nextWords(row: NextCame): string {
+  const days = row.median === null ? [] : [`Middle wait ${row.median} days`];
+  const within = [
+    [14, row.in14],
+    [30, row.in30],
+  ].flatMap(([day, share]) => (share === null ? [] : [`${percentOf(share!)} in 100 within ${day} days`]));
+  return [...days, ...within].join(" · ");
+}
+
+/** The approval the other way round: how many of the updates an approval came after. */
+export const afterWords = (after: NonNullable<UpdateFigures["after"]>): string =>
+  `About ${percentOf(after.share)} in 100 updates were followed by an approval within ${after.days} days.`;
+
+/** Whether the last span before an approval holds more updates than every earlier one: only then is that said. */
+export const moreJustBefore = (before: NonNullable<UpdateFigures["before"]>): boolean =>
+  before.updates.length > 1 && before.updates.at(-1)! > Math.max(...before.updates.slice(0, -1));
+
+/** A span's days before the approval, the last one ending the day before it: "15 to 28 days before". */
+export const spanWords = (at: number, spans: number, days: number): string =>
+  `${(spans - at - 1) * days + 1} to ${(spans - at) * days} days before`;

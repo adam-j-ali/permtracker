@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 
+import { UpdatesHere } from "@/components/updates/UpdatesHere";
 import ShareButtons from "@/components/content/ShareButtons";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageSection } from "@/components/data/PageSection";
@@ -270,6 +271,7 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
         </PageSection>
       ) : null}{" "}
 
+      {source ? <UpdatesHere group={{ center: source }} /> : null}{" "}
       <PageSection id="what-it-does" title="What this center does">
         <ul className="max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed">
           <li>{keepWhole(facts.does)}</li>{" "}

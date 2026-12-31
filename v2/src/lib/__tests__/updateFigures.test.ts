@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseUpdateFigures, updatesKey } from "../updateFigures";
+import { afterWords, moreJustBefore, nextWords, parseUpdateFigures, parseUpdatesAsk, spanWords, updatesKey, updatesQuery } from "../updateFigures";
 
 /** The shape update_view stores (scripts/lib_reported_summary.py), with figures that are made up. */
 const STORED = {
@@ -40,5 +40,34 @@ describe("account update figures", () => {
     expect(updatesKey({ center: "NSC" })).toBe("updates:center:NSC");
     expect(updatesKey({ office: "SFV" })).toBe("updates:office:SFV");
     expect(updatesKey({ office: "SFV", category: "eb2" })).toBe("updates:office-category:SFV:eb2");
+  });
+});
+
+describe("what the figures say", () => {
+  const ask = (query: string) => parseUpdatesAsk(new URLSearchParams(query));
+
+  it("reads one group from an address, an office keeping its category, and refuses a value that isn't one", () => {
+    expect(ask("")).toBe("all");
+    expect(ask("kind=silent&country=India")).toEqual({ country: "India" });
+    expect(ask("office=SFV&category=eb2&form=I-485")).toEqual({ office: "SFV", category: "eb2" });
+    expect(ask("office=SFV%27")).toBeNull();
+    for (const q of ["", "kind=FTA0", "form=I-140", "office=SFV&category=eb2-niw", "country=Rest+of+the+world"]) {
+      expect(updatesQuery(ask(q)!)).toBe(new URLSearchParams(q).toString());
+    }
+  });
+
+  it("names a span of days before an approval, the last one ending the day before it", () => {
+    expect(spanWords(5, 6, 14)).toBe("1 to 14 days before");
+    expect(spanWords(0, 6, 14)).toBe("71 to 84 days before");
+  });
+
+  it("says updates came more often just before an approval only when the newest span is the biggest", () => {
+    expect(moreJustBefore({ people: 9, days: 14, updates: [5, 6, 9] })).toBe(true);
+    expect(moreJustBefore({ people: 9, days: 14, updates: [5, 9, 9] })).toBe(false);
+  });
+
+  it("puts a share as whole in 100 and leaves out one that can't be counted", () => {
+    expect(nextWords({ step: "approved", n: 60, median: 18, in14: 0.116, in30: null })).toBe("Middle wait 18 days · 12 in 100 within 14 days");
+    expect(afterWords({ days: 30, of: 300, share: 0.1719 })).toBe("About 17 in 100 updates were followed by an approval within 30 days.");
   });
 });

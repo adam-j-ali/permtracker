@@ -118,25 +118,17 @@ export { updatesKey, type UpdatesGroup };
 /** One group of account updates' figures; null when the build made none (under 5 people, or not built yet). */
 export const readUpdates = async (group: UpdatesGroup): Promise<UpdateFigures | null> => parseUpdateFigures(await read(updatesKey(group)));
 
-/** Silent updates people noted in the community sheets, by day (scripts/lib_reported_summary.py silent_update_view). */
-export interface SilentUpdateDays {
-  asOf: string;
-  /** Everyone counted across the days. */
-  people: number;
-  days: { day: string; people: number }[];
-}
-
-/** The silent updates by day; null before the build makes them or under its floor. */
-export async function getSilentUpdateDays(): Promise<SilentUpdateDays | null> {
-  const body = await read("silent-updates");
-  if (!body) return null;
-  const d = JSON.parse(body) as { asOf?: unknown; people?: unknown; days?: unknown };
-  if (typeof d.asOf !== "string" || typeof d.people !== "number" || !Array.isArray(d.days)) return null;
-  const days = d.days.flatMap((r: Record<string, unknown>) =>
-    typeof r.day === "string" && typeof r.people === "number" ? [{ day: r.day, people: r.people }] : [],
-  );
-  return { asOf: d.asOf, people: d.people, days };
-}
+/** Every group the build has figures for, so a picker offers only those. */
+export const getUpdateKeys = cache(async (): Promise<string[]> => {
+  try {
+    // ';' is the next character after ':', so the range is every "updates:..." key and nothing else.
+    const got = await rows<{ key: string }>("SELECT key FROM reported_summary WHERE key >= 'updates:' AND key < 'updates;'", []);
+    return got.map((r) => r.key);
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return [];
+    throw e;
+  }
+});
 
 /** The account updates people listed on the timelines they shared; null before the build makes them. */
 export async function getAccountCodeTimes(): Promise<{ asOf: string; floor: number; codes: AccountCodeTimes[] } | null> {
