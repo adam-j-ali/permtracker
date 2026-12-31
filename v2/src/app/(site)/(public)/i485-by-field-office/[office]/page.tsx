@@ -1227,7 +1227,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <h2 className={SECTION_TITLE}>Read next</h2>{" "}
           <Neighbours
             label={center ? "The service centers before and after this one" : "The field offices before and after this one"}
-            list={USCIS_OFFICES.filter((o) => isCenter(o) === center).map((o) => ({ href: `${INDEX}/${o.slug}`, name: `${o.name}, ${o.state}` }))}
+            list={USCIS_OFFICES.filter((o) => isCenter(o) === center).map((o) => ({ href: `${INDEX}/${o.slug}`, name: center ? o.name : `${o.name}, ${o.state}` }))}
             href={`${INDEX}/${office.slug}`}
             className="mt-2"
           />{" "}
