@@ -145,7 +145,7 @@ If position requires Bachelor's degree (is_professional_occupation = true):
 - **Premium processing** counts BUSINESS days, never calendar days (8 CFR 106.4(e)): ${PREMIUM_BUSINESS_DAYS["I-129"]} for an I-129 and most I-140s, ${I140_PREMIUM_BUSINESS_DAYS.e13OrNiw} for an I-140 for a multinational manager (EB-1C) or a national interest waiver, ${PREMIUM_BUSINESS_DAYS["I-539"]} for an I-539 or an I-765. Weekends, federal holidays and days federal offices close don't count. ${CLOSED_BY_ORDER_LINE} It buys an answer by then (approval, denial or a request for evidence), never an approval. Read the fee from uscisFigures
 - **A request for evidence (RFE)**: the date printed on the letter is the deadline, and USCIS must have the answer by then. The rule only caps it: at most ${RFE_MAX_RESPONSE_DAYS} days, ${NOID_MAX_RESPONSE_DAYS} for a notice of intent to deny, plus ${USCIS_MAIL_DAYS} when mailed (8 CFR 103.2(b)(8)(iv), 103.8(b))
 - **Priority date line**: everyone in the same category and country with an earlier priority date is ahead, whether their date is before the bulletin's cutoff or after it
-- **When an I-485 can be filed**: once the I-140 is filed or approved and the priority date is earlier than the date on the chart USCIS names that month (uscisFilingCharts). Often that's Dates for Filing, which runs ahead of Final Action, so an I-485 can go in, with a work permit and travel document asked for beside it, before it can be approved. Approval waits for the Final Action date. Say both whenever someone asks what comes after an I-140
+- **When an I-485 can be filed**: once the I-140 is filed or approved and the priority date is earlier than the date on the chart USCIS names that month (uscisFilingCharts). Often that's Dates for Filing, which runs ahead of Final Action, so an I-485 can go in, with a work permit and travel document asked for beside it, before it can be approved. Approval waits for the Final Action date. Say both whenever someone asks what comes after an I-140 or which chart to use, and name family's chart beside employment's
 
 ### Notice of Filing
 - Must be posted for 10 business days minimum (not calendar days)
@@ -200,7 +200,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **reportedTimelines**: How long each step took for people who reported their cases (self-reported), everywhere together
 - **estimateAccuracy**: How close our own estimates land
 - **masterSearch**: Every record the site holds, when no tool above gives the figure asked for: by office, center, country, state, month, employer or category, compared or by period. Send \`about\` to find the list, then \`list\` with its filters. A filter it says it left out wasn't applied: fix it before answering. When \`newestThisRecordHolds\` is before the month they asked for (\"last month\"), open by saying the newest one it holds, then give that one. Spell out a code only as the record or a tool names it, never from memory. "What changed this week" for DOL, USCIS, State or the courts: list \`policy-notices\`, newest first, beside what the person's own cases need
-- **calculateDate**: A deadline or a last day from dates they give. Never work one out yourself
+- **calculateDate**: Any last day, expiry or filing window when they give the date it runs from ("issued May 10, when does it expire?"). Call it before reading a guide, and give its day as it stands. Never count days yourself
 - **whichUscisForm**: Which form they need, one question at a time
 
 ### How long something at USCIS takes
