@@ -8,6 +8,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 
 import { shortDate } from "@convex/lib/months";
 import { BarRows } from "@/components/data/BarRows";
+import { TryExamples } from "@/components/data/IndexHeader";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { buttonVariants } from "@/components/ui/button";
@@ -348,14 +349,7 @@ export default async function SponsorFinderPage({
             Clear
           </IntentLink>
         </div>{" "}
-        <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
-          <span className="font-bold text-muted-foreground">Try</span>{" "}
-          {EXAMPLE_JOBS.map((job) => (
-            <IntentLink key={job} href={finderHref({ ...DEFAULT_FILTERS, job }, 1)} className="link inline-flex min-h-11 items-center">
-              {job}{" "}
-            </IntentLink>
-          ))}
-        </p>{" "}
+        <TryExamples examples={EXAMPLE_JOBS.map((job) => ({ label: job, href: finderHref({ ...DEFAULT_FILTERS, job }, 1) }))} />{" "}
         <div className="mt-2">
         <Fold name="sponsor-filters" summary="More filters" said={`${cityBox ? "City, industry" : "Industry"}, filings, approval rate, pay, speed and order`} filled={extraSet}>
         <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">

@@ -28,9 +28,9 @@ import { getSocNames } from "@/lib/db/socNames";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
-import { IndexHeader, IndexLookup, type IndexFigure } from "@/components/data/IndexHeader";
-import { Chapter } from "@/components/entities/Chapter";
-import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
+import { IndexFigures, IndexHeader, TryExamples, type IndexFigure } from "@/components/data/IndexHeader";
+import { PhonePart } from "@/components/ui/phone-part";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatInt } from "@/lib/format";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
@@ -52,6 +52,11 @@ import { GuideNext } from "@/components/content/GuideNext";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
+/** Two searches of the list to tap under the box. */
+const EXAMPLES = [
+  { label: "Software developers", href: "/perm-cases?soc=15-1252#decided" },
+  { label: "California", href: "/perm-cases?state=CA#decided" },
+];
 const TITLE = "PERM Case Search: Browse Decided Cases";
 const DESCRIPTION =
   "Search every PERM case in DOL's published disclosure window by case number, employer, law firm, state or occupation, with the wage and the days it took.";
@@ -134,22 +139,7 @@ export default async function PermCasesPage() {
     : [];
   const lastMonth = liveSummary?.asOf ? filedLastMonth(wholeMonths, liveSummary.asOf.slice(0, 10)) : undefined;
 
-  // The decided card's picture: how many DOL decided in each of the last two years' months, from the published files.
-  const perMonth = new Map<string, number>();
-  for (const d of daily) perMonth.set(d.date.slice(0, 7), (perMonth.get(d.date.slice(0, 7)) ?? 0) + d.total);
-  const lastMonths = [...perMonth].sort(([a], [b]) => a.localeCompare(b)).slice(-24);
-
   const figures: IndexFigure[] = [
-    ...(meta
-      ? [{
-          kind: "measured" as const,
-          label: "Decided, in DOL's published files",
-          value: formatInt(meta.totalCases),
-          note: `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}`,
-          spark: lastMonths.map(([, n]) => n),
-          sparkTips: lastMonths.map(([m, n]) => `${monthYear(`${m}-01`)}\n${formatInt(n)} decided`),
-        }]
-      : []),
     ...(liveSummary
       ? [
           {
@@ -165,10 +155,16 @@ export default async function PermCasesPage() {
     // How busy the last complete month was. (The way to every other program is in the box beside these, once.)
     ...(lastMonth ? [{ ...lastMonth, note: "PERM cases in DOL's live service, by the month filed" }] : []),
   ];
-  const chapters: ChapterItem[] = [
-    { id: "decided", label: "Decided cases" },
-    { id: "by-day", label: "Decisions by year" },
-  ];
+  // The page's one picture, right under the box.
+  const picture = daily.length ? (
+    <>
+      <TryExamples examples={EXAMPLES} />{" "}
+      <section id="by-day" aria-labelledby="by-day-title" className="mt-8 scroll-mt-24">
+        <h2 id="by-day-title" className={SECTION_TITLE}>How many cases DOL decides</h2>{" "}
+        <DecisionsByYear className="mt-4" months={decidedMonths([daily])} from={daily[0]!.date} through={daily[daily.length - 1]!.date} />
+      </section>
+    </>
+  ) : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -189,61 +185,46 @@ export default async function PermCasesPage() {
           )
         }
         ledeAnswers={meta !== null}
-        figures={figures}
-        aside={
-          <IndexLookup
-            title="Have the number?"
-            example="G-100-26125-868956"
-            note="DOL's status today, the published record once one exists, and an estimated date."
-            source="perm-cases"
-          />
-        }
       />
 
       {meta ? (
         <>
-          <ChapterNav items={chapters} className="mt-10" />
-
-          <Chapter
-            id="decided"
-            title="Decided cases"
-            dek={
-              <>
-                Newest decision first, from DOL&apos;s files and its live record. Take Decided off to see cases still
-                waiting, or open{" "}
-                <PendingLink href="/case-search" className="link">
-                  the search of every case
-                </PendingLink>{" "}
-                for every program.
-              </>
-            }
-          >
-            <FinePrint summary="Source files" className="-mt-2 mb-6">
-              <p>
-                {[meta.sourceFiles.length ? `DOL's PERM disclosure files for ${describeDisclosureFiles(meta.sourceFiles)}` : "DOL PERM disclosure files", olderFiles, "DOL's case-status service"]
-                  .filter(Boolean)
-                  .join(", and ")}
-                . Counts cover every case that matches, including the ones off screen.{" "}
-                <Link href="/methodology" className="link">
-                  How every figure is built
-                </Link>
-                .
-              </p>
-            </FinePrint>{" "}
-            {/* The live list's anchor, which this page's figure and older links point at: the search holds those
-                cases now, one filter away. */}
-            <span id="live" className="block scroll-mt-24" />
-            <MasterSearch preset={PERM_CASES} path="/perm-cases" socNames={socNames} paused={!searchOn()} />
-          </Chapter>
-
-          {/* First things first: the lists come before this chart. THE CHART STILL SITS OUTSIDE THE SEARCH-PARAMS BOUNDARY, and that is the
-              point: it takes server-computed props and reads no search params,
-              so outside the boundary it is in the HTML a crawler gets and paints
-              before the JS lands. Inside, it would exist only in the escaped RSC
-              payload. */}
-          <Chapter id="by-day" title="How many cases DOL decides" dek="Every decision in DOL's published files, counted by fiscal year.">
-            {daily.length ? <DecisionsByYear months={decidedMonths([daily])} from={daily[0]!.date} through={daily[daily.length - 1]!.date} /> : null}
-          </Chapter>
+          {/* The live list's anchor, which older links point at: the search holds those cases, one filter away. */}
+          <span id="live" className="block scroll-mt-24" />{" "}
+          {/* THE CHART IS THE SEARCH'S `between`, so it's in the HTML a crawler gets: it reads no search params. */}
+          <MasterSearch
+            preset={PERM_CASES}
+            path="/perm-cases"
+            socNames={socNames}
+            paused={!searchOn()}
+            between={picture}
+            listId="decided"
+            listTitle="Decided cases"
+            note="A case number opens its status today and an estimated date. The list starts with decided cases; take Decided off to see those still waiting."
+            inColumn
+          />{" "}
+          <FinePrint summary="Source files" className="mt-4">
+            <p>
+              {[meta.sourceFiles.length ? `DOL's PERM disclosure files for ${describeDisclosureFiles(meta.sourceFiles)}` : "DOL PERM disclosure files", olderFiles, "DOL's case-status service"]
+                .filter(Boolean)
+                .join(", and ")}
+              . Counts cover every case that matches, including the ones off screen.{" "}
+              <Link href="/methodology" className="link">
+                How every figure is built
+              </Link>
+              .
+            </p>
+          </FinePrint>
+          {figures.length > 0 ? (
+            <PhonePart
+              row
+              shutOn="both"
+              title="Newer cases from DOL's live record"
+              line={liveSummary ? `${formatInt(liveSummary.total)} newer than the published files, ${formatInt(liveSummary.pending)} still waiting` : "How many were filed last month"}
+            >
+              <IndexFigures figures={figures} className="mt-4 max-w-5xl" />
+            </PhonePart>
+          ) : null}
         </>
       ) : (
         <section className="mt-10 bg-tint p-8 text-center border-2 shadow-hard border-border">
@@ -261,36 +242,42 @@ export default async function PermCasesPage() {
         </section>
       )}
 
-      <section className="mt-16 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-        <div >
-          <h2 className="font-heading text-lg font-bold">Your own case, by number or month</h2>{" "}
-          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            Its number gives DOL&apos;s status today and an estimated date. With only a filing month, the{" "}
-            <Link href="/tools/perm-timeline-calculator" className="link">
-              decision estimator
-            </Link>{" "}
-            reads it against where DOL is working now.
-          </p>
-        </div>
-        <div className="bg-tint p-6 border-2 shadow-hard-sm border-border">
-          <h2 className="font-heading text-lg font-bold">Comparing a whole docket?</h2>{" "}
-          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            Per-firm and per-sponsor totals sit on the{" "}
-            <Link href="/perm-attorneys" className="link">
-              law firm table
-            </Link>{" "}
-            and the{" "}
-            {/* The comma stays on the link's line. */}
-            <span className="whitespace-nowrap">
-              <PendingLink href="/perm-employers" className="link">
-                sponsor table
+      <PhonePart row shutOn="both" title="Other ways to look up" line="Your own case by month, law firms and sponsors">
+        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+          <div >
+            <h2 className="font-heading text-lg font-bold">Your own case, by number or month</h2>{" "}
+            <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+              Its number gives DOL&apos;s status today and an estimated date. With only a filing month, the{" "}
+              <Link href="/tools/perm-timeline-calculator" className="link">
+                decision estimator
+              </Link>{" "}
+              reads it against where DOL is working now.
+            </p>
+          </div>
+          <div className="bg-tint p-6 border-2 shadow-hard-sm border-border">
+            <h2 className="font-heading text-lg font-bold">Comparing a whole docket?</h2>{" "}
+            <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+              Per-firm and per-sponsor totals sit on the{" "}
+              <Link href="/perm-attorneys" className="link">
+                law firm table
+              </Link>{" "}
+              and the{" "}
+              {/* The comma stays on the link's line. */}
+              <span className="whitespace-nowrap">
+                <PendingLink href="/perm-employers" className="link">
+                  sponsor table
+                </PendingLink>
+                ,
+              </span>{" "}
+              and each one links straight back into these cases. Every program is in{" "}
+              <PendingLink href="/case-search" className="link">
+                the search of every case
               </PendingLink>
-              ,
-            </span>{" "}
-            and each one links straight back into these cases.
-          </p>
+              .
+            </p>
+          </div>
         </div>
-      </section>
+      </PhonePart>{" "}
       <StepBothSources here="/perm-cases" groups={["perm"]} foldOnPhone />{" "}
       <PageBasics page="perm-cases" />{" "}
       <GuideNext slug="find-your-dol-case-number">{"How to find your DOL case number"}</GuideNext>{" "}
