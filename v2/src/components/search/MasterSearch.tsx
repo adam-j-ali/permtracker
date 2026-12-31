@@ -149,6 +149,7 @@ export function MasterSearch({
   paused = false,
   seed,
   inColumn = false,
+  openSections,
   own,
 }: {
   /** Shown right under the box and its filters: how fresh the search is. */
@@ -181,6 +182,8 @@ export function MasterSearch({
   seed?: SeedAnswer | null;
   /** A narrow page (a filing month's, in its fold): one column, the filters opened from their buttons at every width. */
   inColumn?: boolean;
+  /** How many filters keep a button of their own; the rest wait behind the sheet's button. */
+  openSections?: number;
   /**
    * The page is about something else (RecordsHere): the search this one starts from, as an address ("?programs=..."). It
    * stays out of the page's address, and is shared as the main search's.
@@ -405,7 +408,7 @@ export function MasterSearch({
   // Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. On a page with
   // its own figures between, it heads the list instead.
   const sheet = (
-    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick={courts && !dol ? "wide" : true} className={cn("mt-4", !inColumn && "lg:hidden")} />
+    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick={courts && !dol ? "wide" : true} openSections={openSections} className={cn("mt-4", !inColumn && "lg:hidden")} />
   );
   const courtViews = <CourtViews ask={query.court} onChange={(court) => show({ ...query, court, page: 1 })} />;
   const heading = listTitle ? <h2 className={SECTION_TITLE}>{keepWhole(listTitle)}</h2> : null;

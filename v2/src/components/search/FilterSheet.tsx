@@ -30,6 +30,7 @@ export function FilterSheet({
   socNames,
   names,
   quick = false,
+  openSections,
   className,
 }: {
   query: SearchQuery;
@@ -39,6 +40,8 @@ export function FilterSheet({
   names?: { employers: Record<string, string>; firms: Record<string, string>; pages?: Record<string, string> };
   /** `wide`: the section buttons from a tablet up, where a phone has its own buttons of the same names under the answer. */
   quick?: boolean | "wide";
+  /** With `quick`: how many sections stand as buttons of their own; the others sit behind the sheet's button. A section holding a choice always shows. */
+  openSections?: number;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -94,7 +97,9 @@ export function FilterSheet({
                 Narrow to
               </li>
             ) : null}{" "}
-            {sectionsFor(query).map(([key, label]) => {
+            {sectionsFor(query)
+              .filter(([key], i) => openSections === undefined || i < openSections || sectionActive(query, key))
+              .map(([key, label]) => {
               const on = sectionActive(query, key);
               return (
                 <li key={key} className={quick === "wide" ? "max-sm:hidden" : undefined}>

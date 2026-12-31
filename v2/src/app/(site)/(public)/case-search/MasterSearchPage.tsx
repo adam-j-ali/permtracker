@@ -20,6 +20,9 @@ import { searchOn } from "@/lib/search/switch";
 import { checkedLabel } from "@/lib/time";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
+import { formatInt } from "@/lib/format";
+import { PhonePart } from "@/components/ui/phone-part";
+import { OPEN_FILTERS } from "@/lib/search/presets";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
@@ -84,6 +87,10 @@ export async function MasterSearchPage() {
     programShares(),
   ]);
   const fileThrough = meta?.lastDecisionDate ? longDate(meta.lastDecisionDate) : null;
+  // A part that couldn't be counted would drop its cases from the sum unseen, so then the line names the programs.
+  const total = shares.every((r) => r.n !== null)
+    ? `${formatInt(shares.reduce((sum, r) => sum + r.n!, 0))} DOL filings in four programs`
+    : "PERM, wage requests, H-1B and seasonal filings";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -94,20 +101,24 @@ export async function MasterSearchPage() {
           <KeepWhole>{"Labor Department filings, the USCIS receipts our sample checked, immigration court cases and timelines people shared, filtered and sorted any way."}</KeepWhole>
         </p>{" "}
       </header>{" "}
-      {/* The box first, then how fresh it is: on a phone the box, its filters and the sort fill the first screen. */}
+      {/* The box, two filters and the cases; how fresh they are and what's in them wait under closed lines. */}
       <MasterSearch
         socNames={socNames}
         paused={!searchOn()}
-        overview={<RecordShares rows={shares} className="mt-5 max-w-5xl" />}
-        afterBox={
-        <>
-          <OwnNumberLinks own="all" className="mt-5" />{" "}
-          <p className="mt-3 max-w-xl text-sm text-soft">
-            {checks?.newest ? (
-              <>
-                <LiveTag at={checks.newest} className="mr-2" />
-                Our newest check of DOL&apos;s live record ran at {checkedLabel(checks.newest)}, and the search takes in
-                what moved within 15 minutes.
+        inColumn
+        openSections={OPEN_FILTERS}
+      />{" "}
+      <PhonePart row shutOn="both" className="mt-12" title="Have a case or receipt number?" line="Each opens its own page">
+        <OwnNumberLinks own="all" className="mt-4" />
+      </PhonePart>{" "}
+      <PhonePart row shutOn="both" title="What's in this search" line={total}>
+        <RecordShares rows={shares} className="mt-4 max-w-5xl" />{" "}
+        <p className="mt-3 max-w-xl text-sm text-soft">
+          {checks?.newest ? (
+            <>
+              <LiveTag at={checks.newest} className="mr-2" />
+              Our newest check of DOL&apos;s live record ran at {checkedLabel(checks.newest)}, and the search takes in
+              what moved within 15 minutes.
             </>
           ) : null}{" "}
           {fileThrough ? <>DOL&apos;s published PERM file, with wages and law firms, runs through {fileThrough}.</> : null}
@@ -116,10 +127,8 @@ export async function MasterSearchPage() {
           Find a case still waiting by its employer, job title or number: DOL prints its worksite, wage and law firm once
           it&apos;s decided. USCIS publishes no list of receipts, so the ones here are those our sample checked.
         </p>
-        </>
-        }
-      />{" "}
-      <section className="mt-16 max-w-3xl">
+      </PhonePart>{" "}
+      <section className="mt-12 max-w-3xl">
         <h2 className={SECTION_TITLE}>How this search works</h2>{" "}
         <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
           <p>

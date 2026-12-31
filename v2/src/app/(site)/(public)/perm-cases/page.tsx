@@ -38,7 +38,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { MasterSearch } from "@/components/search/MasterSearch";
 import { searchOn } from "@/lib/search/switch";
-import { PERM_CASES } from "@/lib/search/presets";
+import { OPEN_FILTERS, PERM_CASES } from "@/lib/search/presets";
 import { PendingLink } from "@/components/ui/pending-link";
 import { GuideNext } from "@/components/content/GuideNext";
 
@@ -202,6 +202,7 @@ export default async function PermCasesPage() {
             listTitle="Decided cases"
             note="A case number opens its status today and an estimated date. The list starts with decided cases; take Decided off to see those still waiting."
             inColumn
+            openSections={OPEN_FILTERS}
           />{" "}
           <FinePrint summary="Source files" className="mt-4">
             <p>
