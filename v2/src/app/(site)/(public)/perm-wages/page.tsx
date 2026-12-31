@@ -126,7 +126,6 @@ export default async function PermWagesPage() {
   const denialLine = rated.length ? `Denial rate by wage band: ${formatShareOf(rated[0]!.denied, rated[0]!.decided)} to ${formatShareOf(rated.at(-1)!.denied, rated.at(-1)!.decided)}.` : undefined;
 
   const chapters: ChapterItem[] = [
-    ...(top.stats.p50 != null ? [{ id: "ladder", label: "What half offered" }] : []),
     { id: "explore", label: "Filter by state and year" },
     ...(ladders.length > 0 ? [{ id: "by-job", label: "By job" }] : []),
     // The explorer's one state chart (StatePay) carries #by-state since Nov 25 2026.
@@ -173,7 +172,6 @@ export default async function PermWagesPage() {
 
       {occupations.length > 0 ? (
         <>
-          <ChapterNav items={chapters} className="mt-10" />
           {top.stats.p50 != null ? (
             <section id="ladder" className="mt-10 scroll-mt-24" aria-label="What PERM jobs offered">
               <WageAnswer
@@ -188,6 +186,8 @@ export default async function PermWagesPage() {
               <p className="mt-1 text-sm text-muted-foreground">{`From ${formatInt(top.stats.n)} certified cases with a readable wage.`}</p>
             </section>
           ) : null}
+
+          <ChapterNav items={chapters} className="mt-10" />
 
           {/* The explorer leads with its own heading ("What does this job pay on a PERM?") and says what it filters. */}
           <section id="explore" data-embed="salary-explorer" className="mt-10">
