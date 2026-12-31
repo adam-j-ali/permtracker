@@ -4,13 +4,15 @@ import { Fragment, useId, useMemo, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
+import { AnswerJump } from "@/components/tools/AnswerJump";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { readerToday } from "@/lib/readerToday";
-import { PRESENCE_NOTES, PRESENCE_STOPS, presenceAnswer, unlawfulPresence, type PresenceInput, type PresenceStop } from "@/lib/unlawfulPresence";
+import { PRESENCE_NOTES, PRESENCE_STOPS, presenceAnswer, unlawfulPresence, type PresenceInput, type PresenceResult, type PresenceStop } from "@/lib/unlawfulPresence";
+import { shortDayOf } from "@convex/lib/months";
 
 /**
  * Whether the 3 or 10-year unlawful presence bar applies, from two dates. The rules, their sources and what gets no
@@ -32,6 +34,29 @@ const LEFT = [
   { value: "yes", label: "Yes" },
 ] as const;
 
+/** Where the answer sits: above the form, and a line under the list links back to it. */
+const ANSWER_ID = "unlawful-presence-answer";
+
+/**
+ * The case the tool shows before anything is typed: one stay past an I-94, left the same year, nothing on the list.
+ * Its days are fixed so the page reads the same tomorrow, and the same rules as the form work it out.
+ */
+const EXAMPLE: PresenceInput = { cameIn: "dated", from: "2025-03-31", left: "2025-12-15", stops: [], today: "2026-10-15" };
+
+/** The ruler an answer draws: the years a bar runs, or the days until the count passes 180. */
+function rulerOf(r: PresenceResult | null, cameIn: PresenceInput["cameIn"], from: string, left: string | null) {
+  if (r?.kind === "bar" && r.through !== null && left)
+    return { from: left, to: r.through, fromLabel: "Left the US", toLabel: `The ${r.years} years end`, leftWord: "to go", settled: r.over };
+  if (r?.kind === "none" && left === null)
+    return { from, to: r.passes180, fromLabel: cameIn === "dated" ? "I-94 ends" : "Came in", toLabel: "Passes 180 days", leftWord: "to go", settled: false };
+  return null;
+}
+
+const exampleCase = () => {
+  const result = unlawfulPresence(EXAMPLE)!;
+  return { said: presenceAnswer(result, EXAMPLE.left)!, ruler: rulerOf(result, EXAMPLE.cameIn, EXAMPLE.from, EXAMPLE.left)! };
+};
+
 export function UnlawfulPresenceCalculator() {
   const ids = { from: useId(), fromHint: useId(), left: useId(), list: useId() };
   const [cameIn, setCameIn] = useState<PresenceInput["cameIn"]>("dated");
@@ -48,13 +73,9 @@ export function UnlawfulPresenceCalculator() {
   // A date's own mistake is said at once; an answer waits for the list.
   const r = worked?.kind === "error" || checked ? worked : null;
   const said = r ? presenceAnswer(r, left) : null;
-
-  const ruler =
-    r?.kind === "bar" && r.through !== null && left
-      ? { from: left, to: r.through, fromLabel: "Left the US", toLabel: `The ${r.years} years end`, leftWord: "to go", settled: r.over }
-      : r?.kind === "none" && left === null
-        ? { from, to: r.passes180, fromLabel: cameIn === "dated" ? "I-94 ends" : "Came in", toLabel: "Passes 180 days", leftWord: "to go", settled: false }
-        : null;
+  const ruler = rulerOf(r, cameIn, from, left);
+  const example = useMemo(() => exampleCase(), []);
+  const showExample = cameIn === "dated" && !from && !leftOn && !none && stops.length === 0;
 
   const toggle = (key: PresenceStop, on: boolean) => {
     setNone(false);
@@ -63,6 +84,44 @@ export function UnlawfulPresenceCalculator() {
 
   return (
     <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
+      <div id={ANSWER_ID} tabIndex={-1} data-answer aria-live="polite" className="mb-6 empty:hidden">
+        {showExample ? (
+          <div className="space-y-2 text-base leading-relaxed">
+            <p className="text-soft">
+              <KeepWhole>{`For example: an I-94 that ended ${shortDayOf(EXAMPLE.from)}, and leaving on ${shortDayOf(EXAMPLE.left!)}. Enter your dates and this becomes yours.`}</KeepWhole>
+            </p>{" "}
+            <p className="font-heading text-2xl font-bold leading-snug">{keepWhole(example.said.verdict)}</p>{" "}
+            <p>{keepWhole(example.said.more[0]!)}</p>{" "}
+            <p>
+              <KeepWhole>{"This holds only if none of the things in the list below is true."}</KeepWhole>
+            </p>{" "}
+            <DateRuler className="mt-2" {...example.ruler} emptyHint="" />
+          </div>
+        ) : r?.kind === "error" ? (
+          <p className="flex items-start gap-2 border-2 border-border bg-tint p-3 text-base">
+            <WarningIcon size={18} weight="bold" className="mt-1 shrink-0" aria-hidden="true" /> {r.message}
+          </p>
+        ) : (
+          <>
+            {said ? (
+              <div className="space-y-2 text-base leading-relaxed">
+                <p className="font-heading text-2xl font-bold leading-snug">{keepWhole(said.verdict)}</p>
+                {said.more.map((line) => (
+                  <Fragment key={line}>
+                    {" "}
+                    <p>{keepWhole(line)}</p>
+                  </Fragment>
+                ))}
+              </div>
+            ) : null}{" "}
+            {ruler ? (
+              <DateRuler className={said ? "mt-6" : undefined} {...ruler} today={today} emptyHint="" />
+            ) : r ? null : (
+              <DateRuler from={null} to={null} fromLabel="From" toLabel="Until" emptyHint={worked ? "Answer the list below" : "Enter your dates"} />
+            )}
+          </>
+        )}
+      </div>{" "}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 [&>*]:min-w-0">
         <ChoiceRow
           label="How did you last come into the US?"
@@ -127,28 +186,9 @@ export function UnlawfulPresenceCalculator() {
           ))}
         </div>
       </fieldset>{" "}
-      <div aria-live="polite" className="mt-6">
-        {r?.kind === "error" ? (
-          <p className="flex items-start gap-2 border-2 border-border bg-tint p-3 text-base">
-            <WarningIcon size={18} weight="bold" className="mt-1 shrink-0" aria-hidden="true" /> {r.message}
-          </p>
-        ) : said ? (
-          <div className="space-y-2 text-base leading-relaxed">
-            <p className="font-heading text-2xl font-bold leading-snug">{keepWhole(said.verdict)}</p>
-            {said.more.map((line) => (
-              <Fragment key={line}>
-                {" "}
-                <p>{keepWhole(line)}</p>
-              </Fragment>
-            ))}
-          </div>
-        ) : null}
-      </div>{" "}
-      {ruler ? (
-        <DateRuler className="mt-6" {...ruler} today={today} emptyHint="" />
-      ) : r ? null : (
-        <DateRuler className="mt-6" from={null} to={null} fromLabel="From" toLabel="Until" emptyHint={worked ? "Answer the list above" : "Enter your dates"} />
-      )}{" "}
+      {said ? (
+        <AnswerJump to={ANSWER_ID} className="mt-3 bg-tint">{`${said.verdict} See how`}</AnswerJump>
+      ) : null}{" "}
       <div className="mt-4">
         <RuleNotes items={[...PRESENCE_NOTES]} />
       </div>

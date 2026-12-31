@@ -32,6 +32,14 @@ type Where = (typeof WHERE)[number]["value"];
 /** The last day the current amount is known for: H.R. 1 changes it each fiscal year. */
 const AMOUNT_UNTIL = `${ANNUAL_FEE.fiscalYear}-09-30`;
 
+/**
+ * The fee the tool shows before anything is typed: a filing day after October 1, 2024, read on a fixed day, so the page
+ * reads the same tomorrow. annualFeeDue and annualFeeLastDue work it out, as they do for a typed day.
+ */
+const EXAMPLE = { filedOn: "2025-03-14", today: "2026-10-15" };
+
+const exampleFee = () => ({ next: annualFeeDue(EXAMPLE.filedOn, EXAMPLE.today), last: annualFeeLastDue(EXAMPLE.filedOn, EXAMPLE.today) });
+
 export function AnnualAsylumFeeCheck() {
   const ids = { filed: useId(), hint: useId() };
   const [where, setWhere] = useState<Where>("uscis");
@@ -43,6 +51,8 @@ export function AnnualAsylumFeeCheck() {
   const ok = where === "uscis" && typed && !error;
   const next = ok ? annualFeeDue(filed, today) : null;
   const last = ok ? annualFeeLastDue(filed, today) : null;
+  const example = useMemo(() => exampleFee(), []);
+  const showExample = where === "uscis" && !filed;
 
   return (
     <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
@@ -78,6 +88,17 @@ export function AnnualAsylumFeeCheck() {
             </p>
           </div>
         ) : null}{" "}
+        {showExample ? (
+          <div className="space-y-2 text-base leading-relaxed">
+            <p className="text-soft">
+              <KeepWhole>{`For example, on ${longDate(EXAMPLE.today)}, for someone who filed on ${longDate(EXAMPLE.filedOn)}. Enter your day and this becomes yours.`}</KeepWhole>
+            </p>{" "}
+            <p className="font-heading text-2xl font-bold leading-snug">{`The next fee falls due on ${weekdayName(example.next)}, ${longDate(example.next)}.`}</p>{" "}
+            <p>
+              <KeepWhole>{`It's $${ANNUAL_FEE.dollars}, only if the application is still pending then. USCIS sends a notice, and there are ${ASYLUM_RULES.feeNoticeDays} days from its date to pay.`}</KeepWhole>
+            </p>
+          </div>
+        ) : null}{" "}
         {next ? (
           <div className="space-y-2 text-base leading-relaxed">
             <p className="font-heading text-2xl font-bold leading-snug">
@@ -102,11 +123,12 @@ export function AnnualAsylumFeeCheck() {
         <DateRuler
           className="mt-6"
           remind="Annual asylum fee"
-          from={next ? (last ?? filed) : null}
-          to={next}
-          fromLabel={last ? "Last due" : "Filed"}
+          from={showExample ? (example.last ?? EXAMPLE.filedOn) : next ? (last ?? filed) : null}
+          to={showExample ? example.next : next}
+          fromLabel={(showExample ? example.last : last) ? "Last due" : "Filed"}
           toLabel="Next due"
-          today={today}
+          // The example has no today: nothing on it counts down.
+          today={showExample ? undefined : today}
           leftWord="to go"
           emptyHint={error ? "Check the day above" : "Enter the day you filed"}
         />
