@@ -259,9 +259,10 @@ export function nextWords(row: NextCame): string {
   return [...days, ...within].join(" · ");
 }
 
-/** The approval the other way round: how many of the updates an approval came after. */
+/** The approval the other way round: how many of the updates an approval came after, whatever came between. The "what
+ *  came next" rows count one only as the very next step, so the two shares differ and this says why. */
 export const afterWords = (after: NonNullable<UpdateFigures["after"]>): string =>
-  `About ${inHundred(after.share)} updates were followed by an approval within ${after.days} days.`;
+  `About ${inHundred(after.share)} updates were followed by an approval within ${after.days} days, straight away or after another step.`;
 
 /** Whether the last span before an approval holds more updates than every earlier one: only then is that said. */
 export const moreJustBefore = (before: NonNullable<UpdateFigures["before"]>): boolean =>
