@@ -21,6 +21,7 @@ import { isPermWageRequest } from "./alertNextSteps";
 import { formOfReceiptField, receiptFormOn, type CaseReceiptField } from "./caseReceipts";
 import { isReceiptApproval } from "./receiptApproval";
 import { watchableReceipt } from "./uscisWatch";
+import { andWords } from "./format";
 
 export { isReceiptApproval };
 
@@ -295,7 +296,7 @@ function receiptNext(c: NoteCase): string | null {
 function recordedLine(rec: NoteCase[], after: boolean): string {
   const added = after ? "You also added" : "You added";
   if (rec.length === 1) return `${added} your ${rec[0]!.form || "USCIS case"} approval to your PERM Tracker account`;
-  return `${added} the approvals of ${listed(rec.map(receiptThing))}, to your PERM Tracker account`;
+  return `${added} the approvals of ${andWords(rec.map(receiptThing))}, to your PERM Tracker account`;
 }
 
 /**
@@ -305,21 +306,15 @@ function recordedLine(rec: NoteCase[], after: boolean): string {
 function receiptLine(rec: NoteCase[], afterDol: boolean): string {
   const things = rec.map(receiptThing);
   if (rec.every((c) => isReceiptApproval(c.status))) {
-    if (afterDol) return `USCIS has also approved ${listed(things)}`;
+    if (afterDol) return `USCIS has also approved ${andWords(things)}`;
     const it = rec.length === 1 ? "it" : rec.length === 2 ? "both" : "all of them";
-    return `You signed up for alerts on ${listed(things)}, and USCIS has approved ${it}`;
+    return `You signed up for alerts on ${andWords(things)}, and USCIS has approved ${it}`;
   }
   if (rec.length === 1 && !afterDol) return `You signed up for alerts on ${things[0]}, and USCIS now shows "${rec[0]!.status}"`;
   const parts = rec.map((c, i) =>
     isReceiptApproval(c.status) ? `${things[i]}, which USCIS has approved` : `${things[i]}, which USCIS now shows as "${c.status}"`,
   );
-  return `${afterDol ? "You also signed up for alerts on" : "You signed up for alerts on"} ${listed(parts)}`;
-}
-
-/** "A", "A and B", "A, B and C". */
-function listed(items: string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return `${afterDol ? "You also signed up for alerts on" : "You signed up for alerts on"} ${andWords(parts)}`;
 }
 
 /**
@@ -344,7 +339,7 @@ export function composeNotes(all: NoteCase[]): { subject: string; body: string }
   } else if (cases.length > 1) {
     const groups = programs.map((p) => {
       const numbers = cases.filter((c) => c.program === p).map((c) => c.caseNumber);
-      return `${numbers.length === 1 ? WORDS[p].thing : WORDS[p].things}, ${listed(numbers)},`;
+      return `${numbers.length === 1 ? WORDS[p].thing : WORDS[p].things}, ${andWords(numbers)},`;
     });
     const verbs = [...new Set(programs.map((p) => WORDS[p].verb))];
     const count = cases.length === 2 ? "both" : "all of them";

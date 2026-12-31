@@ -27,6 +27,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
 import { ShortList } from "./ShortList";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { formatPercentOrDash } from "@convex/lib/format";
 
 /**
  * The private competitor scorecard: our daily sample against the same cases
@@ -85,7 +86,6 @@ function HeadToHeadRow({ label, h, sub = false }: { label: string; h: HeadToHead
     </tr>
   );
 }
-const pct = (x: number | null) => (x === null ? "-" : `${Math.round(x * 100)}%`);
 
 /** "6 days late", "1 day early", "on time": which way a source's dates lean. */
 function leans(bias: number | null): string {
@@ -166,7 +166,7 @@ function GradeRow({ name, c, names }: { name: string; c: Cell; names: SourceName
       </td>
       <td className="px-3 py-2 text-right tabular-nums">{`${early ? TOO_EARLY : days(gradedMiss(c))} `}</td>
       <td className="px-3 py-2 text-right tabular-nums">{`${early ? "-" : leans(c.biasAtLeastDays ?? c.biasDays)} `}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{`${early ? "-" : pct(c.within14Share)} `}</td>
+      <td className="px-3 py-2 text-right tabular-nums">{`${early ? "-" : formatPercentOrDash(c.within14Share)} `}</td>
       <td className="px-3 py-2 text-right tabular-nums">{`${formatInt(c.overdue ?? 0)} `}</td>
       <td className="px-3 py-2 text-right tabular-nums">{`${formatInt(c.graded)} of ${formatInt(c.recorded)} `}</td>
     </tr>
@@ -323,9 +323,9 @@ export function ScorecardPanel() {
                     <td className="px-3 py-2 text-right tabular-nums">{`${r.recorded} `}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{`${r.graded} `}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{`${r.graded > 0 && tooEarly(r.graded) ? TOO_EARLY : days(r.typicalMissDays)} `}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{`${tooEarly(r.graded) ? "-" : pct(r.inRangeShare)} `}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{`${tooEarly(r.graded) ? "-" : formatPercentOrDash(r.inRangeShare)} `}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {`${r.tested ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)}` : "-"} `}
+                      {`${r.tested ? `${formatPercentOrDash(r.tested.share)} of ${formatInt(r.tested.cases)}` : "-"} `}
                     </td>
                   </tr>
                 ))}
@@ -361,9 +361,9 @@ export function ScorecardPanel() {
                       <td className="px-3 py-2 text-right tabular-nums">{`${c.graded} `}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{`${days(c.typicalMissDays)} `}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{`${c.biasDays === null ? "-" : `${c.biasDays > 0 ? "+" : ""}${Math.round(c.biasDays)}d`} `}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{`${pct(c.within14Share)} `}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{`${pct(c.inBandShare)} `}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{`${pct(c.settledHitShare)} (${c.settled}) `}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{`${formatPercentOrDash(c.within14Share)} `}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{`${formatPercentOrDash(c.inBandShare)} `}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{`${formatPercentOrDash(c.settledHitShare)} (${c.settled}) `}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{`${c.overdue ?? 0} `}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{`${c.missAtLeastDays == null ? "-" : `≥${days(c.missAtLeastDays)}`} `}</td>
                     </tr>

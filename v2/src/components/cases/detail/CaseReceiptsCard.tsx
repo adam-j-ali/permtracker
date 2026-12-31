@@ -17,11 +17,11 @@ import { ReceiptPanel, ReceiptStatusBadge, type AppReceipt } from "@/components/
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { andList } from "@/lib/describe";
 import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
 import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
 import { blockOfReceipt, shownStatus } from "@/lib/myReceipts";
 import { longDate } from "@convex/lib/months";
+import { andWords } from "@convex/lib/format";
 
 /** What a green card case holds of the steps on each side of its I-140, from its own record. */
 export type I140Neighbours = Pick<Doc<"cases">, "caseNumber" | "eta9089FilingDate" | "eta9089CertificationDate" | "i485FilingDate" | "i485ReceiptNumber">;
@@ -127,7 +127,7 @@ export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; 
         {[...blocks].map(([block, at]) => (
           <div key={block} className="border-2 border-border bg-tint p-4">
             <h3 className="font-heading text-lg font-bold">{`Follow ${block}`}</h3>{" "}
-            <p className="mt-1 text-base">{keepWhole(`It holds this case's ${andList(at.forms)}.`)}</p>{" "}
+            <p className="mt-1 text-base">{keepWhole(`It holds this case's ${andWords(at.forms)}.`)}</p>{" "}
             <div className="mt-3">
               <BlockFollowAndCheck bare block={block} again={at.every} source="app-case" defaultEmail={list.email ?? ""} />
             </div>

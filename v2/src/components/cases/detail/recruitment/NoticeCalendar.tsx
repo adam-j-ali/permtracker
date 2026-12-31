@@ -1,9 +1,9 @@
 import { format, parseISO } from "date-fns";
 
-import { andList } from "@/lib/describe";
 import { getFederalHolidays, isBusinessDay } from "@/lib/perm";
 
 import { fmtISOShort } from "../case-detail-utils";
+import { andWords } from "@convex/lib/format";
 
 /**
  * The months a Notice of Filing is up in, with the days that count toward its business days marked. Each day that
@@ -112,7 +112,7 @@ export function NoticeCalendar({ start, end }: { start: string; end: string }) {
     </div>{" "}
     <p className="mt-3 text-center text-sm text-muted-foreground">
       {skipped.length > 0
-        ? `Weekends don't count, and neither ${skipped.length === 1 ? "does" : "do"} ${andList(skipped.map(([day, name]) => `${name} (${fmtISOShort(day)})`))}.`
+        ? `Weekends don't count, and neither ${skipped.length === 1 ? "does" : "do"} ${andWords(skipped.map(([day, name]) => `${name} (${fmtISOShort(day)})`))}.`
         : "Weekends don't count."}
     </p>
     </>

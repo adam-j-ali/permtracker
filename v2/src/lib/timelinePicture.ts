@@ -22,6 +22,7 @@ import { isCenter, officeByCode, officePlace } from "@/lib/uscisOffices";
 import { daysBetween } from "@/lib/time";
 import { asciiOnly } from "@/lib/pictureFontMetrics";
 import { longDate } from "@convex/lib/months";
+import { upperFirst } from "@convex/lib/format";
 
 export { asciiOnly };
 
@@ -76,12 +77,10 @@ export interface TimelineCard {
 /** Words for a code we have no meaning for yet: the account reader's own. */
 export const NO_READING = NOT_LISTED;
 
-const capital = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
-
 /** "I-485" to "Green card", from the one list of how people name the forms (src/lib/uscisSample.ts). */
 export function formName(form: string): string | null {
   const words = BLOCK_FORM_WORDS[form];
-  if (words) return capital(asciiOnly(words));
+  if (words) return upperFirst(asciiOnly(words));
   const listed = EVENT_FORMS.find((f) => f.label === form || f.label.startsWith(`${form} `));
   return listed && listed.label !== form ? asciiOnly(listed.label) : null;
 }

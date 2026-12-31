@@ -18,6 +18,7 @@ import { printedRangeCheck, type BacktestRangeFields } from "@/lib/rangeCoverage
 import { formatInt } from "@/lib/format";
 
 import { CASE_KINDS, HORIZONS, MIN_GRADED, SETTLE_DAYS, TOO_EARLY, tooEarly, withoutPace, type CaseKind, type Cell, type HeadToHead, type Horizon } from "./score";
+import { formatPercentOrDash } from "@convex/lib/format";
 
 /** How a reading names each kind of case (score.ts caseKindOf). */
 export const KIND_WORDS: Record<CaseKind, string> = {
@@ -508,19 +509,17 @@ export function parseNextCutoff(json: string | null | undefined): NextCutoff | n
   }
 }
 
-const pct = (x: number | null) => (x === null ? "-" : `${Math.round(x * 100)}%`);
-
 export function readNextCutoff(nc: NextCutoff | null): string[] {
   if (!nc) return [];
   const { hold, pace, recent } = nc.guesses;
   const line = (name: string, g: NextCutoffGrade) =>
-    `${name} ${g.typicalMissDays === null ? "-" : dayWord(g.typicalMissDays)} off typically, exact ${pct(g.exactShare)}, within 30 days ${pct(g.within30Share)}`;
+    `${name} ${g.typicalMissDays === null ? "-" : dayWord(g.typicalMissDays)} off typically, exact ${formatPercentOrDash(g.exactShare)}, within 30 days ${formatPercentOrDash(g.within30Share)}`;
   const best = [
     ["holding still", hold],
     ["the pace since 2014", pace],
     ["the last year's pace", recent],
   ].sort((a, b) => ((a[1] as NextCutoffGrade).typicalMissDays ?? 1e9) - ((b[1] as NextCutoffGrade).typicalMissDays ?? 1e9))[0]![0];
   return [
-    `Next month's final-action cutoff, guessed on ${formatInt(nc.months)} months since October 2016 (the cutoff moved in ${pct(nc.movedShare)} of them): ${line("holding still", hold)}; ${line("the pace since 2014", pace)}; ${line("the last year's pace", recent)}. Closest typically: ${best}. Never shown on the site.`,
+    `Next month's final-action cutoff, guessed on ${formatInt(nc.months)} months since October 2016 (the cutoff moved in ${formatPercentOrDash(nc.movedShare)} of them): ${line("holding still", hold)}; ${line("the pace since 2014", pace)}; ${line("the last year's pace", recent)}. Closest typically: ${best}. Never shown on the site.`,
   ];
 }

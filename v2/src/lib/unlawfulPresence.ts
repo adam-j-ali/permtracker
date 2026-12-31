@@ -22,7 +22,7 @@
 import { longDate, weekdayName } from "@convex/lib/months";
 import { dayFromNumber, dayNumber, daysBetween, sameDayYearsOn } from "@convex/lib/time";
 
-import { formatInt } from "./format";
+import { countWords } from "@convex/lib/format";
 
 export const PRESENCE_READ = "2026-12-26";
 /** Unlawful presence before this day doesn't count. */
@@ -139,8 +139,6 @@ export function unlawfulPresence({ cameIn, from, left, stops, today }: PresenceI
   return { kind: "bar", days, years, through, over: through !== null && through < today, oneYear };
 }
 
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /** The verdict in one line, then what it means: what the calculator and the API both say. */
 export function presenceAnswer(r: PresenceResult, left: string | null): { verdict: string; more: string[] } | null {
   if (r.kind === "error") return null;
@@ -148,13 +146,13 @@ export function presenceAnswer(r: PresenceResult, left: string | null): { verdic
   if (r.kind === "close")
     return {
       verdict: `Too close to ${r.line} to call. Ask an immigration attorney.`,
-      more: [`We count ${days(r.days)}. The rules don't say whether your last day counts, and USCIS's own examples differ by a day or two.`],
+      more: [`We count ${countWords(r.days, "day")}. The rules don't say whether your last day counts, and USCIS's own examples differ by a day or two.`],
     };
   if (r.kind === "none")
     return left
-      ? { verdict: "From these dates, neither bar applies.", more: [`We count ${days(r.days)} of unlawful presence. The 3-year bar takes more than 180.`] }
+      ? { verdict: "From these dates, neither bar applies.", more: [`We count ${countWords(r.days, "day")} of unlawful presence. The 3-year bar takes more than 180.`] }
       : {
-          verdict: r.days === 0 ? "You have no unlawful presence yet, from these dates." : `You have ${days(r.days)} of unlawful presence so far.`,
+          verdict: r.days === 0 ? "You have no unlawful presence yet, from these dates." : `You have ${countWords(r.days, "day")} of unlawful presence so far.`,
           more: [
             `It passes 180 days on ${`${weekdayName(r.passes180)}, ${longDate(r.passes180)}`}. Leaving after that brings the 3-year bar.`,
             "Don't plan to the last day: USCIS's own examples count a day or two differently.",
@@ -164,7 +162,7 @@ export function presenceAnswer(r: PresenceResult, left: string | null): { verdic
     return {
       verdict: `Leaving the US now would bring the ${r.years}-year bar.`,
       more: [
-        `We count ${days(r.days)} of unlawful presence so far. The ${r.years} years start the day you leave, even on advance parole.`,
+        `We count ${countWords(r.days, "day")} of unlawful presence so far. The ${r.years} years start the day you leave, even on advance parole.`,
         ...(r.years === 3 ? [`From about ${longDate(r.oneYear)}, it would be 10 years.`] : []),
         "Talk to an immigration attorney before you leave. Some people can ask for a waiver first, on Form I-601A.",
       ],
@@ -172,12 +170,12 @@ export function presenceAnswer(r: PresenceResult, left: string | null): { verdic
   return r.over
     ? {
         verdict: `The ${r.years}-year bar ended on ${longDate(r.through)}.`,
-        more: [`We count ${days(r.days)} of unlawful presence. This stay no longer bars you, unless you applied before that day.`],
+        more: [`We count ${countWords(r.days, "day")} of unlawful presence. This stay no longer bars you, unless you applied before that day.`],
       }
     : {
         verdict: `The ${r.years}-year bar applies through ${longDate(r.through)}.`,
         more: [
-          `We count ${days(r.days)} of unlawful presence. Until then, you'd need a waiver for a visa, for entry or for a green card.`,
+          `We count ${countWords(r.days, "day")} of unlawful presence. Until then, you'd need a waiver for a visa, for entry or for a green card.`,
           "The years keep running wherever you are. An application you file before they end stays barred, even if it's decided later.",
         ],
       };

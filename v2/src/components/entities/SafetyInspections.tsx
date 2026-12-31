@@ -7,6 +7,7 @@ import type { OshaInspection, OshaSummary } from "@/lib/db/osha";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
 import { shortDayOf } from "@convex/lib/months";
+import { countWords, formatUsdWhole } from "@convex/lib/format";
 
 /**
  * A PERM sponsor's OSHA inspections, on its own page: the totals first, the newest inspections folded under them.
@@ -26,11 +27,8 @@ export function inspectionUrl(activityNr: string): string {
   return `https://www.osha.gov/ords/imis/establishment.inspection_detail?id=${encodeURIComponent(activityNr)}`;
 }
 
-const money = (v: number) =>
-  v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const monthYear = (iso: string | null) =>
   iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : null;
-const plural = (k: number, one: string, many = `${one}s`) => `${formatInt(k)} ${k === 1 ? one : many}`;
 
 export function citedLine(
   i: Pick<OshaInspection, "violations" | "serious" | "willful" | "repeat" | "penalty"> & { open?: boolean },
@@ -42,8 +40,8 @@ export function citedLine(
     i.repeat > 0 ? `${formatInt(i.repeat)} repeat` : null,
     i.serious > 0 ? `${formatInt(i.serious)} serious` : null,
   ].filter(Boolean);
-  const head = plural(i.violations, "violation") + (kinds.length ? ` (${kinds.join(", ")})` : "");
-  return `${head}${i.penalty > 0 ? `, ${money(i.penalty)} in penalties` : ""}.`;
+  const head = countWords(i.violations, "violation") + (kinds.length ? ` (${kinds.join(", ")})` : "");
+  return `${head}${i.penalty > 0 ? `, ${formatUsdWhole(i.penalty)} in penalties` : ""}.`;
 }
 
 export function SafetyInspections({
@@ -64,7 +62,7 @@ export function SafetyInspections({
   const Heading = level === 3 ? "h3" : "h2";
   const grave = summary.serious + summary.willful + summary.repeat;
   const notes = [
-    summary.open > 0 ? `${plural(summary.open, "inspection")} still open` : null,
+    summary.open > 0 ? `${countWords(summary.open, "inspection")} still open` : null,
     summary.afterHarm > 0 ? `${formatInt(summary.afterHarm)} after an accident, a death or a catastrophe` : null,
   ].filter(Boolean);
   const from = monthYear(summary.firstOpen);
@@ -88,13 +86,13 @@ export function SafetyInspections({
         <div className="border-b-2 border-border py-3 sm:border-b-0 sm:border-r-2 sm:px-4">
           <dt className="text-sm text-muted-foreground">Serious, willful or repeat</dt>{" "}
           <dd className="font-heading text-2xl font-bold tabular-nums">{formatInt(grave)}</dd>{" "}
-          <dd className="text-sm">of {plural(summary.violations, "violation")} cited</dd>
+          <dd className="text-sm">of {countWords(summary.violations, "violation")} cited</dd>
         </div>{" "}
         <div className="py-3 sm:pl-4">
           <dt className="text-sm text-muted-foreground">Penalties assessed</dt>{" "}
-          <dd className="font-heading text-2xl font-bold tabular-nums">{money(summary.penalty)}</dd>{" "}
+          <dd className="font-heading text-2xl font-bold tabular-nums">{formatUsdWhole(summary.penalty)}</dd>{" "}
           {summary.initialPenalty > summary.penalty ? (
-            <dd className="text-sm">{money(summary.initialPenalty)} when first assessed</dd>
+            <dd className="text-sm">{formatUsdWhole(summary.initialPenalty)} when first assessed</dd>
           ) : null}
         </div>
       </dl>{" "}

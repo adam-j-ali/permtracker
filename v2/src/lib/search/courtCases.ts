@@ -17,7 +17,6 @@
 
 import type { CsvSpec } from "@/lib/lists/csv";
 import { OUTCOMES } from "@/lib/eoirCourts";
-import { formatInt } from "@/lib/format";
 import type { CaseStatusTint } from "@/lib/statusTone";
 import { dayFromNumber, dayNumber, daysBetween } from "@/lib/time";
 import { boundEnd, boundStart, fiscalYearSpan, longDate } from "@convex/lib/months";
@@ -45,6 +44,7 @@ import {
   type NameDim,
   type OutcomeValue,
 } from "./courts";
+import { countWords } from "@convex/lib/format";
 
 /** What EOIR's file has on a case that no row here holds, for the pages that list them. */
 export const LEFT_OUT = "EOIR's case numbers, the person's language, sex and birth date, the day they entered, their city, state or zip code, where they were held, their attorney, and whether they asked for asylum";
@@ -362,8 +362,6 @@ const CUSTODY: Record<string, string> = {
   N: "EOIR lists the person as never detained.",
 };
 
-const daysWords = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /** A waiting case's hearing against the file's day: ahead of it, or the last one behind it. */
 export const hearingAhead = (c: Pick<CourtCase, "hearing">, asOf: string | null): boolean => !!c.hearing && !!asOf && c.hearing >= asOf;
 
@@ -377,7 +375,7 @@ export function caseFacts(c: CourtCase, kind: CaseKind, asOf: string | null, typ
     if (means) facts.push(means);
     if (c.eoirWords) facts.push(`EOIR's own words for the decision: "${c.eoirWords}".`);
     const took = c.received && c.decided ? daysBetween(c.received, c.decided) : null;
-    if (received) facts.push(`The court received the case on ${received}${took !== null && took >= 0 ? `, ${daysWords(took)} before the decision` : ""}.`);
+    if (received) facts.push(`The court received the case on ${received}${took !== null && took >= 0 ? `, ${countWords(took, "day")} before the decision` : ""}.`);
     if (!c.hearing || !c.decided) facts.push("No hearing day is recorded.");
     else if (c.hearing === c.decided) facts.push("The last hearing was the day of the decision.");
     else if (c.hearing < c.decided) facts.push(`The last hearing was on ${hearing}.`);
@@ -385,7 +383,7 @@ export function caseFacts(c: CourtCase, kind: CaseKind, asOf: string | null, typ
     facts.push(c.represented ? "The person had a representative on file by the decision." : "No representative was on file by the decision.");
   } else {
     const waited = c.received && asOf ? daysBetween(c.received, asOf) : null;
-    if (received) facts.push(`The court received the case on ${received}${waited !== null && waited >= 0 ? `, ${daysWords(waited)} before EOIR's file was dated` : ""}.`);
+    if (received) facts.push(`The court received the case on ${received}${waited !== null && waited >= 0 ? `, ${countWords(waited, "day")} before EOIR's file was dated` : ""}.`);
     if (!hearing) facts.push("No hearing day is recorded.");
     else if (hearingAhead(c, asOf)) facts.push(`On ${longDate(asOf)}, the day of EOIR's file, the next hearing was set for ${hearing}.`);
     else facts.push(`The last hearing day recorded is ${hearing}, with none set after it.`);

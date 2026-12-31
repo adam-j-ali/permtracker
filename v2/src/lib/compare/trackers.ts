@@ -23,7 +23,7 @@ import { SABRINA } from "@/lib/constants/about";
 import { ACCOUNT_CODE_INFO } from "@/lib/uscis/accountCodes";
 import { FORM_FACTS } from "@/lib/uscisFormFacts";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
-import { lowerFirst } from "@convex/lib/format";
+import { lowerFirst, andWords } from "@convex/lib/format";
 
 export type Mark = "yes" | "partial" | "no" | "unknown";
 
@@ -244,12 +244,6 @@ export const PERM_TRACKER: Tracker = {
   beatsUs: [],
 };
 
-/** Names in a sentence: "A", "A and B", "A, B and C". */
-export function nameList(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
 /** The sites whose mark on a row is one of `marks`, alphabetically, so no site leads by our choice. */
 export function namesWhere(trackers: readonly Tracker[], row: RowKey, marks: readonly Mark[]): string[] {
   return trackers
@@ -264,7 +258,7 @@ export function namesWhere(trackers: readonly Tracker[], row: RowKey, marks: rea
  * that comes out empty says so plainly rather than leaving a blank.
  */
 export function compareFaq(trackers: readonly Tracker[]): { q: string; a: string }[] {
-  const list = (row: RowKey, marks: readonly Mark[]) => nameList(namesWhere(trackers, row, marks)) || "none of them";
+  const list = (row: RowKey, marks: readonly Mark[]) => andWords(namesWhere(trackers, row, marks)) || "none of them";
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const phones = (kind: PhoneKind) => trackers.filter((t) => phoneKind(t.slug) === kind).map((t) => t.name).sort((a, b) => a.localeCompare(b));
   const freeNoAds = trackers.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark === "yes").map((t) => t.name).sort((a, b) => a.localeCompare(b));
@@ -280,15 +274,15 @@ export function compareFaq(trackers: readonly Tracker[]): { q: string; a: string
     {
       q: "Which are free, with no ads?",
       a: [
-        freeNoAds.length ? `Free with no ads: ${nameList(freeNoAds)}.` : "",
-        freeAds.length ? `Free with ads: ${nameList(freeAds)}.` : "",
-        freeAdsLater.length ? `Free, with no ads in their pages yet but ads named in their policy or planned: ${nameList(freeAdsLater)}.` : "",
-        paid.length ? `With paid parts: ${nameList(paid)}.` : "",
+        freeNoAds.length ? `Free with no ads: ${andWords(freeNoAds)}.` : "",
+        freeAds.length ? `Free with ads: ${andWords(freeAds)}.` : "",
+        freeAdsLater.length ? `Free, with no ads in their pages yet but ads named in their policy or planned: ${andWords(freeAdsLater)}.` : "",
+        paid.length ? `With paid parts: ${andWords(paid)}.` : "",
       ].filter(Boolean).join(" "),
     },
     {
       q: "Which have an Android app, and which are iPhone only?",
-      a: `Apps for both: ${nameList(phones("both"))}. iPhone only: ${nameList(phones("iphoneOnly"))}.${phones("androidNamed").length ? ` An iPhone app, with an Android app its own policy names that we didn't find on Google Play: ${nameList(phones("androidNamed"))}.` : ""} The rest work in a browser, on any phone, and so does PERM Tracker.`,
+      a: `Apps for both: ${andWords(phones("both"))}. iPhone only: ${andWords(phones("iphoneOnly"))}.${phones("androidNamed").length ? ` An iPhone app, with an Android app its own policy names that we didn't find on Google Play: ${andWords(phones("androidNamed"))}.` : ""} The rest work in a browser, on any phone, and so does PERM Tracker.`,
     },
     {
       q: "Which let me look up a case without an account?",

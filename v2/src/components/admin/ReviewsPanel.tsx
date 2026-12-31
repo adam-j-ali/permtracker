@@ -24,24 +24,13 @@ import { PagedList } from "@/components/ui/paged-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REVIEW_VIA_LABEL } from "@convex/lib/reviewSources";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { easternDateTime } from "@convex/lib/time";
 
 export type ReviewsData = FunctionReturnType<typeof api.siteReviews.listForAdmin>;
 type Row = ReviewsData["waiting"][number];
 
 const BTN =
   "inline-flex min-h-[44px] items-center border-2 border-border px-3 text-sm font-bold transition-transform focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:text-muted-foreground motion-reduce:transition-none shadow-hard-sm motion-safe:hover:-translate-y-0.5";
-
-function when(ms: number | undefined): string {
-  if (!ms) return "";
-  return new Date(ms).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/New_York",
-  });
-}
 
 /**
  * The reasons 16 CFR 465.7(b) allows for keeping a review off the site, in the owner's words: each applies the same
@@ -133,7 +122,7 @@ function ReviewCard({ r }: { r: Row }) {
       )}{" "}
       {r.edit ? (
         <div className="mt-3 border-2 border-dashed border-border p-3">
-          <p className="text-sm font-bold">{`New words from the reviewer, ${when(r.edit.at)}`}</p>{" "}
+          <p className="text-sm font-bold">{`New words from the reviewer, ${easternDateTime(r.edit.at)}`}</p>{" "}
           <p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{r.edit.text || "None: they took their words out and left the stars."}</p>{" "}
           <p className="mt-2 text-sm">The words above stay on the site until you decide. Turn new words down only for one of these reasons, never for being less kind.</p>{" "}
           <div className="mt-2 flex flex-wrap gap-2">
@@ -171,7 +160,7 @@ function ReviewCard({ r }: { r: Row }) {
         </p>
       ) : null}{" "}
       <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr] [&>*]:min-w-0">
-        <dt className="font-bold">Left</dt> <dd>{`${when(r.createdAt)}${SOURCE_NOTE[r.source]}`}</dd>{" "}
+        <dt className="font-bold">Left</dt> <dd>{`${easternDateTime(r.createdAt)}${SOURCE_NOTE[r.source]}`}</dd>{" "}
         {r.via ? (
           <>
             <dt className="font-bold">Asked in</dt> <dd>{REVIEW_VIA_LABEL[r.via]}</dd>{" "}
@@ -194,7 +183,7 @@ function ReviewCard({ r }: { r: Row }) {
           <>
             <dt className="font-bold">Decided</dt>{" "}
             <dd className="[overflow-wrap:anywhere]">
-              {`${when(r.reviewedAt)}${r.declineReason ? `: ${REASON_LABEL[r.declineReason] ?? r.declineReason}` : ""}${
+              {`${easternDateTime(r.reviewedAt)}${r.declineReason ? `: ${REASON_LABEL[r.declineReason] ?? r.declineReason}` : ""}${
                 r.declineNote ? ` ("${r.declineNote}")` : ""
               }`}
             </dd>{" "}
@@ -203,7 +192,7 @@ function ReviewCard({ r }: { r: Row }) {
       </dl>{" "}
       {r.replaces ? (
         <p className="mt-2 text-sm">
-          {`It replaces this person's ${r.replaces.rating}-star tap from an alert email (${when(r.replaces.createdAt)}). Approving it removes the tap, so they count once. Declining it puts the tap back in the queue.`}
+          {`It replaces this person's ${r.replaces.rating}-star tap from an alert email (${easternDateTime(r.replaces.createdAt)}). Approving it removes the tap, so they count once. Declining it puts the tap back in the queue.`}
         </p>
       ) : null}{" "}
       {r.maybeSameAs ? (

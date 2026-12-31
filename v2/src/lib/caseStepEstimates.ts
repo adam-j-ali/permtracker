@@ -38,6 +38,7 @@ import { averageWords, shareBeyond, windowText, withinWords, type ReportedBins }
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 import { isoDayOrNull } from "@convex/lib/dateValidation";
+import { plainCountWords } from "@convex/lib/format";
 
 /**
  * The steps an estimate dates: the I-485 and its work permit, a family road's I-130 and an employment road's petition
@@ -395,7 +396,6 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const day = (d: string | null | undefined): string | null => (d && ISO.test(d) ? d : null);
 const plusDays = (iso: string, n: number) => format(addDays(parseISO(iso), Math.round(n)), "yyyy-MM-dd");
 const shown = (iso: string) => format(parseISO(iso), "MMM d, yyyy");
-const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
 
 /** The I-485s a case's posted time covers, in a sentence, by USCIS's category code. */
 const I485_POSTED_GROUP: Record<I485PostedRow["category"], string> = {
@@ -632,7 +632,7 @@ export function postedKindWords(figures: StepFiguresPayload | null, c: EstimateC
   const kind = petitionKindOf(c);
   const time = kindTime(figures, c);
   if (!kind || !time) return null;
-  const value = time.min === time.max ? months(time.max) : `${time.min} to ${months(time.max)} by office`;
+  const value = time.min === time.max ? plainCountWords(time.max, "month") : `${time.min} to ${plainCountWords(time.max, "month")} by office`;
   const note = kindNote(kind);
   if (dated) return `USCIS's posted time for ${kind.posted} is ${value}.${note ? ` ${note}` : ""}`;
   return `${postedTimeWords(time.postedOn, day)} for ${kind.posted} is ${value}: it decided 8 in 10 within that.${note ? ` ${note}` : ""}`;
@@ -1212,7 +1212,7 @@ export function stepEstimates(step: EstimateStep, payload: StepFiguresPayload, c
   if (!o) {
     out.push(missing("posted", "official", "USCIS's posted time"));
   } else {
-    const value = o.min === o.max ? months(o.min) : `${o.min} to ${o.max} months`;
+    const value = o.min === o.max ? plainCountWords(o.min, "month") : `${o.min} to ${o.max} months`;
     const w = officialWindow(step, figures, c);
     const from = w?.from ?? null;
     const to = w?.to ?? null;

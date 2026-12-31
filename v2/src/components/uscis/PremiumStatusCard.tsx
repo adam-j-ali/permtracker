@@ -1,11 +1,11 @@
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { formatInt } from "@/lib/format";
 import { premiumMeaning, receiptPremiumClock } from "@/lib/premiumSample";
 import { I140_PREMIUM_BUSINESS_DAYS, premiumDeadline, type PremiumClockState } from "@convex/lib/perm";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { countWords } from "@convex/lib/format";
 
 /**
  * A receipt's lookup, when USCIS's page shows a premium status or the sample saw one on the way: what the status means,
@@ -16,15 +16,14 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
  */
 
 const on = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
-const bdays = (n: number) => `${formatInt(n)} business ${n === 1 ? "day" : "days"}`;
 
 function clockLine(state: PremiumClockState, fromFirstLook: boolean, onlyIfFifteen: boolean): string | null {
   const latest = fromFirstLook ? " at the latest" : "";
-  const period = bdays(state.days);
+  const period = countWords(state.days, "business day");
   switch (state.phase) {
     case "running":
       if (!state.deadline) return null;
-      return `${state.restarts > 0 ? "A new premium period began after the answer. " : ""}USCIS's ${period} end on ${on(state.deadline)}${latest}: by then it approves, denies or asks for evidence, or refunds the premium fee. ${state.daysLeft === 0 ? "That's today." : `${bdays(state.daysLeft ?? 0)} left.`}`;
+      return `${state.restarts > 0 ? "A new premium period began after the answer. " : ""}USCIS's ${period} end on ${on(state.deadline)}${latest}: by then it approves, denies or asks for evidence, or refunds the premium fee. ${state.daysLeft === 0 ? "That's today." : `${countWords(state.daysLeft ?? 0, "business day")} left.`}`;
     case "stopped":
       return `The clock is stopped while USCIS waits for the answer. A new period of ${period} starts the day USCIS receives it.`;
     case "owed":

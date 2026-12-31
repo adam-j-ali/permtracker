@@ -7,8 +7,7 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import type { PastedEstimate } from "@/lib/uscis/pastedInput";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
-
-const count = (n: number): string => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
+import { countWords } from "@convex/lib/format";
 
 /**
  * USCIS's own estimate for a case, from its account's processing-time answer: the days left first, how far along that
@@ -32,7 +31,7 @@ export function AccountEstimate({ estimate: e, today }: { estimate: PastedEstima
           <p className="font-heading text-2xl font-bold">The count has reached zero</p>
         ) : (
           <p className="font-heading text-2xl font-bold">
-            About {count(e.decisionDays)} to a decision
+            About {countWords(e.decisionDays, "day")} to a decision
             <span className="block font-sans text-base font-normal text-soft">
               That&apos;s around {shortDate(e.decisionOn)}, counted from {e.copiedOn === today ? "today" : shortDate(e.copiedOn)}.
             </span>
@@ -45,7 +44,7 @@ export function AccountEstimate({ estimate: e, today }: { estimate: PastedEstima
             </div>{" "}
             <p className="mt-1.5 flex justify-between gap-3 text-sm text-soft">
               <span>
-                Filed {shortDate(e.startedOn)}, {count(waited!)} so far
+                Filed {shortDate(e.startedOn)}, {countWords(waited!, "day")} so far
               </span>{" "}
               <span className="text-right">{shortDate(e.decisionOn)}</span>
             </p>
@@ -58,7 +57,7 @@ export function AccountEstimate({ estimate: e, today }: { estimate: PastedEstima
                 <span aria-hidden="true" className={cn("mt-1.5 size-3 shrink-0 border-2 border-foreground", i === at ? "bg-data-warn" : i < at ? "bg-data-good" : "bg-card")} />
                 <span>
                   {s}
-                  {i === at ? <span className="font-normal text-soft">: next{e.stepDays ? `, in about ${count(e.stepDays)}` : ""}</span> : null}
+                  {i === at ? <span className="font-normal text-soft">: next{e.stepDays ? `, in about ${countWords(e.stepDays, "day")}` : ""}</span> : null}
                 </span>
               </li>
             ))}
@@ -66,7 +65,7 @@ export function AccountEstimate({ estimate: e, today }: { estimate: PastedEstima
         ) : null}{" "}
         <p className="mt-4 text-sm text-muted-foreground">
           <KeepWhole>
-            {(e.setDaysAgo && e.decisionWas ? `USCIS set this ${count(e.setDaysAgo)} earlier, at ${count(e.decisionWas)}. ` : "") +
+            {(e.setDaysAgo && e.decisionWas ? `USCIS set this ${countWords(e.setDaysAgo, "day")} earlier, at ${countWords(e.decisionWas, "day")}. ` : "") +
               "It's USCIS's guess: it drops by one a day, and it can jump back up when USCIS sets a new one." +
               (e.late ? " USCIS marks this case as past its normal time." : "")}
           </KeepWhole>

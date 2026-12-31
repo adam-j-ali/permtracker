@@ -32,6 +32,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { shortMonthName, shortDayName } from "@/lib/dolFormat";
+import { countWords } from "@convex/lib/format";
 
 /**
  * The visual half of the green card timelines page, server-rendered, no
@@ -47,7 +48,6 @@ import { shortMonthName, shortDayName } from "@/lib/dolFormat";
 const label = <T extends { id: string; label: string }>(list: readonly T[], id: string | null) =>
   id ? (list.find((x) => x.id === id)?.label ?? id) : null;
 
-const days = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
 /** " (average 240 days, 9 in 10 within 410)" after a median, where the same days are enough for one. */
 const withAverage = (s: { mean?: number | null; p90?: number | null }) => {
   const words = averageWords(s);
@@ -498,8 +498,8 @@ export function AccountCodes({
 /** A row's H-4 papers in words, durations only: "H-4 extension in 181 days, H-4 work permit in 162 days, filed with the I-539". */
 export function h4Text(h: { extensionDays: number | null; workPermitDays: number | null; together: boolean }): string {
   return [
-    h.extensionDays !== null ? `H-4 extension in ${days(h.extensionDays)}` : null,
-    h.workPermitDays !== null ? `H-4 work permit in ${days(h.workPermitDays)}${h.together ? ", filed with the I-539" : ""}` : null,
+    h.extensionDays !== null ? `H-4 extension in ${countWords(h.extensionDays, "day")}` : null,
+    h.workPermitDays !== null ? `H-4 work permit in ${countWords(h.workPermitDays, "day")}${h.together ? ", filed with the I-539" : ""}` : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -526,7 +526,7 @@ export function ContactOutcomes({ outcomes }: { outcomes: readonly Outcome[] }) 
       <ul className="mt-1 space-y-1 text-base leading-relaxed">
         {shown.map((o) => (
           <li key={o.kind}>
-            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "too few green cards to count yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${days(o.medianToCard)} later${withAverage(o)}` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
+            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "too few green cards to count yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${countWords(o.medianToCard, "day")} later${withAverage(o)}` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
           </li>
         ))}
       </ul>{" "}
@@ -577,7 +577,7 @@ export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; 
   const card =
     r.withCard === 0
       ? "too few have a green card after it to count yet."
-      : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${days(r.medianToCard)} after it${withAverage(r)}` : ""}.`;
+      : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${countWords(r.medianToCard, "day")} after it${withAverage(r)}` : ""}.`;
   const wait = r.waiting === 0 ? "" : ` ${n(r.waiting, "is", "are")} still waiting.`;
   return (
     <div className="max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">

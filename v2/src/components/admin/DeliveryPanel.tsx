@@ -33,11 +33,9 @@ import { cn } from "@/lib/utils";
 import { PagedList } from "@/components/ui/paged-list";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { easternZoneTime } from "@convex/lib/time";
 
 export type Delivery = FunctionReturnType<typeof api.adminDelivery.getDelivery>;
-
-const when = (ms: number) =>
-  new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: EASTERN_TIMEZONE, timeZoneName: "short" });
 
 function ago(ms: number): string {
   const h = Math.floor((Date.now() - ms) / MS_PER_HOUR);
@@ -272,13 +270,13 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
                   </div>{" "}
                   <div className="order-4 col-span-2 tabular-nums lg:order-1 lg:col-span-1">
                     <span className="text-muted-foreground lg:sr-only">{r.status === "queued" ? "Queued " : "Sent "}</span>
-                    {`${when(r.sentAt ?? r.createdAt)} `}
+                    {`${easternZoneTime(r.sentAt ?? r.createdAt)} `}
                   </div>{" "}
                   <div className="order-5 col-span-2 lg:order-2 lg:col-span-1">
                     <span className="text-muted-foreground lg:sr-only">{"Signed up "}</span>
                     {r.signedUpAt ? (
                       <>
-                        <span className="tabular-nums">{when(r.signedUpAt)}</span>{" "}
+                        <span className="tabular-nums">{easternZoneTime(r.signedUpAt)}</span>{" "}
                         <span className="block text-muted-foreground">
                           {`${between(r.signedUpAt, r.sentAt ?? r.createdAt)} before${r.confirmedAt ? `, confirmed after ${between(r.signedUpAt, r.confirmedAt)}` : ", never confirmed"}`}
                         </span>

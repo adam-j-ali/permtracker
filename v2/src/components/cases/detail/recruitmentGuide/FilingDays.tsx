@@ -7,13 +7,13 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { FILING_WINDOW_WAIT_DAYS, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
 import { partDays, recruitmentAnswer, stillNeeded } from "@/lib/recruitment/answer";
 import { GUIDE_PAGES, guidePage, guidePageFor, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
-import { andList } from "@/lib/describe";
 import { daysBetween, easternDay } from "@/lib/time";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { shortDate } from "@convex/lib/months";
 
 import { RecruitmentBeside } from "../recruitment/RecruitmentBeside";
 import { RecruitmentAnswerText } from "./RecruitmentAnswerText";
+import { andWords } from "@convex/lib/format";
 
 const WAGE = guidePage(WAGE_PAGE)!;
 const pageFor = (part: RecruitmentPart): GuidePage => GUIDE_PAGES.find((p) => p.part === part.key)!;
@@ -102,7 +102,7 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
           ) : null}
           {missing.map((p) => (
             <Mend key={p.key} page={pageOf(p)} onOpen={onOpen}>
-              Still to add: {andList(stillNeeded(p, days))}.
+              Still to add: {andWords(stillNeeded(p, days))}.
             </Mend>
           ))}
           {days.pwdDeterminationDate ? null : (

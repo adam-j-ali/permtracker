@@ -190,3 +190,6 @@ export const shortDayOf = (iso: string): string => utcWords(iso, { month: "short
 /** "Sep 2026"; null for no day. */
 export const shortMonthYearOf = (iso: string | null): string | null =>
   iso ? utcWords(iso, { month: "short", year: "numeric" }) : null;
+
+/** "Fri, Sep 11". */
+export const weekdayDayOf = (iso: string): string => utcWords(iso, { weekday: "short", month: "short", day: "numeric" });

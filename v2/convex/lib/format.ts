@@ -99,3 +99,20 @@ export function lowerFirst(words: string): string {
 export function andWords(parts: readonly string[]): string {
   return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
+
+/** A count with its word: "1 case", "2,104 cases". */
+export const countWords = (n: number, one: string, many = `${one}s`): string => `${formatInt(n)} ${n === 1 ? one : many}`;
+
+/** `countWords` with the figure as it is, ungrouped: "1200 days". */
+export const plainCountWords = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** Whole dollars by the currency format, so a negative amount reads "-$5". */
+export const formatUsdWhole = (v: number): string =>
+  v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+/** Whole dollars, or "n/a" where there is no figure. */
+export const formatDollarsOrNa = (n: number | null | undefined): string =>
+  n === null || n === undefined ? "n/a" : formatDollars(n);
+
+/** A ratio as a whole percent, or a dash where there is none. */
+export const formatPercentOrDash = (ratio: number | null): string => (ratio === null ? "-" : `${Math.round(ratio * 100)}%`);

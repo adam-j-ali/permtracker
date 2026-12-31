@@ -47,3 +47,6 @@ export const isPlainObject = <T = Record<string, unknown>>(v: unknown): v is T =
 
 /** Nothing there: undefined, null or an empty string. */
 export const isBlank = (v: unknown): boolean => v === undefined || v === null || v === "";
+
+/** 0 for nothing or an empty string; anything else through `Number`. */
+export const blankAsZero = (v: unknown): number => (v === null || v === undefined || v === "" ? 0 : Number(v));

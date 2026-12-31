@@ -25,24 +25,13 @@ import { shortDate } from "@convex/lib/months";
 import { PagedList } from "@/components/ui/paged-list";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { useFocusNext } from "@/components/ui/use-focus-next";
+import { easternDateTime } from "@convex/lib/time";
 
 export type TimelinesData = FunctionReturnType<typeof api.communityTimelines.listForAdmin>;
 type Row = TimelinesData["waiting"][number];
 
 const BTN =
   "inline-flex min-h-[44px] items-center border-2 border-border px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:text-muted-foreground";
-
-function when(ms: number | null): string {
-  if (!ms) return "";
-  return new Date(ms).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/New_York",
-  });
-}
 
 const day = (iso: string) => shortDate(iso) ?? iso;
 
@@ -123,10 +112,10 @@ function TimelineCard({ r }: { r: Row }) {
           </>
         )}
         <dt className="font-bold">Saved</dt>{" "}
-        <dd>{`${when(r.createdAt)}${r.updatedAt !== r.createdAt ? `, changed ${when(r.updatedAt)}` : ""}${r.asylum ? ", totals only" : r.shared ? ", asked to be listed" : ", medians only"}`}</dd>{" "}
+        <dd>{`${easternDateTime(r.createdAt)}${r.updatedAt !== r.createdAt ? `, changed ${easternDateTime(r.updatedAt)}` : ""}${r.asylum ? ", totals only" : r.shared ? ", asked to be listed" : ", medians only"}`}</dd>{" "}
         {r.reviewedAt ? (
           <>
-            <dt className="font-bold">Decided</dt> <dd>{`${when(r.reviewedAt)}${r.declineReason ? `: ${r.declineReason}` : ""}`}</dd>{" "}
+            <dt className="font-bold">Decided</dt> <dd>{`${easternDateTime(r.reviewedAt)}${r.declineReason ? `: ${r.declineReason}` : ""}`}</dd>{" "}
           </>
         ) : null}
       </dl>{" "}

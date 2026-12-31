@@ -60,6 +60,7 @@ import { looksLikeReceipt } from "@/lib/uscis/receipt";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { countWords } from "@convex/lib/format";
 
 /** The box's label, everywhere it's named. */
 export const FIND_LABEL = "Case number, receipt, employer or question";
@@ -91,8 +92,6 @@ const NAME_GROUPS: ReadonlySet<string> = new Set(["Employers", "Law firms", "Job
 
 /** Three letters and a digit: how a USCIS receipt starts (IOE0...), never how a name does. */
 const RECEIPT_START = /^[a-z]{3}[\s-]*\d/i;
-
-const filings = (n: number) => `${formatInt(n)} ${n === 1 ? "filing" : "filings"}`;
 
 /** Two letters or more, and more letters than digits: a name, not a number being typed. */
 function nameLike(text: string): boolean {
@@ -255,7 +254,7 @@ export function FindBox({ className, source, placeholder, examples, initialValue
           id: `${k.kind.kind} ${r.href}`,
           group: g.heading,
           label: r.name,
-          note: r.live ? `Not published yet, ${formatInt(r.total)} ${r.total === 1 ? "case" : "cases"}` : filings(r.total),
+          note: r.live ? `Not published yet, ${formatInt(r.total)} ${r.total === 1 ? "case" : "cases"}` : countWords(r.total, "filing"),
           href: r.href,
         });
       }
@@ -273,7 +272,7 @@ export function FindBox({ className, source, placeholder, examples, initialValue
     const firstName = out.findIndex((o) => NAME_GROUPS.has(o.group));
     out.splice(readCourtLine(typed).kind && firstName >= 0 ? firstName : out.length, 0, ...courts);
     for (const s of guess.suggestions.slice(0, shown.guess)) {
-      out.push({ id: `guess ${s.href}`, group: "Did you mean", label: s.name, note: `${KIND_NOUN[s.kind]}, ${filings(s.cases)}`, href: s.href });
+      out.push({ id: `guess ${s.href}`, group: "Did you mean", label: s.name, note: `${KIND_NOUN[s.kind]}, ${countWords(s.cases, "filing")}`, href: s.href });
     }
     return out;
   }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, courtPages, asking, guess.suggestions, shown, filedOn, dayHref, consular, consulates]);

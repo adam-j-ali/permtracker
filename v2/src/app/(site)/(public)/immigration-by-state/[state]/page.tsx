@@ -49,7 +49,6 @@ import { formatDays, formatDollars, formatInt } from "@/lib/format";
 import { stateFromSlug, stateSlug } from "@/lib/h1bRanks";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { courtsWaitingIn, IMMIGRATION_STATES, IMMIGRATION_STATES_PATH, immigrationStatePath, placeInWords, STATE_PAGE_DATASETS } from "@/lib/immigrationStates";
-import { andList } from "@/lib/describe";
 import { N400_CIVILIAN } from "@/lib/n400Offices";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -67,6 +66,7 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { warnStateName, WARN_STATE_NAMES } from "@/lib/warnStates";
 import { longDate, monthYear } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
+import { andWords } from "@convex/lib/format";
 
 /** USCIS's category for a family-based I-485; it posts one time for it at each field office. */
 
@@ -144,7 +144,7 @@ function coverage(state: string, o: ServingOffice, offices: number): string {
   if (offices === 1) return "Serves the whole state.";
   const whole = o.counties.length ? `${formatInt(o.counties.length)} ${countyWords(state, o.counties.length)}` : "";
   const parts = o.parts.length ? `parts of ${formatInt(o.parts.length)}` : "";
-  const list = andList([whole, parts].filter(Boolean));
+  const list = andWords([whole, parts].filter(Boolean));
   return list ? `Serves ${list}.` : "";
 }
 
@@ -233,7 +233,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   const layoffs = WARN_STATE_NAMES[code] ? warn?.states.find((s) => s.state === code) : undefined;
   const ranksFirms = firms ? rankedStates(firms).includes(code) : false;
 
-  const officeNames = andList(offices.map((o) => (o.in === code ? o.name : `${o.name} (in ${US_STATE_NAMES[o.in] ?? o.in})`)));
+  const officeNames = andWords(offices.map((o) => (o.in === code ? o.name : `${o.name} (in ${US_STATE_NAMES[o.in] ?? o.in})`)));
   const faqs = [
     { q: `Which USCIS field offices serve ${place}?`, a: `${officeNames}. USCIS assigns an office by ZIP code, and your interview notice names yours.` },
     {
@@ -243,9 +243,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
         : "USCIS posts no N-400 time for the offices that serve it.",
     },
     ...(courts?.length
-      ? [{ q: `Where are the immigration courts in ${place}?`, a: `${andList(courts.map((c) => c.place))}. The court is the one your hearing notice names.` }]
+      ? [{ q: `Where are the immigration courts in ${place}?`, a: `${andWords(courts.map((c) => c.place))}. The court is the one your hearing notice names.` }]
       : []),
-    { q: `Which asylum office covers ${place}?`, a: `${andList(asylum.map(asylumOfficeLabel))}, by USCIS's list of ZIP codes.` },
+    { q: `Which asylum office covers ${place}?`, a: `${andWords(asylum.map(asylumOfficeLabel))}, by USCIS's list of ZIP codes.` },
   ];
 
   const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {

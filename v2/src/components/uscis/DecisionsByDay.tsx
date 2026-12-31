@@ -5,11 +5,10 @@ import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { settledThrough } from "@/lib/uscisMonthPace";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { weekdayDayOf } from "@convex/lib/months";
 
 /** The most days the chart holds: more are thinner than a finger on a phone. */
 const DAYS_SHOWN = 31;
-
-const words = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /**
  * Approved and denied on each day our sample counted, every form together, stacked in the site's status colours. The
@@ -26,8 +25,8 @@ export function DecisionsByDay({ days, picked, hrefFor }: { days: FormDays; pick
     return {
       key: iso,
       value: approved + denied,
-      label: words(iso),
-      tip: `${words(iso)}\n${formatInt(approved)} approved\n${formatInt(denied)} denied`,
+      label: weekdayDayOf(iso),
+      tip: `${weekdayDayOf(iso)}\n${formatInt(approved)} approved\n${formatInt(denied)} denied`,
       now: iso === picked,
       partial: iso > settled,
       ...(href ? { href } : {}),

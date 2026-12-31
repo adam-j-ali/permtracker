@@ -16,6 +16,8 @@ import { formatInt } from "@/lib/format";
 import { PagedList } from "@/components/ui/paged-list";
 import { PagedTable } from "@/components/ui/paged-table";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { countWords } from "@convex/lib/format";
+import { easternDayTime } from "@convex/lib/time";
 
 export type TelegramData = FunctionReturnType<typeof api.adminTelegram.getTelegram>;
 
@@ -28,19 +30,6 @@ const KIND_LABEL: Record<TelegramData["follows"][number]["kind"], string> = {
   month: "USCIS filing month",
   employer: "Employer",
 };
-
-function when(ms: number | null): string {
-  if (!ms) return "";
-  return new Date(ms).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/New_York",
-  });
-}
-
-const count = (n: number, one: string, many: string) => `${formatInt(n)} ${n === 1 ? one : many}`;
 
 function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -73,13 +62,13 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
           label="Open follows"
           value={formatInt(openTotal)}
           note={[
-            count(data.open.case, "case", "cases"),
-            count(data.open.receipt, "receipt", "receipts"),
-            count(data.open.block, "block", "blocks"),
-            count(data.open.bulletin, "bulletin line", "bulletin lines"),
-            count(data.open.queue, "queue month", "queue months"),
-            count(data.open.month, "USCIS month", "USCIS months"),
-            count(data.open.employer, "employer", "employers"),
+            countWords(data.open.case, "case", "cases"),
+            countWords(data.open.receipt, "receipt", "receipts"),
+            countWords(data.open.block, "block", "blocks"),
+            countWords(data.open.bulletin, "bulletin line", "bulletin lines"),
+            countWords(data.open.queue, "queue month", "queue months"),
+            countWords(data.open.month, "USCIS month", "USCIS months"),
+            countWords(data.open.employer, "employer", "employers"),
           ].join(", ")}
         />
         <Figure
@@ -90,7 +79,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
         <Figure
           label="Failed"
           value={formatInt(data.failedLast24h)}
-          note={`${formatInt(data.failedLast7d)} in 7 days; ${count(data.stoppedLast7d, "follow", "follows")} stopped in 7 days`}
+          note={`${formatInt(data.failedLast7d)} in 7 days; ${countWords(data.stoppedLast7d, "follow", "follows")} stopped in 7 days`}
         />
       </dl>{" "}
       {data.capped ? (
@@ -128,11 +117,11 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
                       </span>
                     </td>
                     <td className="p-2">{f.status ?? (f.open ? "Not checked yet" : "Never checked")}</td>
-                    <td className="p-2 whitespace-nowrap">{when(f.createdAt)}</td>
+                    <td className="p-2 whitespace-nowrap">{easternDayTime(f.createdAt)}</td>
                     <td className="p-2">
                       {f.open
-                        ? `Open${f.lastCheckedAt ? `, checked ${when(f.lastCheckedAt)}` : ""}`
-                        : `Stopped ${when(f.closedAt)}${f.failures > 0 ? ` after ${count(f.failures, "failed send", "failed sends")}` : ""}`}
+                        ? `Open${f.lastCheckedAt ? `, checked ${easternDayTime(f.lastCheckedAt)}` : ""}`
+                        : `Stopped ${easternDayTime(f.closedAt)}${f.failures > 0 ? ` after ${countWords(f.failures, "failed send", "failed sends")}` : ""}`}
                     </td>
                   </tr>
                 ))} />
@@ -143,7 +132,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
           <h3 className="font-heading text-lg font-bold">Newest failures</h3>{" "}
           <PagedList listClassName="mt-2 space-y-2" items={data.recentFailures} noun="failures" label="Newest failures" render={(e) => (
               <li key={`${e.at}-${e.operation}`} className="border-2 border-border bg-card p-3 text-sm">
-                <span className="font-bold">{when(e.at)}</span> <span className="font-mono">{e.operation}</span>{" "}
+                <span className="font-bold">{easternDayTime(e.at)}</span> <span className="font-mono">{e.operation}</span>{" "}
                 <span className="[overflow-wrap:anywhere]">{e.message}</span>
               </li>
             )} />

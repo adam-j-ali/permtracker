@@ -10,8 +10,8 @@ import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { DAYS_FOR_USUAL, WINDOW_DAYS, hourAnswer, pastDays, weekdayOf, type DayHours, type HourAnswer, type Passport } from "@/lib/airportDates";
 import { MIN_WEEKDAY_HOUR_PASSENGERS } from "@/lib/airportWaits";
 import { hourWords, waitWords, weekdayWords } from "@/lib/clockWords";
-import { andList } from "@/lib/describe";
 import { monthDayShort } from "@convex/lib/months";
+import { andWords } from "@convex/lib/format";
 
 /** Non-US and US citizens' usual wait at each hour of each weekday (Sunday first), null where too few landed. */
 export type HourGrid = { non: (number | null)[][]; us: (number | null)[][] };
@@ -115,7 +115,7 @@ function DatedAnswer({ code, date, hour, who, usual, usualSpan }: { code: string
     );
   }
   const answer = hourAnswer(found.held, found.days, hour, who);
-  const years = andList([...new Set(found.days.map((d) => d.slice(0, 4)))]);
+  const years = andWords([...new Set(found.days.map((d) => d.slice(0, 4)))]);
   const like = found.holiday
     ? `the ${weekdayWords(weekday).slice(0, -1)} around ${found.holiday} in ${years}`
     : `${weekdayWords(weekday)} within ${WINDOW_DAYS} days of ${monthDayShort(date)} in ${years}`;

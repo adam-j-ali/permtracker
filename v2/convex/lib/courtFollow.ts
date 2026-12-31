@@ -13,7 +13,7 @@
  *
  * Pure apart from the switch, so the pages' forms and the emails read the same words.
  */
-import { formatInt } from "./format";
+import { formatInt, countWords } from "./format";
 import { longDate } from "./months";
 
 const COURT_KEY = "court:";
@@ -60,8 +60,6 @@ export function lastToldCourt(told: readonly string[] | undefined): CourtFigures
   return newest;
 }
 
-const days = (n: number): string => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /** What moved since the last month told, or null when neither figure did or the file is no newer. */
 export function courtMoveSentence(was: CourtFigures, now: CourtFigures): string | null {
   return courtMoveParts(was, now)?.join(". ") ?? null;
@@ -76,11 +74,11 @@ export function courtMoveParts(was: CourtFigures, now: CourtFigures): string[] |
     parts.push(`${formatInt(now.pending)} ${now.pending === 1 ? "case" : "cases"} waiting, ${formatInt(Math.abs(by))} ${by > 0 ? "more" : "fewer"} than on ${longDate(was.asOf)}`);
   }
   if (now.median !== null && (now.median !== was.median || now.fy !== was.fy)) {
-    const head = `The median wait for a decision is ${days(now.median)} in FY${now.fy}`;
+    const head = `The median wait for a decision is ${countWords(now.median, "day")} in FY${now.fy}`;
     parts.push(
       was.median === null ? head
-      : now.fy !== was.fy ? `${head}. It was ${days(was.median)} in FY${was.fy}`
-      : `${head}, ${days(Math.abs(now.median - was.median))} ${now.median > was.median ? "longer" : "shorter"} than then`,
+      : now.fy !== was.fy ? `${head}. It was ${countWords(was.median, "day")} in FY${was.fy}`
+      : `${head}, ${countWords(Math.abs(now.median - was.median), "day")} ${now.median > was.median ? "longer" : "shorter"} than then`,
     );
   }
   // "than then" needs the day named first.

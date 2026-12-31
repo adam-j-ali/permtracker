@@ -6,6 +6,7 @@ import { formatInt } from "@/lib/format";
 import type { WhdCase, WhdSummary } from "@/lib/db/whd";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { shortMonthYearOf } from "@convex/lib/months";
+import { countWords } from "@convex/lib/format";
 
 /**
  * An employer's Wage and Hour Division cases, on its own page: the totals first, the newest cases folded under them.
@@ -26,7 +27,6 @@ const money = (v: number) =>
     minimumFractionDigits: 0,
     maximumFractionDigits: v >= 1000 || Number.isInteger(v) ? 0 : 2,
   });
-const plural = (k: number, one: string, many = `${one}s`) => `${formatInt(k)} ${k === 1 ? one : many}`;
 
 function period(c: WhdCase): string {
   const a = shortMonthYearOf(c.findingsStart);
@@ -37,8 +37,8 @@ function period(c: WhdCase): string {
 
 function caseLine(c: WhdCase): string {
   if (c.violations === 0 && c.backWages === 0) return "No violations found.";
-  const parts = [plural(c.violations, "violation")];
-  if (c.backWages > 0) parts.push(`${money(c.backWages)} in back wages to ${plural(c.workersOwed, "worker")}`);
+  const parts = [countWords(c.violations, "violation")];
+  if (c.backWages > 0) parts.push(`${money(c.backWages)} in back wages to ${countWords(c.workersOwed, "worker")}`);
   if (c.penalties > 0) parts.push(`${money(c.penalties)} in penalties`);
   return `${parts.join(", ")}.${c.repeat ? ` DOL found the violations ${c.repeat}.` : ""}`;
 }
@@ -75,17 +75,17 @@ export function WageHourCases({
         <div className="border-b-2 border-border py-3 sm:border-b-0 sm:border-r-2 sm:pr-4">
           <dt className="text-sm text-muted-foreground">Cases</dt>{" "}
           <dd className="font-heading text-2xl font-bold tabular-nums">{formatInt(summary.cases)}</dd>{" "}
-          <dd className="text-sm">{plural(summary.withViolations, "with violations", "with violations")} found</dd>
+          <dd className="text-sm">{countWords(summary.withViolations, "with violations", "with violations")} found</dd>
         </div>{" "}
         <div className="border-b-2 border-border py-3 sm:border-b-0 sm:border-r-2 sm:px-4">
           <dt className="text-sm text-muted-foreground">Back wages agreed</dt>{" "}
           <dd className="font-heading text-2xl font-bold tabular-nums">{money(summary.backWages)}</dd>{" "}
-          <dd className="text-sm">to {plural(summary.workersOwed, "worker")}</dd>
+          <dd className="text-sm">to {countWords(summary.workersOwed, "worker")}</dd>
         </div>{" "}
         <div className="py-3 sm:pl-4">
           <dt className="text-sm text-muted-foreground">Penalties assessed</dt>{" "}
           <dd className="font-heading text-2xl font-bold tabular-nums">{money(summary.penalties)}</dd>{" "}
-          {summary.repeatCases > 0 ? <dd className="text-sm">{`${plural(summary.repeatCases, "case")} DOL found repeated or willful`}</dd> : null}
+          {summary.repeatCases > 0 ? <dd className="text-sm">{`${countWords(summary.repeatCases, "case")} DOL found repeated or willful`}</dd> : null}
         </div>
       </dl>{" "}
 
@@ -94,8 +94,8 @@ export function WageHourCases({
           {visaFound.map(([label, t]) => (
             <li key={label} className="text-base">
               <span className="mr-2 inline-block bg-soft-warn px-1.5 font-bold">{label}</span>{" "}
-              {plural(t.cases, "case")}, {plural(t.violations, "violation")}
-              {t.backWages > 0 ? `, ${money(t.backWages)} in back wages to ${plural(t.workers, "worker")}` : ""}
+              {countWords(t.cases, "case")}, {countWords(t.violations, "violation")}
+              {t.backWages > 0 ? `, ${money(t.backWages)} in back wages to ${countWords(t.workers, "worker")}` : ""}
               {t.penalties > 0 ? `, ${money(t.penalties)} in penalties` : ""}.{" "}
             </li>
           ))}
@@ -116,8 +116,8 @@ export function WageHourCases({
                 {c.city || c.state ? `, ${[c.city, c.state].filter(Boolean).join(", ")}` : ""}: {caseLine(c)}{" "}
                 {c.visa.map((v) => (
                   <span key={v.program} className="block">
-                    {keepWhole(v.program)}: {plural(v.violations, "violation")}
-                    {v.backWages > 0 ? `, ${money(v.backWages)} to ${plural(v.workers, "worker")}` : ""}
+                    {keepWhole(v.program)}: {countWords(v.violations, "violation")}
+                    {v.backWages > 0 ? `, ${money(v.backWages)} to ${countWords(v.workers, "worker")}` : ""}
                     {v.penalties > 0 ? `, ${money(v.penalties)} in penalties` : ""}.{" "}
                   </span>
                 ))}
