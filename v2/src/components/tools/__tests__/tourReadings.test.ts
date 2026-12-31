@@ -50,7 +50,7 @@ describe("the hub's previews", () => {
     const perm = head({
       value: "75,651",
       label: "PERM cases pending at DOL",
-      wait: { value: "7.8 months", label: "The median wait of the cases DOL decided in December 2026" },
+      wait: { value: "7.8 months", label: "Half the cases DOL decided in December 2026 waited this long or less" },
     });
     const dol: DolNow = { ...noDol, frontier: "May 2026", checkedOn: "December 21, 2026" };
     // Act

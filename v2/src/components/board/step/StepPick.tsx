@@ -66,7 +66,11 @@ export interface StepPickProps {
   today: string;
   /** On a phone, pictures open from their title and total: each after the first, or every one. */
   fold?: "rest" | "all";
+  /** The pictures two to a row on a computer, for a page whose records are read together. */
+  beside?: boolean;
 }
+
+const pictureGrid = (beside: boolean | undefined) => cn("mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0", beside && "xl:grid-cols-2");
 
 interface Loaded {
   pick: Pick;
@@ -565,7 +569,7 @@ export function StepPicturesBoundary(props: StepPickProps) {
   return (
     <Suspense
       fallback={
-        <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0" aria-busy="true">
+        <div className={pictureGrid(props.beside)} aria-busy="true">
           {props.scheme.series.map((s, i) => (
             <Fragment key={s.key}>
               <div
@@ -603,7 +607,7 @@ export function StepPictures(props: StepPickProps) {
     return `${props.scheme.path}${qs ? `?${qs}` : ""}#pick`;
   })();
   return (
-    <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0">
+    <div className={pictureGrid(props.beside)}>
       {series.map(({ scheme, s }, i) => {
         const b = barsOf(s, pick, bounds.today, againstOf(pick, series[0]!.s.workdays));
         if (b.bars.length === 0) return null;

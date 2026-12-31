@@ -78,7 +78,7 @@ describe("today's decisions, one reading on every surface", () => {
     const hero = heroFigures({ frontierMonth: null, lastDay: { date: "2026-11-30", total: 653 }, pending: null, checks: null, today: { reading, now: NOW } }, null);
     const heroRow = hero.find((r) => r.label === "Decided today")!;
     const heroText = text(renderToStaticMarkup(<>{heroRow.value} {heroRow.note}</>));
-    const board = text(renderToStaticMarkup(<NowStrip now={NOW} reading={reading} working={null} waiting={null} wait={null} />));
+    const board = text(renderToStaticMarkup(<NowStrip now={NOW} reading={reading} working={null} waiting={null} />));
     const month = text(renderToStaticMarkup(<MonthToday reading={reading} month="2026-04" label="April 2026" now={NOW} />));
     const day = text(
       renderToStaticMarkup(
@@ -129,8 +129,8 @@ describe("today's decisions, one reading on every surface", () => {
     // Act
     const rows = heroFigures({ frontierMonth: null, lastDay: { date: "2026-12-23", total: 381 }, pending: null, checkedAt: null, today: { reading, now } } as never, null);
     const hero = text(renderToStaticMarkup(<>{rows.map((r) => <p key={r.label}>{r.label} {r.value} {r.note}</p>)}</>));
-    const strip = text(renderToStaticMarkup(<NowStrip now={now} reading={reading} working={null} waiting={null} wait={null} />));
-    const step = text(renderToStaticMarkup(<NowStrip now={now} reading={reading} working={null} waiting={null} wait={null} weekBefore={null} />));
+    const strip = text(renderToStaticMarkup(<NowStrip now={now} reading={reading} working={null} waiting={null} />));
+    const step = text(renderToStaticMarkup(<NowStrip now={now} reading={reading} working={null} waiting={null} weekBefore={null} />));
     const month = text(renderToStaticMarkup(<MonthToday reading={reading} month="2026-04" label="April 2026" now={now} />));
 
     // Assert

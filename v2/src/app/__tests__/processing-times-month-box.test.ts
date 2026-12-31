@@ -63,7 +63,7 @@ describe("the processing times, the board's wait section", () => {
 
 describe("the board has the email box", () => {
   it("right under its figures, above its filing months, with the reached months from our own check", () => {
-    const figures = queue.indexOf('aria-label="The PERM queue in five figures"');
+    const figures = queue.indexOf('aria-label="The PERM queue in four figures"');
     const months = queue.indexOf('<section id="months"');
     const alert = queue.indexOf('<section id="month-alert"');
     const next = queue.indexOf('<section className="mt-6 border-2 shadow-hard', figures);

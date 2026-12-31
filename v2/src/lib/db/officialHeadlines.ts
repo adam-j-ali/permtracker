@@ -132,7 +132,7 @@ async function perm(): Promise<OfficialHeadline | null> {
       ? {
           wait: {
             value: `${(newest.p50 / DAYS_A_MONTH).toFixed(1)} months`,
-            label: `The median wait of the cases DOL decided in ${formatMonth(newest.m)}`,
+            label: `Half the cases DOL decided in ${formatMonth(newest.m)} waited this long or less`,
             ...waitTrend(points),
           },
         }

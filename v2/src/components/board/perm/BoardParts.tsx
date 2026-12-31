@@ -1,5 +1,5 @@
 import { IntentLink } from "@/components/ui/intent-link";
-import { ArrowRightIcon, CalendarCheckIcon, CheckCircleIcon, HourglassMediumIcon, TimerIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, CalendarCheckIcon, CheckCircleIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 import { Fragment, type ReactNode } from "react";
 
 import { Spark } from "@/components/data/FigureVisual";
@@ -29,8 +29,6 @@ export interface NowStripProps {
   now: number;
   /** PERM cases still waiting, by the census, and the day it was read. */
   waiting: { n: number; months: number; on: string | null; trend?: FigureTrend } | null;
-  /** The measured wait: "about 9½ months" and the day of the decisions it was read from. */
-  wait: { headline: string; on: string } | null;
   /**
    * The step page's strip (src/components/board/step/StepPage.tsx): the last whole day gets its own figure, set
    * beside the same weekday a week before it, counted by the same rule. Null when that day couldn't be counted or DOL
@@ -122,7 +120,7 @@ function todayFigure(reading: TodaySoFar, now: number, ownLast = false): { label
   };
 }
 
-export function NowStrip({ working, reading, now, waiting, wait, weekBefore, recent }: NowStripProps) {
+export function NowStrip({ working, reading, now, waiting, weekBefore, recent }: NowStripProps) {
   const ownLast = weekBefore !== undefined;
   const closed = reading ? closedLine(reading.day, reading.today?.counts.decided ?? 0, now) : null;
   const last =
@@ -174,19 +172,6 @@ export function NowStrip({ working, reading, now, waiting, wait, weekBefore, rec
           trend={waiting.trend}
           value={formatInt(waiting.n)}
           note={`PERM cases across ${waiting.months} filing months${waiting.on ? `, by our check on ${monthDay(waiting.on) ?? waiting.on}` : ""}`}
-        />
-      ) : null}{" "}
-      {wait ? (
-        <Figure
-          kind="measured"
-          label={`Cases decided ${monthDay(wait.on) ?? wait.on} waited`}
-          icon={<TimerIcon weight="bold" className="text-primary-text" />}
-          value={wait.headline.replace(/^about /, "")}
-          note={
-            <IntentLink href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
-              How long PERM takes
-            </IntentLink>
-          }
         />
       ) : null}
     </FigureRow>

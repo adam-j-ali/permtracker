@@ -47,7 +47,7 @@ describe("the homepage's every-program band", () => {
   });
 
   it("answers PERM with its median wait when the trend reads one", () => {
-    const wait = { value: "8.0 months", label: "The median wait of the cases DOL decided in December 2026" };
+    const wait = { value: "8.0 months", label: "Half the cases DOL decided in December 2026 waited this long or less" };
     const [perm] = bandCards({ perm: { ...h("pending"), wait } }, null, null);
     expect(stopAnswer(perm!)).toEqual(wait);
   });

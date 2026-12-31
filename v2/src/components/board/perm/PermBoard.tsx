@@ -270,7 +270,6 @@ export async function PermBoard({
     { id: "your-month", label: "Your month" },
     { id: "pace", label: "How fast" },
     { id: "still-waiting", label: "Still waiting" },
-    { id: "how-long", label: "How long" },
   ];
   // The first screens' buttons: every open filing month, and a page behind each.
   const monthTiles = homeMonths(census.months, frontMonth, today.slice(0, 7));
@@ -287,7 +286,7 @@ export async function PermBoard({
   const newestCensus = census.months.at(-1);
   const reviewSaid = reviewNow === null ? null : `${formatInt(reviewNow)} in analyst review`;
   const working = line?.month ?? dolMonth;
-  const pace = recentDecided.length > 0 ? `About ${formatInt(Math.round(recentDecided.reduce((n, d) => n + d.n, 0) / recentDecided.length))} a working day lately` : null;
+  const pace = recentDecided.length > 0 ? `About ${formatInt(Math.round(recentDecided.reduce((n, d) => n + d.n, 0) / recentDecided.length))} a working day` : null;
   const thisYear = bars.decided.fy.at(-1);
   const yearSaid = thisYear ? `${formatInt(thisYear.decided)} decided in ${thisYear.label}` : null;
   const fold = (title: ReactNode, figure: ReactNode, children: ReactNode, wide = false) =>
@@ -381,8 +380,9 @@ export async function PermBoard({
       }
       now={
         // Where DOL is, today so far with the read's time, the last whole day against the same weekday a week before,
-        // what's still waiting, and the wait. DOL's month in lime, the colour that marks DOL's line on the bars below.
-        <section aria-label="The PERM queue in five figures">
+        // and what's still waiting. The wait is the answer at the top of the page, so it isn't said again here. DOL's
+        // month in lime, the colour that marks DOL's line on the bars below.
+        <section aria-label="The PERM queue in four figures">
           <NowStrip
             now={now}
             reading={reading}
@@ -402,21 +402,19 @@ export async function PermBoard({
                 : null
             }
             waiting={{ n: census.pending, months: census.months.length, on: census.asOf ?? null, trend: backlogTrend(permBoard?.flow) }}
-            wait={lead.measured && lead.headline ? { headline: lead.headline, on: lead.measured.on } : null}
-          />{" "}
-          <p className="mt-3 text-base text-soft">DOL&apos;s Atlanta National Processing Center decides PERM applications.</p>
+          />
         </section>
       }
       pick={fold(
         "Look up any day, week or month",
         lastDay,
-        <SearchParamsBoundary>
-          <StepPickPanel
-            scheme={PERM_STEP}
-            records={records}
-            today={stepToday}
-          />
-        </SearchParamsBoundary>,
+        // The picked period drawn right under its controls, so a pick is seen where it's made.
+        <>
+          <SearchParamsBoundary>
+            <StepPickPanel scheme={PERM_STEP} records={records} today={stepToday} />
+          </SearchParamsBoundary>{" "}
+          <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} beside />
+        </>,
       )}
       pictures={
         <>
@@ -445,7 +443,7 @@ export async function PermBoard({
               filing month opens its own page, its days and its cases. */}
           {fold(
             "Every filing month, older ones too",
-            `${formatInt(census.pending)} still waiting, ${census.months.length} months`,
+            `${census.months.length} months, decided and still waiting`,
             <section id="months" aria-labelledby="months-h" className="mt-10 scroll-mt-24">
             <h2 id="months-h" className={SECTION_TITLE}>
               Every filing month
@@ -490,20 +488,27 @@ export async function PermBoard({
                 </>, true)
             : null}{" "}
 
-          {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />)}{" "}
-
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? longFold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
+          {decisions ? longFold("Every decision, by month and year", [pace, yearSaid].filter(Boolean).join(", ") || null, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
+
+          <span id="how-long" className="block scroll-mt-24" />{" "}
+          {/* How long PERM takes, at its old address: our measured wait first, then DOL's own figures (once /perm-processing-times). */}
+          {longFold("PERM processing times", lead.headline ? lead.headline.replace(/^about /, "About ") : null, <WaitSection />)}{" "}
+            <SkipTheWait from="perm" wait={heads.perm?.wait ? `about ${heads.perm.wait.value}` : undefined} />{" "}
+          <SectionNext
+            label="Next steps after PERM"
+            steps={[{ href: "/uscis-processing-times/i-140", label: "The step after PERM: the I-140" }]}
+          />{" "}
 
           </BoardPart>{" "}
 
           <BoardPart id="still-waiting" title="Who's still waiting">
           {fold(
-            `What the ${formatInt(census.pending)} waiting cases are doing`,
+            "What the waiting cases are doing",
             reviewSaid,
           <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
             <h2 className={SECTION_TITLE}>
-              What the {formatInt(census.pending)} waiting cases are doing
+              What the waiting cases are doing
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Analyst review moves in filing order, and the other two don&rsquo;t.
@@ -572,6 +577,7 @@ export async function PermBoard({
                 <KeepWhole>{"EB-2 or EB-3: what the jobs require"}</KeepWhole>,
                 <KeepWhole>{`${formatShareOf(ebSplit.eb2, ebSplit.eb2 + ebSplit.eb3)} meet the EB-2 bar`}</KeepWhole>,
                 <EbSplit split={ebSplit} className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border" />,
+                true,
               )
             : null}{" "}
 
@@ -608,17 +614,6 @@ export async function PermBoard({
           {filings ? longFold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
 
           </BoardPart>{" "}
-
-          <BoardPart id="how-long" title="How long PERM takes">
-          {/* How long PERM takes: our measured wait first, then DOL's own figures (once /perm-processing-times). */}
-          {longFold("PERM processing times", lead.headline ? lead.headline.replace(/^about /, "About ") : null, <WaitSection />)}{" "}
-            <SkipTheWait from="perm" wait={heads.perm?.wait ? `about ${heads.perm.wait.value}` : undefined} />{" "}
-          <SectionNext
-            label="Next steps after PERM"
-            steps={[{ href: "/uscis-processing-times/i-140", label: "The step after PERM: the I-140" }]}
-          />{" "}
-
-          </BoardPart>
         </>
       }
       how={
@@ -628,7 +623,7 @@ export async function PermBoard({
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6 [&>*]:min-w-0">
             <NoteBanner alert>
               <p>
-                DOL has never published how many cases wait in its line, and since
+                DOL&rsquo;s Atlanta National Processing Center decides PERM applications. DOL has never published how many cases wait in its line, and since
                 October 31, 2026 it doesn&rsquo;t print which month it&rsquo;s working
                 either. Its disclosure files carry no pending rows, so the backlog
                 can&rsquo;t be derived from them. PERM Tracker counts it from DOL&rsquo;s
