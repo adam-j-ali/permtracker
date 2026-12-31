@@ -301,7 +301,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, wo
           </ul>
         ) : null}{" "}
         {view.isMain && view.candidates.length > 0 ? (
-          <Fold name="link-a-case" summary="Link a case you've already added" filled={view.members.length === 0}>
+          <Fold name="link-a-case" summary="Link a case you've already added">
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
                 <div>
