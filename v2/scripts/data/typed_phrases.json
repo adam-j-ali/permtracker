@@ -29,6 +29,7 @@
   "su": "/uscis-silent-updates",
   "soft touch": "/uscis-silent-updates",
   "fta0 how long until approval": "/uscis-silent-updates",
+  "how many silent updates before i485 approval": "/uscis-silent-updates#before-approval",
   "api update": "/uscis-silent-updates",
   "perm check": "/perm-case-status",
   "pwd tracker": "/pwd-cases",

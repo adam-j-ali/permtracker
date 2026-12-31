@@ -98,7 +98,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-silent-updates",
     llms: "data",
     about:
-      "How long people's USCIS accounts took to show a first silent update or code, the gap between two, what came next and the stage they came in, by office, category, country and form, from what people posted publicly and shared here. Updates came more often just before approvals, but most updates weren't followed by one within 30 days.",
+      "How many silent updates come before an I-485 approval, how often they come, when the first one comes and what comes after FTA0. How long people's USCIS accounts took to show a first silent update or code, the gap between two, what came next and the stage they came in, by office, category, country and form, from what people posted publicly and shared here. Updates came more often just before approvals, but most updates weren't followed by one within 30 days.",
   },
   {
     path: "/uscis-case-statuses",

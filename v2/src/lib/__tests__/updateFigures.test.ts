@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { numberQuestions } from "../updateQuestions";
 import { afterWords, moreJustBefore, nextWords, parseUpdateFigures, parseUpdatesAsk, spanWords, updatesKey, updatesQuery } from "../updateFigures";
 
 /** The shape update_view stores (scripts/lib_reported_summary.py), with figures that are made up. */
@@ -10,6 +11,7 @@ const STORED = {
   updates: 340,
   silent: 250,
   perPerson: { n: 120, p25: 1, median: 2, p75: 4 },
+  untilApproval: { n: 40, p25: 1, median: 3, p75: 5 },
   first: null,
   gap: { n: 210, p25: 6, median: 14, p75: 29 },
   days: [{ day: "2026-12-29", people: 2 }],
@@ -70,5 +72,16 @@ describe("what the figures say", () => {
     expect(nextWords({ step: "approved", n: 60, median: 18, in14: 0.116, in30: null })).toBe("Middle wait 18 days · 12 in 100 within 14 days");
     expect(nextWords({ step: "interview", n: 34, median: null, in14: 0.001, in30: 0 })).toBe("fewer than 1 in 100 within 14 days · 0 in 100 within 30 days");
     expect(afterWords({ days: 30, of: 300, share: 0.1719 })).toBe("About 17 in 100 updates were followed by an approval within 30 days.");
+  });
+});
+
+describe("the number questions", () => {
+  const figures = parseUpdateFigures(JSON.stringify(STORED))!;
+
+  it("asks only what a figure answers, naming its count and day", () => {
+    expect(numberQuestions({ i485: null, silent: null, fta0: null })).toEqual([]);
+    const asked = numberQuestions({ i485: figures, silent: figures, fta0: figures });
+    expect(asked.map((n) => n.id)).toEqual(["before-approval", "how-often", "after-fta0-approval"]);
+    expect(asked[0]!.a).toContain("40 people approved, counted December 30, 2026");
   });
 });
