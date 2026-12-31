@@ -32,6 +32,11 @@ export interface TpsDesignation {
   uscis?: { words: string; updated: string; url: string };
   /** The notice's period has ended with no newer notice, and USCIS says holders keep TPS until DHS announces more. */
   continues?: true;
+  /**
+   * The period was extended by the law itself, since DHS decided nothing in time: nobody re-registers for it, so
+   * `reregistration` is the window before it. `decisionDue` is the day the notice says DHS must decide the next one by.
+   */
+  extendedByItself?: { decisionDue: string };
   /** The work permits the notice itself extended: through which day, and the "Card Expires" dates it covers. */
   workPermits?: TpsWorkPermits;
   /** The termination day the notice's own DATES line set, where a court's order or USCIS's page later moved it. */
@@ -97,7 +102,8 @@ export function reregistrationWindow(country: unknown, today: string): Reregistr
   if (!d || d.status !== "designated" || !d.reregistration || !DAY.test(today)) return null;
   const { opens, closes } = d.reregistration;
   const state: ReregistrationState = today < opens ? "upcoming" : today > closes ? "closed" : "open";
-  return { state, opens, closes, period: d.period, notice: d.notice };
+  // The window belongs to the period before one the law extended by itself.
+  return { state, opens, closes, period: d.extendedByItself ? null : d.period, notice: d.notice };
 }
 
 /**
@@ -129,6 +135,19 @@ export function workPermitLine(d: TpsDesignation, today: string, day: (iso: stri
 }
 
 /**
+ * What an extension by the law itself means, in two sentences: how long TPS runs and that nobody re-registers for it,
+ * then the day DHS has to decide by while that's ahead. Null where the period wasn't extended that way or has passed.
+ */
+export function extensionLines(d: TpsDesignation, today: string, day: (iso: string) => string): string[] | null {
+  if (!d.extendedByItself || !d.period || d.period.to < today) return null;
+  const { decisionDue } = d.extendedByItself;
+  return [
+    `TPS for ${d.name} is extended through ${day(d.period.to)}, and nobody has to re-register for this extension.`,
+    ...(decisionDue >= today ? [`DHS has until ${day(decisionDue)} to decide whether it goes on after that.`] : []),
+  ];
+}
+
+/**
  * What a TPS case's page says under its re-registration step: where the country's window stands on `today`, or its
  * last window, or the day its TPS ends, in sentences; USCIS's own words where its page says more than the notice; and
  * the notice itself. Null with no country picked, or one with no entry. `day` writes a date the way the page does.
@@ -147,7 +166,9 @@ export function tpsCountryNote(
   } else {
     const w = reregistrationWindow(factsOf(c).tpsCountry, today);
     const done = reregisteredForCurrentPeriod(c);
-    if (w && w.state === "open" && !done) lines.push(`Re-registration for ${d.name} is open through ${day(w.closes)}.`);
+    const extension = extensionLines(d, today, day);
+    if (extension) lines.push(...extension);
+    else if (w && w.state === "open" && !done) lines.push(`Re-registration for ${d.name} is open through ${day(w.closes)}.`);
     else if (w && w.state === "upcoming" && !done) lines.push(`Re-registration for ${d.name} opens ${day(w.opens)} and closes ${day(w.closes)}.`);
     else if (w) {
       const period = d.period ? `, for the period through ${day(d.period.to)}` : "";

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
-import { workPermitLine } from "@convex/lib/tps";
+import { tpsCountryNote, workPermitLine } from "@convex/lib/tps";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
-import { newerNotices, openWindows, tpsNow, tpsRow, tpsRows } from "@/lib/tpsPage";
+import { newerNotices, openWindows, tpsNow, tpsRow, tpsRows, untilLine } from "@/lib/tpsPage";
 
 const byCode = (code: string) => DESIGNATIONS.find((d) => d.country === code)!;
 
@@ -25,6 +25,26 @@ describe("where a country's TPS stands on a day", () => {
     expect(workPermitLine(sudan, "2027-02-16", (d) => d)).not.toBeNull();
     expect(workPermitLine(sudan, "2027-02-17", (d) => d)).toBeNull();
     expect(workPermitLine(byCode("LB"), "2026-12-22", (d) => d)).toContain("is 2026-11-27 or 2026-05-27.");
+  });
+
+  it("runs Ukraine's TPS to the day its extension sets, with the cards the notice extends and nobody asked to re-register", () => {
+    // Document 2026-26671: "automatically extended for six months, from October 20, 2026, through April 19, 2027."
+    const ukraine = byCode("UA");
+    const row = tpsRow(ukraine, "2026-12-31");
+    expect(row).toMatchObject({ state: "in-force", until: "2027-04-19" });
+    expect(untilLine(row, "2026-12-31")).toBe(
+      "TPS for Ukraine is extended through April 19, 2027, and nobody has to re-register for this extension. DHS has until February 18, 2027 to decide whether it goes on after that.",
+    );
+    // The day DHS had to decide by has passed, so it isn't named as ahead.
+    expect(untilLine(row, "2027-02-19")).toBe("TPS for Ukraine is extended through April 19, 2027, and nobody has to re-register for this extension.");
+    // The notice's own list: four card dates, and any date on or after April 20 2026 and before October 19 2026.
+    expect(workPermitLine(ukraine, "2026-12-31", (d) => d)).toBe(
+      "A TPS work permit (category A-12 or C-19) works through 2027-04-19 if its “Card Expires” date is 2026-10-19; any date from 2026-04-20 up to 2026-10-19; 2025-04-19; 2024-10-20; or 2023-10-19.",
+    );
+    expect(workPermitLine(ukraine, "2027-04-20", (d) => d)).toBeNull();
+    const note = tpsCountryNote({ tpsCountry: "UA" }, "2026-12-31", (d) => d)!;
+    expect(note.lines[0]).toBe("TPS for Ukraine is extended through 2027-04-19, and nobody has to re-register for this extension.");
+    expect(tpsNow("Can I still work with TPS from Ukraine?", "2026-12-31")!.join(" ")).toContain("works through April 19, 2027");
   });
 
   it("gives no last day where USCIS says TPS goes on past the notice's period, or the sources disagree", () => {
