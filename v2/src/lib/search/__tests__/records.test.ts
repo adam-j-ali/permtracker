@@ -1060,3 +1060,17 @@ describe("immigration appeals as counts", () => {
     ]);
   });
 });
+
+describe("a name the source types in any capitals", () => {
+  it("is one group, in a mixed-case spelling, and picking it finds every row", async () => {
+    const mixed = new DatabaseSync(":memory:");
+    makeRecords(mixed);
+    mixed.exec("DELETE FROM whd_cases");
+    ["NEW  YORK", "New York", "new york,", "Boston"].forEach((city, i) =>
+      mixed.prepare("INSERT INTO whd_cases (case_id, city) VALUES (?, ?)").run(`c${i}`, city));
+    const plan = planRecords(ask("wage-hour-cases", { group: ["city"] }), null, 1, 25, null);
+    const got = mixed.prepare(plan.sql).all(...(plan.args as never[])) as { city: string; n: number }[];
+    expect(got.map((r) => [r.city, r.n])).toEqual([["New York", 3], ["Boston", 1]]);
+    mixed.close();
+  });
+});

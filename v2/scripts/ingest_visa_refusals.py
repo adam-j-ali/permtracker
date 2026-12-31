@@ -242,7 +242,7 @@ def read_table(fy: int, body: list[dict], totals: list | None, label: str) -> di
     for i, g in enumerate(groups, start=1):
         figures = next(x["figures"] for x in g if x["figures"] is not None)
         code = _join_code([w for x in g for w in x["code"]])
-        ground = " ".join(" ".join(w for x in g for w in x["desc"]).split())
+        ground = " ".join(" ".join(w for x in g for w in x["desc"]).split()).replace("\u2212", "-")
         if not code or not ground:
             raise Refusal(f"{label}: ground {i} has no {'code' if not code else 'description'} ({code or ground!r})")
         grounds.append({"line": i, "ground_code": code, "ground": ground,

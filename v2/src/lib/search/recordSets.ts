@@ -203,7 +203,7 @@ const H1B_APPROVALS: RecordSet = {
     { key: "employer", label: "Petitioner", kind: "text", sql: "employer", words: true, group: true },
     { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2009 },
     { key: "state", label: "Petitioner state", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
-    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true, anyCase: true },
     { key: "zip", label: "ZIP code", kind: "text", sql: "zip" },
     {
       key: "naics_sector",
@@ -247,7 +247,7 @@ const H2A_APPROVALS: RecordSet = {
     { key: "employer", label: "Employer", kind: "text", sql: "employer", words: true, group: true },
     { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: H2A_FIRST_FY },
     { key: "state", label: "Employer state", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
-    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true, anyCase: true },
     {
       key: "naics_sector",
       label: "Industry",
@@ -615,9 +615,9 @@ const SEVP_SCHOOLS: RecordSet = {
   table: "sevp_schools",
   base: "dropped = 0",
   fields: [
-    { key: "school", label: "School", kind: "text", sql: "school", words: true, group: true },
+    { key: "school", label: "School", kind: "text", sql: "school", words: true, group: true, anyCase: true },
     { key: "campus", label: "Campus", kind: "text", sql: "campus", words: true },
-    { key: "city", label: "City", kind: "text", sql: "city", words: true, group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", words: true, group: true, anyCase: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
     { key: "f1", label: "Takes F-1 students", kind: "choice", sql: "f1", numeric: true, choices: YES_NO },
     { key: "m1", label: "Takes M-1 students", kind: "choice", sql: "m1", numeric: true, choices: YES_NO },
@@ -1685,7 +1685,7 @@ const IV_ISSUED: RecordSet = {
       choices: { fsc: "Country charged to", post: GREEN_CARD_FIELD_LABELS.consularPost },
       note: "State counts every visa twice: once under the country it's charged to, once under the consulate that issued it.",
     },
-    { key: "place", label: "Country or consulate", kind: "text", sql: "key", words: true, group: true },
+    { key: "place", label: "Country or consulate", kind: "text", sql: "key", words: true, group: true, anyCase: true },
     { key: "category", label: "Category", kind: "choice", sql: "category", choices: Object.fromEntries(ALL_CATEGORIES.map((c) => [c, c])) },
     { key: "visa_class", label: "Visa class", kind: "text", sql: "visa_class", words: true, group: true },
     count("issued", "Visas issued", { sql: "n", bands: [1, 10, 100, 1000] }),
@@ -1715,7 +1715,7 @@ const NIV_ISSUED: RecordSet = {
   table: "niv_issuances",
   fields: [
     { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month" },
-    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true },
+    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true, anyCase: true },
     // "+" keeps SQLite off the class's own index (visa_class, month) for a count by class: walking it fetched every
     // row of every month to test the consulate (10.8 s for one consulate's 24 months, Dec 14 2026), where the key's
     // month range reads only those months.
@@ -1744,7 +1744,7 @@ const VISA_REFUSALS: RecordSet = {
   table: "visa_refusals",
   fields: [
     { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2000 },
-    { key: "ground", label: "Ground", kind: "text", sql: "ground", words: true, group: true },
+    { key: "ground", label: "Ground", kind: "text", sql: "ground", words: true, group: true, anyCase: true },
     { key: "code", label: "Section of the law", kind: "text", sql: "ground_code", words: true, group: true },
     count("iv_found", "Immigrant visa refusals", { bands: [0, 1, 100, 1000, 10_000] }),
     count("iv_overcome", "Immigrant visa refusals overcome"),
@@ -1779,7 +1779,7 @@ const IV_SCHEDULING: RecordSet = {
   table: "iv_scheduling",
   fields: [
     { key: "as_of", label: "State's update", kind: "date", sql: "as_of" },
-    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true },
+    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true, anyCase: true },
     { key: "category", label: "Category", kind: "choice", sql: "category", choices: IV_CATEGORY_LABEL },
     {
       key: "month",
@@ -1854,7 +1854,7 @@ const VISA_WAITS: RecordSet = {
   base: `post_key <> '${DEPARTMENT_KEY}'`,
   fields: [
     { key: "reading", label: "State's update", kind: "date", sql: "reading" },
-    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true },
+    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true, anyCase: true },
     { key: "column", label: "Visa and wait", kind: "choice", sql: WAIT_COLUMN, choices: Object.fromEntries(WAIT_COLUMNS.map((c) => [waitColumnChoice(c.key), c.label])) },
     { key: "interview", label: "Interview", kind: "choice", sql: "interview", choices: { required: "Interview required", waiver: "Interview waived" } },
     { key: "wait_text", label: "As State printed it", kind: "text", sql: "wait_text" },
@@ -2036,7 +2036,7 @@ const WHD_CASES: RecordSet = {
   fields: [
     { key: "name", label: "Employer", kind: "text", sql: "COALESCE(NULLIF(legal_name, ''), trade_name)", words: true, group: true },
     { key: "trade_name", label: "Trade name", kind: "text", sql: "trade_name", words: true },
-    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true, anyCase: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
     { key: "industry", label: "Industry", kind: "text", sql: "naics_title", group: true },
     { key: "findings_start", label: "Findings from", kind: "date", sql: "findings_start" },
@@ -2074,7 +2074,7 @@ const OSHA_INSPECTIONS: RecordSet = {
   table: "osha_inspections",
   fields: [
     { key: "name", label: "As inspected", kind: "text", sql: "estab_name", words: true, group: true },
-    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true, anyCase: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
     { key: "type", label: "Why OSHA came", kind: "choice", sql: "insp_type", choices: OSHA_TYPE_WORDS },
     { key: "scope", label: "Safety or health", kind: "choice", sql: "safety_health", choices: { S: "Safety", H: "Health" } },
@@ -2111,7 +2111,7 @@ const PPP_LOANS: RecordSet = {
   table: "ppp_loans",
   fields: [
     { key: "name", label: "Borrower", kind: "text", sql: "name", words: true, group: true },
-    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true, anyCase: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
     { key: "approved", label: "Approved", kind: "date", sql: "approved" },
     { key: "draw", label: "Draw", kind: "choice", sql: "draw", choices: { PPP: "First draw", PPS: "Second draw" } },
@@ -2143,7 +2143,7 @@ const TAA_PETITIONS: RecordSet = {
   table: "taa_petitions",
   fields: [
     { key: "name", label: "Company", kind: "text", sql: "name", words: true, group: true },
-    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true, anyCase: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
     { key: "group_type", label: "Workers in", kind: "choice", sql: "group_type", choices: { Production: "Production", Service: "Services", Mix: "Both" } },
     { key: "product", label: "Product or service", kind: "text", sql: "product", words: true },
@@ -2175,7 +2175,7 @@ const SAM_EXCLUSIONS: RecordSet = {
   table: "sam_exclusions",
   fields: [
     { key: "name", label: "Excluded", kind: "text", sql: "name", words: true, group: true },
-    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true, anyCase: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
     { key: "classification", label: "Kind", kind: "text", sql: "classification", group: true },
     { key: "exclusion", label: "Exclusion", kind: "text", sql: "kind", group: true },
@@ -2486,7 +2486,7 @@ const JOB_ORDERS: RecordSet = {
     },
     { key: "job_title", label: "Job, as the employer wrote it", kind: "text", sql: "job_title", words: true, group: true },
     { key: "soc_title", label: "Job", kind: "text", sql: "soc_title", group: true },
-    { key: "worksite_city", label: "Work city", kind: "text", sql: "worksite_city", group: true },
+    { key: "worksite_city", label: "Work city", kind: "text", sql: "worksite_city", group: true, anyCase: true },
     { key: "worksite_state", label: "Work state", kind: "choice", sql: "worksite_state", choices: STATES, pattern: STATE_RE },
     count("workers", "Workers wanted", { bands: [1, 5, 20, 100] }),
     count("workers_foreign", "Foreign workers asked for"),
@@ -3746,7 +3746,7 @@ const ICE_FACILITIES: RecordSet = {
   fields: [
     { key: "name", label: "Facility, as ICE names it", kind: "text", sql: "name", words: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
-    { key: "city", label: "City", kind: "text", sql: "city", words: true, group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", words: true, group: true, anyCase: true },
     { key: "aor", label: "ICE field office area", kind: "text", sql: "aor", group: true },
     { key: "type", label: "Type, as ICE codes it", kind: "text", sql: "type", group: true },
     { key: "holds", label: "Holds", kind: "text", sql: "holds", group: true },

@@ -51,6 +51,14 @@ def one_visa(visa: str | None) -> str | None:
     return _STATUSES["same"].get(visa, visa) if visa else visa
 
 
+def one_spelling(counts: dict[str, int]) -> dict[str, int]:
+    """A typed field's counts, one entry for each name whatever its capitals and spacing, under its commonest spelling."""
+    held: dict[str, list[tuple[int, str]]] = {}
+    for value, n in counts.items():
+        held.setdefault(" ".join(value.casefold().split()), []).append((n, value))
+    return {max(spellings)[1]: sum(n for n, _ in spellings) for spellings in held.values()}
+
+
 def country_label(name: str) -> str:
     """A country in DOL's capitals as a page reads it: TRINIDAD AND TOBAGO is Trinidad and Tobago."""
     return _COUNTRIES["labels"].get(name) or _in_title_case(name)

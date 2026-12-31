@@ -98,6 +98,8 @@ def main() -> int:
           len({iv.group_key(n) for n in ("China-Mainland born", "China - mainland born", "China – mainland born")}), 1)
 
     print(f"{N} checks")
+    check("a post and a place read one way", [iv.one_place(n) for n in ("Rio De Janeiro", "Port Au Prince", "China – mainland born", "China-Mainland born", "China - Taiwan born", "Hong Kong S.A.R", "London")],
+          ["Rio de Janeiro", "Port-au-Prince", "China - mainland born", "China - mainland born", "China - Taiwan born", "Hong Kong S.A.R.", "London"])
     for f in FAILS:
         print("FAIL", f)
     if FAILS:

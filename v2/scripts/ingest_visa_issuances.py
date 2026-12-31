@@ -106,6 +106,19 @@ def category_of(symbol: str) -> str:
     return "Other"
 
 
+#: The names State's monthly files print more than one way, by the one kept.
+_PLACE_SPELLINGS = {"rio de janeiro": "Rio de Janeiro", "port of spain": "Port of Spain", "dar es salaam": "Dar es Salaam",
+                    "port au prince": "Port-au-Prince", "port-au-prince": "Port-au-Prince", "chennai ( madras)": "Chennai (Madras)",
+                    "hong kong s.a.r": "Hong Kong S.A.R."}
+_BORN = re.compile(r"\s*[-–]\s*(mainland|taiwan) born", re.I)
+
+
+def one_place(name: str) -> str:
+    """A post or a place under the one spelling our tables hold."""
+    named = _BORN.sub(lambda m: f" - {'mainland' if m[1].lower() == 'mainland' else 'Taiwan'} born", name)
+    return _PLACE_SPELLINGS.get(named.lower(), named)
+
+
 def group_key(name: str) -> str:
     """One key per country or post across State's spellings: "China-Mainland
     born" (2017) and "China - mainland born" (2024) are one place."""
@@ -173,7 +186,7 @@ def from_xlsx(data: bytes, label: str) -> dict[tuple[str, str], int]:
             continue
         if not name or not SYMBOL.match(symbol) or not NUMBER.match(count.replace(".0", "")):
             continue
-        key = (name, symbol)
+        key = (one_place(name), symbol)
         rows[key] = rows.get(key, 0) + int(float(count.replace(",", "")))
     total_check(rows, grand, label)
     return rows
@@ -226,7 +239,7 @@ def rows_from_lines(lines: Iterable[list[dict]], label: str, symbol: re.Pattern[
         name = text or name
         if not name:
             continue
-        key = (name, sym)
+        key = (one_place(name), sym)
         rows[key] = rows.get(key, 0) + count
     total_check(rows, grand, label, min_rows, tolerance, gaps)
     return rows

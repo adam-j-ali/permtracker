@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 
 from ingest_perm_disclosure import worker_fields
-from lib_workers import _COUNTRIES, country_label, display, one_country, one_visa
+from lib_workers import _COUNTRIES, country_label, display, one_country, one_spelling, one_visa
 
 failures = 0
 
@@ -31,6 +31,8 @@ def main() -> int:
     check("a country reads in ordinary capitals",
           [country_label(c) for c in ("TRINIDAD AND TOBAGO", "COTE D'IVOIRE", "BURMA (MYANMAR)", "GUINEA-BISSAU")],
           ["Trinidad and Tobago", "Côte d'Ivoire", "Burma (Myanmar)", "Guinea-Bissau"])
+    check("a typed school is one whatever its capitals and spacing, under its commonest spelling",
+          one_spelling({"MIT": 2, "mit": 1, "Ohio  State": 1, "OHIO STATE": 3}), {"MIT": 3, "OHIO STATE": 4})
     check("a status reads in words, and a visa as itself",
           [display("visa_class", v) for v in ("NOT IN USA", "PAROLEE", "H-1B", "")],
           ["Living abroad", "Paroled into the U.S.", "H-1B", "Not stated"])

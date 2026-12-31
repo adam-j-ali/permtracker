@@ -98,6 +98,9 @@ for cat, line, want in (("EB-2 NIW", None, "eb2-niw"), ("EB-1A", None, "eb1a"), 
 check(st.post_name("ho-chi-minh-city") == "Ho Chi Minh City" and st.post_name("rio-de-janeiro") == "Rio de Janeiro" and st.post_name(None) is None,
       "a consulate's name from its slug")
 check(st.found_in(["telegram", "discord-eb-aos", "la-fo-2026", "sfv-filers"]) == "Community sheet, Discord, Telegram", "a sheet's own name is never printed")
+check([st.held_words(v) for v in ("H1b", "H-1B", "F-1 STEM OPT", "F1-OPT", "O-1", "EB-2", None)]
+      == ["H1B", "H1B", "F1 STEM OPT", "F1 OPT", "O1", "EB-2", None], "a held status is written one way, sentences and categories left")
+check(st.country_of("Rest of World") == st.country_of("ROW") == "Rest of the world", "the rest of the world is one country line")
 
 if FAILED:
     sys.exit(f"{len(FAILED)} failed")

@@ -437,6 +437,14 @@ def main() -> int:
     check(got["quiet"] == {"2026-11-02": ["2026-11-02", 0]}, f"an employer with none says none (got {got.get('quiet')})", f)
     check(got["monthly"] == {"2026-04": ["2026-05-01", 1]}, f"a month alone counts from the next month, and not past the data (got {got.get('monthly')})", f)
     check(set(got) == {"acme", "quiet", "monthly"}, f"a notice no employer matched has no entry (got {sorted(got)})", f)
+    from lib_warn import tidy_words
+    check([tidy_words(k, None, None)[0] for k in ("Layoff, Permanent", "Permanent Layoff", "Layoff Unknown at this time", "Closing", "2", None)]
+          == ["Layoff Permanent", "Layoff Permanent", "Layoff", "Closure", "2", None], "one spelling a layoff kind", f)
+    check([tidy_words(None, c, None)[1] for c in ("Prince George’ s", "SUSQUEHANNA", "N/A", "Cook County")]
+          == ["Prince George's", "Susquehanna", None, "Cook County"], "one spelling a county, and no answer is none", f)
+    check([tidy_words(None, None, i)[2] for i in ("31-33: Manufacturing", "72", "721110 - Hotels Except Casino Hotels and Motels", "Healthcare and Social Assistance", "N/A", "Software")]
+          == ["Manufacturing", "Accommodation and Food Services", "Hotels (except Casino Hotels) and Motels", "Health Care and Social Assistance", None, "Software"],
+          "an industry reads as Census's title for its code or its words", f)
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0
 

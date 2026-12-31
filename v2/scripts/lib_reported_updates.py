@@ -272,7 +272,7 @@ def people(cases: list[dict], events: list[dict], today: dt.date) -> list[dict]:
         listed = bool(public) and steps.listed(case)
         (values,) = rs.prepared([case if listed else case["figures"]])
         what = {"kind": rs.case_basis(values) or "unclear", "category_code": steps.category_of(values),
-                "country": steps.country_of(values.get("chargeability")), "status_held": values.get("nonimmigrant_status"),
+                "country": steps.country_of(values.get("chargeability")), "status_held": steps.held_words(values.get("nonimmigrant_status")),
                 "office_name": steps.OFFICES.get(str(values.get("office") or "")), "center": values.get("center"),
                 "post_name": steps.post_name(values.get("post")),
                 "found_in": steps.found_in(steps.shown_sources(case)) if listed else None}
