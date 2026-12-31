@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FIELD, Fold, Group, PickNames, Tick } from "./filterParts";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { hasEveryWord } from "@/lib/fuzzy";
-import { choicesOf, recordSet, type RecordAsk, type RecordField, type RecordSet, RECORD_TEXT_MAX } from "@/lib/search/records";
+import { choicesOf, filterWords, NONE_VALUE, recordSet, unquoted, type RecordAsk, type RecordField, type RecordSet, RECORD_TEXT_MAX, RECORD_WHOLE_MAX } from "@/lib/search/records";
 import { fiscalYearOf } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { cn } from "@/lib/utils";
@@ -71,7 +71,7 @@ export function RecordFilters({
         </Fold>
       ) : null}{" "}
       {texts.map((f) => (
-        <TextFilter key={f.key} id={`${pre}-${f.key}`} field={f} single={set.pin?.field === f.key} values={values(f)} onChange={(v) => put(f.key, v)} />
+        <TextFilter key={f.key} id={`${pre}-${f.key}`} set={set} field={f} single={set.pin?.field === f.key} values={values(f)} onChange={(v) => put(f.key, v)} />
       ))}{" "}
       {choices.map((f) => (
         <ChoiceFilter key={f.key} id={`${pre}-${f.key}`} set={set} field={f} values={values(f)} onChange={(v) => put(f.key, v)} />
@@ -98,12 +98,14 @@ export function RecordFilters({
  */
 function TextFilter({
   id,
+  set,
   field,
   single = false,
   values,
   onChange,
 }: {
   id: string;
+  set: RecordSet;
   field: RecordField;
   single?: boolean;
   values: string[];
@@ -120,8 +122,8 @@ function TextFilter({
       ? "A whole code"
       : "Or a whole code"
     : values.length
-      ? "Or has these letters or words"
-      : "Has these letters or words";
+      ? "Or words in it, or all of it in quotes"
+      : "Words in it, or all of it in quotes";
   return (
     <fieldset>
       <legend className="font-heading text-base font-bold">{field.label}</legend>{" "}
@@ -130,7 +132,7 @@ function TextFilter({
         <Tick
           key={v}
           id={`${id}-${v.replace(/[^A-Za-z0-9]+/g, "_")}`}
-          label={field.exact ? `Code ${v}` : `Has "${v}"`}
+          label={v === NONE_VALUE || unquoted(v) !== null ? filterWords(set, field, v) : field.exact ? `Code ${v}` : `Has "${v}"`}
           checked
           onChange={() => onChange(values.filter((x) => x !== v))}
         />
@@ -138,7 +140,8 @@ function TextFilter({
       <label htmlFor={`${id}-words`} className="mt-1 block text-sm">
         {ask}{" "}
         <input
-          maxLength={RECORD_TEXT_MAX}
+          // A whole name in its quotes runs longer than words typed to find one.
+          maxLength={field.exact ? RECORD_TEXT_MAX : RECORD_WHOLE_MAX + 2}
           id={`${id}-words`}
           type="search"
           autoComplete="off"
@@ -173,7 +176,11 @@ function ChoiceFilter({
   onChange: (v: string[]) => void;
 }) {
   const [find, setFind] = useState("");
-  const options = choicesOf(field, fiscalYearOf(easternDay()));
+  const options = [
+    // The pick of the rows with none, which a counts view's row opens, unticked like any other.
+    ...(values.includes(NONE_VALUE) ? [{ value: NONE_VALUE, label: filterWords(set, field, NONE_VALUE) }] : []),
+    ...choicesOf(field, fiscalYearOf(easternDay())),
+  ];
   const needle = find.trim();
   const long = options.length > FIND_FROM;
   const shown = options.filter((o) => values.includes(o.value) || !needle || hasEveryWord(needle, [o.label, o.value]));
@@ -252,12 +259,17 @@ const figure = (s: string): string | null => {
 
 /** A figure's range: from, up to, either or both, applied on Enter or leaving the box. */
 function NumberFilter({ id, field, value, onChange }: { id: string; field: RecordField; value: string | null; onChange: (v: string | null) => void }) {
-  const [lo0, hi0] = value ? (value.includes("..") ? value.split("..") : [value, value]) : ["", ""];
+  const [lo0, upper] = !value || value === NONE_VALUE ? ["", ""] : value.includes("..") ? value.split("..") : [value, value];
+  // A counts view's row opens a range that stops short of its end ("..<365"): its box reads "Under" until retyped.
+  const under = !!upper?.startsWith("<");
+  const hi0 = under ? upper!.slice(1) : upper;
   const [lo, setLo] = useState(lo0 ?? "");
   const [hi, setHi] = useState(hi0 ?? "");
   useEffect(() => setLo(lo0 ?? ""), [lo0]);
   useEffect(() => setHi(hi0 ?? ""), [hi0]);
   const apply = () => {
+    // Leaving a box untouched changes nothing, so a range or a pick the boxes can't say is kept.
+    if (lo === (lo0 ?? "") && hi === (hi0 ?? "")) return;
     const [a, b] = [figure(lo), figure(hi)];
     const next = a === null && b === null ? null : a !== null && a === b ? a : `${a ?? ""}..${b ?? ""}`;
     if (next !== value) onChange(next);
@@ -277,7 +289,7 @@ function NumberFilter({ id, field, value, onChange }: { id: string; field: Recor
           <input maxLength={AMOUNT_TEXT_MAX} id={`${id}-min`} inputMode="decimal" value={lo} onChange={(e) => setLo(e.target.value)} onBlur={apply} onKeyDown={onKey} className={cn(FIELD, "mt-1 block")} />
         </label>{" "}
         <label htmlFor={`${id}-max`} className="text-sm">
-          Up to{" "}
+          {under && hi === hi0 ? "Under" : "Up to"}{" "}
           <input maxLength={AMOUNT_TEXT_MAX} id={`${id}-max`} inputMode="decimal" value={hi} onChange={(e) => setHi(e.target.value)} onBlur={apply} onKeyDown={onKey} className={cn(FIELD, "mt-1 block")} />
         </label>
       </div>

@@ -16,6 +16,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     changes: [
       "A law firm's filingsLast12Months is now null: DOL names a firm only once it publishes a decided case, so its filings of the last year can't be counted.",
       "Law firms carry decidedInNewest12Months: the cases DOL decided in the 12 months to the newest day its published files hold.",
+      "/records/{list}: a text filter value in double quotes matches the whole value rather than any part of it, and \"\" matches the rows with no value.",
     ],
   },
   {

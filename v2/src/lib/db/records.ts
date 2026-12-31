@@ -15,6 +15,7 @@ import {
   RECORD_SET_KEYS,
   setsForPage,
   sourceOf,
+  unquoted,
   type Hidden,
   type RecordAnswer,
   type RecordAsk,
@@ -70,7 +71,7 @@ export function asNobody(set: RecordSet, ask: RecordAsk, text: string | null): {
       const f = fieldOf(set, key);
       // A field naming the other kind (a firm's employers) is asked of that kind's list.
       const kind = f?.kind === "text" && f.names ? f.names : set.family && f && ((f.kind === "text" && f.words) || f.kind === "page") ? own : null;
-      return [key, kind ? values.map((v) => (isWithheldQuery(kind, v) ? nobody(v) : v)) : values];
+      return [key, kind ? values.map((v) => (isWithheldQuery(kind, unquoted(v) ?? v) ? nobody(v) : v)) : values];
     }),
   );
   return { ask: { ...ask, filters }, text: set.family && text && isWithheldQuery(own, text) ? nobody(text) : text };

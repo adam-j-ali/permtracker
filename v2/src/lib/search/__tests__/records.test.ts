@@ -581,7 +581,7 @@ describe("State's consular figures", () => {
   });
 
   it("counts by class without the class's own index, and finds refusals, schedules and waits", async () => {
-    expect(planRecords(ask("niv-issued", { group: ["visa_class"] }), null, 1, 25, "2026-02").sql).toMatch(/GROUP BY \+visa_class/);
+    expect(planRecords(ask("niv-issued", { group: ["visa_class"] }), null, 1, 25, "2026-02").sql).toMatch(/GROUP BY NULLIF\(\+visa_class/);
     const refusals = await page(ask("visa-refusals", { filters: { ground: ["public charge"] } }));
     expect(vals(refusals, "fy", "iv_found", "iv_overcome")).toEqual([
       [2024, 1008, 846],

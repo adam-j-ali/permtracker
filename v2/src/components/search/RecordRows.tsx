@@ -1,7 +1,7 @@
 "use client";
 
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { Fragment, type ReactNode, type RefObject } from "react";
+import { Fragment, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
 
 import type { RecordWire } from "./searchParts";
 import { IntentLink } from "@/components/ui/intent-link";
@@ -12,11 +12,13 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { SortMark } from "@/components/ui/sort-mark";
 import { formatDays, formatInt, lowerFirst } from "@/lib/format";
 import { csvCapNote } from "@/lib/lists/serverList";
-import { apiUrl } from "@/lib/search/address";
+import { addressOf, apiUrl, DEFAULT_VIEW } from "@/lib/search/address";
+import { SEARCH_PATH } from "@/lib/search/paths";
 import {
   columnsOf,
   fieldOf,
   groupable,
+  groupAsk,
   measuresOf,
   MIXED_REPORTS,
   middleOf,
@@ -138,9 +140,30 @@ export function RecordRows({
   const groupFields = set.fields.filter(groupable);
   const keys = sortKeys(set, ask);
   const headingId = `records-${set.key}-heading`;
+  const section = useRef<HTMLElement>(null);
+  // A group's name opens the rows it counted, from the answer on screen: none while another is on its way.
+  const opening =
+    drawn.group.length && !busy
+      ? (values: RecordRow["values"]) => {
+          const records = groupAsk(set, drawn, answer?.opened, values);
+          if (!records) return null;
+          const next = { ...query, records, page: 1 };
+          return {
+            href: `${SEARCH_PATH}${addressOf(next, DEFAULT_VIEW)}`,
+            // A plain press stays on this page; a new tab takes the address.
+            onClick: (e: MouseEvent) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onChange(next);
+              section.current?.focus({ preventScroll: true });
+              section.current?.scrollIntoView();
+            },
+          };
+        }
+      : null;
 
   return (
-    <section aria-labelledby={headingId} className="scroll-mt-24">
+    <section ref={section} tabIndex={-1} aria-labelledby={headingId} className="scroll-mt-24 focus:outline-none">
       <h2 id={headingId} className={cn(SECTION_TITLE, !heading && "sr-only")}>
         {keepWhole(set.label)}
       </h2>{" "}
@@ -227,7 +250,7 @@ export function RecordRows({
           </div>
         ) : (
           <>
-            <Rows set={set} rows={answer.rows} ask={drawn} sort={drawn === ask ? sort : answer.sort} busy={busy} onSort={(key) => set_({ sort: nextSort(set, key, sort) })} />{" "}
+            <Rows set={set} rows={answer.rows} opening={opening} ask={drawn} sort={drawn === ask ? sort : answer.sort} busy={busy} onSort={(key) => set_({ sort: nextSort(set, key, sort) })} />{" "}
             <Pagination
               className="mt-6"
               page={Math.min(query.page, pageCount)}
@@ -316,6 +339,7 @@ function Cell({ f, v, grouped }: { f: RecordField; v: string | number | null | u
 function Rows({
   set,
   rows,
+  opening,
   ask,
   sort,
   busy,
@@ -323,6 +347,8 @@ function Rows({
 }: {
   set: RecordSet;
   rows: RecordRow[];
+  /** Where a counts view's row leads, or null where it can't be opened. */
+  opening: ((values: RecordRow["values"]) => { href: string; onClick: (e: MouseEvent) => void } | null) | null;
   ask: RecordAsk;
   sort: RecordSort;
   busy: boolean;
@@ -361,6 +387,24 @@ function Rows({
     }
     return f.kind === "number" && !group.includes(key) ? <span className="font-mono tabular-nums">{words}</span> : words;
   };
+  // A counts row's name, linked to the rows it counted: every group of the row in its accessible name.
+  const named = (r: RecordRow, fields: readonly string[], className: string) => {
+    const shown = fields.map((k, j) => (
+      <Fragment key={k}>
+        {j > 0 ? ", " : null}
+        {display(r, k)}
+      </Fragment>
+    ));
+    const to = opening?.(r.values);
+    if (!to) return shown;
+    const n = Number(r.values.n ?? 0);
+    const all = group.map((k) => valueWords(fieldOf(set, k)!, r.values[k], true)).join(", ");
+    return (
+      <IntentLink href={to.href} onClick={to.onClick} className={className} aria-label={`${all}: ${formatInt(n)} ${n === 1 ? set.one : set.many}`}>
+        <span>{shown}</span>
+      </IntentLink>
+    );
+  };
   const head = (key: string) => {
     const dir = sort.key === key ? sort.dir : null;
     return (
@@ -391,7 +435,7 @@ function Rows({
         {rows.map((r, i) => (
           <li key={rowKey(r, i)} className="py-3">
             <p className="text-base font-semibold">
-              {grouped ? group.map((k, j) => <Fragment key={k}>{j > 0 ? ", " : null}{display(r, k)}</Fragment>) : display(r, set.title)}
+              {grouped ? named(r, group, "link inline-flex min-h-11 items-center") : display(r, set.title)}
             </p>{" "}
             <dl className="mt-1 grid grid-cols-1 gap-x-4 text-sm min-[360px]:grid-cols-2 [&>*]:min-w-0">
               {cardKeys.filter((k) => drawn(k) && (!set.sparse || grouped || has(r, k))).map((k) => (
@@ -415,7 +459,7 @@ function Rows({
               <tr key={rowKey(r, i)} className="border-b border-border">
                 {keys.map((k) => (
                   <td key={k} className={cn(TD, numeric(k) ? "text-right" : k === set.title ? "min-w-56" : "min-w-36")}>
-                    {display(r, k)}{" "}
+                    {grouped && k === group[0] ? named(r, [k], "link") : display(r, k)}{" "}
                   </td>
                 ))}
               </tr>

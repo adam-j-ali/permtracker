@@ -247,6 +247,13 @@ const VALUES_MAX = 60;
 const MAX_WORDS = 8;
 /** The longest text value. */
 export const RECORD_TEXT_MAX = 80;
+/** The longest whole value (a value in quotes): a name as the source prints it runs longer than words typed to find it. */
+export const RECORD_WHOLE_MAX = 200;
+/** A whole value of nothing: the rows the field holds no value for (a counts view's "Not said" row). */
+export const NONE_VALUE = '""';
+
+/** A text value in double quotes is the whole value, never a part of a word: what's between the quotes, else null. */
+export const unquoted = (v: string): string | null => (v.length >= 2 && v.startsWith('"') && v.endsWith('"') ? v.slice(1, -1) : null);
 /** The fewest rows a middle value is read from: the floor of every figure over people's reports. */
 export const MIDDLE_FLOOR = 5;
 /** The most fields one counts view groups by. */
@@ -316,6 +323,11 @@ function rangeOf(v: string): [string, string] {
   return at < 0 ? [v.trim(), v.trim()] : [v.slice(0, at).trim(), v.slice(at + 2).trim()];
 }
 
+/** A range's upper end as written: "<365" stops short of 365. */
+function upperOf(hi: string): { end: string; under: boolean } {
+  return hi.startsWith("<") ? { end: hi.slice(1), under: true } : { end: hi, under: false };
+}
+
 /** A day ("2024-06-30"), or a month's or a year's first or last day; null for anything else. */
 function dayOf(v: string, end: boolean): string | null {
   // eslint-disable-next-line security/detect-unsafe-regex -- anchored and bounded: fixed digit counts, two optional parts
@@ -333,20 +345,26 @@ function dayOf(v: string, end: boolean): string | null {
 export function readRecordValue(f: RecordField, raw: string): string | null {
   const v = raw.trim();
   if (!v) return null;
+  if (v === NONE_VALUE) return groupable(f) ? v : null;
   switch (f.kind) {
     case "text": {
+      const whole = unquoted(v);
       if (f.exact) {
-        const m = f.exact.exec(v.slice(0, RECORD_TEXT_MAX));
+        const m = f.exact.exec((whole ?? v).slice(0, RECORD_TEXT_MAX));
         return m ? (m[1] ?? m[0]) : null;
       }
+      // Kept as written, so it's the value the source holds, spaces and all.
+      if (whole !== null) return whole.trim() && whole.length <= RECORD_WHOLE_MAX ? v : null;
       const t = v.replace(/\s+/g, " ").slice(0, RECORD_TEXT_MAX);
       return words(t).length ? t : null;
     }
     case "number": {
-      const [lo, hi] = rangeOf(v);
+      const [lo, upper] = rangeOf(v);
+      const { end: hi, under } = upperOf(upper);
       if ((lo && !NUMBER_RE.test(lo)) || (hi && !NUMBER_RE.test(hi)) || (!lo && !hi)) return null;
       // Given backwards: the smaller first.
-      if (lo && hi && Number(lo) > Number(hi)) return `${hi}..${lo}`;
+      if (lo && hi && Number(lo) > Number(hi)) return under ? null : `${hi}..${lo}`;
+      if (under) return `${lo}..<${hi}`;
       return lo === hi ? lo : `${lo}..${hi}`;
     }
     case "date": {
@@ -599,15 +617,20 @@ export const MIXED_REPORTS = "Not added up";
 
 /** A filter value in words, for its chip. */
 export function filterWords(set: RecordSet, f: RecordField, v: string): string {
+  if (v === NONE_VALUE) return `${f.label}: ${valueWords(f, f.blank ? "" : null, true)}`;
   switch (f.kind) {
-    case "text":
-      return f.exact ? `${f.label}: ${v}` : `${f.label} has "${v}"`;
+    case "text": {
+      if (f.exact) return `${f.label}: ${v}`;
+      const whole = unquoted(v);
+      return whole === null ? `${f.label} has "${v}"` : `${f.label} is ${whole}`;
+    }
     case "number": {
-      const [lo, hi] = rangeOf(v);
+      const [lo, upper] = rangeOf(v);
+      const { end: hi, under } = upperOf(upper);
       const a = lo ? numberWords(f, Number(lo)) : null;
       const b = hi ? numberWords(f, Number(hi)) : null;
-      if (a && b) return a === b ? `${f.label}: ${a}` : `${f.label}: ${a} to ${b}`;
-      return a ? `${f.label}: ${a} or more` : `${f.label}: up to ${b}`;
+      if (a && b) return under ? `${f.label}: ${a} to under ${b}` : a === b ? `${f.label}: ${a}` : `${f.label}: ${a} to ${b}`;
+      return a ? `${f.label}: ${a} or more` : `${f.label}: ${under ? "under" : "up to"} ${b}`;
     }
     case "date": {
       const [lo, hi] = rangeOf(v);
@@ -623,6 +646,52 @@ export function filterWords(set: RecordSet, f: RecordField, v: string): string {
   }
 }
 
+// ── A group's rows ──────────────────────────────────────────────────────────
+
+/** A number's band with a picked range's ends kept inside it, as the address writes it. */
+function bandPick(f: RecordField, lower: number | null, picked: string | undefined): string | null {
+  const bands = f.bands ?? [];
+  if (lower === null && (picked === undefined || picked === NONE_VALUE)) return NONE_VALUE;
+  const next = lower === null ? bands[0] : bands[bands.indexOf(lower) + 1];
+  // A count is whole, so its band ends on the number before the next; any other figure runs up to the next.
+  let hi = next === undefined ? null : f.unit === "count" ? { end: next - 1, under: false } : { end: next, under: true };
+  let lo = lower;
+  if (picked !== undefined) {
+    const [from, upper] = rangeOf(picked);
+    const to = upperOf(upper);
+    if (from && (lo === null || Number(from) > lo)) lo = Number(from);
+    if (to.end && (!hi || Number(to.end) < hi.end || (Number(to.end) === hi.end && to.under))) hi = { end: Number(to.end), under: to.under };
+  }
+  if (lo === null && !hi) return null;
+  if (hi && !hi.under && lo === hi.end) return String(lo);
+  return `${lo ?? ""}..${hi ? `${hi.under ? "<" : ""}${hi.end}` : ""}`;
+}
+
+/** The filter value that holds exactly the rows of one group's value, or null where the address can't say it. */
+function groupPick(f: RecordField, value: string | number | null, picked: string | undefined): string | null {
+  if (f.kind === "number") return bandPick(f, value === null ? null : Number(value), picked);
+  // A field whose empty value says something ("Every job") has that as its own group, apart from a missing one.
+  if (value === null || value === "") return !f.blank || value === "" ? NONE_VALUE : null;
+  const s = f.kind === "text" && !f.exact ? `"${value}"` : String(value);
+  if (f.kind === "choice" && s.includes(",")) return null;
+  return readRecordValue(f, s) === s ? s : null;
+}
+
+/**
+ * The list of rows a counts view's row counted: the same list and picks, narrowed to each of the row's groups, with
+ * nothing grouped and the set's own order. `opened` is what the read itself picked (RecordAnswer.opened). Null where no
+ * address holds exactly those rows.
+ */
+export function groupAsk(set: RecordSet, ask: RecordAsk, opened: RecordAsk["filters"] | undefined, values: RecordRow["values"]): RecordAsk | null {
+  const filters = { ...ask.filters, ...opened };
+  for (const key of ask.group) {
+    const pick = groupPick(fieldOf(set, key)!, values[key] ?? null, filters[key]?.[0]);
+    if (pick === null) return null;
+    filters[key] = [pick];
+  }
+  return { ...ask, group: [], filters, sort: null };
+}
+
 // ── The plan ────────────────────────────────────────────────────────────────
 
 type Arg = string | number;
@@ -636,6 +705,8 @@ export interface RecordPlan {
   countArgs: Arg[];
   /** What couldn't be read or was narrowed, in words; the rest still reads. */
   refused: string[];
+  /** The picks the read set itself (a bound's newest, a pinned code, a range cut to its span), by field. */
+  opened: RecordAsk["filters"];
   /** Nothing can match: no read is needed. */
   empty: boolean;
 }
@@ -665,7 +736,32 @@ function bandSql(f: RecordField): string {
 }
 
 /** An `anyCase` name with its doubled spaces and stray commas taken off, which sources type too. */
-const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.anyCase ? `TRIM(REPLACE(REPLACE(${f.sql}, '  ', ' '), '  ', ' '), ' ,')` : f.sql);
+const tidySql = (f: RecordField) => (f.anyCase ? `TRIM(REPLACE(REPLACE(${f.sql}, '  ', ' '), '  ', ' '), ' ,')` : f.sql);
+
+/** What a field's value is grouped as: an empty name is no name, one group with a missing one. */
+const groupSql = (f: RecordField) => {
+  if (f.kind === "number") return bandSql(f);
+  return f.blank || f.numeric || f.firstYear ? tidySql(f) : `NULLIF(${tidySql(f)}, '')`;
+};
+
+/** The rows of the group with no value. */
+function noneSql(f: RecordField): string {
+  if (f.kind === "number") return `(${f.sql} IS NULL OR ${f.sql} < ${Number(f.bands![0])})`;
+  return f.blank ? `${tidySql(f)} = ''` : `COALESCE(${tidySql(f)}, '') = ''`;
+}
+
+/**
+ * A whole value's condition on a column: matched as its group is made (an `anyCase` name whatever its capitals), and on
+ * a field nothing is grouped by, whatever its capitals and, where it's `dashless`, its hyphens.
+ */
+function wholeSql(f: RecordField, value: string, args: Arg[]): string {
+  if (f.group) {
+    args.push(value);
+    return `${tidySql(f)} = ?${f.anyCase ? " COLLATE NOCASE" : ""}`;
+  }
+  args.push(f.dashless ? value.replaceAll("-", "") : value);
+  return `${f.dashless ? `REPLACE(${f.sql}, '-', '')` : f.sql} = ? COLLATE NOCASE`;
+}
 /** What a group's rows are gathered by. */
 const groupBy = (f: RecordField, sql = groupSql(f)) => (f.anyCase ? `${sql} COLLATE NOCASE` : sql);
 /** A group's value: for an `anyCase` field, a spelling in mixed case when the group has one. */
@@ -709,36 +805,48 @@ function notHidden(slugSql: string | null, nameSql: string, hide: Hidden[keyof H
 /** The condition of one field's picks, or null for none. */
 function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidden: Hidden): string | null {
   if (!values.length) return null;
+  const either = (parts: readonly string[]) => (parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null);
+  if (values.includes(NONE_VALUE)) {
+    const rest = filterSql(f, values.filter((v) => v !== NONE_VALUE), args, hidden);
+    return either([noneSql(f), ...(rest ? [rest] : [])]);
+  }
   switch (f.kind) {
     case "text": {
       if (f.list) {
-        // A list stored as JSON (a firm's employers): one element must hold every word and be none of the hidden.
+        // A list stored as JSON (a firm's employers): one element must hold every word (or be the whole value) and be
+        // none of the hidden.
         const name = `json_extract(j.value, '${f.list.name}')`;
         const slug = `json_extract(j.value, '${f.list.slug}')`;
-        const parts = values
-          .map((v) => words(v))
-          .filter((ws) => ws.length)
-          .map((ws) => {
-            const has = containsAll(name, ws, args);
-            const hide = f.names ? notHidden(slug, name, hidden[f.names], args) : null;
-            return `EXISTS (SELECT 1 FROM json_each(${f.sql}) AS j WHERE ${has}${hide ? ` AND ${hide}` : ""})`;
-          });
-        return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
+        const parts = values.flatMap((v) => {
+          const whole = unquoted(v);
+          const ws = whole === null ? words(v) : [];
+          if (whole === null && !ws.length) return [];
+          const has = whole === null ? containsAll(name, ws, args) : (args.push(whole), `${name} = ? COLLATE NOCASE`);
+          const hide = f.names ? notHidden(slug, name, hidden[f.names], args) : null;
+          return [`EXISTS (SELECT 1 FROM json_each(${f.sql}) AS j WHERE ${has}${hide ? ` AND ${hide}` : ""})`];
+        });
+        return either(parts);
       }
       if (f.exact) {
         // A code matched whole, so the column's index reads it.
         args.push(...values);
         return values.length === 1 ? `${f.sql} = ?` : `${f.sql} IN (${marks(values.length)})`;
       }
-      const [column, typed] = f.dashless ? [`REPLACE(${f.sql}, '-', '')`, values.map((v) => v.replaceAll("-", ""))] : [f.sql, values];
-      const parts = typed.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(column, ws, args)})`);
-      return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
+      const column = f.dashless ? `REPLACE(${f.sql}, '-', '')` : f.sql;
+      const parts = values.flatMap((v) => {
+        const whole = unquoted(v);
+        if (whole !== null) return [wholeSql(f, whole, args)];
+        const ws = words(f.dashless ? v.replaceAll("-", "") : v);
+        return ws.length ? [`(${containsAll(column, ws, args)})`] : [];
+      });
+      return either(parts);
     }
     case "number":
     case "date": {
       // A number's ends bound as numbers, a date's as ISO days (they compare as text in day order), a month's as its
       // month when the column holds the month alone.
-      const [lo, hi] = rangeOf(values[0]!);
+      const [lo, upper] = rangeOf(values[0]!);
+      const { end: hi, under } = upperOf(upper);
       const as = (s: string) => (f.kind === "number" ? Number(s) : f.stored === "month" ? s.slice(0, 7) : s);
       const parts: string[] = [];
       if (lo) {
@@ -748,7 +856,7 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidde
         args.push(f.stored === "either" && lo.endsWith("-01") ? lo.slice(0, 7) : as(lo));
       }
       if (hi) {
-        parts.push(`${f.sql} <= ?`);
+        parts.push(`${f.sql} ${under ? "<" : "<="} ?`);
         args.push(as(hi));
       }
       return parts.join(" AND ");
@@ -828,9 +936,10 @@ export function whereOfRecords(
   text: string | null,
   newest: number | string | null,
   hidden: Hidden,
-): { parts: string[]; args: Arg[]; refused: string[]; empty: boolean } {
+): { parts: string[]; args: Arg[]; refused: string[]; opened: RecordAsk["filters"]; empty: boolean } {
   const set = recordSet(ask.set)!;
   const refused: string[] = [];
+  const opened: RecordAsk["filters"] = {};
   const parts: string[] = set.base ? [set.base] : [];
   const args: Arg[] = [];
   let empty = false;
@@ -863,6 +972,7 @@ export function whereOfRecords(
         values = [within];
       }
     }
+    if (values.join() !== (ask.filters[f.key] ?? []).join()) opened[f.key] = values;
     const sql = filterSql(f, values, args, hidden);
     if (sql) parts.push(sql);
   }
@@ -875,7 +985,8 @@ export function whereOfRecords(
       empty = true;
     } else {
       const v = String(newest);
-      const sql = filterSql(f, [f.kind === "date" ? `${v}..${v}` : v], args, hidden);
+      opened[f.key] = [f.kind === "date" ? `${v}..${v}` : v];
+      const sql = filterSql(f, opened[f.key]!, args, hidden);
       if (sql) parts.push(sql);
       const others = bound.unless.map((k) => fieldOf(set, k)?.label.toLowerCase()).filter((s): s is string => !!s);
       const narrow = others.length > 1 ? `${others.slice(0, -1).join(", ")} or ${others[others.length - 1]}` : (others[0] ?? "");
@@ -910,7 +1021,7 @@ export function whereOfRecords(
     }
   }
 
-  return { parts, args, refused, empty };
+  return { parts, args, refused, opened, empty };
 }
 
 /**
@@ -929,7 +1040,7 @@ export function planRecords(
 ): RecordPlan {
   const set = recordSet(ask.set);
   if (!set) throw new Error(`No set is called "${ask.set}"`);
-  const { parts, args, refused, empty } = whereOfRecords(ask, text, newest, hidden);
+  const { parts, args, refused, opened, empty } = whereOfRecords(ask, text, newest, hidden);
   const where = parts.length ? `WHERE ${parts.join(" AND ")}` : "";
   const sort = sortOf(set, ask);
   const dir = sort.dir.toUpperCase();
@@ -960,6 +1071,7 @@ export function planRecords(
       countSql: counted,
       countArgs: [...args],
       refused,
+      opened,
       empty,
     };
   }
@@ -997,6 +1109,7 @@ export function planRecords(
       : `SELECT ${totals} FROM (${grouped}) AS g`,
     countArgs: mid ? [...args, ...args] : [...args],
     refused,
+    opened,
     empty,
   };
 }
@@ -1032,6 +1145,8 @@ export interface RecordAnswer {
   page: number;
   per: number;
   refused: string[];
+  /** The picks the read set itself (RecordPlan.opened). */
+  opened?: RecordAsk["filters"];
 }
 
 export type RecordReader = (sql: string, args: Arg[]) => Promise<Record<string, unknown>[]>;
@@ -1084,7 +1199,7 @@ export async function readRecordPage(
   const set = recordSet(ask.set)!;
   const plan = planRecords(ask, text, page, per, newest, hidden);
   const sort = sortOf(set, ask);
-  const base = { set: set.key, group: [...ask.group], sort, page, per, refused: plan.refused };
+  const base = { set: set.key, group: [...ask.group], sort, page, per, refused: plan.refused, opened: plan.opened };
   if (plan.empty) return { ...base, rows: [], groups: 0, total: { n: 0, sums: {} } };
   const [got, counted] = await Promise.all([read(plan.sql, plan.args), read(plan.countSql, plan.countArgs)]);
   const c = counted[0] ?? {};
