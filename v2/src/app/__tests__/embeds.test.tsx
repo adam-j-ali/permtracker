@@ -66,7 +66,7 @@ describe("the embed registry", () => {
         expect(c, `${slug} frames a public page or a shared component`).not.toBeNull();
         expect(src).toContain(`<${c![1]} />`);
         expect(page).toMatch(new RegExp(`import \\{ ${c![1]}(, \\w+)* \\} from "${c![2]}";`));
-        const section = new RegExp(`data-embed="[^"]*\\b${slug}\\b[^"]*"[^>]*>[\\s\\S]{0,400}<${c![1]} />`);
+        const section = new RegExp(`data-embed="[^"]*\\b${slug}\\b[^"]*"[^>]*>[\\s\\S]{0,400}<${c![1]}( \\w+)* />`);
         if (framed) {
           // The component marks its own section, and the page renders the component whole.
           expect(framedSrc, `${c![1]} marks its section ${slug}`).toContain(`data-embed="${slug}"`);

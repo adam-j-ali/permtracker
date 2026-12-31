@@ -17,7 +17,6 @@
 import { PhonePart } from "@/components/ui/phone-part";
 import { formatShareOf } from "@convex/lib/format";
 import { SectionFold } from "@/components/ui/section-fold";
-import { Fragment } from "react";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
@@ -31,14 +30,14 @@ import { EntityExplorer } from "@/components/tools/EntityExplorer";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BrowseTeaser } from "@/components/entities/BrowseBody";
 import { fetchEntitySeed } from "@/lib/entitySeed";
-import { getDisclosureStats } from "@/lib/db/publicData";
 import { getMiddleWage } from "@/lib/db/entities";
 import {
   getVolumeLadders,
   getWageBandRates,
   getWageBandRatesByYear,
 } from "@/lib/db/wages";
-import { WageExplorer } from "@/components/wages/WageExplorer";
+import { WageExplorer, loadWageDefault } from "@/components/wages/WageExplorer";
+import { WageAnswer } from "@/components/wages/WageAnswer";
 import { TwoMarketsNote } from "@/components/wages/TwoMarketsNote";
 import { JobPayViews } from "@/components/wages/PayViews";
 import { DenialByWageBand } from "@/components/wages/DenialByWageBand";
@@ -51,7 +50,6 @@ import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { formatDollars } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
-import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -106,8 +104,8 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 604800;
 
 export default async function PermWagesPage() {
-  const [stats, seed, ladders, bandsByYear, bandsPooled, middleWage] = await Promise.all([
-    getDisclosureStats(),
+  const [top, seed, ladders, bandsByYear, bandsPooled, middleWage] = await Promise.all([
+    loadWageDefault(),
     fetchEntitySeed("occupation"),
     getVolumeLadders(12),
     getWageBandRatesByYear(),
@@ -115,8 +113,6 @@ export default async function PermWagesPage() {
     getMiddleWage("occupation"),
   ]);
   const { rows: occupations, total: occupationCount, listTotal: occupationListTotal } = seed;
-  const ladder = stats?.wageLadder ?? null;
-
   // The comb links each row to that occupation's own page. The slug lives on
   // the entity seed, and the ladder carries the SOC code, so they are joined
   // here rather than in the query: perm_wage_stats has no slug column and
@@ -130,7 +126,7 @@ export default async function PermWagesPage() {
   const denialLine = rated.length ? `Denial rate by wage band: ${formatShareOf(rated[0]!.denied, rated[0]!.decided)} to ${formatShareOf(rated.at(-1)!.denied, rated.at(-1)!.decided)}.` : undefined;
 
   const chapters: ChapterItem[] = [
-    ...(ladder ? [{ id: "ladder", label: "The ladder" }] : []),
+    ...(top.stats.p50 != null ? [{ id: "ladder", label: "What half offered" }] : []),
     { id: "explore", label: "Filter by state and year" },
     ...(ladders.length > 0 ? [{ id: "by-job", label: "By job" }] : []),
     // The explorer's one state chart (StatePay) carries #by-state since Nov 25 2026.
@@ -157,22 +153,6 @@ export default async function PermWagesPage() {
         picture="coins"
         title="PERM wages: what each job pays"
         lede="What employers offered to pay for each job, as written on their PERM filings."
-        figures={[
-          ...(ladder?.p50 != null
-            ? [{ kind: "measured" as const, label: "The median certified offer", value: formatDollars(ladder.p50), note: `of ${formatInt(ladder.count)} cases` }]
-            : []),
-          { kind: "measured" as const, label: "Occupations", value: formatInt(occupationCount) },
-          ...(middleWage != null
-            ? [
-                {
-                  kind: "measured" as const,
-                  label: "The middle occupation",
-                  value: formatDollars(middleWage),
-                  note: "Lower: most jobs are small, and the biggest pay best",
-                },
-              ]
-            : []),
-        ]}
         aside={
           <IndexSearch
             title="Filter jobs"
@@ -194,44 +174,24 @@ export default async function PermWagesPage() {
       {occupations.length > 0 ? (
         <>
           <ChapterNav items={chapters} className="mt-10" />
-          {ladder ? (
-            <section id="ladder" className="dark @container mt-10 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
-              <h2 className={SECTION_TITLE}>
-                How PERM pay spreads, low to high
-              </h2>{" "}
-              <dl className="mt-6 grid [&>*]:min-w-0 grid-cols-2 gap-4 @md:grid-cols-3 @2xl:grid-cols-5">
-                {[
-                  { k: "10th", v: ladder.p10 },
-                  { k: "25th", v: ladder.p25 },
-                  { k: "Median", v: ladder.p50 },
-                  { k: "75th", v: ladder.p75 },
-                  { k: "90th", v: ladder.p90 },
-                ].map((d) => (
-                  // Array items render with NOTHING between them, so the
-                  // last figure of one rung glued to the next rung's label.
-                  <Fragment key={d.k}>
-                    <div className={d.k === "Median" ? "border-2 border-primary bg-tint p-3" : "p-3"}>
-                      <dt className="text-sm text-muted-foreground">
-                        {d.k}
-                      </dt>{" "}
-                      <dd className="mt-1 font-heading text-xl font-bold tabular-nums sm:text-2xl">
-                        {d.v == null ? "—" : formatDollars(d.v)}
-                      </dd>
-                    </div>{" "}
-                  </Fragment>
-                ))}
-              </dl>
-              <p className="mt-5 text-sm text-muted-foreground">
-                Cut at five points, from{" "}
-                {ladder.count.toLocaleString("en-US")} certified cases with a
-                readable wage.
-              </p>
+          {top.stats.p50 != null ? (
+            <section id="ladder" className="mt-10 scroll-mt-24" aria-label="What PERM jobs offered">
+              <WageAnswer
+                who="Half of PERM jobs"
+                middle={top.stats.p50}
+                bins={top.bins}
+                binWidth={top.width}
+                below={top.below}
+                above={top.above}
+                nounPlural="certified cases"
+              />{" "}
+              <p className="mt-1 text-sm text-muted-foreground">{`From ${formatInt(top.stats.n)} certified cases with a readable wage.`}</p>
             </section>
           ) : null}
 
           {/* The explorer leads with its own heading ("What does this job pay on a PERM?") and says what it filters. */}
           <section id="explore" data-embed="salary-explorer" className="mt-10">
-            <WageExplorer />
+            <WageExplorer answerAbove />
           </section>
 
           {ladders.length > 0 ? (
@@ -284,10 +244,12 @@ export default async function PermWagesPage() {
               headingClass="sm:text-4xl"
               title={`All ${occupationCount.toLocaleString("en-US")} occupations`}
               line="Each job's cases and pay, to search, sort and download."
+              foldOnWide
             >
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
               Search, filter by job family, sort any column, or download the CSV. Median wage here covers every filing, denied and
               withdrawn ones too. The pay figures above count certified offers only.
+              {middleWage != null ? ` The middle job's offer is ${formatDollars(middleWage)}, lower than the all-cases figure because most jobs are small and the biggest pay best.` : null}
             </p>
             <div className="mt-6">
               <EntityExplorer kind="occupation" rows={occupations} total={occupationCount} listTotal={occupationListTotal} />
@@ -346,7 +308,11 @@ export default async function PermWagesPage() {
         </div>
       </section>
       {/* The page's own four, then the two plain ones: one list. The structured data carries the four, as strings. */}
-      <PageBasics page="perm-wages" title="Questions" entries={[...FAQS, ...BASICS["perm-wages"]!]} />{" "}
+      <PhonePart shutOn="both" title="Questions" line={`${formatInt(FAQS.length + BASICS["perm-wages"]!.length)} questions about PERM pay, answered.`}>
+        <div className="[&_h2]:sr-only">
+          <PageBasics page="perm-wages" title="Questions" entries={[...FAQS, ...BASICS["perm-wages"]!]} />
+        </div>
+      </PhonePart>{" "}
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Filings newer than DOL&apos;s last published file aren&apos;t in this table: DOL reports the occupation and the wage only when it publishes the decided case. Those cases are on the <Link href="/perm-cases#live" className="link">live list</Link>, by employer.
       </p>{" "}
