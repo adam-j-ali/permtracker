@@ -60,31 +60,31 @@ export function PostVisasByMonth({ post, months, search = false }: { post: strin
       </p>{" "}
       {drawn ? (
         <>
-      <div className="mb-5">
-        <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual={`Last ${months.length} months`} label="Pick the months of visas issued" />
-      </div>{" "}
-      <ColumnChart
-        columns={months.map((m) => ({
-          ...column(m),
-          href: search && m[1] ? searchRows("iv-issued", { dim: "post", place: post, month: m[0] }) : undefined,
-        }))}
-        label={`Immigrant visas issued in ${post} each month`}
-        first={monthTick(first) ?? ""}
-        last={monthTick(newest) ?? ""}
-        unit="visas"
-        gapKey="No table for this month"
-      />
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Colour key">
-        <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block size-3 bg-primary" /> Employment
-        </li>{" "}
-        <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block size-3 bg-chart-blue" /> Family (immediate relatives and preferences)
-        </li>{" "}
-        <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block size-3 bg-chart-yellow" /> Everything else
-        </li>
-      </ul>
+        <div className="mb-5">
+          <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual={`Last ${months.length} months`} label="Pick the months of visas issued" />
+        </div>{" "}
+        <ColumnChart
+          columns={months.map((m) => ({
+            ...column(m),
+            href: search && m[1] ? searchRows("iv-issued", { dim: "post", place: post, month: m[0] }) : undefined,
+          }))}
+          label={`Immigrant visas issued in ${post} each month`}
+          first={monthTick(first) ?? ""}
+          last={monthTick(newest) ?? ""}
+          unit="visas"
+          gapKey="No table for this month"
+        />
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Colour key">
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true" className="inline-block size-3 bg-primary" /> Employment
+          </li>{" "}
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true" className="inline-block size-3 bg-chart-blue" /> Family (immediate relatives and preferences)
+          </li>{" "}
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true" className="inline-block size-3 bg-chart-yellow" /> Everything else
+          </li>
+        </ul>
         </>
       ) : null}
     </FigurePlate>
