@@ -282,7 +282,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     pick: (a) => (a.list ? "searchRecords" : "listRecordLists"),
     words: {
       list: "A list's key. Left out, the lists and their fields.",
-      filters: "Field filters as a query string: state=CA&fy=2026.",
+      filters: 'Field filters as a query string: state=CA&fy=2026. A "quoted" text value matches the whole value, "" the rows with none.',
       by: "Count by these fields, comma-joined, four at most.",
       sort: "field-asc or field-desc.",
       q: "Words in the names.",

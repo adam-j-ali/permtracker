@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FIELD, Fold, Group, PickNames, Tick } from "./filterParts";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { hasEveryWord } from "@/lib/fuzzy";
-import { choicesOf, filterWords, NONE_VALUE, recordSet, unquoted, type RecordAsk, type RecordField, type RecordSet, RECORD_TEXT_MAX } from "@/lib/search/records";
+import { choicesOf, filterWords, NONE_VALUE, recordSet, unquoted, type RecordAsk, type RecordField, type RecordSet, RECORD_TEXT_MAX, RECORD_WHOLE_MAX } from "@/lib/search/records";
 import { fiscalYearOf } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { cn } from "@/lib/utils";
@@ -122,8 +122,8 @@ function TextFilter({
       ? "A whole code"
       : "Or a whole code"
     : values.length
-      ? "Or has these letters or words"
-      : "Has these letters or words";
+      ? "Or words in it, or all of it in quotes"
+      : "Words in it, or all of it in quotes";
   return (
     <fieldset>
       <legend className="font-heading text-base font-bold">{field.label}</legend>{" "}
@@ -140,7 +140,8 @@ function TextFilter({
       <label htmlFor={`${id}-words`} className="mt-1 block text-sm">
         {ask}{" "}
         <input
-          maxLength={RECORD_TEXT_MAX}
+          // A whole name in its quotes runs longer than words typed to find one.
+          maxLength={field.exact ? RECORD_TEXT_MAX : RECORD_WHOLE_MAX + 2}
           id={`${id}-words`}
           type="search"
           autoComplete="off"
