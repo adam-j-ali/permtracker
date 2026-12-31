@@ -113,8 +113,8 @@ export async function MasterSearchPage() {
           {fileThrough ? <>DOL&apos;s published PERM file, with wages and law firms, runs through {fileThrough}.</> : null}
         </p>{" "}
         <p className="mt-2 max-w-xl text-sm text-soft">
-          A PERM case still waiting has no wage or law firm until DOL publishes it. USCIS publishes no list of receipts, so
-          the ones here are those our sample checked.
+          Find a case still waiting by its employer, job title or number: DOL prints its worksite, wage and law firm once
+          it&apos;s decided. USCIS publishes no list of receipts, so the ones here are those our sample checked.
         </p>
         </>
         }
@@ -134,8 +134,9 @@ export async function MasterSearchPage() {
               and marked seen.
             </p>{" "}
             <p>
-              A wage, a law firm, a worksite and an occupation arrive when DOL publishes a decided case in its quarterly
-              file, so a case still waiting has none and a wage filter leaves it out. Wages are counted per year by the
+              A wage, a law firm, a worksite, an occupation and a PERM worker&apos;s visa and citizenship arrive when DOL
+              publishes a decided case in its quarterly file, so a filter on one of them leaves out every newer case and
+              every one still waiting. The search says so beside its answer. Wages are counted per year by the
               same rule on every page.
             </p>{" "}
             <p>
