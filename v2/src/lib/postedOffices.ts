@@ -67,6 +67,10 @@ export function postedWords(text: string | null, months: number): string {
   return m ? `${m[1]} ${m[2]!.toLowerCase()}` : monthsPhrase(months);
 }
 
+/** A posted row's figure in a table: USCIS's own words, or its note where it prints no figure. */
+export const postedFigure = (row: { posted: number | null; postedText: string | null }) =>
+  row.posted === null ? (row.postedText ?? "No figure posted") : postedWords(row.postedText, row.posted);
+
 /**
  * Each office's line, split into the offices posting now and those that stopped. `newest` is USCIS's newest posting
  * of any form; without it, the rows' own newest posting stands in. Null when no posting printed a figure.
