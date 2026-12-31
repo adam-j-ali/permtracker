@@ -213,7 +213,8 @@ export function CspaCalculator({
   const problems = r && outcome?.kind === "ok" ? [...outcome.warnings, ...r.caveats] : [];
 
   return (
-    <div className="object p-5 sm:p-8">
+    // A child's dates and what they come to: click analytics skips all of it.
+    <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
       <div className="grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 lg:grid-cols-2">
       <div id={ANSWER_ID} tabIndex={-1} data-answer className="lg:col-start-2 lg:row-start-1">
         {r && v ? (

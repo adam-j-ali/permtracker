@@ -22,7 +22,7 @@ const PROMISED: Record<string, string> = {
 
 describe("what a tool says stays in the browser", () => {
   it("is marked so click analytics skips it", () => {
-    for (const part of new Set([...Object.values(PROMISED), "components/tools/FormChooser.tsx"])) {
+    for (const part of new Set([...Object.values(PROMISED), "components/tools/FormChooser.tsx", "components/tools/CspaCalculator.tsx"])) {
       expect(readFileSync(path.join(SRC, part), "utf8"), part).toMatch(/className="ph-no-capture[^>]*data-ph-no-capture/);
     }
   });
