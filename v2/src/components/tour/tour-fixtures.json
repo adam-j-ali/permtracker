@@ -1,5 +1,6 @@
 {
   "tour:today": "2026-12-28",
+  "marketingEmail:getMarketingSubscriptionStatus {}": true,
   "tour:digest": {
     "userName": "Dana",
     "items": [
@@ -59,7 +60,8 @@
     "emailDeadlineReminders": true,
     "emailNotificationsEnabled": true,
     "emailRfeAlerts": true,
-    "emailStatusUpdates": false,
+    "emailStatusUpdates": true,
+    "emailStatusUpdatesDaily": true,
     "emailWeeklyDigest": true,
     "fullName": "Dana Whitfield",
     "gmailConnected": false,
@@ -2748,6 +2750,7 @@
     "facts": true,
     "on": false
   },
+  "firmUpdates:lastUpdatesForFirm {}": [],
   "users:countCasesAsk {}": false,
   "users:isAdmin {}": {
     "isAdmin": false

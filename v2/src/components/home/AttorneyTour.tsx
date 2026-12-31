@@ -103,7 +103,7 @@ const SECTIONS: TourSection[] = [
     ],
     surface: "timeline",
     url: "permtracker.app/timeline",
-    alt: "The case timeline with nine sample cases from June 2026 to May 2027: each stage drawn as a bar, with today marked.",
+    alt: "The case timeline with eight open sample cases from June 2026 to May 2027: each stage drawn as a bar, with today marked.",
   },
   {
     id: "cases",

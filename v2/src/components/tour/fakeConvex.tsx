@@ -7,8 +7,8 @@ import fixtures from "./tour-fixtures.json";
 /**
  * A Convex client for Storybook that answers every query from
  * tour-fixtures.json: results recorded from the real queries over a sample
- * firm's cases (convex/__tests__/tourFixtures.test.ts). Mutations and actions
- * do nothing. A query with no recording stays loading and is logged, so a
+ * firm's cases (convex/__tests__/tourFixtures.test.ts). Mutations do nothing,
+ * and so do actions the recording holds no answer for. A query with no recording stays loading and is logged, so a
  * picture can't quietly show a page that never received its data.
  */
 
@@ -48,7 +48,8 @@ const clientFor = (extra: Record<string, unknown>) =>
       };
     },
     mutation: async () => null,
-    action: async () => null,
+    // An action is answered only where the recording holds what the outside service would say.
+    action: async (action: FunctionReference<"action">) => DATA[`${getFunctionName(action)} {}`] ?? null,
     prewarmQuery: () => {},
     connectionState: () => CONNECTED,
     subscribeToConnectionState: () => () => {},

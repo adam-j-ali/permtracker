@@ -139,6 +139,8 @@ const CLIPS = {
   },
   // One case's page: the next step, its dates, then each tab.
   "case-page": {
+    // Every tab draws a full card, so it is pressed a little harder than the default.
+    crf: 34,
     url: story("case-detail"),
     run: walkCasePage,
   },
