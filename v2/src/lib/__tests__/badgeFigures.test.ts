@@ -42,7 +42,7 @@ describe("the newer badges", () => {
     expect(medians.i485?.months).toBe(pickFormRow(forms, { form: "I-485", contains: "(Employment)" })!.medianMonths);
     expect(medians.i140).toBeUndefined();
     const d = { ...base, medians };
-    expect(badgeSpec("uscis-median-i485", d)?.alt).toBe("I-485, job-based median time to a decision: 7.2 months, as of September 30, 2026");
+    expect(badgeSpec("uscis-median-i485", d)?.alt).toBe("I-485, job-based typical time to a decision: 7.2 months, as of September 30, 2026");
     expect(badgeSpec("uscis-median-i140", d)).toBeNull();
   });
 

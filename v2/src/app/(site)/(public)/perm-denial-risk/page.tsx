@@ -699,7 +699,7 @@ export default async function PermDenialRiskPage() {
                 </div>
                 <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                   This shows only the occupations with the most cases, so a rare job isn’t here.
-                  Volume, median wage and processing days sit on the{" "}
+                  Volume, typical wage and processing days sit on the{" "}
                   <Link
                     href="/perm-wages"
                     className="link"
@@ -736,7 +736,7 @@ export default async function PermDenialRiskPage() {
                   )}
                 </div>
                 <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                  Volume, approval rate, median days and median wage sit on the{" "}
+                  Volume, approval rate, typical days and typical wage sit on the{" "}
                   <Link
                     href="/perm-by-state"
                     className="link"

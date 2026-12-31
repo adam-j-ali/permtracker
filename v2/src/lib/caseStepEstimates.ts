@@ -1256,7 +1256,7 @@ export function stepEstimates(step: EstimateStep, payload: StepFiguresPayload, c
       note: `${formatInt(r.n)} ${r.n === 1 ? "case" : "cases"} reported in the last 12 months. A figure needs 5.`,
     });
   } else {
-    const yours = reportedFrom && !decided ? ` At the median, ${theirs ? "theirs" : "yours"} would be ${words.done} around ${shown(plusDays(reportedFrom, r.median))}.` : "";
+    const yours = reportedFrom && !decided ? ` At the typical pace, ${theirs ? "theirs" : "yours"} would be ${words.done} around ${shown(plusDays(reportedFrom, r.median))}.` : "";
     out.push({
       kind: "community",
       label: KIND_LABELS.community,
@@ -1304,7 +1304,7 @@ export function biometricsEstimate(figures: StepFiguresPayload, c: EstimateCaseD
   const expected = plusDays(filed, r.median);
   const ago = daysBetween(filed, today);
   const yours = expected >= today
-    ? ` At the median, yours would be around ${shown(expected)}.`
+    ? ` At the typical pace, yours would be around ${shown(expected)}.`
     : ` Yours was filed ${formatInt(ago)} days ago, with no appointment saved here.`;
   return {
     kind: "community",

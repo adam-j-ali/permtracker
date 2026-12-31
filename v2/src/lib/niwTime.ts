@@ -78,7 +78,7 @@ export function reportFigures(steps: readonly StepFigure[]): ReportFigure[] {
             id: s.id,
             label: s.id === PREMIUM_STEP ? "People's reports, with premium" : "People's reports, without premium",
             value: formatDays(s.median),
-            note: `median of ${formatInt(s.n)} approved in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}`,
+            note: `typical time over ${formatInt(s.n)} approved in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}`,
             trend: stepTrend(s),
           },
         ],
@@ -103,7 +103,7 @@ function reportedAnswer(steps: readonly StepFigure[]): PostedFaq | null {
   ].filter((p): p is string => p !== null);
   return {
     q: "How long do people say their NIW took?",
-    a: `The NIW petitions people reported took a median of ${parts.join(", and ")}. Self-reported, beside USCIS's own figure, never in place of it.`,
+    a: `The typical NIW petition people reported took ${parts.join(", and ")}. Self-reported, beside USCIS's own figure, never in place of it.`,
   };
 }
 

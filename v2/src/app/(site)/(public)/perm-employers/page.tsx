@@ -48,7 +48,7 @@ const DATASETS = ["perm-cases", "entities", "perm-case-status"] as const;
 // "ranked". Finding one case by its employer is /case-search's question, so this page doesn't promise it.
 const TITLE = "PERM Employer Search: Filings by Company";
 const DESCRIPTION =
-  "Search PERM filings by company: each employer's cases, approval rate, median days to a decision and what it has waiting at DOL today, every sponsor ranked.";
+  "Search PERM filings by company: each employer's cases, approval rate, days to a decision and what it has waiting at DOL today, every sponsor ranked.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,

@@ -159,9 +159,9 @@ const TABLE_COPY = {
     month: "Working filings from",
   },
   rebuilt: {
-    caption: "For each month of PERM determinations in DOL's disclosure files, the filing month at their median, and how far it moved from the month before",
+    caption: "For each month of PERM determinations in DOL's disclosure files, their typical filing month, and how far it moved from the month before",
     date: "Decided in",
-    month: "Median filing month",
+    month: "Typical filing month",
   },
 } as const;
 

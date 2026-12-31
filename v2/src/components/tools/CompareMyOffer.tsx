@@ -209,7 +209,7 @@ export function CompareMyOffer({ occupations, states }: Props) {
                 <p className={label}>{meta.name} </p>{" "}
                 {r === "thin" || r === null ? (
                   <p className="mt-3 text-base leading-relaxed">
-                    Too few {meta.noun} for {occupationLabel}{state ? ` in ${state}` : ""} to place an offer against: below {MIN_FOR_MEDIAN} filings a percentile would move with a single case.
+                    Too few {meta.noun} for {occupationLabel}{state ? ` in ${state}` : ""} to place an offer against: below {MIN_FOR_MEDIAN} filings a place in the ranking would move with a single case.
                   </p>
                 ) : (
                   <>

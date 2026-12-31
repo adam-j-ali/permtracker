@@ -56,7 +56,7 @@ function preview(kind: FollowKind, name: string, each: boolean): string {
   if (kind === "h1b") return `Confirm to follow H-1B filings by ${name}, and we’ll email you after a week it files new ones.`;
   if (kind === "jobs") return `Confirm to follow new jobs at ${name}, and we’ll email you ${each ? "once a day" : "once a week"} at most, when it posts some.`;
   if (kind === "search") return `Confirm to follow your search, and we’ll email you ${each ? "once a day" : "once a week"} at most, when there are new matches.`;
-  if (kind === "court") return `Confirm to follow the ${name}, and we’ll email you when its cases waiting or its median wait move.`;
+  if (kind === "court") return `Confirm to follow the ${name}, and we’ll email you when its cases waiting or its typical wait moves.`;
   return each
     ? `Confirm to follow ${name}, and we’ll email you each time the status of one of its PERM cases changes.`
     : `Confirm to follow ${name}, and we’ll email you when DOL moves its PERM cases as a group.`;

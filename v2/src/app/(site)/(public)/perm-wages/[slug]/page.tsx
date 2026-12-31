@@ -191,7 +191,7 @@ export async function generateMetadata({
   const fitted = occupationTitle(row.title === UNUSABLE_TITLE ? null : row.title, row.code);
   const code = codeShown(row.code);
   const wagePart =
-    row.medianAnnualWage != null ? `: ${formatDollars(row.medianAnnualWage)} median offered` : "";
+    row.medianAnnualWage != null ? `: ${formatDollars(row.medianAnnualWage)} typically offered` : "";
   const who = code && row.title !== UNUSABLE_TITLE ? `SOC ${code} ${name}` : name;
   const head = `${who}, PERM wages${wagePart} across ${formatInt(row.total)} filing${row.total === 1 ? "" : "s"}`;
   // The richest that fits 155 (lib/describe). No approval rate: this page
@@ -352,7 +352,7 @@ export default async function OccupationPage({
       const median = current ? stateMedian.get(s.state) : undefined;
       return {
         ...s,
-        ...(median != null ? { extra: `Median certified offer here: ${formatDollars(median)} a year` } : {}),
+        ...(median != null ? { extra: `Typical certified offer here: ${formatDollars(median)} a year` } : {}),
         href: caseSearchHref({ occupation: row.slug, state: s.state }),
         linkText: `Its ${stateName(s.state)} filings in the case search`,
       };
@@ -389,7 +389,7 @@ export default async function OccupationPage({
   const answerLine =
     lead +
     (row.medianAnnualWage != null
-      ? capital(`the median wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`)
+      ? capital(`the typical wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`)
       : `${formatInt(row.total)} PERM ${row.total === 1 ? "filing" : "filings"} for this job decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -454,7 +454,7 @@ export default async function OccupationPage({
         <EntityStatCards
           cards={[
             {
-              k: "Median wage, every filing",
+              k: "Typical wage, every filing",
               v: row.medianAnnualWage == null ? "—" : formatDollars(row.medianAnnualWage),
               sub: ladder?.p50 != null ? `certified PERM overall ${formatDollars(ladder.p50)}` : "",
             },
@@ -480,7 +480,7 @@ export default async function OccupationPage({
       <Chapter
         id="pay"
         title="What it pays"
-        dek="Where its median offer sits among every occupation, then what its certified offers paid year by year."
+        dek="Where its typical offer sits among every occupation, then what its certified offers paid year by year."
       >
       <FieldPositionPlate
         singular="occupation"
@@ -489,7 +489,7 @@ export default async function OccupationPage({
         standing={standing}
         medianDays={row.medianDays}
         lead="Each bar counts occupations at that value. PERM runs two labor markets through one process, which is why the wage axis shows two humps."
-        outOfCohortNote={`This occupation has ${formatInt(reliability.decided)} decided cases, so its wage and its median days are marked but left unranked.`}
+        outOfCohortNote={`This occupation has ${formatInt(reliability.decided)} decided cases, so its wage and its typical days are marked but left unranked.`}
         first={
           <FieldPosition
             population={dist.wages}
@@ -498,11 +498,11 @@ export default async function OccupationPage({
             valueLabel={
               row.medianAnnualWage == null ? "—" : formatDollars(row.medianAnnualWage)
             }
-            measure="Median offered wage"
+            measure="Typical offered wage"
             betterWhen="higher"
             aheadVerb="above"
             format={(n) => `$${Math.round(n / 1000)}k`}
-            note={`median of ${formatInt(row.total)} filings, too few decided to rank`}
+            note={`typical figure over ${formatInt(row.total)} filings, too few decided to rank`}
           />
         }
       />
@@ -709,9 +709,9 @@ export default async function OccupationPage({
         <section className="mt-6 bg-tint p-6 sm:p-8 border-2 shadow-hard border-border">
           <p className="max-w-3xl text-base leading-relaxed text-soft">
             <span className="font-heading text-2xl font-bold tabular-nums">{formatInt(h1b.n)}</span><KeepWhole>{" certified H-1B labor condition applications with a usable wage for this occupation since FY2020"}</KeepWhole>
-            {h1b.p50 != null ? `, offering a median of ${formatDollars(h1b.p50)} a year` : ""}
+            {h1b.p50 != null ? `, typically offering ${formatDollars(h1b.p50)} a year` : ""}
             {h1b.p25 != null && h1b.p75 != null
-              ? `; the middle half ran ${formatDollars(h1b.p25)} to ${formatDollars(h1b.p75)}`
+              ? `; half ran between ${formatDollars(h1b.p25)} and ${formatDollars(h1b.p75)}`
               : ""}
             .{" "}
             <Link
@@ -746,14 +746,14 @@ export default async function OccupationPage({
             </>
           ) : null}
         </p>{" "}
-        <FinePrint summary="What the median is" className="mt-2">
+        <FinePrint summary="What the typical wage is" className="mt-2">
           <p>
-            The median wage employers committed to in federal filings for this
+            The typical wage (half offered more) employers committed to in federal filings for this
             occupation. It mixes every experience level and every metro, and
             it&apos;s a floor: the employer must offer at least the prevailing
             wage DOL determines for the occupation, level and county.
             {ladder?.p25 != null && ladder.p75 != null
-              ? ` Across all PERM filings the middle half of offered wages runs ${formatDollars(ladder.p25)} to ${formatDollars(ladder.p75)}, so a figure inside that band is unremarkable whichever occupation it belongs to.`
+              ? ` Across all PERM filings, half of offered wages run between ${formatDollars(ladder.p25)} and ${formatDollars(ladder.p75)}, so a figure inside that band is unremarkable whichever occupation it belongs to.`
               : ""}{" "}
             The levels page reads DOL&apos;s OFLC wage search live.
           </p>
@@ -775,13 +775,13 @@ export default async function OccupationPage({
             ),
           },
           {
-            head: "A median isn’t an offer",
+            head: "A typical wage isn’t an offer",
             body: (
               <>
                 It&apos;s the middle of all {formatInt(row.total)} wages committed to
                 for this occupation across the country, entry level and
                 principal alike. The same
-                role&apos;s medians swing hard by worksite, which the{" "}
+                role&apos;s typical wages swing hard by worksite, which the{" "}
                 <IntentLink
                   href="/perm-by-state"
                   className="link"
@@ -843,14 +843,14 @@ export default async function OccupationPage({
         <div >
           <h3 className="font-heading text-lg font-bold">Weighing an offer?</h3>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            Compare it against this median, then check the{" "}
+            Compare it against this typical wage, then check the{" "}
             <Link
               href="/perm-by-state"
               className="link"
             >
               state map
             </Link>
-            , where the same occupation&apos;s medians swing hard by worksite.
+            , where the same occupation&apos;s typical wages swing hard by worksite.
           </p>
         </div>
         <div >

@@ -109,7 +109,7 @@ export function tourReadings(i: TourInputs): Partial<Record<DataGroup, TourReadi
   if (r && r.lead.firstStep && asOf) {
     const total = r.leadBands.reduce((s, b) => s + b.n, 0);
     out.Recruitment = {
-      answer: `Employers start recruiting a median of ${formatInt(r.lead.firstStep.p50)} days before filing`,
+      answer: `Half of employers start recruiting ${formatInt(r.lead.firstStep.p50)} days or more before filing`,
       bars:
         total > 0
           ? {
@@ -193,7 +193,7 @@ export function tourReadings(i: TourInputs): Partial<Record<DataGroup, TourReadi
   const ladder = d?.wageLadder;
   if (files && ladder?.p50) {
     out.Wages = {
-      answer: `The median certified PERM offer is ${formatDollars(ladder.p50)} a year`,
+      answer: `Half of certified PERM offers are ${formatDollars(ladder.p50)} a year or more`,
       bars: {
         label: "Certified PERM offers, from low to high",
         rows: LADDER.flatMap(([k, label]) => {

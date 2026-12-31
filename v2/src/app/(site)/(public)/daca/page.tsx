@@ -118,7 +118,7 @@ export default async function DacaPage() {
     ? `USCIS's posted time for a renewal is ${monthsPhrase(renewal.min)} at ${renewal.where} (posted ${day(renewal.postedOn)}).`
     : null;
   const median = i821d?.medianMonths
-    ? `USCIS's median for the I-821Ds it decided in the quarter to ${day(quarter!.quarterEnd)} was ${monthsPhrase(i821d.medianMonths)}.`
+    ? `Half of the I-821Ds USCIS decided in the quarter to ${day(quarter!.quarterEnd)} took ${monthsPhrase(i821d.medianMonths)} or less.`
     : null;
 
   const faqs = [
@@ -192,7 +192,7 @@ export default async function DacaPage() {
             </FinePrint>{" "}
             <DacaFiledWeek record={record} />{" "}
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              <KeepWhole>{`These are the ${withIoeNumbers("I-821Ds")} in our own large sample of USCIS receipts.`}</KeepWhole>
+              <KeepWhole>{`These are the ${withIoeNumbers("I-821Ds")} on the USCIS receipts we check.`}</KeepWhole>
             </p>
           </section>{" "}
           <section id="not-filed" className="mt-12 scroll-mt-24" aria-labelledby="not-filed-title">
@@ -242,7 +242,7 @@ export default async function DacaPage() {
             <Figure kind="official" label="Posted time for a renewal" value={monthsPhrase(renewal.min)} note={`At ${renewal.where}, posted ${day(renewal.postedOn)}.`} />
           ) : null}{" "}
           {i821d?.medianMonths ? (
-            <Figure kind="official" label="Median for those decided" value={monthsPhrase(i821d.medianMonths)} note={`I-821Ds USCIS decided in the quarter to ${day(quarter!.quarterEnd)}.`} />
+            <Figure kind="official" label="Typical for those decided" value={monthsPhrase(i821d.medianMonths)} note={`I-821Ds USCIS decided in the quarter to ${day(quarter!.quarterEnd)}.`} />
           ) : null}{" "}
           {i821d?.medianMonths && i821d.pending !== null ? (
             <Figure kind="official" label="Waiting at the quarter's end" value={formatInt(i821d.pending)} note="First requests included: USCIS accepts them but doesn't process them." />
@@ -308,7 +308,7 @@ export default async function DacaPage() {
             calendar days back from the end date you enter, both ends of the window included. For advice on your own
             case, ask an immigration attorney.
             {record
-              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from our large sample of USCIS receipts. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
+              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from the USCIS receipts we check. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
               : ""}
           </p>
         </Fold>
@@ -317,7 +317,7 @@ export default async function DacaPage() {
       <ToolPageFooter
         currentHref={PATH}
         reading={[
-          { href: "/uscis-processing-times/i-821d", label: "I-821D processing time", note: "USCIS's median and backlog, quarter by quarter" },
+          { href: "/uscis-processing-times/i-821d", label: "I-821D processing time", note: "USCIS's typical time and backlog, quarter by quarter" },
           { href: "/tps", label: "TPS countries and dates", note: "every TPS country, when its TPS ends, and re-registration" },
           { href: "/uscis-case-status", label: "USCIS case status", note: "read your receipt on USCIS's own Case Status page" },
         ]}

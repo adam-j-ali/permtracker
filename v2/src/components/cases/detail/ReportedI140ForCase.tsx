@@ -157,7 +157,7 @@ function Rows({ rows, cat, days, decided, posted }: { rows: I140Summary[]; cat: 
             <>
               <p className="text-base">
                 <span className="font-heading text-2xl font-bold tabular-nums">{`${r.medianDays} days`}</span>{" "}
-                <span className="text-muted-foreground">{"from filing to a decision, the median"}</span>
+                <span className="text-muted-foreground">{"from filing to a decision, typically"}</span>
               </p>{" "}
               {typeof r.meanDays === "number" ? (
                 <p className="text-base">{`The average is ${formatInt(r.meanDays)} days${typeof r.p90Days === "number" ? `, and 9 in 10 were decided within ${formatInt(r.p90Days)}` : ""}. ${WHY_MEDIAN}`}</p>

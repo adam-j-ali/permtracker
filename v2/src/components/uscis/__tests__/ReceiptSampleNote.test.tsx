@@ -45,7 +45,7 @@ describe("a typed receipt's note from the sample", () => {
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000012" }));
     const text = container.textContent ?? "";
     expect(text).not.toContain("USCIS showed");
-    expect(text).not.toContain("our sample checked");
+    expect(text).not.toContain("we checked");
     expect(text).toContain("See how cases in block IOE00000 are moving");
   });
 
@@ -58,7 +58,7 @@ describe("a typed receipt's note from the sample", () => {
     ];
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030" }));
     const text = container.textContent ?? "";
-    expect(text).toContain("Of the 500 numbers around this one, 250 on each side, our sample checked 50: 5 approved, 45 waiting.");
+    expect(text).toContain("Of the 500 numbers around this one, 250 on each side, we checked 50: 5 approved, 45 waiting.");
     expect(text).toContain("From Nov 18 to Nov 24 we saw 1 of them change: 1 to another step.");
     // A phone shows the nearest three each side as cards, a short list; the table keeps the twenty.
     expect(container.querySelectorAll("ul li")).toHaveLength(6);
@@ -75,7 +75,7 @@ describe("a typed receipt's note from the sample", () => {
   it("keeps the counts and drops the squares when under fifty of the 500 were checked", async () => {
     around.rows = Array.from({ length: 30 }, (_, i) => row(40 + i, i % 3 ? "waiting" : "approved"));
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030" }));
-    expect(container.textContent).toContain("our sample checked 30: 10 approved, 20 waiting.");
+    expect(container.textContent).toContain("we checked 30: 10 approved, 20 waiting.");
     expect(container.textContent).not.toContain("A colored square is a number");
   });
 
@@ -87,7 +87,7 @@ describe("a typed receipt's note from the sample", () => {
     const text = container.textContent ?? "";
     // A floor: only the numbers the sample checked are counted, so the line says "at least".
     expect(text).toContain("At least 6,348 still open ahead of yours");
-    expect(text).toContain("Of the 8,643 lower I-485 numbers in block IOE00000 our sample checked, 6,348 are still waiting or answering an evidence request, and 2,295 are decided. Numbers we didn't check can be open too, and USCIS doesn't always decide in receipt order, so read it as a guide.");
+    expect(text).toContain("Of the 8,643 lower I-485 numbers in block IOE00000 we checked, 6,348 are still waiting or answering an evidence request, and 2,295 are decided. Numbers we didn't check can be open too, and USCIS doesn't always decide in receipt order, so read it as a guide.");
   });
 
   it("leaves the count out with no form, or when the sample checked none below it", async () => {

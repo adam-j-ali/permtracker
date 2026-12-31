@@ -78,8 +78,8 @@ const clampPct = (n: number) => Math.min(100, Math.max(0, n));
 
 /** Where the person's day falls among everyone's, in one sentence. */
 export function spreadWords(s: PeerSpread): string {
-  const where = s.days < s.p25 ? "before the middle half" : s.days <= s.p75 ? "inside the middle half" : "past the middle half";
-  return `The middle half of these cases were decided between days ${formatInt(s.p25)} and ${formatInt(s.p75)}, half by day ${formatInt(s.median)}, and yours, at day ${formatInt(s.days)}, is ${where}.`;
+  const where = s.days < s.p25 ? "before that stretch" : s.days <= s.p75 ? "inside that stretch" : "past that stretch";
+  return `Half of these cases were decided between days ${formatInt(s.p25)} and ${formatInt(s.p75)}, half by day ${formatInt(s.median)}, and yours, at day ${formatInt(s.days)}, is ${where}.`;
 }
 
 /** This month's Final Action reading for a case (src/lib/visaAvailability.ts finalActionOf). */

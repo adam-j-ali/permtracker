@@ -219,11 +219,11 @@ describe("the USCIS quarterly section (2026-09-22)", () => {
     // The subject cap (78) drops the USCIS part first when DOL, the bulletin
     // and a notice already fill it; with room, it is named.
     expect(composeSubject({ ...news, bulletinMonth: null, bulletinMoves: null, notices: [] })).toBe(
-      "DOL at Nov 2025, USCIS FY2026 Q3 medians · week of Sep 8",
+      "DOL at Nov 2025, USCIS FY2026 Q3 typical times · week of Sep 8",
     );
     expect(composeSubject(news).length).toBeLessThanOrEqual(SUBJECT_MAX);
     const text = composeText(news);
-    expect(text).toContain("USCIS'S QUARTERLY MEDIANS, FY2026 Q3");
+    expect(text).toContain("USCIS'S QUARTERLY TYPICAL TIMES, FY2026 Q3");
     expect(text).toContain("I-485 (employment): 6 months to a decision");
     expect(text).toContain("I-131 advance parole: 5.8 months to a decision");
     expect(text).toContain("https://permtracker.app/uscis-processing-times");

@@ -70,7 +70,7 @@ export function savedJobOrderView(c: Record<string, unknown>, timing: JobOrderTi
 export function jobOrderWords(view: JobOrderView, day: (iso: string) => string): { usual: string; own: string; past: string | null } {
   const { p25, p50, p75, p90 } = view.timing.daysToReady;
   return {
-    usual: `The middle half of H-2A job orders were ready for their application ${p25 === p75 ? plainCountWords(p25, "day") : `${p25} to ${plainCountWords(p75, "day")}`} after filing, and the typical one took ${plainCountWords(p50, "day")}.`,
+    usual: `Half of H-2A job orders were ready for their application ${p25 === p75 ? plainCountWords(p25, "day") : `${p25} to ${plainCountWords(p75, "day")}`} after filing, and the typical one took ${plainCountWords(p50, "day")}.`,
     own: view.early === view.late ? day(view.early) : `${day(view.early)} to ${day(view.late)}`,
     past: view.pastMost
       ? `It has waited longer than 9 in 10 of them, which were ready within ${plainCountWords(p90, "day")}.`

@@ -76,7 +76,7 @@ describe("one page per USCIS form", () => {
     // Nov 28 2026: the I-765 page read "USCIS decided half its with a pending i-485 I-765s within 6.4 months".
     const i765 = formPage("i-765")!;
     expect(medianSentence(i765.lines[0]!, "6.4 months", "FY2026 Q3")).toBe(
-      "USCIS decided half its I-765s filed with a pending I-485 within 6.4 months in FY2026 Q3, its median.",
+      "USCIS decided half its I-765s filed with a pending I-485 within 6.4 months in FY2026 Q3.",
     );
     for (const p of FORM_PAGES) {
       for (const l of p.lines) {

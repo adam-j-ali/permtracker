@@ -278,10 +278,10 @@ const descriptionOf = (p: FormPage) =>
   (p.noTime
     ? `USCIS posts no processing time for the ${p.form}. How many are waiting, and how many it received and completed each quarter, from USCIS's quarterly data.`
     : FORM_STEPS[p.form]
-    ? `How long the ${p.form} takes and how many are waiting: USCIS's median and backlog, and each step's days from thousands of reported cases.`
+    ? `How long the ${p.form} takes and how many are waiting: USCIS's data and backlog, and each step's days from thousands of reported cases.`
     : p.postedOnly
       ? `How long the ${p.form} takes: the time USCIS posts for it, office by office, within which it decided 8 cases in 10, and the day it posted it.`
-      : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`);
+      : `How long USCIS took to decide the ${p.form} each quarter, with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`);
 
 /** What follows the posted figure in a description, the fullest that fits, for a form whose page holds more than its time. */
 const REPORT_TAILS: Partial<Record<string, readonly string[]>> = {
@@ -455,7 +455,7 @@ function medianColumns(points: readonly LinePoint[], hrefFor: QuarterHref): Colu
     const m = p.row?.medianMonths ?? null;
     const when = quarterLabel(p.slot.fy, p.slot.quarter);
     if (p.slot.gap) return { key: slotShort(p.slot), value: 0, gap: true, label: when, tip: `${when}\nNo copy of USCIS's workbook for this quarter is held` };
-    if (m === null) return { key: slotShort(p.slot), value: 0, gap: true, label: when, tip: `${when}\nUSCIS printed no median for it` };
+    if (m === null) return { key: slotShort(p.slot), value: 0, gap: true, label: when, tip: `${when}\nUSCIS printed no typical time for it` };
     return {
       key: slotShort(p.slot),
       value: m,
@@ -463,7 +463,7 @@ function medianColumns(points: readonly LinePoint[], hrefFor: QuarterHref): Colu
       href: hrefFor(p.slot),
       now: i === last,
       top: monthsLabel(m),
-      tip: [when, `Median ${monthsPhrase(m)}`, p.row?.completed != null ? `${formatInt(p.row.completed)} decided` : null]
+      tip: [when, `Typical ${monthsPhrase(m)}`, p.row?.completed != null ? `${formatInt(p.row.completed)} decided` : null]
         .filter(Boolean)
         .join("\n"),
     };
@@ -856,7 +856,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {isPremiumForm(page.form) ? <p>Premium cases are counted too.</p> : null}{" "}
       {regular && regularFigure && regularFigure.median !== null && regularFigure.windowDays ? (
         <p>
-          <KeepWhole>{`People who filed ${regular.who} without premium reported a median of ${formatInt(regularFigure.median)} days, over ${formatInt(regularFigure.n)} cases that finished in the last ${regularFigure.windowDays > 200 ? 12 : 6} months. Self-reported.`}</KeepWhole>
+          <KeepWhole>{`People who filed ${regular.who} without premium reported ${formatInt(regularFigure.median)} days or less for half of them, over ${formatInt(regularFigure.n)} cases that finished in the last ${regularFigure.windowDays > 200 ? 12 : 6} months. Self-reported.`}</KeepWhole>
         </p>
       ) : null}{" "}
       {isI130 ? <I130CategoryNote /> : null}{" "}
@@ -965,7 +965,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PageSection foldOnPhone foldOnWide
         id="sample"
         title={`How far USCIS has got with ${page.form}s`}
-        foldLine={byMonth ? `At least half of the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)} are decided.${outlook ? " Pick your month to see when the rest are likely to be." : ""}` : "Each filing month's share decided, from our sample."}
+        foldLine={byMonth ? `At least half of the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)} are decided.${outlook ? " Pick your month to see when the rest are likely to be." : ""}` : "Each filing month's share decided, from the receipts we check."}
       >
         <SampleMonthProgress
           doc={sample}
@@ -1221,7 +1221,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-765" && lead && leadNow?.row?.medianMonths != null
       ? {
           q: "Why is my I-765 taking so long?",
-          a: `USCIS's figures don't say why one case waits longer than another. Its median for ${lead.line.inSentence} was ${monthsPhrase(leadNow.row.medianMonths)} in ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}, from its quarterly data, so half of those it decided took longer. USCIS takes a question about a case once it's past the inquiry date for its category.`,
+          a: `USCIS's figures don't say why one case waits longer than another. Its typical time for ${lead.line.inSentence} was ${monthsPhrase(leadNow.row.medianMonths)} in ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}, from its quarterly data, so half of those it decided took longer. USCIS takes a question about a case once it's past the inquiry date for its category.`,
         }
       : null;
   // Every question this page answers in its own words, as one FAQ block.
@@ -1386,7 +1386,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <p>
             {rows.length > 0 ? (
               <>
-                The median above is one figure over every {keepWhole(page.form)} USCIS decided in a quarter. These are by category,
+                The typical time above is one figure over every {keepWhole(page.form)} USCIS decided in a quarter. These are by category,
                 and each is the time for 8 cases in 10.
               </>
             ) : (
@@ -1609,7 +1609,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                           value: lead && leadNow?.row?.medianMonths != null ? monthsPhrase(leadNow.row.medianMonths) : undefined,
                           under:
                             lead && leadNow?.row?.medianMonths != null
-                              ? [lead.line.review ? `Half of ${lead.line.inSentence} had a first review within this` : `USCIS decided half its ${lead.line.inSentence} within this`, `Its median, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
+                              ? [lead.line.review ? `Half of ${lead.line.inSentence} had a first review within this` : `USCIS decided half its ${lead.line.inSentence} within this`, `Its typical time, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
                               : [shareWords],
                         }
                   }
@@ -1880,7 +1880,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                           <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
                           <ColumnChartClient
                             columns={cols}
-                            label={`${page.form}, ${line.label}: median months${line.review ? "" : " to a decision"}${whole.length > 0 ? ", each fiscal year and then" : ","} each quarter`}
+                            label={`${page.form}, ${line.label}: typical months${line.review ? "" : " to a decision"}${whole.length > 0 ? ", each fiscal year and then" : ","} each quarter`}
                             first={cols[0]!.key}
                             last={cols[cols.length - 1]!.key}
                             unit="months"
@@ -1966,7 +1966,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     { key: "decided", label: "Decided", className: FIGURE_TH, keys: heldQuarters.map((t) => t.completed), descending: true, fold: true },
                     { key: "waiting", label: "Waiting", className: FIGURE_TH, keys: heldQuarters.map((t) => t.pending), descending: true },
                     ...(medians.size > 0
-                      ? [{ key: "median", label: "Median months", className: FIGURE_TH, keys: heldQuarters.map((t) => medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null), fold: true } satisfies PagedColumn]
+                      ? [{ key: "median", label: "Typical months", className: FIGURE_TH, keys: heldQuarters.map((t) => medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null), fold: true } satisfies PagedColumn]
                       : []),
                   ]}
                   rows={heldQuarters.map((t) => {
@@ -1981,7 +1981,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                               { key: "received", label: "Received", value: monthCount(t.received) },
                               { key: "denied", label: "Denied", value: monthCount(t.denied) },
                               { key: "decided", label: "Decided", value: monthCount(t.completed) },
-                              { key: "median", label: "Median months", value: medians.size === 0 ? null : midMonths === undefined ? "Not given" : monthsLabel(midMonths) },
+                              { key: "median", label: "Typical months", value: medians.size === 0 ? null : midMonths === undefined ? "Not given" : monthsLabel(midMonths) },
                             ]}
                           />
                         </th>
@@ -1998,7 +1998,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   })}
                 />{" "}
                 {medians.size > 0 && lines.length > 1 ? (
-                  <p className="mt-2 text-sm text-soft">{keepWhole(`Median months are for ${lead!.line.label}.`)}</p>
+                  <p className="mt-2 text-sm text-soft">{keepWhole(`Typical months are for ${lead!.line.label}.`)}</p>
                 ) : null}{" "}
                 <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
                   <CsvLink
@@ -2006,7 +2006,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     csv={toCsv(
                       {
                         filename: "",
-                        header: ["Fiscal quarter", "Received", "Approved", "Denied", "Completed", "Pending at the quarter's end", ...(medians.size > 0 ? ["Median months"] : [])],
+                        header: ["Fiscal quarter", "Received", "Approved", "Denied", "Completed", "Pending at the quarter's end", ...(medians.size > 0 ? ["Typical months"] : [])],
                         row: (t: (typeof heldQuarters)[number]) => [
                           `FY${t.slot.fy} Q${t.slot.quarter}`,
                           t.received,
@@ -2343,19 +2343,19 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {page.postedOnly && !page.noTime ? (
         <FinePrint summary="Why there's one time only" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
-            <KeepWhole>{`USCIS's quarterly workbook, which gives most forms a median and a count of cases waiting, has no row of its own for the ${page.form}. The time its processing-times page posts is its only figure for it.`}</KeepWhole>
+            <KeepWhole>{`USCIS's quarterly workbook, which gives most forms a typical time and a count of cases waiting, has no row of its own for the ${page.form}. The time its processing-times page posts is its only figure for it.`}</KeepWhole>
           </p>
         </FinePrint>
       ) : page.noTime ? (
         <FinePrint summary="Why there's no processing time here" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
-            <KeepWhole>{`USCIS posts no processing time for the ${page.form} on its processing-times page, and it publishes no median for it. The counts above are what it does publish.`}</KeepWhole>
+            <KeepWhole>{`USCIS posts no processing time for the ${page.form} on its processing-times page, and it publishes no typical time for it. The counts above are what it does publish.`}</KeepWhole>
           </p>
         </FinePrint>
       ) : categories.length > 0 ? (
         <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
-            The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
+            The median, the figure USCIS publishes, is the time half of the cases USCIS finished in a quarter took, over every category together. Its
             processing-times page prints a different figure, the time within which it finished 80% of recent cases, one
             for each category, so the two rarely match. Both are USCIS&apos;s
             {isI140 ? (

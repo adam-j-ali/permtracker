@@ -11,7 +11,7 @@ const TODAY = "2026-12-30";
 describe("whether a wait is normal", () => {
   it("is measured by how many filed the same month are decided, and says so", () => {
     expect(caseWait("I-765", "2026-08-10", TODAY, GROUP)).toMatchObject({ headline: "Yes, so far", href: "/uscis-processing-times/i-765/2026-08", ahead: null });
-    expect(caseWait("I-765", "2026-08-10", TODAY, GROUP)!.line).toBe("142 days in. 38% of the I-765s filed in August 2026 are decided, by our sample of December 29, 2026.");
+    expect(caseWait("I-765", "2026-08-10", TODAY, GROUP)!.line).toBe("142 days in. 38% of the I-765s filed in August 2026 are decided on the receipts we check as of December 29, 2026.");
     expect(caseWait("I-765", "2026-01-05", TODAY, GROUP)!.headline).toBe("Longer than nearly everyone filed with you");
   });
 

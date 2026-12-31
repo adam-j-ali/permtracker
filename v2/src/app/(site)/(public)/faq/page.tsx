@@ -155,7 +155,7 @@ const faqData = [
       {
         question: "What do PERM cases pay?",
         answer:
-          "The wages page shows median offered wages by occupation from DOL's disclosure files. These are wages employers committed to in federal filings. Hourly and other units are annualized before medians are taken.",
+          "The wages page shows typical offered wages by occupation from DOL's disclosure files. These are wages employers committed to in federal filings. Hourly and other units are annualized before medians are taken.",
       },
       {
         question: "How often is PERM approved?",
@@ -174,7 +174,7 @@ const faqData = [
       {
         question: "Which employers sponsor the most green cards?",
         answer:
-          "The employers page lists every employer with a filing, the biggest first and searchable, with each one's filings, certifications, approval rate and median processing days. Names appear exactly as DOL prints them, so one company can appear under several legal entities.",
+          "The employers page lists every employer with a filing, the biggest first and searchable, with each one's filings, certifications, approval rate and typical processing days. Names appear exactly as DOL prints them, so one company can appear under several legal entities.",
       },
     ],
   },

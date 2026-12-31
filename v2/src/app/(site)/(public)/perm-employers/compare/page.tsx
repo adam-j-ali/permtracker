@@ -38,7 +38,7 @@ import { formatDollarsOrNa } from "@convex/lib/format";
 
 const TITLE = "Compare Employers";
 const DESCRIPTION =
-  "Up to four PERM sponsors side by side, from DOL's files: filings, approval rate, median days and wage, and the occupations and states each files for.";
+  "Up to four PERM sponsors side by side, from DOL's files: filings, approval rate, typical days and wage, and the occupations and states each files for.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -118,8 +118,8 @@ export default async function CompareEmployersPage({
     { label: "Certified", value: (s) => int(s.entity.row.certified) },
     { label: "Denied", value: (s) => int(s.entity.row.denied) },
     { label: "Approval rate", value: (s) => rateCell(s.entity.row.certified ?? 0, s.entity.row.denied ?? 0), note: "of decided cases, with the 95% interval on the denial share" },
-    { label: "Median days to a decision", value: (s) => int(s.entity.row.medianDays) },
-    { label: "Median offered wage", value: (s) => formatDollarsOrNa(s.entity.row.medianAnnualWage) },
+    { label: "Typical days to a decision", value: (s) => int(s.entity.row.medianDays) },
+    { label: "Typical offered wage", value: (s) => formatDollarsOrNa(s.entity.row.medianAnnualWage) },
     { label: "State", value: (s) => (s.entity.row.state ? `${s.entity.row.state}, ${stateName(s.entity.row.state)}` : "n/a") },
     { label: "Pending with DOL now", value: (s) => (s.pending ? int(s.pending.pending) : "n/a"), note: "from DOL's case status" },
     { label: "Oldest pending filing", value: (s) => s.pending?.oldest ?? "n/a" },

@@ -80,7 +80,7 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 // The searched phrase first ("uscis approvals"), then what the page holds; the H1 keeps the site map's name.
 const TITLE = "USCIS Approvals and Denials by Day, by Form";
 const DESCRIPTION =
-  "Every case our sample saw USCIS approve, deny or send an evidence request on each day, by form, service center and the month its receipt was issued.";
+  "Each day USCIS approved, denied or asked for evidence on the receipts we check, by form, service center and the month its receipt was issued.";
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -182,7 +182,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
       {days.length === 0 ? (
         <>
         <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
-          The sample&apos;s decisions aren&apos;t in yet. Until then, see{" "}
+          The decisions aren&apos;t in yet. Until then, see{" "}
           <IntentLink href="/uscis-receipt-blocks" className="link">
             where each receipt block stands
           </IntentLink>

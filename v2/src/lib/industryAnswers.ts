@@ -93,7 +93,7 @@ export function industryAnswers(f: IndustryAnswerFacts): IndustryAnswer[] {
 
   const jobs = f.occupations.filter((o) => o.title).slice(0, 3);
   if (jobs.length > 0) {
-    const wage = f.medianWage != null ? ` The median wage on its certified cases is $${formatInt(Math.round(f.medianWage))} a year, as filed.` : "";
+    const wage = f.medianWage != null ? ` Half of its certified cases listed $${formatInt(Math.round(f.medianWage))} a year or more, as filed.` : "";
     out.push({
       id: "jobs",
       question: `Which jobs do employers sponsor under NAICS ${f.code}?`,

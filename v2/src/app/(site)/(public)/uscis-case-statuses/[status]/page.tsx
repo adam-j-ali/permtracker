@@ -78,7 +78,7 @@ function commonest(entry: NextEntry): string {
   if (!top?.status) return "No single next status stands out.";
   const { share, low, high } = nextShare(top.n, entry.moves);
   const margin = low && high && low !== high ? `, likely ${low} to ${high}` : "";
-  const median = top.median === null ? "" : `, a median of ${formatDays(top.median)} later`;
+  const median = top.median === null ? "" : `, half within ${formatDays(top.median)}`;
   return `Most often next: “${top.status}” (${share}${margin})${median}.`;
 }
 
@@ -235,7 +235,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
             {stand ? keepWhole(`How long “${stand.title}” lasted`) : "How long it lasted"}
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-            {`The median days to each form's commonest next status, for the cases we saw enter and leave ${stand ? "it" : "this one"} in the last ${formatDays(doc.days)}. A form whose cases usually stay longer isn't counted here.`}
+            {`The typical days to each form's commonest next status, for the cases we saw enter and leave ${stand ? "it" : "this one"} in the last ${formatDays(doc.days)}. A form whose cases usually stay longer isn't counted here.`}
           </p>{" "}
           {alike ? (
             <p className="mt-4 text-lg font-semibold">
@@ -244,7 +244,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
               )}
             </p>
           ) : (
-            <BarRows rows={bars} label={stand ? `Median days at “${stand.title}”, by form` : "Median days at this status, by form"} className="mt-4" />
+            <BarRows rows={bars} label={stand ? `Typical days at “${stand.title}”, by form` : "Typical days at this status, by form"} className="mt-4" />
           )}
         </section>
       ) : null}{" "}

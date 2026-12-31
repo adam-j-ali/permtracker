@@ -84,7 +84,7 @@ export function movesByKind(days: readonly MovesDay[], form: string | null): str
   const steps = days.reduce((n, d) => n + d.steps, 0);
   const paper = sum("paper");
   const parts = MOVE_KINDS.filter((k) => k.key !== "paper" && sum(k.key) > 0).map((k) => `${formatInt(sum(k.key))} ${k.name.toLowerCase()}`);
-  const said = steps > 0 ? `${when}, our sample saw ${formatInt(steps)} steps in ${form ? `${form} ` : ""}cases: ${parts.join("; ")}.` : `${when}, our sample saw no steps in ${form ? `${form} ` : ""}cases.`;
+  const said = steps > 0 ? `${when}, the receipts we check showed ${formatInt(steps)} steps in ${form ? `${form} ` : ""}cases: ${parts.join("; ")}.` : `${when}, the receipts we check showed no steps in ${form ? `${form} ` : ""}cases.`;
   return paper > 0 ? `${said} Another ${formatInt(paper)} status changes were paperwork only: USCIS moved a file or reworded a status, and nothing happened in the case.` : said;
 }
 
@@ -96,7 +96,7 @@ export function movesSentence(days: readonly MovesDay[]): string {
   const total = days.reduce((n, d) => n + d.total, 0);
   const paper = days.reduce((n, d) => n + d.counts.paper, 0);
   const finished = days.filter((d) => !d.settling);
-  const said = [`Our sample saw ${formatInt(total)} status changes from ${monthDay(days[0]!.day)} to ${shortDate(days.at(-1)!.day)}.`];
+  const said = [`The receipts we check showed ${formatInt(total)} status changes from ${monthDay(days[0]!.day)} to ${shortDate(days.at(-1)!.day)}.`];
   if (finished.length > 1) {
     const busiest = finished.reduce((a, b) => (b.steps > a.steps ? b : a));
     said.push(`The busiest day was ${monthDay(busiest.day)}, with ${formatInt(busiest.steps)}.`);

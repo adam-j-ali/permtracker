@@ -48,7 +48,7 @@ const FAQS = [
   },
   {
     q: "What does the deadline do to the case's place in line?",
-    a: "A case that leaves the ordinary queue for an audit or RFI is worked outside filing order. Our measured stage medians for cases under review are on the RFI and audit page linked below.",
+    a: "A case that leaves the ordinary queue for an audit or RFI is worked outside filing order. Our measured typical stage times for cases under review are on the RFI and audit page linked below.",
   },
 ];
 

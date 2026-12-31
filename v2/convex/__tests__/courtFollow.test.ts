@@ -91,7 +91,7 @@ describe("following an immigration court", () => {
     await t.action(internal.employerAlerts.sweep, {});
     expect(next).toHaveLength(1);
     expect(next[0]!.subject).toBe("Miami, Florida immigration court: 50 fewer cases waiting");
-    expect(next[0]!.text).toContain("EOIR's file dated November 30, 2026: 1,250 cases waiting, 50 fewer than on October 31, 2026. The median wait for a decision is 814 days in FY2026, 14 days longer than then.");
+    expect(next[0]!.text).toContain("EOIR's file dated November 30, 2026: 1,250 cases waiting, 50 fewer than on October 31, 2026. The typical wait for a decision is 814 days in FY2026, 14 days longer than then.");
     expect(next[0]!.text).toContain("/immigration-courts/miami-florida");
     expect(next[0]!.text).toContain("Stop employer, law firm and immigration court alerts");
     expect(next[0]!.text).not.toMatch(/PERM cases/);
@@ -129,9 +129,9 @@ describe("what moved", () => {
 
   it("names the day it compares with, and never compares two years' medians as a rise", () => {
     expect(courtMoveSentence(was, { ...was, pending: 1 })).toBeNull();
-    expect(courtMoveSentence(was, { ...was, asOf: "2026-11-30", median: 799 })).toBe("The median wait for a decision is 799 days in FY2026, 1 day shorter than on October 31, 2026");
-    expect(courtMoveSentence(was, { ...was, asOf: "2026-11-30", median: 900, fy: 2027 })).toBe("The median wait for a decision is 900 days in FY2027. It was 800 days in FY2026");
+    expect(courtMoveSentence(was, { ...was, asOf: "2026-11-30", median: 799 })).toBe("The typical wait for a decision is 799 days in FY2026, 1 day shorter than on October 31, 2026");
+    expect(courtMoveSentence(was, { ...was, asOf: "2026-11-30", median: 900, fy: 2027 })).toBe("The typical wait for a decision is 900 days in FY2027. It was 800 days in FY2026");
     expect(courtSubject("Miami", was, { ...was, pending: 1301 })).toBe("Miami: 1 more case waiting");
-    expect(courtSubject("Miami", was, { ...was, median: 1 })).toBe("Miami: its median wait moved");
+    expect(courtSubject("Miami", was, { ...was, median: 1 })).toBe("Miami: its typical wait moved");
   });
 });

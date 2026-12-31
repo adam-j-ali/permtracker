@@ -94,7 +94,7 @@ export function SampleStepTimes({
                     </p>{" "}
                     {people && people.median !== null ? (
                       <p className="mt-2 border-t-2 border-border pt-2 text-sm leading-relaxed">
-                        {`People report ${formatDays(people.median)}, the median of ${formatInt(people.n)} in ${windowText(people.windowDays)}.`}
+                        {`People report ${formatDays(people.median)}, half of ${formatInt(people.n)} people, in ${windowText(people.windowDays)}.`}
                       </p>
                     ) : null}
                   </li>

@@ -89,7 +89,7 @@ export function permTile(wait: WaitMonth | null): GlanceTile | null {
   return glanceTile({ ok: true, value: wait }, {
     id: "glance-perm",
     program: "PERM",
-    claim: "from filing to decision, the median",
+    claim: "from filing to decision, half took this long or less",
     href: "/perm-queue",
     label: "PERM backlog",
   }, (w) =>
@@ -152,21 +152,21 @@ function medianTile(read: Read<Quarter | null>, base: Base, form: string, spec: 
 }
 
 export const i140Tile = (read: Read<Quarter | null>) =>
-  medianTile(read, { id: "glance-i140", program: "I-140", claim: "USCIS's median for an I-140, filing to decision", href: "/uscis-processing-times/i-140", label: "I-140 processing time" }, "I-140");
+  medianTile(read, { id: "glance-i140", program: "I-140", claim: "half of I-140s took this long or less, filing to decision, by USCIS", href: "/uscis-processing-times/i-140", label: "I-140 processing time" }, "I-140");
 
 export const i485Tile = (read: Read<Quarter | null>) =>
-  medianTile(read, { id: "glance-i485", program: "I-485", claim: "USCIS's median for an employment-based I-485", href: "/uscis-processing-times/i-485", label: "I-485 processing time" }, "I-485", { contains: "(Employment)" });
+  medianTile(read, { id: "glance-i485", program: "I-485", claim: "half of employment-based I-485s took this long or less, by USCIS", href: "/uscis-processing-times/i-485", label: "I-485 processing time" }, "I-485", { contains: "(Employment)" });
 
 export const eadTile = (read: Read<Quarter | null>) =>
-  medianTile(read, { id: "glance-ead", program: "Work permit", claim: "USCIS's median for an I-765 filed with a pending I-485", href: "/uscis-processing-times/i-765", label: "I-765 processing time" }, "I-765", { contains: "Adjustment" });
+  medianTile(read, { id: "glance-ead", program: "Work permit", claim: "half of I-765s filed with a pending I-485 took this long or less, by USCIS", href: "/uscis-processing-times/i-765", label: "I-765 processing time" }, "I-765", { contains: "Adjustment" });
 
 export const i129Tile = (read: Read<Quarter | null>) =>
-  medianTile(read, { id: "glance-i129", program: "I-129", claim: "USCIS's median for a temporary worker petition (H-1B, L-1, O-1 and more)", href: "/uscis-processing-times/i-129", label: "I-129 processing time" }, "I-129", { equals: "Petition for a Nonimmigrant Worker" });
+  medianTile(read, { id: "glance-i129", program: "I-129", claim: "half of temporary worker petitions (H-1B, L-1, O-1 and more) took this long or less, by USCIS", href: "/uscis-processing-times/i-129", label: "I-129 processing time" }, "I-129", { equals: "Petition for a Nonimmigrant Worker" });
 
 export const familyTile = (read: Read<Quarter | null>) =>
   medianTile(
     read,
-    { id: "glance-i130", program: "Family I-130", claim: "USCIS's median for a US citizen's spouse, parent or child under 21", href: "/uscis-processing-times/i-130", label: "I-130 processing time" },
+    { id: "glance-i130", program: "Family I-130", claim: "half of I-130s for a US citizen's spouse, parent or child under 21 took this long or less, by USCIS", href: "/uscis-processing-times/i-130", label: "I-130 processing time" },
     "I-130",
     { contains: "(Immediate Relative)" },
     (_r, q) => {
@@ -176,12 +176,12 @@ export const familyTile = (read: Read<Quarter | null>) =>
   );
 
 export const tpsTile = (read: Read<Quarter | null>) =>
-  medianTile(read, { id: "glance-tps", program: "TPS", claim: "USCIS's median for a TPS application", href: "/tps", label: "TPS countries and dates" }, "I-821");
+  medianTile(read, { id: "glance-tps", program: "TPS", claim: "half of TPS applications took this long or less, by USCIS", href: "/tps", label: "TPS countries and dates" }, "I-821");
 
 export const dacaTile = (read: Read<Quarter | null>) =>
   medianTile(
     read,
-    { id: "glance-daca", program: "DACA", claim: "USCIS's median for a DACA request it decided", href: "/daca", label: "DACA renewal" },
+    { id: "glance-daca", program: "DACA", claim: "half of the DACA requests USCIS decided took this long or less", href: "/daca", label: "DACA renewal" },
     "I-821D",
     {},
     // The hub's own note under the row (src/app/(site)/(public)/uscis-processing-times/page.tsx, DACA_LINES).
@@ -189,7 +189,7 @@ export const dacaTile = (read: Read<Quarter | null>) =>
   );
 
 export const n400Tile = (read: Read<Quarter | null>) =>
-  medianTile(read, { id: "glance-n400", program: "Citizenship", claim: "USCIS's median for an N-400", href: "/uscis-processing-times/n-400", label: "N-400 processing time" }, "N-400", { equals: "Application for Naturalization" });
+  medianTile(read, { id: "glance-n400", program: "Citizenship", claim: "half of N-400s took this long or less, by USCIS", href: "/uscis-processing-times/n-400", label: "N-400 processing time" }, "N-400", { equals: "Application for Naturalization" });
 
 /** Asylum at USCIS: USCIS prints no usable median for the I-589, so the figure is the pile it holds. */
 export const asylumTile = (read: Read<Quarter | null>) =>
@@ -244,10 +244,10 @@ export function awaitingTile(read: Read<{ asOf: string; total: number | null; in
   );
 }
 
-/** The month USCIS has decided at least half of, for I-485s with IOE numbers in our sample (the receipt blocks page's lede). */
+/** The month USCIS has decided at least half of, for I-485s with IOE numbers among the receipts checked (the receipt blocks page's lede). */
 export function receiptsTile(read: Read<{ month: string; asOf: string } | null>): GlanceTile | null {
   return glanceTile(read, { id: "glance-receipts", program: "Receipts", claim: `the newest month USCIS has decided at least half of, for ${withIoeNumbers("I-485s")}`, href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" }, (d) =>
-    d && monthYear(d.month) ? { figure: monthYear(d.month)!, when: `Our sample of USCIS's case status, ${formatDay(d.asOf) ?? d.asOf}` } : null,
+    d && monthYear(d.month) ? { figure: monthYear(d.month)!, when: `USCIS's case status for the receipts we check, ${formatDay(d.asOf) ?? d.asOf}` } : null,
   );
 }
 

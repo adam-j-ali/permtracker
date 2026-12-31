@@ -81,9 +81,9 @@ const employerPage = (match: string): RecordField => ({ key: "page", label: "Emp
  * files' alone.
  */
 const ENTITY_WAITS: readonly RecordField[] = [
-  { key: "perm_12m_p50", label: "Median days to a PERM decision, last 12 months", kind: "number", sql: "perm_12m_p50", unit: "days", bands: DAY_BANDS },
+  { key: "perm_12m_p50", label: "Typical days to a PERM decision, last 12 months", kind: "number", sql: "perm_12m_p50", unit: "days", bands: DAY_BANDS },
   count("perm_12m_n", "PERM cases decided in the last 12 months", { bands: [0, 1, 10, 100] }),
-  { key: "pwd_12m_p50", label: "Median days to a wage determination, last 12 months", kind: "number", sql: "pwd_12m_p50", unit: "days", bands: [0, 60, 90, 120, 180] },
+  { key: "pwd_12m_p50", label: "Typical days to a wage determination, last 12 months", kind: "number", sql: "pwd_12m_p50", unit: "days", bands: [0, 60, 90, 120, 180] },
   count("pwd_12m_n", "Wage requests determined in the last 12 months", { bands: [0, 1, 10, 100] }),
 ];
 /** Added to perm_entities by that build's first run: until then the lists that read them say they're being added. */
@@ -108,9 +108,9 @@ const PERM_EMPLOYERS: RecordSet = {
     count("certified", "Certified"),
     count("denied", "Denied"),
     count("recent_12m", "Filed in the last 12 months", { bands: [0, 1, 10, 100] }),
-    { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    { key: "median_days", label: "Typical days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
     ...ENTITY_WAITS,
-    { key: "median_annual_wage", label: "Median yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
+    { key: "median_annual_wage", label: "Typical yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
     { key: "rank", label: "Rank by filings", kind: "number", sql: "rank", unit: "rank" },
     employerPage("slug = ?"),
   ],
@@ -122,7 +122,7 @@ const PERM_EMPLOYERS: RecordSet = {
   pending: ENTITY_WAIT_COLUMNS,
   source:
     "From DOL's PERM disclosure files: one row for each employer page, counting every spelling DOL printed for it. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows. " +
-    `The PERM wait counts decisions in the last 365 days, DOL's files and then the decisions this site watched, and the wage request's the 365 days to DOL's newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
+    `The PERM wait counts decisions in the last 365 days, DOL's files and then the decisions this site watched, and the wage request's the 365 days to DOL's newest wage file, with a typical figure from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
 };
 
 /**
@@ -158,7 +158,7 @@ const H1B_RANKS: RecordSet = {
     count("transfers", "Positions marked change of employer"),
     count("senior", "LCAs naming wage level III or IV"),
     count("leveled", "LCAs with a wage level"),
-    { key: "wage_median", label: "Median yearly wage", kind: "number", sql: "wage_median", unit: "dollars", bands: WAGE_BANDS },
+    { key: "wage_median", label: "Typical yearly wage", kind: "number", sql: "wage_median", unit: "dollars", bands: WAGE_BANDS },
     count("uscis_appr", "USCIS H-1B approvals", { bands: [0, 1, 100, 1000, 10_000] }),
     count("uscis_new", "New employment approvals"),
     count("uscis_den", "USCIS H-1B denials"),
@@ -298,9 +298,9 @@ const PERM_FIRMS: RecordSet = {
     count("certified", "Certified"),
     count("denied", "Denied"),
     count("recent_12m", "Filed in the last 12 months and already decided", { bands: [0, 1, 10, 100] }),
-    { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    { key: "median_days", label: "Typical days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
     ...ENTITY_WAITS,
-    { key: "median_annual_wage", label: "Median yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
+    { key: "median_annual_wage", label: "Typical yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
     { key: "rank", label: "Rank by filings", kind: "number", sql: "rank", unit: "rank" },
     firmPage("slug = ?"),
   ],
@@ -312,7 +312,7 @@ const PERM_FIRMS: RecordSet = {
   pending: ENTITY_WAIT_COLUMNS,
   source:
     "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions. DOL's live record names no law firm, so a filing shows here only once a file prints its decision. " +
-    `The PERM wait counts decisions in the 365 days to DOL's newest PERM file, and the wage request's the 365 days to its newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
+    `The PERM wait counts decisions in the 365 days to DOL's newest PERM file, and the wage request's the 365 days to its newest wage file, with a typical figure from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
 };
 
 /**
@@ -348,7 +348,7 @@ const FIRM_RANKS: RecordSet = {
     count("withdrawn", "Withdrawn"),
     count("positions", "Positions"),
     count("employers", "Employers filed for", { sum: false }),
-    { key: "median_days", label: "Median days to certification", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    { key: "median_days", label: "Typical days to certification", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
     firmPage("slug = ?"),
   ],
   title: "name",
@@ -880,7 +880,7 @@ const FORM_QUARTERS: RecordSet = {
     count("denied", "Denied"),
     count("completed", "Completed"),
     count("pending", "Pending at the quarter's end", { bands: PENDING_BANDS, stock: "quarter_end" }),
-    { key: "median_months", label: "Median months to complete", kind: "number", sql: "median_months", unit: "months", bands: MONTHS_BANDS },
+    { key: "median_months", label: "Typical months to complete", kind: "number", sql: "median_months", unit: "months", bands: MONTHS_BANDS },
   ],
   title: "line",
   rowLink: { to: "uscis-form", cols: ["form"] },
@@ -889,7 +889,7 @@ const FORM_QUARTERS: RecordSet = {
   lead: ["form", "quarter_end", "received", "pending"],
   time: { dates: [{ field: "quarter_end", finest: "quarter" }], figure: "received" },
   source:
-    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no median): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does. Since FY2022 the I-918's median is to a first review (the bona fide determination), not a decision. I-589 denials include referrals to an immigration judge only from the report for FY2020's third quarter, and I-730 counts take in cases decided overseas from FY2026.",
+    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no typical time): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the typical months to complete. USCIS calls it the median: the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does. Since FY2022 the I-918's typical time is to a first review (the bona fide determination), not a decision. I-589 denials include referrals to an immigration judge only from the report for FY2020's third quarter, and I-730 counts take in cases decided overseas from FY2026.",
 };
 
 /** USCIS's net backlog by form and the frontlog of unopened applications, each quarter (`uscis_net_backlog`). */
@@ -1565,7 +1565,7 @@ const PREMIUM: RecordSet = {
     { key: "fee", label: "Premium fee", kind: "number", sql: "fee", unit: "dollars" },
     { key: "starts", label: "The clock starts", kind: "choice", sql: "starts", choices: { i907: "USCIS gets the I-907", everything: "USCIS has all it needs" } },
     count("decided_in", "Business days by which half were decided", { sum: false }),
-    count("watched", "Clocks our sample watched", { sum: false }),
+    count("watched", "Clocks we watched", { sum: false }),
     { key: "met_share", label: "Share acted on in time", kind: "number", sql: "ROUND(100.0 * acted / watched, 1)", unit: "percent" },
   ],
   title: "name",
@@ -1574,7 +1574,7 @@ const PREMIUM: RecordSet = {
   sort: { key: "business_days", dir: "asc" },
   lead: ["business_days", "fee", "met_share"],
   source:
-    "The periods are 8 CFR 106.4's and the fees USCIS's fee schedule's. The rest is our large sample of USCIS receipts: a request for evidence counts as acting in time, and USCIS's page can't tell a 45-day I-140 apart, so that row has no share. Both I-129 rows show every premium I-129 together.",
+    "The periods are 8 CFR 106.4's and the fees USCIS's fee schedule's. The rest comes from the USCIS receipts we check: a request for evidence counts as acting in time, and USCIS's page can't tell a 45-day I-140 apart, so that row has no share. Both I-129 rows show every premium I-129 together.",
 };
 
 /**
@@ -1611,7 +1611,7 @@ const RECEIPT_MONTHS: RecordSet = {
   sort: { key: "month", dir: "desc" },
   lead: ["month", "decided", "counted"],
   source:
-    "From our sample of USCIS receipts, the figures on /uscis-receipt-blocks. Decided means no longer waiting on USCIS or on an evidence request. The month USCIS has reached for a form is the newest one at least half decided, with 30 receipts or more. A month where only some numbers were checked carries a margin, which each form's month page shows.",
+    "From the USCIS receipts we check, the figures on /uscis-receipt-blocks. Decided means no longer waiting on USCIS or on an evidence request. The month USCIS has reached for a form is the newest one at least half decided, with 30 receipts or more. A month where only some numbers were checked carries a margin, which each form's month page shows.",
 };
 
 /** The I-765 by eligibility category and kind of filing, each quarter from FY2025 (`uscis_i765_categories`). */
@@ -2344,13 +2344,13 @@ const OEWS: RecordSet = {
       choices: { detailed: "A job", broad: "A broad group of jobs" },
     },
     count("tot_emp", "Workers", { sum: false, bands: [0, 1000, 10_000, 100_000, 1_000_000] }),
-    { key: "a_median", label: "Median yearly pay", kind: "number", sql: "a_median", unit: "dollars", bands: WAGE_BANDS },
+    { key: "a_median", label: "Typical yearly pay", kind: "number", sql: "a_median", unit: "dollars", bands: WAGE_BANDS },
     { key: "a_mean", label: "Average yearly pay", kind: "number", sql: "a_mean", unit: "dollars" },
-    { key: "a_p10", label: "Tenth percentile", kind: "number", sql: "a_p10", unit: "dollars" },
-    { key: "a_p25", label: "25th percentile", kind: "number", sql: "a_p25", unit: "dollars" },
-    { key: "a_p75", label: "75th percentile", kind: "number", sql: "a_p75", unit: "dollars" },
-    { key: "a_p90", label: "90th percentile", kind: "number", sql: "a_p90", unit: "dollars" },
-    { key: "h_median", label: "Median hourly pay", kind: "number", sql: "h_median", unit: "money" },
+    { key: "a_p10", label: "1 in 10 earn less", kind: "number", sql: "a_p10", unit: "dollars" },
+    { key: "a_p25", label: "1 in 4 earn less", kind: "number", sql: "a_p25", unit: "dollars" },
+    { key: "a_p75", label: "1 in 4 earn more", kind: "number", sql: "a_p75", unit: "dollars" },
+    { key: "a_p90", label: "1 in 10 earn more", kind: "number", sql: "a_p90", unit: "dollars" },
+    { key: "h_median", label: "Typical hourly pay", kind: "number", sql: "h_median", unit: "money" },
     { key: "top_coded", label: "At or above BLS's top figure", kind: "text", sql: "top_coded", group: true },
     { key: "series", label: "Release", kind: "text", sql: "series", group: true },
   ],
@@ -2361,7 +2361,7 @@ const OEWS: RecordSet = {
   lead: ["area", "a_median", "tot_emp"],
   bound: { field: "area_type", max: 1, unless: ["title", "soc7"], open: "1", words: { one: "kind of area", many: "kinds of area" } },
   source:
-    "From the Bureau of Labor Statistics' Occupational Employment and Wage Statistics, its newest May release: for each job and area, the workers employed and what they're paid, yearly and at the hourly median. A figure BLS didn't publish is blank, and so is a percentile at or above the top figure BLS states for the release, named under its own column. A sum over areas counts the country, its states and its metros alike.",
+    "From the Bureau of Labor Statistics' Occupational Employment and Wage Statistics, its newest May release: for each job and area, the workers employed and what they're paid, yearly and at the typical hourly rate. A figure BLS didn't publish is blank, and so is a percentile at or above the top figure BLS states for the release, named under its own column. A sum over areas counts the country, its states and its metros alike.",
 };
 
 /** PERM wages by job, state and fiscal year, worked out from DOL's PERM files (scripts/db_migrate_public.py writes `perm_wage_stats`). */
@@ -2392,11 +2392,11 @@ const PERM_WAGE_STATS: RecordSet = {
       pattern: /^\d{4}$/,
     },
     count("cases", "Cases with a wage", { sql: "count", sum: false, bands: [1, 10, 100, 1000, 10_000] }),
-    { key: "p10", label: "Tenth percentile", kind: "number", sql: "p10", unit: "dollars" },
-    { key: "p25", label: "25th percentile", kind: "number", sql: "p25", unit: "dollars" },
-    { key: "p50", label: "Median", kind: "number", sql: "p50", unit: "dollars", bands: WAGE_BANDS },
-    { key: "p75", label: "75th percentile", kind: "number", sql: "p75", unit: "dollars" },
-    { key: "p90", label: "90th percentile", kind: "number", sql: "p90", unit: "dollars" },
+    { key: "p10", label: "1 in 10 earn less", kind: "number", sql: "p10", unit: "dollars" },
+    { key: "p25", label: "1 in 4 earn less", kind: "number", sql: "p25", unit: "dollars" },
+    { key: "p50", label: "Typical", kind: "number", sql: "p50", unit: "dollars", bands: WAGE_BANDS },
+    { key: "p75", label: "1 in 4 earn more", kind: "number", sql: "p75", unit: "dollars" },
+    { key: "p90", label: "1 in 10 earn more", kind: "number", sql: "p90", unit: "dollars" },
     { key: "mean", label: "Average", kind: "number", sql: "mean", unit: "dollars" },
   ],
   title: "title",
@@ -2446,8 +2446,8 @@ const SPONSOR_JOBS: RecordSet = {
     count("filed", "PERM filings", { bands: [1, 10, 100, 1000] }),
     count("certified", "Certified"),
     count("denied", "Denied"),
-    { key: "median_wage", label: "Median yearly wage", kind: "number", sql: "median_wage", unit: "dollars", bands: WAGE_BANDS },
-    { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    { key: "median_wage", label: "Typical yearly wage", kind: "number", sql: "median_wage", unit: "dollars", bands: WAGE_BANDS },
+    { key: "median_days", label: "Typical days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
     employerPage("slug = ?"),
   ],
   title: "name",
@@ -2458,7 +2458,7 @@ const SPONSOR_JOBS: RecordSet = {
   start: { filters: { state: ["US"] } },
   pin: { field: "soc", open: "", words: { one: "job", many: "jobs" } },
   source:
-    "From DOL's PERM files and case status, counted as the sponsor finder counts them: each employer's PERM filings, certifications and denials for a job in a state, and the median wage offered and days to a decision. Every state is a total of its own, so a sum over states counts a filing twice.",
+    "From DOL's PERM files and case status, counted as the sponsor finder counts them: each employer's PERM filings, certifications and denials for a job in a state, and the typical wage offered and days to a decision. Every state is a total of its own, so a sum over states counts a filing twice.",
 };
 
 /**
@@ -2725,9 +2725,9 @@ const RECRUITMENT_MONTHS: RecordSet = {
     count("denied", "Denied"),
     count("withdrawn", "Withdrawn"),
     { key: "to_filing_p25", label: "Days to filing, a quarter within", kind: "number", sql: "to_filing_p25", unit: "days" },
-    { key: "to_filing_p50", label: "Median days from first step to filing", kind: "number", sql: "to_filing_p50", unit: "days", bands: [0, 60, 90, 120, 150, 180] },
+    { key: "to_filing_p50", label: "Typical days from first step to filing", kind: "number", sql: "to_filing_p50", unit: "days", bands: [0, 60, 90, 120, 150, 180] },
     { key: "to_filing_p75", label: "Days to filing, three quarters within", kind: "number", sql: "to_filing_p75", unit: "days" },
-    { key: "to_decision_p50", label: "Median days from filing to decision", kind: "number", sql: "to_decision_p50", unit: "days", bands: DAY_BANDS },
+    { key: "to_decision_p50", label: "Typical days from filing to decision", kind: "number", sql: "to_decision_p50", unit: "days", bands: DAY_BANDS },
   ],
   title: "month",
   rowLink: { path: "/perm-recruitment" },

@@ -98,7 +98,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
   const faqs = [
     {
       q: `How do I check my ${form} case status?`,
-      a: `Type the 13-character receipt number from your I-797 notice. You see the last status our sample of USCIS receipts saw for it and can ask for an email when it changes. USCIS's Case Status Online has today's answer.`,
+      a: `Type the 13-character receipt number from your I-797 notice. You see the last status we saw for it and can ask for an email when it changes. USCIS's Case Status Online has today's answer.`,
     },
     {
       q: `Where is my ${form} receipt number?`,
@@ -175,7 +175,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed">
             <KeepWhole>
-              {`Of ${formatInt(endings.counted)} ${form} cases our sample has checked, ${formatInt(endings.approved)} are approved and ${formatInt(endings.open)} still open, as of ${formatAsOf(monthsDoc.as_of)}.`}
+              {`Of ${formatInt(endings.counted)} ${form} cases we have checked, ${formatInt(endings.approved)} are approved and ${formatInt(endings.open)} still open, as of ${formatAsOf(monthsDoc.as_of)}.`}
             </KeepWhole>
           </p>{" "}
           <FigureRow className="mt-4">

@@ -126,7 +126,7 @@ export function SeasonalWaitSection({ wage, certified, dol, timing, asOf, withhe
             id="seasonal-files-wait"
             className="lg:col-span-5"
             claim="How long these take in DOL's published files"
-            sub="Applications DOL certified, the middle one and the middle half."
+            sub="Applications DOL certified, the typical one and the range half fall in."
             foot={`DOL's H-2A, H-2B and CW-1 files${timing[0]?.from && timing[0]?.to ? `, decided ${longDate(timing[0].from)} to ${longDate(timing[0].to)}` : ""}.`}
           >
             <dl className="space-y-3">

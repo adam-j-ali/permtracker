@@ -194,7 +194,7 @@ describe("people like you, from the receipt's own month", () => {
       standing: "waiting",
       href: "/uscis-processing-times/i-485",
     });
-    expect(h.peers!.rows).toEqual([{ kind: "measured", text: "Every one of the 45,720 cases filed that month, in our large sample of USCIS receipts." }]);
+    expect(h.peers!.rows).toEqual([{ kind: "measured", text: "Every one of the 45,720 cases filed that month, among the USCIS receipts we check." }]);
   });
 
   it("puts an approved receipt ahead of the ones still waiting, and names a sampled month as a draw", () => {

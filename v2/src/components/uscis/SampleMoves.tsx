@@ -29,10 +29,10 @@ export function SampleMoves({ moves }: { moves: readonly BlockMove[] }) {
   return (
     <section className="mt-10" aria-labelledby="moves-title">
       <h2 id="moves-title" className={SECTION_TITLE}>
-        The newest moves the sample saw
+        The newest moves we saw
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-        Each is dated by the day the sample first saw it. USCIS may have made the change a few days before.
+        Each is dated by the day we first saw it. USCIS may have made the change a few days before.
       </p>{" "}
       <ul className="mt-4 max-w-2xl space-y-2 text-base">
         {moves.map((m) => (

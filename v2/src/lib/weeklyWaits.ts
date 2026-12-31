@@ -124,7 +124,7 @@ export const weekOf = (monday: string) => `the week of ${longDate(monday) ?? mon
 
 /** "I-140s approved in the week of December 14, 2026 had waited a median of 46 days, give or take 5, since USCIS received them." */
 export function waitSentence(w: WaitsShown, week: WaitWeek): string {
-  return `${w.form}s approved in ${weekOf(week[0])} had waited a median of ${waitWithMargin(w, week)}, since USCIS received them.`;
+  return `${w.form}s approved in ${weekOf(week[0])} had typically waited ${waitWithMargin(w, week)}, since USCIS received them.`;
 }
 
 /** The week before, in one sentence, or null when it had too few. */
@@ -140,7 +140,7 @@ export function soonSentence(w: WaitsShown, week: WaitWeek): string | null {
 /** Why the newest whole week isn't the one shown, or null when it is. */
 export function newestWithheld(w: WaitsShown): string | null {
   return w.weeks.at(-1)![0] < w.newest
-    ? `We counted fewer than ${formatInt(w.minWeek)} ${w.form} approvals in ${weekOf(w.newest)}, too few for a median.`
+    ? `We counted fewer than ${formatInt(w.minWeek)} ${w.form} approvals in ${weekOf(w.newest)}, too few for a typical wait.`
     : null;
 }
 
@@ -155,7 +155,7 @@ export function premiumSplit(form: string): { said: string; link: string; url: s
     said: "USCIS's quarterly file doesn't mention premium processing. The agency's",
     link: "yearly page",
     url,
-    then: `lists the two apart: for fiscal year ${fiscalYear}, a median of ${premiumMonths} month for "Premium filed" and ${otherMonths} months for "non Premium filed" (read ${longDate(I140_SPLIT_READ_ON)}). Our median counts both together.`,
+    then: `lists the two apart: for fiscal year ${fiscalYear}, a typical ${premiumMonths} month for "Premium filed" and ${otherMonths} months for "non Premium filed" (read ${longDate(I140_SPLIT_READ_ON)}). Our typical time counts both together.`,
   };
 }
 
@@ -164,5 +164,5 @@ export function quarterSentence(w: WaitsShown): string | null {
   const q = w.quarters[0];
   if (!q || q[5] === null) return null;
   const [fy, quarter, , , ours, theirs] = q;
-  return `For quarter ${quarter} of fiscal year ${fy}, our median is ${ours} months and USCIS's own is ${theirs}. USCIS's covers denials too.`;
+  return `For quarter ${quarter} of fiscal year ${fy}, our typical time is ${ours} months and USCIS's own is ${theirs}. USCIS's covers denials too.`;
 }

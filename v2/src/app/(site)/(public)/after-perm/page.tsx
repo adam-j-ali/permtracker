@@ -128,7 +128,7 @@ export default async function AfterPermPage() {
         <div className="object mt-4 max-w-2xl bg-card p-5 sm:p-6">
           <h2 className={CARD_TITLE}>Check a USCIS receipt</h2>{" "}
           <p className="mt-2 text-base leading-relaxed">
-            The last status our sample saw for it, how the cases filed near it are moving, and an email when it
+            The last status we saw for it, how the cases filed near it are moving, and an email when it
             changes.
           </p>{" "}
           <UscisReceiptForm className="mt-4" />

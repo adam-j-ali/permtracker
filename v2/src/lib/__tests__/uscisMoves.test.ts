@@ -21,7 +21,7 @@ describe("what USCIS did each day", () => {
 
   it("says the busiest day and how much was paperwork, naming only finished days", () => {
     expect(movesSentence(days)).toBe(
-      "Our sample saw 340 status changes from Dec 18 to Dec 22, 2026. The busiest day was Dec 18, with 100. Paperwork only, where USCIS moved a file or reworded a status and nothing happened in the case, was 15% of them.",
+      "The receipts we check showed 340 status changes from Dec 18 to Dec 22, 2026. The busiest day was Dec 18, with 100. Paperwork only, where USCIS moved a file or reworded a status and nothing happened in the case, was 15% of them.",
     );
   });
 
@@ -41,9 +41,9 @@ describe("what USCIS did each day", () => {
   it("counts the steps by kind, with the paperwork on its own", () => {
     const d = doc([row({ approved: 200, card: 30 }), row({ approved: 190, paper: 100 })]);
     expect(movesByKind(finishedMoves(d, null)!, null)).toBe(
-      "From Dec 18 to Dec 19, 2026, our sample saw 420 steps in cases: 390 approved; 30 card or papers on the way. Another 100 status changes were paperwork only: USCIS moved a file or reworded a status, and nothing happened in the case.",
+      "From Dec 18 to Dec 19, 2026, the receipts we check showed 420 steps in cases: 390 approved; 30 card or papers on the way. Another 100 status changes were paperwork only: USCIS moved a file or reworded a status, and nothing happened in the case.",
     );
-    expect(movesByKind(finishedMoves(doc([row({ paper: 250 })]), null)!, "I-485")).toMatch(/^On Dec 18, 2026, our sample saw no steps in I-485 cases\. Another 250/);
+    expect(movesByKind(finishedMoves(doc([row({ paper: 250 })]), null)!, "I-485")).toMatch(/^On Dec 18, 2026, the receipts we check showed no steps in I-485 cases\. Another 250/);
   });
 
   it("draws nothing for a form with a handful of changes, or one never counted", () => {

@@ -185,7 +185,7 @@ export const waitMonth = (m: string, to: string) => (to.startsWith(m) && to !== 
 
 export function newestWaitLine(r: FiledRecord): string | null {
   const got = r.waits.at(-1);
-  return got ? `The I-129Fs approved in ${waitMonth(got[0], r.to)} had waited a median of ${formatInt(got[2])} days, over ${formatInt(got[1])} approvals.` : null;
+  return got ? `The I-129Fs approved in ${waitMonth(got[0], r.to)} had waited ${formatInt(got[2])} days or less for half of them, over ${formatInt(got[1])} approvals.` : null;
 }
 
 /** Why no date is given, with what the test found. Typed from the backtest of the day it names. */

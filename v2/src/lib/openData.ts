@@ -69,7 +69,7 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
   {
     dataset: "uscis-form-quarters",
     href: "/uscis-processing-times",
-    what: "Each USCIS form's receipts, approvals, denials, pending count and median months to a decision, quarter by quarter.",
+    what: "Each USCIS form's receipts, approvals, denials, pending count and typical months to a decision (median), quarter by quarter.",
   },
   {
     dataset: "uscis-i485-offices",
@@ -179,7 +179,7 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
   {
     dataset: "reported-cases",
     href: "/green-card-timelines",
-    what: "How long each green card step took for the cases people reported themselves, as medians and counts, each person once. Self-reported and unchecked.",
+    what: "How long each green card step took for the cases people reported themselves, as typical times and counts, each person once. Self-reported and unchecked.",
   },
 ];
 
@@ -211,7 +211,7 @@ export const OPEN_DATA_DOIS: ReadonlyArray<{ title: string; doi: string; what: s
   {
     title: "USCIS cases decided",
     doi: "10.5281/zenodo.25696884",
-    what: "For each USCIS form's cases with IOE numbers, how many from each receipt month are decided, approved or still open, from our large sample of USCIS receipts.",
+    what: "For each USCIS form's cases with IOE numbers, how many from each receipt month are decided, approved or still open, from the USCIS receipts we check.",
   },
 ];
 

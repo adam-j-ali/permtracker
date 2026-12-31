@@ -21,7 +21,7 @@ import { CENTER_NUMBERS, IOE_NUMBERS } from "@convex/lib/receiptWords";
  * say so.
  */
 const BOTH_NUMBERS = `${IOE_NUMBERS} and ${CENTER_NUMBERS} alike`;
-export const COUNTED_CASES = `the cases in our large sample of USCIS receipts, ${BOTH_NUMBERS}`;
+export const COUNTED_CASES = `the cases on the USCIS receipts we check, ${BOTH_NUMBERS}`;
 
 export interface MonthFigures {
   /** [approved, denied] a day, from the 1st. */

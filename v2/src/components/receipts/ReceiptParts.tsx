@@ -97,7 +97,7 @@ export function ReceiptStatusLine({
         <ReceiptStatusBadge grp={shown.grp} className="text-base" />{" "}
         <p className="mt-2 font-heading text-xl font-bold leading-snug">{shown.status}</p>{" "}
         <p className="mt-1 text-sm text-muted-foreground">
-          {`Checked ${day(shown.checkedDay)} by ${shown.from === "alert" ? "your email alert" : "our sample"}`}
+          {`Checked ${day(shown.checkedDay)} by ${shown.from === "alert" ? "your email alert" : "our checks"}`}
           {shown.sinceDay ? `, showing this since ${day(shown.sinceDay)}` : ""}.{" "}
           <Link href="/uscis-case-statuses" className="link">
             What it means
@@ -117,7 +117,7 @@ export function ReceiptStatusLine({
     <div className="flex items-start gap-2">
       <ClockIcon className="mt-1 size-4 shrink-0" weight="bold" aria-hidden="true" />{" "}
       <p className="text-base">
-        Our sample hasn&rsquo;t checked this number yet.{" "}
+        We haven&rsquo;t checked this number yet.{" "}
         {lookup ? (
           <Link href={lookup} className="link font-bold">
             Look it up

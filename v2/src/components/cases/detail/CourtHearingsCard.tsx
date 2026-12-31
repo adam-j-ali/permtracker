@@ -202,7 +202,7 @@ function CourtFigures({ court }: { court: CourtRef }) {
   const parts: string[] = [];
   if (typeof court.pending === "number") parts.push(`${formatInt(court.pending)} cases are waiting at this court.`);
   if (typeof court.medianDays === "number") {
-    parts.push(`A case decided here waited a median of ${Math.round(court.medianDays / 30.44)} months (${formatInt(court.medianDays)} days).`);
+    parts.push(`Half the cases decided here waited ${Math.round(court.medianDays / 30.44)} months (${formatInt(court.medianDays)} days) or less.`);
   }
   const a = court.asylum;
   if (a && a.decided >= ASYLUM_SHOWN_FROM) {

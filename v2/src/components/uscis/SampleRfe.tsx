@@ -62,7 +62,7 @@ function RfeMonths({ doc, since }: { doc: SampleRfeDoc; since: string | null }) 
       </ul>{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         <KeepWhole>
-          {`From the I-140s in our large sample of USCIS receipts. We count the requests we saw arrive${since ? ` since ${formatAsOf(since)}` : ""}, and a notice of intent to deny counts as one. An older request is left out: a case decided before our first look shows only its decision, so we'd see mostly the slow ones. We give the share approved once half of a month's requests are decided, because the quickest decisions come first.`}
+          {`From the I-140s on the USCIS receipts we check. We count the requests we saw arrive${since ? ` since ${formatAsOf(since)}` : ""}, and a notice of intent to deny counts as one. An older request is left out: a case decided before our first look shows only its decision, so we'd see mostly the slow ones. We give the share approved once half of a month's requests are decided, because the quickest decisions come first.`}
         </KeepWhole>
       </p>
     </div>
@@ -79,7 +79,7 @@ export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: Ste
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         <KeepWhole>
-          {`USCIS doesn't publish these. They're the share of the cases in our large sample of USCIS receipts that have shown a request for evidence, as of ${formatAsOf(doc.as_of)}.`}
+          {`USCIS doesn't publish these. They're the share of the USCIS receipts we check that have shown a request for evidence, as of ${formatAsOf(doc.as_of)}.`}
         </KeepWhole>
       </p>{" "}
       <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
@@ -112,7 +112,7 @@ export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: Ste
               : "The days count only requests we saw arrive."}
           </li>{" "}
           <li>
-            The margin allows for how the sample is drawn, which makes it wider.
+            The margin allows for which receipts we pick to check, which makes it wider.
           </li>
         </ul>
       </CaveatFold>{" "}

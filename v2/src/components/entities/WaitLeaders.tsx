@@ -30,7 +30,7 @@ function Column({
     <div className="min-w-0 bg-card p-5 border-2 border-border">
       <h3 className="font-heading text-lg font-bold">{title}</h3>{" "}
       <BarRows
-        label={`${title}, median days to a decision`}
+        label={`${title}, typical days to a decision`}
         className="mt-4"
         max={max}
         rows={[
@@ -78,9 +78,9 @@ export function WaitLeaders({
   return (
     // The page's own part heading names this ("Whose cases DOL decides fastest, and slowest").
     <section aria-label="Sponsors whose cases DOL decides fastest and slowest" className={cn("bg-sage p-6 sm:p-8 border-2 shadow-hard border-border", className)}>
-      <MoreText gist={`Median days from filing to decision, ${period ?? "last 90 days"}, busier sponsors only.`}>
+      <MoreText gist={`Typical days from filing to decision, ${period ?? "last 90 days"}, busier sponsors only.`}>
         <p className="max-w-3xl text-base leading-relaxed text-soft">
-          Filing to decision, median, {period ? `for decisions ${period}` : `over the last ${field.windowDays} days`}, for the {formatInt(field.employersRanked ?? 0)}{" "}
+          Filing to decision, typical, {period ? `for decisions ${period}` : `over the last ${field.windowDays} days`}, for the {formatInt(field.employersRanked ?? 0)}{" "}
           sponsors with at least {field.minDecisions ?? 20} decisions in that time. A sponsor well under the
           all-employers figure had cases decided out of filing order. One well over it usually had audits or requests
           for information. DOL doesn&apos;t say why.

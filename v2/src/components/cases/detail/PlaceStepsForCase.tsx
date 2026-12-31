@@ -61,7 +61,7 @@ export function placeLine(steps: readonly StepAt[], lead: string): string {
   const step = steps.find((s) => s.id === lead);
   if (step && step.median !== null) {
     const nine = step.p90 === null ? "" : `, and 9 in 10 took ${formatDays(step.p90)} or less`;
-    return `${step.label}: ${formatDays(step.median)} for the middle person${nine}. ${countWords(step.n, "person", "people")} reported it in ${windowText(step.windowDays)}.`;
+    return `${step.label}: ${formatDays(step.median)} for half of people${nine}. ${countWords(step.n, "person", "people")} reported it in ${windowText(step.windowDays)}.`;
   }
   if (steps.length === 0) return "Nobody has reported a case there yet.";
   return step ? `${step.label}: only ${countWords(step.n, "person", "people")} reported it there, too few to time. Other steps are inside.` : "Nobody has reported a decision there yet. Other steps are inside.";

@@ -126,9 +126,9 @@ export function helpReply(on: { account: boolean; month: boolean }): string {
     "/premium and a form, such as /premium I-140, sends its premium processing clock.",
     "/h1b and your first day in H-1B status, such as /h1b 2023-03-01, sends the day its six years end and the last day to file the PERM. Add your days outside the U.S. and the PERM's filing day if you have them.",
     "/approvals and a form, such as /approvals I-485, sends how many USCIS approved this month and the months they were filed. Add a month or a range for another time. You can also just ask: which I-485s are being approved this month?",
-    "/court and a city, such as /court Miami, sends how many cases that immigration court has waiting and its median wait.",
+    "/court and a city, such as /court Miami, sends how many cases that immigration court has waiting and its typical wait.",
     "/records and a list, such as /records layoffs or /records detention October 2026, sends that month's ICE detention, border encounters or layoff notices. /records courts sends a year of the immigration courts.",
-    "/tps sends how many TPS applications are waiting and USCIS's median time to decide them.",
+    "/tps sends how many TPS applications are waiting and USCIS's typical time to decide them.",
     "/refusals sends the grounds State refused the most visas on in its newest year.",
     "/nvc sends where the National Visa Center is this week.",
     "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
@@ -460,7 +460,7 @@ export function linkedReply(t: TelegramTarget, approvals?: string | null): strin
       what = `once, when DOL's ${queueLabel(asQueue(t.queue))} reaches ${formatMonth(t.filingMonth) ?? t.filingMonth}.`;
       break;
     case "month":
-      what = `once, when our large sample of USCIS receipts (${IOE_NUMBERS}) shows at least half the ${formMonthWords(t.form ?? "", t.filingMonth ?? "")} decided. It's about the month as a whole, so your own case may be decided sooner or later.`;
+      what = `once, when the USCIS receipts we check (${IOE_NUMBERS}) show at least half the ${formMonthWords(t.form ?? "", t.filingMonth ?? "")} decided. It's about the month as a whole, so your own case may be decided sooner or later.`;
       break;
     case "employer":
       what = `on a day DOL moves the PERM cases at ${t.employerName ?? t.employer} as a group.`;

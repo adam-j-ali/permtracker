@@ -98,7 +98,7 @@ export function nextSentence(entry: NextEntry, pooled: boolean): string | null {
   const share = formatShareOf(top.n, entry.moves);
   const verb = top.n * 2 > entry.moves ? `most ${who} next show` : `${who} most often next show`;
   const when =
-    top.median === null ? "" : top.median === 0 ? ", the same day" : `, a median of ${top.median} ${top.median === 1 ? "day" : "days"} later`;
+    top.median === null ? "" : top.median === 0 ? ", the same day" : `, half within ${top.median} ${top.median === 1 ? "day" : "days"}`;
   return `After “${entry.status}”, ${verb} “${top.status}” (${share})${when}.`;
 }
 

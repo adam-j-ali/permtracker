@@ -288,8 +288,8 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             <ul className="mt-5 space-y-2 text-base leading-relaxed">
               {marks.half && row?.median ? (
                 <li>
-                  <b className="font-bold">{decidedByWords("Half of cases like yours", marks.half, today, `its median of ${row.median.months} months`)}</b>{" "}
-                  {marks.half < today ? <>USCIS&apos;s median for this kind of case was {row.median.months} months in</> : <>That median is for this kind of case in</>}{" "}
+                  <b className="font-bold">{decidedByWords("Half of cases like yours", marks.half, today, `its typical time of ${row.median.months} months`)}</b>{" "}
+                  {marks.half < today ? <>USCIS&apos;s typical time for this kind of case was {row.median.months} months in</> : <>That time is for this kind of case in</>}{" "}
                   {row.median.quarter}, across every office.
                 </li>
               ) : null}{" "}
@@ -319,7 +319,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
                   <b className="font-bold">
                     {filedShare} of the {form}s filed in {monthYear(filedMonth)} are decided now
                   </b>
-                  , by our sample of {long(filedWithYou.asOf)}.{" "}
+                  , on the receipts we check as of {long(filedWithYou.asOf)}.{" "}
                 </>
               )}
               <Link href={filed.monthHref.replace("{month}", encodeURIComponent(filedMonth))} className="link">See that month and the ones around it</Link>
@@ -347,7 +347,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           forms={[monthFollow]}
           pageMonth={filedMonth}
           source="uscis-case-inquiry"
-          intro={`Want one email when USCIS reaches ${monthYear(filedMonth)}? It comes when at least half the ${form}s filed that month in our sample are decided.`}
+          intro={`Want one email when USCIS reaches ${monthYear(filedMonth)}? It comes when at least half the ${form}s filed that month that we check are decided.`}
           className="max-w-3xl border-2 border-border bg-card p-5"
         />
       ) : dated && extras.postedFollows.includes(form) ? (

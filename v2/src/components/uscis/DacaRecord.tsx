@@ -46,9 +46,9 @@ export function DacaApprovedMonths({ record, note }: { record: FilingRecord; not
         columns={got.months.map(([m, n, wait]) => ({
           key: m,
           value: n,
-          label: `Filed ${monthYear(m)}, waited a median of ${formatInt(wait)} days`,
+          label: `Filed ${monthYear(m)}, half waited ${formatInt(wait)} days or less`,
           top: formatShareOf(n, got.total),
-          tip: `Filed ${monthYear(m)}\n${formatShareOf(n, got.total)} (${formatInt(n)}) of the week's approvals\nWaited a median of ${formatInt(wait)} days`,
+          tip: `Filed ${monthYear(m)}\n${formatShareOf(n, got.total)} (${formatInt(n)}) of the week's approvals\nHalf waited ${formatInt(wait)} days or less`,
         }))}
       />
     </>

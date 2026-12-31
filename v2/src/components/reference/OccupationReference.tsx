@@ -66,7 +66,7 @@ const areaRow = (key: string, label: string, note: string | undefined, pay: Mark
 /** The median PERM offer as a bar of its own, after the national one. */
 function withPermOffer(bars: PayBar[], permMedian: number | null): PayBar[] {
   if (permMedian == null || bars.length === 0) return bars;
-  const offer = { key: "perm", label: "Median PERM offer", pay: permMedian, tip: `Median PERM offer\n${formatDollars(permMedian)}` };
+  const offer = { key: "perm", label: "Typical PERM offer", pay: permMedian, tip: `Typical PERM offer\n${formatDollars(permMedian)}` };
   return bars[0]?.key === "us" ? [bars[0], offer, ...bars.slice(1)] : [offer, ...bars];
 }
 
@@ -151,7 +151,7 @@ export async function OccupationReference({
           source="BLS Occupational Employment and Wage Statistics; DOL OFLC wage tables"
           className="mt-10"
         >
-          <PayBars rows={withPermOffer(payBars(bands), permMedian)} label={`${name}: median pay by area`} />
+          <PayBars rows={withPermOffer(payBars(bands), permMedian)} label={`${name}: typical pay by area`} />
           <PagedTable
             label="Market pay and DOL wage levels, by area"
             className="mt-6"
@@ -161,7 +161,7 @@ export async function OccupationReference({
             noun="areas"
             columns={[
               { label: "Area", className: "py-2 pr-4 font-bold", keys: bands.map((b) => b.label) },
-              ...(anyBlsMedian ? [{ label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.pay?.median ?? null), descending: true }] : []),
+              ...(anyBlsMedian ? [{ label: "BLS typical", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.pay?.median ?? null), descending: true }] : []),
               ...LEVELS.map((l, i) => ({ label: `Level ${l}`, className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.levels?.[i] ?? null), descending: true, fold: anyBlsMedian || i > 0 })),
             ]}
             rows={bands.map((b) => (

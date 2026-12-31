@@ -67,7 +67,7 @@ export function formCardElement(page: Pick<FormPage, "form" | "name" | "lines">,
               ))}
             </div>
             <div style={{ display: "flex", marginTop: 16, fontSize: 24, fontWeight: 500, color: CARD_COLOR.softInk }}>
-              {`${part ? `${part}: ` : ""}USCIS's median months to a decision, quarter by quarter`}
+              {`${part ? `${part}: ` : ""}USCIS's typical months to a decision, quarter by quarter`}
             </div>
           </div>
         ) : null}

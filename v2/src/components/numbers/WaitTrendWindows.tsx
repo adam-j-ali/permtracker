@@ -40,7 +40,7 @@ export function WaitTrendWindows({
       label: name,
       now: m.m === newest,
       partial: m.partial === true,
-      tip: `Decided in ${name}${m.partial ? " (so far)" : ""}\nmedian ${formatInt(m.p50)} days\nmiddle half ${formatInt(m.p25)} to ${formatInt(m.p75)} days\n${formatInt(m.n)} ${noun}\n${m.from === "sweep" ? "our check of DOL's case status" : "DOL's published files"}`,
+      tip: `Decided in ${name}${m.partial ? " (so far)" : ""}\ntypical ${formatInt(m.p50)} days\nhalf between ${formatInt(m.p25)} and ${formatInt(m.p75)} days\n${formatInt(m.n)} ${noun}\n${m.from === "sweep" ? "our check of DOL's case status" : "DOL's published files"}`,
     };
   };
   const chart = (months: SeriesMonth[], chartLabel: string, scaleMax?: number) => (

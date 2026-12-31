@@ -137,7 +137,7 @@ export function windowWords(w: StepWindow, pic: WindowPicture, today: string): s
   const day = (d: string) => shortDate(d) ?? d;
   const started = w.started ? `Started ${day(w.started)}. ` : "";
   if (w.othersDid && w.started && w.likely) {
-    return `${started}Half ${w.othersDid} by ${day(w.likely)}, and the middle half between ${day(w.from)} and ${day(w.to)}. ${w.markedAs ?? "Today"}, ${day(today)}, is day ${daysBetween(w.started, today)}.`;
+    return `${started}Half ${w.othersDid} by ${day(w.likely)}, and half between ${day(w.from)} and ${day(w.to)}. ${w.markedAs ?? "Today"}, ${day(today)}, is day ${daysBetween(w.started, today)}.`;
   }
   const over = pic.where === "past";
   const said = (d: string) => whenWords(w, d);

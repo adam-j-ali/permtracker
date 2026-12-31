@@ -16,7 +16,7 @@ const AT_A_CONSULATE_FLOOR = 5;
 
 const note = (what: string, n: number, asOf: string, place: string | undefined, spread: K1View["petition"]) => {
   const words = averageWords(spread);
-  return `Median over ${formatInt(n)} K-1 cases people reported${place ? ` at ${place}` : ""} whose ${what} in the last year, as of ${longDate(asOf) ?? asOf}${words ? `: ${words}` : ""}. ${SELF_REPORTED}.`;
+  return `Typical time over ${formatInt(n)} K-1 cases people reported${place ? ` at ${place}` : ""} whose ${what} in the last year, as of ${longDate(asOf) ?? asOf}${words ? `: ${words}` : ""}. ${SELF_REPORTED}.`;
 };
 
 /** The two waits a K-1 has before the consulate's own steps, from people's reports; each needs enough of them. */

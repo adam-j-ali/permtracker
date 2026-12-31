@@ -193,7 +193,7 @@ export async function GET() {
     const p50 = disclosure.wageLadder?.p50;
     if (p50 != null) {
       figures.push(
-        `- Median offered annual wage on certified PERM cases: $${formatInt(Math.round(p50))}.`,
+        `- Typical (median) offered annual wage on certified PERM cases: $${formatInt(Math.round(p50))}.`,
       );
     }
   }

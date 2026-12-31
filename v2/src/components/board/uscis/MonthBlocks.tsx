@@ -121,7 +121,7 @@ export function MonthBlocks({ packed, form, months, initial, monthHref }: MonthB
           </ul>
         </>
       ) : (
-        <p className="mt-4 text-base text-soft">The sample hasn&apos;t placed this month&apos;s blocks yet.</p>
+        <p className="mt-4 text-base text-soft">We haven&apos;t placed this month&apos;s blocks yet.</p>
       )}{" "}
       {monthHref ? (
         <p className="mt-3">

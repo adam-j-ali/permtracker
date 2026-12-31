@@ -110,7 +110,7 @@ export function N400LineTool({ counts, office, follow }: {
                   forms={[follow]}
                   pageMonth={month}
                   source="n400-estimate"
-                  intro={`Want one email when USCIS reaches ${monthYear(month)}? It comes when at least half the N-400s filed that month in our sample are decided, across the whole country. Your field office can be months behind or ahead.`}
+                  intro={`Want one email when USCIS reaches ${monthYear(month)}? It comes when at least half the N-400s filed that month that we check are decided, across the whole country. Your field office can be months behind or ahead.`}
                   className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
                 />
               ) : null}{" "}

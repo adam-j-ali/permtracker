@@ -58,7 +58,7 @@ describe("how recent filings did in the days a reader has left", () => {
 describe("which filing months a week's approvals came from", () => {
   it("names the two largest groups, never one middle", () => {
     expect(largestMonths(approvedMonths(RECORD, null)!)).toBe(
-      "In the week of December 14, 2026, USCIS approved I-821Ds from 3 filing months. The two largest groups were filed in November 2026 (40%, after a median of 28 days) and April 2026 (30%, after a median of 256 days).",
+      "In the week of December 14, 2026, USCIS approved I-821Ds from 3 filing months. The two largest groups were filed in November 2026 (40%, half within 28 days) and April 2026 (30%, half within 256 days).",
     );
     expect(approvedMonths(RECORD, "2026-12-07")!.week).toBe("2026-12-07");
     expect(approvedMonths(RECORD, "2025-01-06")!.week).toBe("2026-12-14");

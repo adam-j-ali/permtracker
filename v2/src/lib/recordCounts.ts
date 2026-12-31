@@ -139,7 +139,7 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
     out.push({
       href: "/uscis-receipt-blocks",
       value: sample.cases,
-      label: "USCIS receipts checked in our sample",
+      label: "USCIS receipts we checked",
       asOf: sample.as_of.slice(0, 10),
       asOfKind: "checked",
     });

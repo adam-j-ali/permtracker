@@ -155,7 +155,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
     return {
       found: true,
       title: `${form} approvals`,
-      lines: [...(await paceLines(read, form)), ...filedLines(record, ask.filed), ...(await movesLines(read, ask, null)), `From our large sample of USCIS receipts, ${CENTER_NUMBERS} only.`],
+      lines: [...(await paceLines(read, form)), ...filedLines(record, ask.filed), ...(await movesLines(read, ask, null)), `From the USCIS receipts we check, ${CENTER_NUMBERS} only.`],
       link: { label: `Every filing month of the ${form}`, path: `/uscis-processing-times/${form.toLowerCase()}#your-month` },
     };
   }

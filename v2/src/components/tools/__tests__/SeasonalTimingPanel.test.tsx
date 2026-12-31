@@ -82,7 +82,7 @@ describe("SeasonalTimingPanel", () => {
     const view = timingView({ caseNumber: "H-400-26010-000001", filingDate: "2026-01-10", firstDay: null, today: "2026-02-01", timing: seasoned })!;
     render(<SeasonalTimingPanel view={view} firstDay={null} filingDate="2026-01-10" checked={{ share: 0.427, cases: 15225 }} />);
     expect(screen.getByText(/certified that were filed January to March 2025 were decided 54 to 90 days after filing/)).toBeTruthy();
-    expect(screen.getByText(/Tested on 15,225 later H-2B decisions, 43% landed inside the middle half/)).toBeTruthy();
+    expect(screen.getByText(/Tested on 15,225 later H-2B decisions, 43% landed inside the range drawn this way/)).toBeTruthy();
     expect(screen.getByText(/the same months a year before this case, because H-2B decisions run on a seasonal clock/)).toBeTruthy();
   });
 

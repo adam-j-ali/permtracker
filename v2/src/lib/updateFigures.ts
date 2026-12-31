@@ -233,7 +233,7 @@ export function betweenWords(between: UpdateFigures["between"], reached: Readonl
   return (Object.keys(AFTER_STAGE) as (keyof typeof AFTER_STAGE)[]).flatMap((stage) => {
     const got = reached.has(stage) ? between.find((b) => b.stage === stage) : undefined;
     if (!got) return [];
-    const each = got.median === null ? "" : `, ${got.median} each`;
+    const each = got.median === null ? "" : `, typically ${got.median} each`;
     return [{ stage, words: `${AFTER_STAGE[stage]} and before the next step, ${Math.round((got.had / got.of) * 10)} in 10 noted an update${each}.` }];
   });
 }
@@ -251,7 +251,7 @@ export const inHundred = (share: number): string => `${share > 0 && share < 0.00
 
 /** What happened after an update, each share over the updates that can be followed that long. */
 export function nextWords(row: NextCame): string {
-  const days = row.median === null ? [] : [`Middle wait ${row.median} days`];
+  const days = row.median === null ? [] : [`Typical wait ${row.median} days`];
   const within = [
     [14, row.in14],
     [30, row.in30],

@@ -77,7 +77,7 @@ export function sampleMarks(doc: StepTimesDoc | null): { kind: "measured"; steps
       name: "Our receipt sample",
       value: `${f.median} ${f.median === 1 ? "day" : "days"}`,
       note:
-        `It's the median from ${f.reached.toLocaleString("en-US")} ${f.form} receipts of every kind, by the day USCIS's status changed, ` +
+        `It's the typical time across ${f.reached.toLocaleString("en-US")} ${f.form} receipts of every kind, by the day USCIS's status changed, ` +
         `through ${formatDay(doc!.as_of)}.`,
     }];
   });

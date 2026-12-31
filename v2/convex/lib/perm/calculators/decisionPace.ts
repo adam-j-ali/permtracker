@@ -426,7 +426,7 @@ export function estimateByPace(input: PaceEstimateInput): PaceEstimate {
       p90Days: 149,
       detail:
         "DOL has essentially cleared the filing queue ahead of you. Cases " +
-        "in this position were decided in a median of 34 days, though a " +
+        "in this position were typically decided in 34 days, though a " +
         "quarter took more than 81 - a case that reaches the front and " +
         "stays pending is usually held by something outside filing order.",
     };

@@ -62,7 +62,7 @@ describe("payTip and payRange", () => {
       [
         "Software Developers",
         "Middle wage: $139,027",
-        "Middle half: $116,938 to $159,810",
+        "Half between: $116,938 to $159,810",
         "Middle 80%: $98,904 to $184,662",
         "Middle 90%: $89,565 to $199,779",
         "Average: $140,930",

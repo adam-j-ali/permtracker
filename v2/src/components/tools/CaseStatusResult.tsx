@@ -1147,7 +1147,7 @@ function WageLadder({ wage }: { wage: CaseWageContext }) {
       className="mt-6"
       caption={
         <>
-          The shaded band is the middle half
+          The shaded band holds half
           {p25 !== null && p75 !== null ? (
             <>
               , {money(p25)} to {money(p75)}
@@ -1196,11 +1196,11 @@ function WageLadder({ wage }: { wage: CaseWageContext }) {
           data-tip={[
             scope,
             `This case: ${money(wage.wage)}`,
-            `5th percentile: ${money(p5)}`,
-            p25 !== null ? `25th percentile: ${money(p25)}` : null,
-            `Median: ${money(p50)}`,
-            p75 !== null ? `75th percentile: ${money(p75)}` : null,
-            `95th percentile: ${money(p95)}`,
+            `1 in 20 paid under ${money(p5)}`,
+            p25 !== null ? `1 in 4 paid under ${money(p25)}` : null,
+            `Typical: ${money(p50)}`,
+            p75 !== null ? `1 in 4 paid over ${money(p75)}` : null,
+            `1 in 20 paid over ${money(p95)}`,
             `${formatInt(row.n)} certified cases`,
           ]
             .filter(Boolean)
@@ -1393,7 +1393,7 @@ function Neighbours({ months, month }: { months: readonly CohortMonth[]; month: 
  */
 /**
  * The years the employer's figures cover, said where they're printed: the counts reach back to FY2008 from the
- * yearly table, while the median days come from the current files alone.
+ * yearly table, while the typical days come from the current files alone.
  */
 export function employerYearsWords(employer: NonNullable<CaseLookupResult["employer"]>): string {
   const counts =
@@ -1403,7 +1403,7 @@ export function employerYearsWords(employer: NonNullable<CaseLookupResult["emplo
         : `Across FY${employer.fyFrom} to FY${employer.fyTo}`
       : `Since FY${CURRENT_FIRST_FY}`;
   const medianOwnYears = employer.medianDays !== null && (employer.fyFrom === null || employer.fyFrom < CURRENT_FIRST_FY);
-  return medianOwnYears && employer.fyFrom !== null ? `${counts}, and the median days since FY${CURRENT_FIRST_FY}.` : `${counts}.`;
+  return medianOwnYears && employer.fyFrom !== null ? `${counts}, and the typical days since FY${CURRENT_FIRST_FY}.` : `${counts}.`;
 }
 
 function EmployerRecord({
@@ -1422,7 +1422,7 @@ function EmployerRecord({
       ? [
           {
             value: formatInt(Math.round(employer.medianDays)),
-            label: "median days",
+            label: "typical days",
           },
         ]
       : []),

@@ -42,7 +42,7 @@ export function caseWait(form: string | null, filed: string | null, today: strin
   return {
     // "Under 1%" reads as none decided.
     headline: waitVerdict(Number.parseInt(share, 10) || 0),
-    line: `${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"} in. ${share} of the ${form}s filed in ${monthYear(month) ?? month} are decided, by our sample of ${longDate(group.filedWithYou.asOf.slice(0, 10)) ?? group.filedWithYou.asOf}.`,
+    line: `${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"} in. ${share} of the ${form}s filed in ${monthYear(month) ?? month} are decided on the receipts we check as of ${longDate(group.filedWithYou.asOf.slice(0, 10)) ?? group.filedWithYou.asOf}.`,
     ahead: view?.headline ?? null,
     href: held.officesHref ?? held.monthHref.replace("{month}", month),
     linkWords: held.officesHref ? "When does your field office reach you?" : "See everyone who filed that month",

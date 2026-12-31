@@ -52,7 +52,7 @@ export function socTitleDescription({ title, total, codes, pay }: SocTitleFacts)
   ];
   const tails = [
     ...(others > 0 ? [" See every code employers used, with its share."] : []),
-    ...(pay ? [` BLS median pay for ${top.soc}: ${formatDollars(pay)} a year.`] : []),
+    ...(pay ? [` By BLS, half of ${top.soc} earn ${formatDollars(pay)} a year or more.`] : []),
     " Counted from PERM, wage request and H-1B LCA files.",
   ];
   const byLead = leads.map((lead) => {

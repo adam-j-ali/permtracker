@@ -273,7 +273,7 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
     lines.push(`USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office${famHere}, as of ${longDate(r.posted.published) ?? r.posted.published}.`);
   }
   if (gc && gc.median !== null) {
-    lines.push(`People whose I-485 was here report a median of ${formatDays(gc.median)} from filing to the green card, in ${windowText(gc.windowDays)}.`);
+    lines.push(`Half of the people whose I-485 was here report ${formatDays(gc.median)} or less from filing to the green card, in ${windowText(gc.windowDays)}.`);
   }
   if (current && current.row.empPending !== null) {
     const approved = current.row.empApproved !== null ? ` It approved ${formatInt(current.row.empApproved)} in the three months before.` : "";
@@ -286,7 +286,7 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
   // After the line on people here it says "those"; alone, it says whose cases they are.
   const interview =
     met && met.median !== null
-      ? `${gc ? "Those who had an interview" : "People whose I-485 was here and who had an interview"} had it a median of ${formatDays(met.median)} after filing, in ${windowText(met.windowDays)}.`
+      ? `${gc ? "Half of those who had an interview" : "Half of the people whose I-485 was here and who had an interview"} had it within ${formatDays(met.median)} of filing, in ${windowText(met.windowDays)}.`
       : null;
   const others = [interview, i130Line(o, r), estimateN400Line(o, r)].filter((x): x is string => x !== null);
   return {
@@ -319,7 +319,7 @@ const STUDENT_STEPS = ["opt-regular", "opt-premium", "stem-regular", "stem-premi
 function studentLines(reported: ReportedSummary | null): string[] {
   return STUDENT_STEPS.flatMap((id) => {
     const f = reported?.side?.find((s) => s.id === id);
-    return f && f.median !== null ? [`${f.label}: ${formatInt(f.median)} days in the middle, from ${formatInt(f.n)} people's own reports in ${windowText(f.windowDays)}.`] : [];
+    return f && f.median !== null ? [`${f.label}: half took ${formatInt(f.median)} days or less, from ${formatInt(f.n)} people's own reports in ${windowText(f.windowDays)}.`] : [];
   });
 }
 
@@ -612,7 +612,7 @@ export function tpsAnswer(
   const end = longDate(waiting.report.quarterEnd) ?? waiting.report.quarterEnd;
   const lines = [`${formatInt(waiting.value)} TPS applications (Form I-821) were waiting at the end of the quarter to ${end}, in USCIS's quarterly report.`];
   if (median) {
-    lines.push(`USCIS's median for the I-821s it decided in the quarter to ${longDate(median.quarterEnd) ?? median.quarterEnd}: ${monthsPhrase(median.medianMonths)}.`);
+    lines.push(`Half of the I-821s USCIS decided in the quarter to ${longDate(median.quarterEnd) ?? median.quarterEnd} took ${monthsPhrase(median.medianMonths)} or less.`);
   }
   return { found: true, title: "TPS applications", lines, link: { label: "TPS countries and dates", path: "/tps" } };
 }

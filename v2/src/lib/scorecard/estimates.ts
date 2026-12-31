@@ -48,7 +48,7 @@ export const UNGRADED = {
   "your-steps": {
     name: "The other steps on your own case",
     href: "/uscis-processing-times",
-    why: "Family, work permit, TPS, DACA, naturalization and other USCIS steps are dated mostly by USCIS's posted time or by what we counted in our sample of receipts. Only the I-140 and I-485 ranges are totaled on this page.",
+    why: "Family, work permit, TPS, DACA, naturalization and other USCIS steps are dated mostly by USCIS's posted time or by what we counted on the receipts we check. Only the I-140 and I-485 ranges are totaled on this page.",
   },
 } as const;
 

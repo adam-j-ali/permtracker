@@ -57,13 +57,13 @@ export function firmAnswers(f: FirmAnswerFacts): FirmAnswer[] {
   // Whole sentences, one fact each: the count, then how its decisions went and how long they took.
   const sentences = [`${f.name} filed ${cases(f.total)} ${CURRENT_PERIOD}.`];
   const rated = f.ratePct != null && decided > 0;
-  const median = f.medianDays != null && !f.thinMedian ? `a median of ${formatInt(f.medianDays)} days from filing to decision` : null;
+  const median = f.medianDays != null && !f.thinMedian ? `half of the decisions within ${formatInt(f.medianDays)} days of filing` : null;
   if (rated) {
     sentences.push(
       `DOL certified ${formatInt(f.certified)} and denied ${formatInt(f.denied)} of those it decided (${formatApprovalRate(f.ratePct! / 100)} certified)${median ? `, with ${median}` : ""}.`,
     );
   } else if (median) {
-    sentences.push(`Its cases took ${median}.`);
+    sentences.push(`It had ${median}.`);
   }
   if (f.topClient && f.topClient.n >= BIGGEST_CLIENT_MIN_CASES) {
     sentences.push(`Its biggest client is ${f.topClient.label}, with ${cases(f.topClient.n)}.`);

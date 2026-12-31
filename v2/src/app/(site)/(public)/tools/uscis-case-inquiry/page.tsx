@@ -78,8 +78,8 @@ const FAQS = [
     a: "The time USCIS prints is how long it took to finish 80% of cases. The inquiry date uses 93%. So a case can pass the printed time and still be inside what USCIS calls normal processing.",
   },
   {
-    q: "What's the difference between the median and the posted time?",
-    a: "The median is the time by which half of cases were decided, from USCIS's quarterly report, across every office. The posted time is the time by which 80% were, for one office. Most cases finish between the two.",
+    q: "What's the difference between the typical time and the posted time?",
+    a: "The typical time (USCIS calls it the median) is the time by which half of cases were decided, from USCIS's quarterly report, across every office. The posted time is the time by which 80% were, for one office. Most cases finish between the two.",
   },
   {
     q: "How do I ask about a pending asylum application?",

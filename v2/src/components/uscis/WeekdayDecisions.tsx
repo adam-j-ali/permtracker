@@ -56,7 +56,7 @@ export function WeekdayDecisions({ doc, form }: { doc: WeekdaysDoc | null; form:
         </div>
       </ChartTips>{" "}
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-        {`Cases our sample saw approved or denied, by the day on USCIS's own notice, ${formatAsOf(doc.from)} to ${formatAsOf(doc.to)}: ${weeks} ${weeks === 1 ? "week" : "weeks"}${doc.holidays.length > 0 ? ", federal holidays left out" : ""}. This isn't every USCIS decision.`}
+        {`Cases we saw approved or denied, by the day on USCIS's own notice, ${formatAsOf(doc.from)} to ${formatAsOf(doc.to)}: ${weeks} ${weeks === 1 ? "week" : "weeks"}${doc.holidays.length > 0 ? ", federal holidays left out" : ""}. This isn't every USCIS decision.`}
       </p>{" "}
       <div className="sr-only">
         <table>

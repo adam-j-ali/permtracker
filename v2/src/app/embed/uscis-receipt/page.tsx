@@ -17,7 +17,7 @@ export default function UscisReceiptEmbed() {
         <p className="mt-4 text-base leading-relaxed text-soft">
           {keepWhole(
             RECEIPT_LAST_STATUS_SHOWN
-              ? "The answer opens on PERM Tracker in a new tab: the last status our sample saw for the number, and the day we saw it."
+              ? "The answer opens on PERM Tracker in a new tab: the last status we saw for the number, and the day we saw it."
               : "The answer opens on PERM Tracker in a new tab: what the receipt number encodes.",
           )}
         </p>

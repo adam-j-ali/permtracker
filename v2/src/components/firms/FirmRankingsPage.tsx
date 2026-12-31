@@ -182,7 +182,7 @@ function bars(program: FirmProgram, list: readonly FirmRankRow[]): BarRow[] {
       `${ordinal(r.rank)}: ${r.name}`,
       `${formatInt(r.filings)} ${PROGRAM[program].noun}`,
       subLine(program, r),
-      r.medianDays !== null ? `A median ${formatInt(Math.round(r.medianDays))} days from filing to certification` : "",
+      r.medianDays !== null ? `Typically ${formatInt(Math.round(r.medianDays))} days from filing to certification` : "",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -218,7 +218,7 @@ function WaitSpread({ list }: { list: readonly FirmRankRow[] }) {
   const hi = Math.max(...days);
   return (
     <p className="mt-6 max-w-2xl border-l-4 border-chart-blue bg-sage p-4 text-base leading-relaxed">
-      The {days.length} busiest firms&apos; cases waited a median of {formatInt(lo)} to {formatInt(hi)} days
+      The {days.length} busiest firms&apos; cases typically waited {formatInt(lo)} to {formatInt(hi)} days
       from filing to certification. Tap or hover over a firm for its own.
     </p>
   );
@@ -319,7 +319,7 @@ async function Ranking({ program, state, summary }: { program: FirmProgram; stat
               },
               { key: "employers", label: "Employers", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.employers), descending: true },
               ...(program === "perm"
-                ? [{ key: "days", label: "Median days", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.medianDays) }]
+                ? [{ key: "days", label: "Typical days", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.medianDays) }]
                 : []),
               // A firm with no filings the year before has no rank then, and goes last either way.
               { key: "before", label: "The year before", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.prevRank) },
@@ -372,10 +372,10 @@ export async function FirmRankingsPage({ state }: { state: string }) {
   const schemas: object[] = [
     datasetSchemaFor(SITE_URL, DATASETS, {
       name: state === NATION ? "Top immigration law firms by fiscal year and state" : `Top immigration law firms in ${name}`,
-      description: `Law firms ranked by PERM decisions (${since(permFrom)}) and by certified H-1B Labor Condition Applications (${since(lcaFrom)}), with outcomes, employers and median days to certify.`,
+      description: `Law firms ranked by PERM decisions (${since(permFrom)}) and by certified H-1B Labor Condition Applications (${since(lcaFrom)}), with outcomes, employers and typical days to certify.`,
       url: `${SITE_URL}${path}`,
       ...(from.length ? { temporalCoverage: `${Math.min(...from) - 1}-10-01/..` } : {}),
-      variableMeasured: ["PERM decisions", "Certified share", "Median days to certify", "Certified H-1B LCAs", "Positions"],
+      variableMeasured: ["PERM decisions", "Certified share", "Typical days to certify", "Certified H-1B LCAs", "Positions"],
     }),
     getFAQPageSchema(FAQS),
   ];

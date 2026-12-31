@@ -32,9 +32,9 @@ export async function SameMonthStillOpen({ form, month }: { form: string; month:
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold tabular-nums">{progressShare(row.open, row.counted)} still open</p>{" "}
       <p className="mt-2 text-base leading-relaxed">
-        {`${range ? "About " : ""}${formatInt(open)} of the ${formatInt(row.counted)} ${form}s our sample checked from that month`}
+        {`${range ? "About " : ""}${formatInt(open)} of the ${formatInt(row.counted)} ${form}s we checked from that month`}
         {range ? `, 95% range ${Math.round(range.lo)}% to ${Math.round(range.hi)}%` : ""}
-        {`, as of ${longDate(doc.as_of) ?? doc.as_of}. It's a sample of ${withIoeNumbers("cases")}, not every case, and USCIS doesn't decide in filing order.`}
+        {`, as of ${longDate(doc.as_of) ?? doc.as_of}. We check some ${withIoeNumbers("cases")}, not every one, and USCIS doesn't decide in filing order.`}
       </p>{" "}
       <p className="mt-2 text-base">
         <IntentLink href="/uscis-processing-times/i-130#sample" className="link inline-flex min-h-11 items-center font-semibold">

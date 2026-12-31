@@ -718,7 +718,7 @@ export async function PermBoard({
               {advance ? (
                 <p>
                   Over the {advance.pointsUsed} determination months to{" "}
-                  {formatMonth(advance.toMonth) ?? advance.toMonth}, the median
+                  {formatMonth(advance.toMonth) ?? advance.toMonth}, the typical
                   filing date on DOL&rsquo;s determinations moved forward{" "}
                   {advance.rate.toFixed(1)} months for every calendar month that
                   passed.
@@ -738,7 +738,7 @@ export async function PermBoard({
                   >
                     timeline calculator
                   </IntentLink>{" "}
-                  works from the percentile spread of decided cases instead.
+                  works from the spread of decided cases instead.
                 </p>
               ) : null}
             </div>

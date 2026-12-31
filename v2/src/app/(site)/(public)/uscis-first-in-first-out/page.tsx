@@ -205,7 +205,7 @@ export default async function FirstInFirstOutPage() {
         <CaveatFold title="How we count this" className="mt-10">
           <p>
             <KeepWhole>
-              {`This counts the ${formatInt(spanDays(doc))} days from ${day(doc.from)} to ${day(doc.to)} for the open cases in our sample. A case is in it if it was still waiting when those days began. The month a case was filed comes from the received dates around its number.`}
+              {`This counts the ${formatInt(spanDays(doc))} days from ${day(doc.from)} to ${day(doc.to)} for the open cases we check. A case is in it if it was still waiting when those days began. The month a case was filed comes from the received dates around its number.`}
             </KeepWhole>
           </p>{" "}
           <p className="mt-2">

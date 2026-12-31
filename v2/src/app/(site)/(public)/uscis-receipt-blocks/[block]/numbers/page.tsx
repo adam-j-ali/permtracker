@@ -51,8 +51,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const one = parseSlice(block)?.kind === "block";
   const title = one ? `Receipt Numbers Checked: USCIS Block ${block}` : `Receipt Numbers Checked Starting ${block}`;
   const description = one
-    ? `Each receipt number our sample checked in USCIS receipt block ${block}, with the last status we saw and the day.`
-    : `Each USCIS receipt number our sample checked that starts ${block}, with the last status we saw and the day.`;
+    ? `Each receipt number we checked in USCIS receipt block ${block}, with the last status we saw and the day.`
+    : `Each USCIS receipt number we checked that starts ${block}, with the last status we saw and the day.`;
   const path = `/uscis-receipt-blocks/${block}/numbers`;
   return withSocialCard(
     {
@@ -133,8 +133,8 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
   // What the list is, said under the total and the status choices: the page's answer starts on a phone's first screen.
   const about = (
     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-      Each number our large sample has checked, with the last status we saw
-      {meta ? ` (the sample as of ${formatAsOf(meta.as_of)})` : ""}. USCIS may have moved a case since, and its own
+      Each number we have checked, with the last status we saw
+      {meta ? ` (as of ${formatAsOf(meta.as_of)})` : ""}. USCIS may have moved a case since, and its own
       page has today&apos;s status.
     </p>
   );
@@ -161,7 +161,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>
             {meta
-              ? `The sample hasn't checked a number in this ${noun} yet.`
+              ? `We haven't checked a number in this ${noun} yet.`
               : "The sample's first numbers aren't in yet."}{" "}
             <Link href={`/uscis-receipt-blocks/${block}`} className="link">
               {isOne ? "See block" : "See the receipts starting"} {block}
@@ -252,7 +252,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 </p>
               )}{" "}
               <p className="mt-4 max-w-2xl text-base leading-relaxed">
-                Each day below is when our sample saw that status, never the day the case was filed.
+                Each day below is when we saw that status, never the day the case was filed.
               </p>{" "}
               <SampleCaseTable
                 rows={rows}

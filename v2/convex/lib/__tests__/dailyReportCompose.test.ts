@@ -468,7 +468,7 @@ describe("the server's alert feeds", () => {
         NOW,
       ).find((x) => x.key === "feeds")!.lines;
     expect(lines({ alerts: 12, medianMs: 90_000, longestMs: 3 * HOUR })[1]).toBe(
-      "Receipt alerts this week went out a median of 2 minutes after we read the change, 180 minutes at the longest (12 alerts)",
+      "Receipt alerts this week typically went out 2 minutes after we read the change, 180 minutes at the longest (12 alerts)",
     );
     expect(lines(null)).toHaveLength(1);
   });
@@ -482,7 +482,7 @@ describe("the server's alert feeds", () => {
       ).find((x) => x.key === "feeds")!;
     expect(at(58).status).toBe("ok");
     expect(at(58).lines[1]).toBe(
-      "Receipt changes this week were seen a median of 58 minutes after the check before, 168 minutes at the longest: the most each could have waited for us (9 changes)",
+      "Receipt changes this week were typically seen 58 minutes after the check before, 168 minutes at the longest: the most each could have waited for us (9 changes)",
     );
     expect(at(100).summary).toBe("receipts checked 100 minutes apart, where the site says every hour");
   });

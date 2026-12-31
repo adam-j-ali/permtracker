@@ -54,7 +54,7 @@ export function StatusPath({
                   keepWhole(s.status)
                 )}
               </p>{" "}
-              {s.median !== null ? <p className="text-sm text-soft">{`A median of ${formatDays(s.median)} later.`}</p> : null}{" "}
+              {s.median !== null ? <p className="text-sm text-soft">{`Half within ${formatDays(s.median)}.`}</p> : null}{" "}
               {note ? <p className="mt-1 text-base leading-relaxed">{keepWhole(note)}</p> : null}{" "}
               {s.others.length > 0 && s.of ? (
                 <p className="mt-1 text-sm leading-relaxed text-soft">

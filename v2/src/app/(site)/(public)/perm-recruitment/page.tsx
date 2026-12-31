@@ -132,7 +132,7 @@ export default async function PermRecruitmentPage() {
         <>
           <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y-2 border-border py-5 lg:grid-cols-4" data-answer="">
             {[
-              { value: doc.lead.firstStep ? `${doc.lead.firstStep.p50} days` : "None", label: "median from the first step to filing" },
+              { value: doc.lead.firstStep ? `${doc.lead.firstStep.p50} days` : "None", label: "typical time from the first step to filing" },
               { value: formatShareOf(sunday, sundayKnown), label: "said the newspaper was a Sunday edition" },
               { value: formatShareOf(n(doc.steps, "job_search_website"), doc.cases), label: "used a job search website" },
               { value: formatShareOf(n(doc.notice, "posted"), doc.cases), label: "posted the notice at the workplace" },
@@ -154,9 +154,9 @@ export default async function PermRecruitmentPage() {
             </p>
             <StepTimeline lead={doc.lead} />{" "}
             {wage ? (
-              <MoreText gist={`From wage determination to filing: a median of ${formatInt(wage.pwdToPerm.p50)} days.`} className="mt-6">
+              <MoreText gist={`From wage determination to filing: typically ${formatInt(wage.pwdToPerm.p50)} days.`} className="mt-6">
                 <p className="text-base leading-relaxed">
-                {`From the wage determination to the PERM filing took a median of ${formatInt(wage.pwdToPerm.p50)} days, across the ${formatInt(wage.linked)} cases DOL's two files join. Half took ${formatInt(wage.pwdToPerm.p25)} to ${formatInt(wage.pwdToPerm.p75)} days. Those wage determinations were issued from ${longDate(wage.window.from)} to ${longDate(wage.window.to)}. An employer's or law firm's own figure is on its page once 10 of its cases join.`}
+                {`From the wage determination to the PERM filing typically took ${formatInt(wage.pwdToPerm.p50)} days, across the ${formatInt(wage.linked)} cases DOL's two files join. Half took ${formatInt(wage.pwdToPerm.p25)} to ${formatInt(wage.pwdToPerm.p75)} days. Those wage determinations were issued from ${longDate(wage.window.from)} to ${longDate(wage.window.to)}. An employer's or law firm's own figure is on its page once 10 of its cases join.`}
               </p>
               </MoreText>
             ) : null}

@@ -43,7 +43,7 @@ import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
  * emptiest state at one end of the scale. A filing count over seventeen cases
  * is simply seventeen, so it needs no floor and never gets one.
  *
- * A PICK OF MONTHS re-adds the counts by the month DOL closed each case. Medians can't be added across months, so they
+ * A PICK OF MONTHS re-adds the counts by the month DOL closed each case. Typical figures can't be added across months, so they
  * stay the usual view's and every place that prints one says which months it covers. In a picked view a state under
  * the floor shows its counts and no rate.
  */
@@ -201,7 +201,7 @@ export const STATE_METRICS: Record<StateMetric, MetricSpec> = {
     populationNoun: "decided cases",
   },
   days: {
-    label: "Median days",
+    label: "Typical days",
     value: (s) => s.medianDays,
     format: (v) => formatInt(Math.round(v)),
     population: (s) => s.usualTotal ?? s.total,
@@ -209,7 +209,7 @@ export const STATE_METRICS: Record<StateMetric, MetricSpec> = {
     populationNoun: "filings",
   },
   wage: {
-    label: "Median wage",
+    label: "Typical wage",
     value: (s) => s.medianAnnualWage,
     format: (v) => fmtWage(v),
     population: (s) => s.usualTotal ?? s.total,
@@ -347,7 +347,7 @@ export function USStateMap({
           label="Min cases"
           value={String(floor)}
           onChange={(v) => setFloor(Number(v))}
-          hint="States with fewer cases than this are left uncoloured on rates and medians, because a rate over a handful of cases is noise. Counts are never withheld, and the table of states always lists every state."
+          hint="States with fewer cases than this are left uncoloured on rates and typical figures, because a rate over a handful of cases is noise. Counts are never withheld, and the table of states always lists every state."
           options={STATE_FLOORS.map((n) => ({
             value: String(n),
             label: n === 0 ? "No floor" : `${formatInt(n)}+`,
@@ -502,10 +502,10 @@ export function USStateMap({
                 { k: "Denied", v: formatInt(active.denied) },
                 { k: "Approval rate", v: picked && decidedOf(active) < floor ? "—" : certRate(active) },
                 {
-                  k: figureName("Median days", picked),
+                  k: figureName("Typical days", picked),
                   v: active.medianDays == null ? "—" : formatInt(Math.round(active.medianDays)),
                 },
-                { k: figureName("Median wage", picked), v: fmtWage(active.medianAnnualWage) },
+                { k: figureName("Typical wage", picked), v: fmtWage(active.medianAnnualWage) },
               ].map((d) => (
                 <div key={d.k}>
                   <dt className="text-sm font-bold text-muted-foreground">
@@ -531,7 +531,7 @@ export function USStateMap({
                 <>
                   {keepWhole(specName)} is withheld here: {formatInt(spec.population(active))}{" "}
                   {spec.populationNoun} is under the floor of {formatInt(floor)}, and a rate
-                  over a population that small says more about the sample than the state.
+                  over a population that small says more about the few cases than the state.
                   Counts carry no floor, so those are shown for every state.
                 </>
               )}
@@ -667,7 +667,7 @@ export function StateStatTable({ states, picked, floor = 0 }: { states: StateSta
     },
     {
       key: "days",
-      label: figureName("Median days", picked),
+      label: figureName("Typical days", picked),
       numeric: true,
       secondary: true,
       sortValue: (s) => s.medianDays,
@@ -675,7 +675,7 @@ export function StateStatTable({ states, picked, floor = 0 }: { states: StateSta
     },
     {
       key: "wage",
-      label: figureName("Median wage", picked),
+      label: figureName("Typical wage", picked),
       numeric: true,
       fold: true,
       sortValue: (s) => s.medianAnnualWage,
@@ -727,8 +727,8 @@ export function StateStatTable({ states, picked, floor = 0 }: { states: StateSta
       address="states"
       caption={
         picked
-          ? `Every state and territory with PERM cases DOL closed ${picked.closed}, and median days and offered wage for ${picked.usual}`
-          : "Every state and territory with PERM filings, certifications, denials, withdrawals, approval rate, median days and median offered wage"
+          ? `Every state and territory with PERM cases DOL closed ${picked.closed}, and typical days and offered wage for ${picked.usual}`
+          : "Every state and territory with PERM filings, certifications, denials, withdrawals, approval rate, typical days and typical offered wage"
       }
       noun="states and territories"
       // Every state and territory in one page, so all of them are in the
@@ -764,7 +764,7 @@ export function StatePeriodExplorer({ states, months }: { states: StateStat[]; m
         <MonthFrameBoxes pick={pick} set={set} first={months.first} newest={months.newest} usual="The usual view" label="Pick the months to count" />{" "}
         {picked ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground" aria-live="polite">
-            {`Counting cases DOL closed ${picked.closed}: certified, denied or withdrawn. Medians can't be added across months, so they cover ${picked.usual}.`}
+            {`Counting cases DOL closed ${picked.closed}: certified, denied or withdrawn. Typical figures can't be added across months, so they cover ${picked.usual}.`}
           </p>
         ) : null}
       </div>{" "}

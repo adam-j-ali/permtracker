@@ -593,7 +593,7 @@ export default async function PermCaseStatusesPage() {
                 <tr>
                   <th scope="col" className="px-4 py-2">Status{" "}</th>
                   <th scope="col" className="px-4 py-2 text-right">Cases{" "}</th>
-                  <th scope="col" className="px-4 py-2 text-right">Median days since filing{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Typical days since filing{" "}</th>
                   <th scope="col" className="px-4 py-2 max-sm:hidden">Middle 80%{" "}</th>
                 </tr>
               </thead>

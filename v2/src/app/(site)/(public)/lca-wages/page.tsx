@@ -77,11 +77,11 @@ const FAQS = [
   },
   {
     q: "Why does a filter sometimes show no figures?",
-    a: `Because the selection is too thin. Below ${MIN_FOR_MEDIAN} filings a median moves by thousands when a single filing lands, so nothing is shown. Between 30 and 100 filings, the tails are withheld and the middle is kept.`,
+    a: `Because the selection is too thin. Below ${MIN_FOR_MEDIAN} filings a typical wage moves by thousands when a single filing lands, so nothing is shown. Between 30 and 100 filings, the tails are withheld and the middle is kept.`,
   },
   {
     q: "Is this the same as a prevailing wage level?",
-    a: "No. DOL sets the four prevailing wage levels on the OES survey, at roughly the 17th, 34th, 50th and 67th percentiles of what everyone in the occupation earns. These are the wages employers attested on H-1B filings, a different population, and usually a higher one.",
+    a: "No. DOL sets the four prevailing wage levels on the OES survey, at roughly the point where 17, 34, 50 and 67 in 100 of everyone in the occupation earn less. These are the wages employers attested on H-1B filings, a different population, and usually a higher one.",
   },
 ];
 
@@ -211,7 +211,7 @@ export default async function LcaWagesPage({ searchParams }: { searchParams: Pro
           },
           {
             href: "/perm-wages",
-            label: "Median wage by occupation",
+            label: "Typical wage by occupation",
             note: "Every occupation ranked, each with its own page.",
           },
         ]}

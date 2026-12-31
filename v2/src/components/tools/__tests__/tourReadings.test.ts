@@ -85,7 +85,7 @@ describe("the hub's previews", () => {
       when: "DOL's files for fiscal years 2025 to 2026",
     });
     expect(dated.Breakdowns?.bars?.rows.map((r) => r.key)).toEqual(["CA", "TX"]);
-    expect(dated.Wages?.answer).toBe("The median certified PERM offer is $105,000 a year");
+    expect(dated.Wages?.answer).toBe("Half of certified PERM offers are $105,000 a year or more");
     expect(undated.Breakdowns).toBeUndefined();
     expect(undated.Wages).toBeUndefined();
   });

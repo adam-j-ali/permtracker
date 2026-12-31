@@ -42,7 +42,7 @@ import { sha256Hex } from "@convex/lib/bytes";
 
 const STATE_SOURCE = "U.S. Department of State, Visa Bulletin";
 const EOIR_SOURCE = "Justice Department, immigration court case data";
-const SAMPLE_SOURCE = "PERM Tracker's sample of USCIS case statuses";
+const SAMPLE_SOURCE = "the USCIS case statuses PERM Tracker checks";
 
 /** Calls a minute one signed-in browser may make: a person opening the popup makes a few. */
 export const SESSION_PER_MINUTE = 30;

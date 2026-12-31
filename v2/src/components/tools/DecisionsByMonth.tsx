@@ -227,7 +227,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
       <figcaption className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
         <p>
           Determinations recorded in DOL&apos;s quarterly disclosure files, counted
-          by the month the decision was issued. The median month in this record
+          by the month the decision was issued. The typical month in this record
           carries {Math.round(med).toLocaleString("en-US")} decisions.
         </p>
         {collapsed ? (

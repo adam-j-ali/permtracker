@@ -134,7 +134,7 @@ function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
         note={since ? `predictions since ${long(since)}` : "predictions"}
       />
       <Figure kind="measured" label="Graded" icon={<ChecksIcon weight="bold" className="text-primary-text" />} value={formatInt(cell.graded)} note="DOL has decided these (withdrawals left out)" />
-      <Figure kind="measured" label="Typical miss" icon={<TargetIcon weight="bold" className="text-primary-text" />} value={earlyOr(cell.graded, days(cell.typicalMissDays))} note="median distance, decided cases" />
+      <Figure kind="measured" label="Typical miss" icon={<TargetIcon weight="bold" className="text-primary-text" />} value={earlyOr(cell.graded, days(cell.typicalMissDays))} note="typical distance, decided cases" />
       {/* A case still waiting past its date is already that late, and only
           gets later, so this figure is a floor. Older summaries lack it. */}
       <Figure kind="measured"
@@ -479,7 +479,7 @@ export default async function EstimateScorecardPage() {
                         items={[
                           { key: "recorded", label: "Written down", value: formatInt(r.recorded) },
                           { key: "range", label: "Inside the range", value: r.graded > 0 ? earlyOr(r.graded, `${pct(r.inRangeShare)} in ${r.range}`) : "none yet" },
-                          { key: "tested", label: "Tested on past filings", value: r.tested ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the middle half` : "not tested this way" },
+                          { key: "tested", label: "Tested on past filings", value: r.tested ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the range half fell in` : "not tested this way" },
                         ]}
                       />
                     </td>
@@ -491,7 +491,7 @@ export default async function EstimateScorecardPage() {
                     </td>
                     <td className="py-2 max-sm:hidden">
                       {r.tested
-                        ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the middle half`
+                        ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the range half fell in`
                         : "not tested this way"}{" "}
                     </td>
                   </tr>
@@ -513,7 +513,7 @@ export default async function EstimateScorecardPage() {
                   <tr className="border-b-2 border-border">
                     <th scope="col" className="py-2 pr-3 font-bold">Filed{" "}</th>
                     <th scope="col" className="py-2 pr-3 text-right font-bold">Tested{" "}</th>
-                    <th scope="col" className="py-2 text-right font-bold">Landed in the middle half{" "}</th>
+                    <th scope="col" className="py-2 text-right font-bold">Landed in the range half fell in{" "}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -532,7 +532,7 @@ export default async function EstimateScorecardPage() {
         <FinePrint summary="How these are graded">
           <KeepWhole>
             {"The wage-request estimate names a month, so it’s graded against the middle of the month, and the " +
-              "month is its range. An H-2A, H-2B or CW-1 range is the middle half of DOL’s past certifications, so " +
+              "month is its range. An H-2A, H-2B or CW-1 range holds half of DOL’s past certifications, so " +
               "a well-judged one catches about half. It’s graded on certifications only, as the case page dates " +
               "them, and only once 95% of the applications written down up to that day have an outcome: DOL’s " +
               "quickest decisions come first, so grading sooner makes every date look too late. Our H-2A dates for the " +

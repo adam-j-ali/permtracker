@@ -156,14 +156,14 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
             claim={`How long requests DOL decided in ${monthYear(newest.m)} waited`}
             sub={
               yoy
-                ? `${speedVerdict(yoy).short}: the median, filing to determination, was ${formatInt(yoy.then.p50)} days in ${monthYear(yoy.then.m)}.`
-                : "The median, filing to determination."
+                ? `${speedVerdict(yoy).short}: half waited ${formatInt(yoy.then.p50)} days or less, filing to determination, in ${monthYear(yoy.then.m)}.`
+                : "Typical time, filing to determination."
             }
             foot={`DOL's published wage-request files, through ${longDate(trend.filesThrough)}.${
               line ? ` Since then, by our check: requests filed ${longDate(line.day)} are being decided now.` : ""
             }`}
           >
-            <WaitTrendChart trend={trend} noun="requests" label="Median days from filing to determination, by the month DOL decided" />
+            <WaitTrendChart trend={trend} noun="requests" label="Typical days from filing to determination, by the month DOL decided" />
           </Tile>
         ) : null}{" "}
 

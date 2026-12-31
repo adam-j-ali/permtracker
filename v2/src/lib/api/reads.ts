@@ -410,7 +410,7 @@ type Snapshot = Awaited<ReturnType<typeof getProcessingTimes>>;
 function permHowLong(pt: Snapshot, waits: WaitTrend | null): string | null {
   const newest = waits?.months.at(-1);
   const month = newest && newest.p50 > 0 ? formatMonth(newest.m) : null;
-  const ours = month ? `The cases DOL decided in ${month} had waited ${(newest!.p50 / DAYS_A_MONTH).toFixed(1)} months from filing at the median, by PERM Tracker's daily count.` : null;
+  const ours = month ? `The cases DOL decided in ${month} had waited ${(newest!.p50 / DAYS_A_MONTH).toFixed(1)} months or less from filing, half of them, by PERM Tracker's daily count.` : null;
   const average = dolAverageLine(dolNow(pt));
   return [ours, average && `${average}.`].filter(Boolean).join(" ") || null;
 }
@@ -587,7 +587,7 @@ function entityData(kind: EntityKind, page: string, e: NonNullable<Awaited<Retur
 function medianOfferedWage(e: { medianAnnualWage: number | null; total: number }, through: string | null) {
   if (e.medianAnnualWage === null) return {};
   return {
-    medianOfferedWage: `${formatDollars(e.medianAnnualWage)} a year: the median wage offered on its PERM filings decided ${CURRENT_PERIOD}, whatever their outcome (${countWords(e.total, "filing")}), in DOL's disclosure files${through ? ` through ${through}` : ""}. An offer on a filing, not what anyone is paid.`,
+    medianOfferedWage: `${formatDollars(e.medianAnnualWage)} a year: the typical wage offered on its PERM filings decided ${CURRENT_PERIOD}, whatever their outcome (${countWords(e.total, "filing")}), in DOL's disclosure files${through ? ` through ${through}` : ""}. An offer on a filing, not what anyone is paid.`,
   };
 }
 
@@ -618,7 +618,7 @@ async function employerPeriod(slug: string, pick: TimeFrame): Promise<ReadResult
     data: {
       ...asked,
       wholeMonths: true,
-      note: `Counted by whole months, from ${held.from}, the first one PERM Tracker watched. filed is by the month a case was filed; certified, denied and the median are changes seen in those months. Null means nothing is held for them.`,
+      note: `Counted by whole months, from ${held.from}, the first one PERM Tracker watched. filed is by the month a case was filed; certified, denied and the typical days are changes seen in those months. Null means nothing is held for them.`,
       filed: got.filed ?? null,
       certified: got.certified ?? null,
       denied: got.denied ?? null,

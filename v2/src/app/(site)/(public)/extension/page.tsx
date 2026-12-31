@@ -206,7 +206,7 @@ const POPUP: Array<{ src: string; alt: string; caption: string }> = [
   },
   {
     src: "/images/extension/popup-cases.webp",
-    alt: "The popup signed in to a sample account with made-up employers: an I-485 with an evidence request due in 5 days, its receipt's last status in our sample, and its EB-2 India bulletin line; below it, an I-140 with its filing deadline.",
+    alt: "The popup signed in to a sample account with made-up employers: an I-485 with an evidence request due in 5 days, its receipt's last status we saw, and its EB-2 India bulletin line; below it, an I-140 with its filing deadline.",
     caption: "Signed in: each case's next deadline, its receipts and its bulletin line (a sample account).",
   },
 ];
@@ -295,7 +295,7 @@ export default async function ExtensionPage() {
                 <KeepWhole>
                   {"Type a DOL case number, a USCIS receipt, a receipt block or an employer's name, or ask for a visa " +
                     "bulletin line. Each answer gives its date and links to its page here." +
-                    (TYPED_RECEIPT_STATUS_ENABLED ? " Once you sign in, a receipt also shows its last status in our sample." : "")}
+                    (TYPED_RECEIPT_STATUS_ENABLED ? " Once you sign in, a receipt also shows the last status we saw." : "")}
                 </KeepWhole>
               </p>
             </div>

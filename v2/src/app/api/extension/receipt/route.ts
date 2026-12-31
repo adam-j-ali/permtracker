@@ -78,7 +78,7 @@ export async function POST(request: Request): Promise<Response> {
     answer = await typedReceiptAnswer(parsed.receipt);
   } catch (err) {
     console.error("[extension] receipt status read failed", err instanceof Error ? err.message : err);
-    return apiError(503, "unavailable", "PERM Tracker couldn't read our sample just now. Try again in a minute.", { retryAfter: 60, headers: cors });
+    return apiError(503, "unavailable", "PERM Tracker couldn't read our receipt checks just now. Try again in a minute.", { retryAfter: 60, headers: cors });
   }
   return NextResponse.json(
     {

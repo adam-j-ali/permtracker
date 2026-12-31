@@ -514,7 +514,7 @@ export async function WaitSection() {
                       <strong className="text-foreground">{keepWhole(speedVerdict(waitYoy).answer)}</strong>{" "}
                     </>
                   ) : null}
-                  Cases DOL decided in {monthYear(waitNewest.m)} waited a median of{" "}
+                  Cases DOL decided in {monthYear(waitNewest.m)} typically waited{" "}
                   <strong className="text-foreground">{waitNewest.p50.toLocaleString("en-US")} days</strong> from filing
                   {waitYoy
                     ? `, against ${waitYoy.then.p50.toLocaleString("en-US")} for the cases decided a year before.`
@@ -526,7 +526,7 @@ export async function WaitSection() {
               <WaitTrendChart
                 trend={waitTrend}
                 noun="cases"
-                label="Median days from filing to decision, by the month DOL decided"
+                label="Typical days from filing to decision, by the month DOL decided"
               />{" "}
               <FinePrint summary="Where this comes from" className="mt-3">
                 <p>
@@ -577,8 +577,8 @@ export async function WaitSection() {
                 </p>{" "}
                 <p>
                   Reconstructed from the determination dates in the disclosure
-                  files: for each month DOL issued decisions, the filing month
-                  at their median. It&apos;s the same frontier the section above
+                  files: for each month DOL issued decisions, the typical filing
+                  month of those cases. It&apos;s the same frontier the section above
                   tracks, measured a second way and much further back.
                 </p>
               </FinePrint>
@@ -762,7 +762,7 @@ export async function WaitSection() {
             {keepWhole(
               afterPerm.length > 0
                 ? `From ${formatInt(summary.headline.cases)} cases people posted publicly or shared here, each person once: the I-140, the I-485, the work permit, the consulate and the card, each step's median and range.`
-                : "Not enough reports yet for a median at any step. Add yours from a certified case's page. The PERM half is filled in from DOL's record.",
+                : "Not enough reports yet for a typical time at any step. Add yours from a certified case's page. The PERM half is filled in from DOL's record.",
             )}
           </p>{" "}
           <IntentLink href="/green-card-timelines#stages-h" className={cn(choiceVariants({ on: false }), "mt-4 gap-2 py-2 font-semibold")}>

@@ -102,7 +102,7 @@ export function ReceiptMonths({ forms, blocks, table, today }: ReceiptMonthsProp
         <h3 className="font-heading text-xl font-bold">Each month&apos;s shares</h3>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           {keepWhole(
-            "The share of each month approved, denied or closed, and still waiting. A month the sample only drew from shows the range its draw allows.",
+            "The share of each month approved, denied or closed, and still waiting. A month we only checked part of shows a range.",
           )}
         </p>{" "}
         <div className="mt-4">

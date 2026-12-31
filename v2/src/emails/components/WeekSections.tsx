@@ -122,10 +122,10 @@ export function UscisSection({ d }: { d: DigestData }) {
   const medians = d.uscisMedians ?? [];
   const longest = Math.max(...medians.map((m) => m.medianMonths));
   return (
-    <Part title={`USCIS's quarterly medians, ${d.uscisQuarter}`}>
+    <Part title={`USCIS's quarterly typical times, ${d.uscisQuarter}`}>
       <BarList rows={medians.map((m) => ({ label: `${m.label}: ${monthsLabel(m.medianMonths)} months`, share: (100 * m.medianMonths) / longest, fill: BAR_FILL.count }))} />
       <Small>
-        Median months to a decision in the quarter, from USCIS&apos;s own workbook. The 80% figure on USCIS&apos;s
+        Typical months to a decision in the quarter, from USCIS&apos;s own workbook. The 80% figure on USCIS&apos;s
         processing-times page is a different measure.
       </Small>
       <LineLink href={`${site}/uscis-processing-times`}>Every form</LineLink>

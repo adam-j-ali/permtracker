@@ -92,7 +92,7 @@ export function H1bWaitNote({ caseData, today, premiumKept = false, kindOpen = f
       ) : null}{" "}
       {parts.length > 0 ? (
         <p>
-          <KeepWhole>{`For the people who shared their dates, an H-1B petition took a median of ${parts.join(", and ")}.`}</KeepWhole>
+          <KeepWhole>{`For the people who shared their dates, half the H-1B petitions took ${parts.join(", and ")}, or less.`}</KeepWhole>
         </p>
       ) : null}{" "}
       {petitionWaiting ? <FormShares form="I-129" /> : null}

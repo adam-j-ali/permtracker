@@ -275,7 +275,7 @@ export function withinWords(s: { n: number; within?: readonly (readonly [number,
 
 /** Why the median comes first, in the words every page that shows both uses. */
 export const WHY_MEDIAN =
-  "The median is the middle case: half took less, half took more. A few very long waits pull an average up, so it reads longer than most people waited. Both come from the same cases.";
+  "The typical wait is the middle case: half took less, half took more. A few very long waits pull an average up, so it reads longer than most people waited. Both come from the same cases.";
 
 export function windowText(days: number | null): string {
   return days !== null && days > 200 ? "the last 12 months" : "the last 6 months";

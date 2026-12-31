@@ -24,7 +24,7 @@ export const RUNG_LABEL: Record<Rung, string> = {
   p5: "5th",
   p10: "10th",
   p25: "25th",
-  p50: "Median",
+  p50: "Typical",
   p75: "75th",
   p90: "90th",
   p95: "95th",
@@ -341,7 +341,7 @@ export function payTip(l: Ladder, unit: string): string {
   return [
     l.label,
     l.p50 === null ? null : `Middle wage: ${formatDollars(l.p50)}`,
-    pair("Middle half", l.p25, l.p75),
+    pair("Half between", l.p25, l.p75),
     pair("Middle 80%", l.p10, l.p90),
     pair("Middle 90%", l.p5, l.p95),
     l.mean === null ? null : `Average: ${formatDollars(l.mean)}`,

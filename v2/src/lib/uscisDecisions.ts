@@ -344,5 +344,5 @@ export function quietDaysSentence(runs: readonly QuietRun[]): string | null {
   if (!runs.length) return null;
   const words = runs.map((r) => r.words);
   const list = words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
-  return `No decision in the sample was dated ${list}.`;
+  return `No decision on the receipts we check was dated ${list}.`;
 }

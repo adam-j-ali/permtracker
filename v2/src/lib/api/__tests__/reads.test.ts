@@ -633,7 +633,7 @@ describe("a seasonal application's date", () => {
     });
     const got = await ask(row.caseNumber);
     expect(got.ok && got.data.caveats).toEqual([
-      "The range is the middle half of past decisions. Tested on 2,086 CW-1 applications DOL has finished, the middle half of past decisions held 50% of the later ones.",
+      "Half of past decisions fell in this range. Tested on 2,086 CW-1 applications DOL has finished, ranges drawn this way held 50% of the later ones.",
     ]);
   });
 

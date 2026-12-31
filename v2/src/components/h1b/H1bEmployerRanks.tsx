@@ -71,7 +71,7 @@ function columns(by: H1bBasis, nation: boolean): Column[] {
     const base: Column[] = [
       { label: "LCAs", value: (r) => formatInt(r.lcas), lead: true },
       { label: "Positions", value: (r) => formatInt(r.positions) },
-      { label: "Median pay", value: (r) => (r.wageMedian !== null ? money(r.wageMedian) : "") },
+      { label: "Typical pay", value: (r) => (r.wageMedian !== null ? money(r.wageMedian) : "") },
     ];
     return nation
       ? [...base, {

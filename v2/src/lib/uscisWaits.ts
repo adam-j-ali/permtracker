@@ -169,7 +169,7 @@ const I485J_AND_I485: WaitAnswer = {
   question: "Does the I-485J get a decision of its own?",
   answer:
     "Not one you'll see on its receipt. It's a supplement confirming the job offer USCIS relies on " +
-    '"when we approve your Form I-485". Of the 24,493 I-485J receipts our sample had checked by Nov 27 2026, none ' +
+    '"when we approve your Form I-485". Of the 24,493 I-485J receipts we had checked by Nov 27 2026, none ' +
     "showed an approval and 99.6% still read Case Was Received. Follow the I-485's own receipt for the decision.",
   quote: "when we approve your Form I-485",
   source: "i485j",

@@ -55,8 +55,8 @@ export function dayMovesHeadline(doc: SampleDayMovesDoc | null): OfficialHeadlin
   if (!day) return null;
   return {
     value: doc.total.toLocaleString("en-US"),
-    label: "USCIS cases with a new status in our sample",
-    note: `The cases our large sample of USCIS receipts found with a new status on ${day}, every block counted. USCIS may have made the change a few days before.`,
+    label: "USCIS cases we check with a new status",
+    note: `The USCIS receipts we check that showed a new status on ${day}, every block counted. USCIS may have made the change a few days before.`,
     when: day,
     href: "/uscis-decisions",
     kind: "measured",

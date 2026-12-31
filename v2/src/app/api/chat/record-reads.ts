@@ -147,7 +147,7 @@ export async function oursFor(form: string): Promise<Data | null> {
   const reported = ((people?.data.steps ?? []) as Reported[]).filter((s) => steps.has(s.id) && s.medianDays !== null);
   if (decided.length === 0 && reported.length === 0) return null;
   return {
-    ...(decided.length ? { ourReceiptSample: { says: timed.length ? timed : [`No time to a decision yet: our sample has followed these receipts for ${watched} days, too short for this form.`], source: sample!.meta.source, asOf: sample!.meta.asOf, page: sample!.meta.url } } : {}),
+    ...(decided.length ? { ourReceiptSample: { says: timed.length ? timed : [`No time to a decision yet: we have followed these receipts for ${watched} days, too short for this form.`], source: sample!.meta.source, asOf: sample!.meta.asOf, page: sample!.meta.url } } : {}),
     ...(reported.length ? { peoplesOwnReports: { cases: FAMILY_FORMS.has(form) ? "family-based" : "employment-based", says: reported.map(reportedWords), source: people!.meta.source, asOf: people!.meta.asOf, page: people!.meta.url } } : {}),
     howToSay: "Give USCIS's posted time and ours, each named with its day. USCIS's posted time is how long it took to decide 8 in 10; howLong gives its middle. Never average them.",
   };

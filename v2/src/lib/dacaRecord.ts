@@ -50,7 +50,7 @@ export function approvedMonths(r: FilingRecord, monday: string | null): Approved
 
 /** The two largest filing months of a week, in one sentence, the newer filed first. */
 export function largestMonths({ week, total, months }: ApprovedMonths): string {
-  const said = ([m, n, wait]: FilingMonth) => `${month(m)} (${formatShareOf(n, total)}, after a median of ${formatInt(wait)} days)`;
+  const said = ([m, n, wait]: FilingMonth) => `${month(m)} (${formatShareOf(n, total)}, half within ${formatInt(wait)} days)`;
   const top = [...months].sort((a, b) => b[1] - a[1]).slice(0, 2).sort((a, b) => (a[0] < b[0] ? 1 : -1));
   const lead = `In the week of ${day(week)}, USCIS approved I-821Ds from ${months.length === 1 ? "one filing month" : `${months.length} filing months`}.`;
   if (top.length === 0) return `We couldn't date the filings behind the approvals of the week of ${day(week)}.`;

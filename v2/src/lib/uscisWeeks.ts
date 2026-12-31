@@ -67,7 +67,7 @@ export function weekChange(p: Pick<WeekPair, "approved">): string {
 /** The answer in a sentence: "In the 7 days to December 21, our sample saw 7,067 I-485s approved, 20% fewer than ...". */
 export function weekSentence(p: Pick<WeekPair, "form" | "approved">, through: string): string {
   const what = p.form ? `${p.form}s` : "USCIS cases";
-  return `In the 7 days to ${through}, our sample saw ${formatInt(p.approved.now)} ${what} approved, ${weekChange(p)}.`;
+  return `In the 7 days to ${through}, the receipts we check showed ${formatInt(p.approved.now)} ${what} approved, ${weekChange(p)}.`;
 }
 
 /** A block's approvals in the last finished week and the one before; `every` when it counts every case. */

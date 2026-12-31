@@ -67,12 +67,12 @@ export function StageAgesTable({ stages }: { stages: ReviewStage[] }) {
               whitespace-only text node is not legal as a child of <tbody> or
               <tr>: React warns "this will cause a hydration error" and the
               parser moves the node out of the table. So the separator that
-              stops "StageCasesMedian day" reaching an extractor has to live
+              stops "StageCasesTypical day" reaching an extractor has to live
               inside the cell's own content.
             */}
             <th className="py-2 pr-3 font-bold">Stage{" "} </th>
             <th className="py-2 pr-3 text-right font-bold">Cases{" "} </th>
-            <th className="py-2 pr-3 text-right font-bold">Median day{" "} </th>
+            <th className="py-2 pr-3 text-right font-bold">Typical day{" "} </th>
             <th className="py-2 pr-3 text-right font-bold">Middle 80%{" "} </th>
             <th className="py-2 text-right font-bold">Employer names{" "} </th>
           </tr>

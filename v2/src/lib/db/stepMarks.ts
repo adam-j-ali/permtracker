@@ -34,7 +34,7 @@ async function uscisMarks(): Promise<AgencyMark[]> {
         kind: "official",
         steps: [step],
         days: Math.round(m.medianMonths * DAYS_A_MONTH),
-        name: "USCIS's median",
+        name: "USCIS's typical time",
         value: `${m.medianMonths} months`,
         note: `It covers the ${who} USCIS decided in the quarter that ended ${through}, denials too.`,
       }];
@@ -53,7 +53,7 @@ async function permMark(): Promise<AgencyMark[]> {
     days: newest.p50,
     name: "Our count of DOL's decisions",
     value: `${newest.p50.toLocaleString("en-US")} days`,
-    note: `It's the median of the ${newest.n.toLocaleString("en-US")} cases DOL decided in ${month}.`,
+    note: `Half of the ${newest.n.toLocaleString("en-US")} cases DOL decided in ${month} took this long or less.`,
   }];
 }
 

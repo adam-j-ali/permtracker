@@ -47,7 +47,7 @@ describe("the month a USCIS form's picker answers with", () => {
   it("says the reached month and each later month's decided share, never on a handful of cases", () => {
     const follow = formFollow(doc, "I-765");
     expect(follow?.months).toEqual(["2026-11", "2026-10"]);
-    expect(follow?.standing).toBe("USCIS has reached August 2026, by our sample of December 26, 2026.");
+    expect(follow?.standing).toBe("USCIS has reached August 2026, by our checks of December 26, 2026.");
     expect(follow?.decided).toEqual({ "2026-10": "9%" });
   });
 

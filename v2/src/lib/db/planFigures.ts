@@ -203,7 +203,7 @@ export const getPlanReading = cache(async (): Promise<PlanReading> => {
   for (const [key, rows] of [["i140", i140], ["i485", i485], ["ead", i765], ["ap", i131]] as const) {
     const m = median(rows, USCIS_ROWS[key].title);
     const q = quarterOf(rows, USCIS_ROWS[key].title);
-    if (m !== null && q) standing[key] = `Now: USCIS's median is ${m} months, ${q}`;
+    if (m !== null && q) standing[key] = `Now: USCIS's typical time is ${m} months, ${q}`;
   }
 
   if (nvc) {
@@ -218,15 +218,15 @@ export const getPlanReading = cache(async (): Promise<PlanReading> => {
     pwd: "The filing days DOL decided on its last working day: the latest-filed tenth, the middle, the earliest-filed tenth",
     perm: "The filing days DOL decided on its last working day: the latest-filed tenth, the middle, the earliest-filed tenth",
     recruitment: lead
-      ? `DOL's record of ${lead.n.toLocaleString("en-US")} cases: first recruitment step to filing, the 10th, 50th and 90th percentile`
+      ? `DOL's record of ${lead.n.toLocaleString("en-US")} cases: first recruitment step to filing: the quickest 1 in 10, the typical case and the slowest 1 in 10`
       : "The shortest the rules allow: a 30-day job order, then 30 days before filing",
     i140Prep: prepMeasured
       ? `People's own reports: ${prepMeasured.n} I-140s filed in the last ${prepMeasured.windowDays <= 183 ? 6 : 12} months, the quarter quickest, the middle and the quarter slowest. Set it to your attorney's plan, inside the 180 days`
       : "An assumption that isn't measured: set it to your attorney's plan, inside the 180 days",
-    i140: `USCIS's newest quarterly median, between the quickest and slowest of the last four quarters and its 80% figure (read ${longDate(PROCESSING_TIMES_AS_OF) ?? PROCESSING_TIMES_AS_OF})`,
-    i485: "USCIS's employment-based median, the newest quarter between the quickest and slowest of the last four",
-    ead: "USCIS's work-permit median for a pending I-485, the last four quarters",
-    ap: "USCIS's advance-parole median inside the US, the last four quarters",
+    i140: `USCIS's newest quarterly typical time, between the quickest and slowest of the last four quarters and its 80% figure (read ${longDate(PROCESSING_TIMES_AS_OF) ?? PROCESSING_TIMES_AS_OF})`,
+    i485: "USCIS's employment-based typical time, the newest quarter between the quickest and slowest of the last four",
+    ead: "USCIS's typical work-permit time for a pending I-485, the last four quarters",
+    ap: "USCIS's typical advance-parole time inside the US, the last four quarters",
     consular: interviewMeasured
       ? `NVC's document review, this week's between the quickest and slowest of the last 12 weeks (State's NVC Timeframes page), then the consulate's interview, from people's own reports: ${interviewMeasured.n} employment cases, the quarter quickest, the middle and the quarter slowest`
       : "NVC's document review, this week's between the quickest and slowest of the last 12 weeks (State's NVC Timeframes page), then the consulate's interview, which is an assumption that isn't measured. State publishes no interview wait in days. Its monthly table of each consulate's scheduling month (on the consulate pages) is NVC's paperwork queue. Set it to your consulate's, and setting it dates the visa while interviews are paused",

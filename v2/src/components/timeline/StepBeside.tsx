@@ -51,7 +51,7 @@ function MonthRing({ month }: { month: MonthStanding }) {
         <span className="mt-1 text-sm leading-tight text-soft">have an answer</span>
       </RingChart>{" "}
       <p className="mt-2 text-sm leading-snug text-soft">
-        <KeepWhole>{whole ? `Every one of the ${formatInt(counted)} ${who}.` : `${formatInt(counted)} ${who}, from our sample.`}</KeepWhole>
+        <KeepWhole>{whole ? `Every one of the ${formatInt(counted)} ${who}.` : `${formatInt(counted)} ${who}, from the receipts we check.`}</KeepWhole>
       </p>{" "}
       {note ? <p className="mt-2 text-sm leading-snug text-soft"><KeepWhole>{note}</KeepWhole></p> : null}
     </div>

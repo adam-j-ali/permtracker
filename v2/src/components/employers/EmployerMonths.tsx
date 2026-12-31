@@ -38,7 +38,7 @@ export function EmployerMonths({
   count("Denied", got.denied);
   count("Withdrawn", got.withdrawn);
   count("Other status changes", got.other);
-  if (wait?.p50 != null) figures.push([`Median days, ${formatInt(wait.n)} decided`, formatInt(wait.p50)]);
+  if (wait?.p50 != null) figures.push([`Typical days, ${formatInt(wait.n)} decided`, formatInt(wait.p50)]);
   return (
     <section aria-labelledby="months-h" className={cn("border-2 border-border bg-card p-5 shadow-hard sm:p-6", className)}>
       <h3 id="months-h" className="font-heading text-xl font-bold">
@@ -65,7 +65,7 @@ export function EmployerMonths({
         )}{" "}
         {wait && wait.p50 === null ? (
           <p className="mt-3 text-base leading-relaxed text-soft">
-            {`${formatInt(wait.n)} decided ${monthSpanWords(shown)}: a median needs ${EMPLOYER_MIN_DECISIONS}.`}
+            {`${formatInt(wait.n)} decided ${monthSpanWords(shown)}: a typical wait needs ${EMPLOYER_MIN_DECISIONS}.`}
           </p>
         ) : null}
       </div>{" "}

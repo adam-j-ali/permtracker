@@ -107,8 +107,8 @@ export function formMonthCardElement(card: FormMonthCard) {
         <Words text={formMonthTitle(card.form, card.month)} size={60} maxWidth={COLUMN} style={{ lineHeight: 1.04 }} />
         <div style={{ display: "flex", marginTop: 16, fontSize: 26, fontWeight: 500, color: CARD_COLOR.softInk }}>
           {mixed
-            ? "Every category together, from our large sample of USCIS receipts"
-            : "Where they stand, from our large sample of USCIS receipts"}
+            ? "Every category together, from the USCIS receipts we check"
+            : "Where they stand, from the USCIS receipts we check"}
         </div>
         <div style={{ display: "flex", marginTop: 40 }}>
           <Bar fractions={card.fractions} height={76} />

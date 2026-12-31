@@ -380,14 +380,14 @@ export default async function PermByTheNumbersPage() {
         {waitTrend && waitNewest ? (
           <Tile
             id="wait"
-            foldOnPhone="Show the median, month by month"
+            foldOnPhone="Show the typical wait, month by month"
             className="lg:col-span-12"
             figure={`${formatInt(waitNewest.p50)} days`}
             claim={`from filing to decision, for the cases DOL decided in ${monthYear(waitNewest.m)}`}
             sub={waitYoy ? `A year before, in ${monthYear(waitYoy.then.m)}: ${formatInt(waitYoy.then.p50)} days.` : undefined}
             more={{ href: "/perm-queue#wait", label: "Is PERM getting faster?" }}
           >
-            <WaitTrendChart trend={waitTrend} noun="cases" label="Median days from filing to decision, by the month DOL decided" />
+            <WaitTrendChart trend={waitTrend} noun="cases" label="Typical days from filing to decision, by the month DOL decided" />
           </Tile>
         ) : null}{" "}
 

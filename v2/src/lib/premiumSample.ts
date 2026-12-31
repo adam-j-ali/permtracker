@@ -215,7 +215,7 @@ export function missedAfterWords(a: PremiumMissed): string {
   const parts = [
     a.refunded > 0 ? `${formatInt(a.refunded)} showed the refund` : "none showed the refund",
     a.decided > 0 && a.median_days_past !== null
-      ? `${formatInt(a.decided)} decided since, a median of ${countWords(a.median_days_past, "business day", "business days")} past the clock`
+      ? `${formatInt(a.decided)} decided since, half of them ${countWords(a.median_days_past, "business day", "business days")} or less past the clock`
       : "none decided yet",
     ...(a.evidence > 0 ? [`${formatInt(a.evidence)} asked for evidence after it`] : []),
     ...(a.closed > 0 ? [`${formatInt(a.closed)} closed`] : []),
@@ -233,13 +233,13 @@ export function premiumLeadSentences(lead: PremiumLead): string[] {
   const form = lead.form;
   if (lead.decidedIn) {
     out.push(
-      `A premium ${form} is usually decided in ${decidedInWords(lead.decidedIn)} from the premium clock's start: half of the ${formatInt(lead.decidedIn.cases)} our sample watched from their start were approved or denied by then.`,
+      `A premium ${form} is usually decided in ${decidedInWords(lead.decidedIn)} from the premium clock's start: half of the ${formatInt(lead.decidedIn.cases)} we watched from their start were approved or denied by then.`,
     );
   }
   if (lead.met) {
     const split = lead.met.split ? `: ${metSplitWords(lead.met.split)}` : "";
     out.push(
-      `USCIS met its ${lead.period}-business-day premium clock on ${lead.met.share} of the ${formatInt(lead.met.watched)} premium ${form} clocks our sample watched to their last day${split}.`,
+      `USCIS met its ${lead.period}-business-day premium clock on ${lead.met.share} of the ${formatInt(lead.met.watched)} premium ${form} clocks we watched to their last day${split}.`,
     );
   }
   if (lead.missed) {

@@ -49,7 +49,7 @@ export function courtRows(c: ShownCourt, doc: EoirDoc): CourtRow[] {
     { label: "Cases waiting", value: formatInt(c.pending), note: courtRankWords(c.rank, courts) },
     { label: `Cases decided in FY${doc.fy}`, value: formatInt(c.completed_by_fy[String(doc.fy)] ?? 0) },
     ...(c.median_days !== null
-      ? [{ label: "Median wait for a decision", value: `${formatInt(c.median_days)} days`, ...everyCourt(n.median_days === null ? null : formatInt(n.median_days)) }]
+      ? [{ label: "Typical wait for a decision", value: `${formatInt(c.median_days)} days`, ...everyCourt(n.median_days === null ? null : formatInt(n.median_days)) }]
       : []),
     ...(asylum
       ? [{ label: "Asylum granted", value: formatShare(asylum.granted / asylum.decided), note: `${formatInt(asylum.granted)} of ${formatInt(asylum.decided)} asylum decisions` }]

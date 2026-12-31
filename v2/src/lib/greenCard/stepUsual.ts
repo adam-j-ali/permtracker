@@ -91,7 +91,7 @@ export function stepUsual(id: CaseRoadStepId, f: UsualCase, { plan, stepFigures,
     const span = isFamilyBased(f) ? null : plan?.figures.spans.i485;
     if (!span) return null;
     const [low, high] = [daysInMonths(span.low), daysInMonths(span.high)];
-    return { figure: monthsText(low, high), source: "USCIS's employment-based medians, the last four quarters" };
+    return { figure: monthsText(low, high), source: "USCIS's typical employment-based times, the last four quarters" };
   }
   if (id === "card" && greenCardPathOf(f) !== "consular") {
     const mail = stepFigures?.cardMail;

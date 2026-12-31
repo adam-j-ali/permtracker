@@ -21,7 +21,7 @@ export function DecisionsHead({ loading = false }: { loading?: boolean } = {}) {
       <PagePicture name="date" />{" "}
       <Title className={PAGE_TITLE}>USCIS decisions by day</Title>{" "}
       <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-        Every decision in our large sample of USCIS receipts, on the day USCIS&apos;s notice gives.
+        Every decision on the USCIS receipts we check, on the day USCIS&apos;s notice gives.
       </p>
     </header>
   );

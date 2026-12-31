@@ -30,7 +30,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
       <SectionFold headingId="how-cases-ended-h" title={"How each form\u2019s cases have ended"} foldOnWide line={`Approved, denied and still open for ${rows.length} forms, as of ${formatAsOf(doc.as_of)}.`}>
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>
-          {`The ${withIoeNumbers("cases")} our sample has checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}
+          {`The ${withIoeNumbers("cases")} we have checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}
         </KeepWhole>
       </p>{" "}
       <PagedTable
@@ -77,7 +77,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
       {rows.some((r) => r.form === "I-130") ? <I130CategoryNote className="mt-2" /> : null}{" "}
       {without.length ? (
         <p className="mt-2 max-w-2xl text-base leading-relaxed">
-          <KeepWhole>{`No figure for ${without.join(" or ")}: the sample hasn't checked a case of it with a known filing month.`}</KeepWhole>
+          <KeepWhole>{`No figure for ${without.join(" or ")}: we haven't checked a case of it with a known filing month.`}</KeepWhole>
         </p>
       ) : null}{" "}
       <p className="mt-2 text-base">

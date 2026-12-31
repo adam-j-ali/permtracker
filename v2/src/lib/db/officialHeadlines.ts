@@ -65,7 +65,7 @@ function trendOf(per: TrendSeries["per"], points: readonly { n: number; when: st
 }
 
 const waitTrend = (months: WaitTrend["months"]) =>
-  trendOf("month", months.map((m) => ({ n: m.p50, when: `Decided in ${formatMonth(m.m) ?? m.m}`, said: `${formatInt(m.p50)} days at the median` })));
+  trendOf("month", months.map((m) => ({ n: m.p50, when: `Decided in ${formatMonth(m.m) ?? m.m}`, said: `Half waited ${formatInt(m.p50)} days or less` })));
 
 /** A month is 30.4375 days on average: how a median in months goes on a scale of days. */
 const DAYS_A_MONTH = 30.4375;
@@ -156,12 +156,12 @@ async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<Offic
   if (!through) return null;
   return {
     value: `${m.medianMonths} months`,
-    label: `USCIS's median for the ${form}`,
+    label: `USCIS's typical time for the ${form}`,
     note: `Half of the ${form}s USCIS decided in the quarter that ended ${through} took less time than this.`,
     when: `Quarter ended ${through}`,
     href,
     kind: "official",
-    span: { days: Math.round(m.medianMonths * DAYS_A_MONTH), steps: MEDIAN_STEPS[form], name: "USCIS's median, premium and regular together", value: `${m.medianMonths} months` },
+    span: { days: Math.round(m.medianMonths * DAYS_A_MONTH), steps: MEDIAN_STEPS[form], name: "USCIS's typical time, premium and regular together", value: `${m.medianMonths} months` },
     ...trendOf("quarter", series.map((q) => ({ n: q.months, when: `Quarter ${q.quarter} of fiscal ${q.fy}`, said: monthsPhrase(q.months) }))),
   };
 }
@@ -176,7 +176,7 @@ async function i130(): Promise<OfficialHeadline | null> {
   const other = others?.quarterEnd === closest.quarterEnd ? monthsPhrase(others.medianMonths) : null;
   return {
     value: monthsPhrase(closest.medianMonths),
-    label: "USCIS's median for a citizen's spouse, parent or unmarried child under 21",
+    label: "USCIS's typical time for a citizen's spouse, parent or unmarried child under 21",
     note: `Half of the I-130s USCIS decided for them in the quarter that ended ${through} took less time than this.${other ? ` For every other relative, half took less than ${other}.` : ""}`,
     when: `Quarter ended ${through}${other ? `. Other relatives: ${other}` : ""}`,
     href: "/uscis-processing-times/i-130",

@@ -75,7 +75,7 @@ export function reportability(n: number): WageReportability {
       note:
         n === 0
           ? "No certified cases with a usable wage match these filters."
-          : `Only ${n.toLocaleString("en-US")} ${n === 1 ? "case matches" : "cases match"} these filters. Below ${MIN_FOR_MEDIAN} a median moves by thousands when a single case lands, so no figure is shown.`,
+          : `Only ${n.toLocaleString("en-US")} ${n === 1 ? "case matches" : "cases match"} these filters. Below ${MIN_FOR_MEDIAN} a typical figure moves by thousands when a single case lands, so no figure is shown.`,
     };
   }
   if (n < MIN_FOR_TAILS) {

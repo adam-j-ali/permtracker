@@ -482,7 +482,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           Because sometimes the answer is &quot;too early to say&quot;.
-          A filing month DOL has barely started can&apos;t support a median,
+          A filing month DOL has barely started can&apos;t support a typical wait,
           and a nearly-finished one is dominated by audits with a different
           clock. There you get the count DOL does publish and what&apos;s
           missing, instead of a confident wrong number. Public estimators
@@ -503,8 +503,8 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           <KeepWhole>
             {"USCIS publishes two. The processing-times page gives, per form and subtype, the months within which " +
               "most recently completed cases finished, and a later case inquiry date for asking about yours. " +
-              "The quarterly performance data gives the median: the months it took to decide half the cases " +
-              "finished that quarter. This page shows the median for every form, dated to its quarter, and the " +
+              "The quarterly performance data gives how many months it took to decide half the cases " +
+              "finished that quarter, which USCIS calls the median. This page shows it for every form, dated to its quarter, and the " +
               "processing-times figure beside it for the I-140."}
           </KeepWhole>
         </>
@@ -515,8 +515,8 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           <KeepWhole>
-            {"In USCIS's quarterly data the median I-140 decided in the fourth quarter of FY2026 (July to September " +
-              "2026) took 3.3 months. USCIS's processing-times page gives longer figures per subtype, from a few " +
+            {"In USCIS's quarterly data half of the I-140s decided in the fourth quarter of FY2026 (July to September " +
+              "2026) took 3.3 months or less. USCIS's processing-times page gives longer figures per subtype, from a few " +
               "months for an advanced-degree professional to nearly three years for extraordinary ability, because " +
               "it measures the slow tail. The"}
           </KeepWhole>{" "}
@@ -532,7 +532,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           <KeepWhole>
-            {"The median employment-based I-485 decided in July to September 2026 took 7.2 months, against 8.3 for " +
+            {"Half of the employment-based I-485s decided in July to September 2026 took 7.2 months or less, against 8.3 for " +
               "family-based and 27.8 for asylum-based, in USCIS's own quarterly data. Where a case is decided " +
               "matters too: the"}
           </KeepWhole>{" "}
@@ -548,7 +548,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           <KeepWhole>
-            {"The median is measured over cases completed in the quarter, so a quarter in which USCIS cleared old " +
+            {"A typical time is measured over cases completed in the quarter, so a quarter in which USCIS cleared old " +
               "cases reads slower than one in which it cleared new ones, and USCIS's I-90 note says exactly that " +
               "about FY2023. Read a change together with the completions count beside it."}
           </KeepWhole>

@@ -77,7 +77,7 @@ export function EmployerPrograms({
       ) : null}{" "}
       <div aria-hidden="true" className={`${heading ? "mt-4 " : ""}hidden gap-x-4 border-b-2 border-border pb-1.5 text-sm text-muted-foreground sm:grid sm:grid-cols-[minmax(0,1fr)_7rem_7rem_12rem]`}>
         <span>Program</span> <span className="text-right">Published</span> <span className="text-right">Pending</span>{" "}
-        <span className="text-right">Median wage</span>
+        <span className="text-right">Typical wage</span>
       </div>{" "}
       <dl className={`${heading ? "sm:mt-0 mt-4" : ""} border-t-2 border-border sm:border-t-0`}>
         {lines.map((l) => (
@@ -149,13 +149,13 @@ export function EmployerPrograms({
       ) : null}{" "}
       <FinePrint summary="How these are counted" className="mt-1">
         <p>
-          Medians are of the published rows with a usable wage, annualised from
+          Typical wages are over the published rows with a usable wage, annualised from
           whatever unit the filing quoted, and withheld under {WAGE_FLOOR} wages
           (&ldquo;too few&rdquo;).
           {older
             ? ` Published counts every year DOL's files hold, back to FY${OLDER_FROM_FY}: the PERM decisions from FY${OLDER_FROM_FY} to FY${NEWER_FROM_FY.perm - 1} and the LCAs from FY${OLDER_FROM_FY} to FY${NEWER_FROM_FY.lca - 1} come from DOL's older yearly files, counted when each one loads.`
             : ""}
-          {dated ? " The PERM and LCA medians read the newer files only, from the year each one names." : ""}
+          {dated ? " The PERM and LCA typical wages read the newer files only, from the year each one names." : ""}
           {keepWhole(lca ? " The LCA line counts every LCA DOL publishes for the employer, the E-3 and H-1B1 LCAs filed on the same form among them." : "")}
           {" "}DOL publishes no employer number, so filings are matched by the employer&apos;s legal name
           {spellings && spellings > 1 ? `, read under the ${formatInt(spellings)} spellings DOL's files use for it` : ""}
