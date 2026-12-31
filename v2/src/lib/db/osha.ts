@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * OSHA inspections joined to a PERM sponsor's page (scripts/ingest_osha.py writes `osha_inspections`).
@@ -54,18 +55,17 @@ export interface OshaSummary {
 type Row = Record<string, string | number | null>;
 
 const n = (v: unknown) => (v === null || v === undefined || v === "" ? 0 : Number(v));
-const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
 
 function hydrate(r: Row): OshaInspection {
   return {
     activityNr: String(r.activity_nr),
     name: String(r.estab_name ?? ""),
-    city: s(r.city),
-    state: s(r.state),
-    type: s(r.insp_type),
+    city: textOrNull(r.city),
+    state: textOrNull(r.state),
+    type: textOrNull(r.insp_type),
     scope: r.safety_health === "S" ? "safety" : r.safety_health === "H" ? "health" : null,
     openDate: String(r.open_date),
-    closeDate: s(r.close_date),
+    closeDate: textOrNull(r.close_date),
     violations: n(r.violations),
     serious: n(r.serious),
     willful: n(r.willful),
@@ -110,8 +110,8 @@ export const oshaForSlug = cache(async (slug: string, limit = 10): Promise<OshaS
       initialPenalty: n(t.init_pen),
       open: n(t.open_n),
       afterHarm: n(t.harm),
-      firstOpen: s(t.first_open),
-      lastOpen: s(t.last_open),
+      firstOpen: textOrNull(t.first_open),
+      lastOpen: textOrNull(t.last_open),
       newest: newest.map(hydrate),
     };
   } catch (e) {

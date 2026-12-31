@@ -262,6 +262,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { caseChangeLines } from "./lib/alertChangeWords";
 import { overSignUpLimit } from "./lib/signUpLimit";
 import { CASES_PER_ADDRESS, LIST_ENTRIES_MAX, uniqueCaseNumbers } from "../src/lib/caseList";
+import { nonEmptyString } from "./lib/readValues";
 
 const log = createLogger("CaseAlerts");
 
@@ -1742,10 +1743,6 @@ function num(v: string | number | null | undefined): number {
   return typeof v === "number" ? v : 0;
 }
 
-function str(v: string | number | null | undefined): string | null {
-  return typeof v === "string" && v.length > 0 ? v : null;
-}
-
 /**
  * Context for one case, in ONE round trip.
  *
@@ -1772,7 +1769,7 @@ async function caseContext(
   );
   if (!base) return null;
 
-  const filingDate = str(base.filing_date);
+  const filingDate = nonEmptyString(base.filing_date);
   const month = filingDate ? filingDate.slice(0, 7) : null;
 
   const statements = [
@@ -1812,9 +1809,9 @@ async function caseContext(
 
   return {
     filingMonth: month,
-    filingDay: filingDayOnRecord(str(base.submitted_date), filingDate),
-    employerName: str(base.employer_name),
-    jobTitle: str(base.job_title),
+    filingDay: filingDayOnRecord(nonEmptyString(base.submitted_date), filingDate),
+    employerName: nonEmptyString(base.employer_name),
+    jobTitle: nonEmptyString(base.job_title),
     nowInStatus: num(censusRow?.n),
     cohortTotal,
     cohortPending: cohortTotal - cohortDecided,
@@ -1968,8 +1965,8 @@ export const sweepCaseChanges = internalAction({
       { status: string; isFinal: boolean; observedAt: string | null }
     >();
     for (const row of mirror) {
-      const numKey = str(row.case_number);
-      const status = str(row.current_status);
+      const numKey = nonEmptyString(row.case_number);
+      const status = nonEmptyString(row.current_status);
       if (!numKey || !status) continue;
       nowByCase.set(numKey, {
         status: canonicalStatus(status),
@@ -2111,7 +2108,7 @@ export const sweepCaseChanges = internalAction({
              WHERE case_number = ?`,
           [sub.caseNumber],
         );
-        const employerRaw = str(base?.employer_name);
+        const employerRaw = nonEmptyString(base?.employer_name);
         const context = await caseContext(
           sub.caseNumber,
           program,

@@ -7,6 +7,7 @@ import { one, rows } from "./client";
 import { makeFlagProgram, parseDisclosureSummaryDoc, type FlagDisclosureSummary } from "./flagCases";
 import { softFail } from "@/lib/softRead";
 import { SEASONAL_FINAL_STATUSES } from "@/lib/seasonalStatuses";
+import { textOrNull, finiteNumberOrNull } from "@convex/lib/readValues";
 
 /**
  * The temporary-labor programs on DOL's FLAG counter: H-2A applications
@@ -86,13 +87,6 @@ export interface SeasonalRecord {
 
 type RecordRow = Record<string, string | number | null>;
 
-const str = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
-const num = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
-
 const BASE_COLS =
   "case_number, case_status, received_date, decision_date, employer_name, employer_slug, job_title, " +
   "soc_code, soc_title, naics, wage, wage_unit, worksite_city, worksite_state, attorney_name, attorney_slug, " +
@@ -103,27 +97,27 @@ const APPLICATION_COLS = `${BASE_COLS}, workers, workers_certified, begin_date, 
 const toSeasonalRecord = (r: RecordRow): SeasonalRecord => ({
   caseNumber: String(r.case_number),
   status: String(r.case_status ?? ""),
-  receivedDate: str(r.received_date),
-  decisionDate: str(r.decision_date),
-  employerName: str(r.employer_name),
-  employerSlug: str(r.employer_slug),
-  jobTitle: str(r.job_title),
-  socCode: str(r.soc_code),
-  socTitle: str(r.soc_title),
-  naics: str(r.naics),
-  wage: num(r.wage),
-  wageUnit: str(r.wage_unit),
-  workers: num(r.workers),
-  workersCertified: num(r.workers_certified),
-  beginDate: str(r.begin_date),
-  endDate: str(r.end_date),
-  worksiteCity: str(r.worksite_city),
-  worksiteCounty: str(r.worksite_county),
-  worksiteState: str(r.worksite_state),
-  attorneyName: str(r.attorney_name),
-  attorneySlug: str(r.attorney_slug),
-  visaClass: str(r.visa_class),
-  sourceFile: str(r.source_file),
+  receivedDate: textOrNull(r.received_date),
+  decisionDate: textOrNull(r.decision_date),
+  employerName: textOrNull(r.employer_name),
+  employerSlug: textOrNull(r.employer_slug),
+  jobTitle: textOrNull(r.job_title),
+  socCode: textOrNull(r.soc_code),
+  socTitle: textOrNull(r.soc_title),
+  naics: textOrNull(r.naics),
+  wage: finiteNumberOrNull(r.wage),
+  wageUnit: textOrNull(r.wage_unit),
+  workers: finiteNumberOrNull(r.workers),
+  workersCertified: finiteNumberOrNull(r.workers_certified),
+  beginDate: textOrNull(r.begin_date),
+  endDate: textOrNull(r.end_date),
+  worksiteCity: textOrNull(r.worksite_city),
+  worksiteCounty: textOrNull(r.worksite_county),
+  worksiteState: textOrNull(r.worksite_state),
+  attorneyName: textOrNull(r.attorney_name),
+  attorneySlug: textOrNull(r.attorney_slug),
+  visaClass: textOrNull(r.visa_class),
+  sourceFile: textOrNull(r.source_file),
 });
 
 /** One published record, or null when the file has none. A failed read throws: it is never "none". */
@@ -181,26 +175,26 @@ const POSTED_RE = /^(?:H-300|H-400|JO-A-300)-/;
 const toSeasonalPosting = (r: RecordRow): SeasonalPosting => ({
   caseNumber: String(r.case_number),
   feed: String(r.feed ?? ""),
-  employerName: str(r.employer_name),
-  employerCity: str(r.employer_city),
-  employerState: str(r.employer_state),
-  jobTitle: str(r.job_title),
-  socCode: str(r.soc_code),
-  socTitle: str(r.soc_title),
-  naics: str(r.naics),
-  workers: num(r.workers),
-  workersForeign: num(r.workers_foreign),
-  beginDate: str(r.begin_date),
-  endDate: str(r.end_date),
-  wage: num(r.wage),
-  wageUnit: str(r.wage_unit),
-  worksiteCity: str(r.worksite_city),
-  worksiteCounty: str(r.worksite_county),
-  worksiteState: str(r.worksite_state),
-  jobOrderNumber: str(r.job_order_number),
-  pwdNumber: str(r.pwd_number),
-  submittedDate: str(r.submitted_date),
-  acceptedDate: str(r.accepted_date),
+  employerName: textOrNull(r.employer_name),
+  employerCity: textOrNull(r.employer_city),
+  employerState: textOrNull(r.employer_state),
+  jobTitle: textOrNull(r.job_title),
+  socCode: textOrNull(r.soc_code),
+  socTitle: textOrNull(r.soc_title),
+  naics: textOrNull(r.naics),
+  workers: finiteNumberOrNull(r.workers),
+  workersForeign: finiteNumberOrNull(r.workers_foreign),
+  beginDate: textOrNull(r.begin_date),
+  endDate: textOrNull(r.end_date),
+  wage: finiteNumberOrNull(r.wage),
+  wageUnit: textOrNull(r.wage_unit),
+  worksiteCity: textOrNull(r.worksite_city),
+  worksiteCounty: textOrNull(r.worksite_county),
+  worksiteState: textOrNull(r.worksite_state),
+  jobOrderNumber: textOrNull(r.job_order_number),
+  pwdNumber: textOrNull(r.pwd_number),
+  submittedDate: textOrNull(r.submitted_date),
+  acceptedDate: textOrNull(r.accepted_date),
 });
 
 /** One accepted job, or null when the feed never had it. A failed read throws: it is never "none". */
@@ -259,17 +253,17 @@ export async function jobOrderMatch(caseNumber: string): Promise<JobOrderMatch |
   if (!cn || !/^(?:H-300|JO-A-300)-/.test(cn)) return null;
   const own = await one<RecordRow>("SELECT employer_slug, job_order_number FROM seasonal_postings WHERE case_number = ?", [cn]);
   if (cn.startsWith("H-300-")) {
-    const jobOrder = str(own?.job_order_number);
+    const jobOrder = textOrNull(own?.job_order_number);
     return jobOrder ? { jobOrder, application: cn } : null;
   }
   // Read through the employer's own rows (seasonal_postings_emp), since the job order's number has no index.
-  const slug = str(own?.employer_slug);
+  const slug = textOrNull(own?.employer_slug);
   if (!slug) return null;
   const app = await one<RecordRow>(
     "SELECT case_number FROM seasonal_postings WHERE employer_slug = ? AND job_order_number = ? AND case_number LIKE 'H-300-%' ORDER BY accepted_date DESC LIMIT 1",
     [slug, cn],
   );
-  const application = str(app?.case_number);
+  const application = textOrNull(app?.case_number);
   return application ? { jobOrder: cn, application } : null;
 }
 

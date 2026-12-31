@@ -5,6 +5,7 @@ import { one, rowsPaged } from "./client";
 import { ISO_MONTH_RE, shiftMonth } from "@convex/lib/months";
 import { INITIAL_RE, OTHER_INITIAL } from "@/lib/employerInitial";
 import { LIKE_ESCAPE, likeContains } from "./like";
+import { isNonNegativeInt } from "@convex/lib/readValues";
 
 /**
  * The live remainder as a BROWSABLE list, and its summary.
@@ -259,8 +260,6 @@ export interface LiveRemainderSummary {
  */
 const MAX_AGE_MS = 8 * MS_PER_DAY;
 
-const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
-
 export function parseLiveRemainderDoc(
   json: string,
   computedAt: number,
@@ -276,13 +275,13 @@ export function parseLiveRemainderDoc(
   if (!d || typeof d !== "object") return null;
   const o = d as Record<string, unknown>;
   const nums = ["total", "pending", "decided", "certified", "denied", "withdrawn"] as const;
-  for (const k of nums) if (!isInt(o[k])) return null;
+  for (const k of nums) if (!isNonNegativeInt(o[k])) return null;
   if (!Array.isArray(o.byMonth)) return null;
   const byMonth: LiveRemainderMonth[] = [];
   for (const m of o.byMonth) {
     if (!m || typeof m !== "object") return null;
     const r = m as Record<string, unknown>;
-    if (typeof r.month !== "string" || !isInt(r.total) || !isInt(r.pending) || !isInt(r.decided)) {
+    if (typeof r.month !== "string" || !isNonNegativeInt(r.total) || !isNonNegativeInt(r.pending) || !isNonNegativeInt(r.decided)) {
       return null;
     }
     byMonth.push({ month: r.month, total: r.total, pending: r.pending, decided: r.decided });

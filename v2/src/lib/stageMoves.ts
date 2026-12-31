@@ -11,6 +11,7 @@
  */
 
 import { prettyStatus } from "@/lib/statusTone";
+import { countOrNull } from "@convex/lib/readValues";
 
 export interface Move {
   from: string;
@@ -203,15 +204,13 @@ export interface RfiPath {
   afterReply: OutcomeCounts;
 }
 
-const count = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : null);
-
 function outcomes(x: unknown): OutcomeCounts | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Record<string, unknown>;
-  const c = count(o.certified);
-  const d = count(o.denied);
-  const w = count(o.withdrawn);
-  const r = count(o.other) ?? 0;
+  const c = countOrNull(o.certified);
+  const d = countOrNull(o.denied);
+  const w = countOrNull(o.withdrawn);
+  const r = countOrNull(o.other) ?? 0;
   return c === null || d === null || w === null ? null : { certified: c, denied: d, withdrawn: w, other: r };
 }
 
@@ -223,9 +222,9 @@ export function sumOutcomes(o: OutcomeCounts): number {
 export function parseRfiPath(x: unknown): RfiPath | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Record<string, unknown>;
-  const entered = count(o.entered);
-  const inRfi = count(o.inRfi);
-  const repliedWaiting = count(o.repliedWaiting);
+  const entered = countOrNull(o.entered);
+  const inRfi = countOrNull(o.inRfi);
+  const repliedWaiting = countOrNull(o.repliedWaiting);
   const decided = outcomes(o.decided);
   const afterReply = outcomes(o.afterReply);
   if (entered === null || inRfi === null || repliedWaiting === null || !decided || !afterReply) return null;

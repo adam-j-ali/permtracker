@@ -5,6 +5,7 @@ import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 import { rows } from "./client";
 import type { EmployerMatch } from "./employerSlugs";
+import { textOrNull } from "@convex/lib/readValues";
 
 /** One of an employer's seasonal jobs that still has to take applications. */
 export interface SeasonalOpening {
@@ -21,8 +22,7 @@ export interface SeasonalOpening {
   applyBy: string;
 }
 
-const str = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
-const num = (v: unknown): number | null => (str(v) === null || !Number.isFinite(Number(v)) ? null : Number(v));
+const num = (v: unknown): number | null => (textOrNull(v) === null || !Number.isFinite(Number(v)) ? null : Number(v));
 
 /**
  * The employer's openings on `today`, the soonest to close first. Read over its
@@ -40,20 +40,20 @@ export async function seasonalOpenings(match: Pick<EmployerMatch, "where" | "arg
   );
   return got
     .flatMap((r): SeasonalOpening[] => {
-      const beginDate = str(r.begin_date);
-      const endDate = str(r.end_date);
+      const beginDate = textOrNull(r.begin_date);
+      const endDate = textOrNull(r.end_date);
       const applyBy = lastApplicationDay(String(r.visa), beginDate, endDate);
       if (!beginDate || applyBy === null || !stillTaking(applyBy, today)) return [];
       return [{
         caseNumber: String(r.case_number),
-        jobTitle: str(r.job_title),
+        jobTitle: textOrNull(r.job_title),
         workers: num(r.workers),
         beginDate,
         endDate,
         wage: num(r.wage),
-        wageUnit: str(r.wage_unit),
-        city: str(r.worksite_city),
-        state: str(r.worksite_state),
+        wageUnit: textOrNull(r.wage_unit),
+        city: textOrNull(r.worksite_city),
+        state: textOrNull(r.worksite_state),
         applyBy,
       }];
     })

@@ -9,6 +9,7 @@
  */
 
 import { deniedShareOfDecisions } from "@convex/lib/approval";
+import { finiteOrNull } from "@convex/lib/readValues";
 
 export interface MonthlyPoint {
   month: string;
@@ -38,7 +39,6 @@ export interface UscisMonthly {
 }
 
 const isMonth = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}$/.test(s);
-const figure = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** The doc, checked; null when it's missing or not this shape. */
 export function parseUscisMonthly(json: string): UscisMonthly | null {
@@ -62,12 +62,12 @@ export function parseUscisMonthly(json: string): UscisMonthly | null {
         .filter((p) => isMonth(p?.month))
         .map((p) => ({
           month: p.month as string,
-          received: figure(p.received),
-          approved: figure(p.approved),
-          denied: figure(p.denied),
-          pending: figure(p.pending),
-          pending_6mo: figure(p.pending_6mo),
-          avg_months: figure(p.avg_months),
+          received: finiteOrNull(p.received),
+          approved: finiteOrNull(p.approved),
+          denied: finiteOrNull(p.denied),
+          pending: finiteOrNull(p.pending),
+          pending_6mo: finiteOrNull(p.pending_6mo),
+          avg_months: finiteOrNull(p.avg_months),
         }))
         .sort((a, b) => a.month.localeCompare(b.month)),
     });

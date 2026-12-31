@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * DOL Wage and Hour Division cases joined to an employer's page (scripts/ingest_whd.py writes `whd_cases`).
@@ -60,7 +61,6 @@ export interface WhdSummary {
 type Row = Record<string, string | number | null>;
 
 const n = (v: unknown) => (v === null || v === undefined || v === "" ? 0 : Number(v));
-const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
 
 const PROGRAMS = [
   ["h1b", "H-1B"],
@@ -87,10 +87,10 @@ function hydrate(r: Row): WhdCase {
   return {
     caseId: String(r.case_id),
     name: String(r.legal_name || r.trade_name || ""),
-    city: s(r.city),
-    state: s(r.state),
-    findingsStart: s(r.findings_start),
-    findingsEnd: s(r.findings_end),
+    city: textOrNull(r.city),
+    state: textOrNull(r.state),
+    findingsStart: textOrNull(r.findings_start),
+    findingsEnd: textOrNull(r.findings_end),
     violations: n(r.violations),
     backWages: n(r.back_wages),
     workersOwed: n(r.workers_owed),
@@ -144,8 +144,8 @@ export const whdForSlug = cache(async (slug: string, limit = 10): Promise<WhdSum
       h1b: program(t, "h1b"),
       h2a: program(t, "h2a"),
       h2b: program(t, "h2b"),
-      firstStart: s(t.first_start),
-      lastEnd: s(t.last_end),
+      firstStart: textOrNull(t.first_start),
+      lastEnd: textOrNull(t.last_end),
       newest: newest.map(hydrate),
     };
   } catch (e) {
@@ -228,13 +228,13 @@ export const getWhdVisaBoard = cache(async (): Promise<WhdBoard | null> => {
           top: top.map((r) => ({
             caseId: String(r.case_id),
             name: String(r.legal_name || r.trade_name || ""),
-            city: s(r.city),
-            state: s(r.state),
-            findingsEnd: s(r.findings_end),
+            city: textOrNull(r.city),
+            state: textOrNull(r.state),
+            findingsEnd: textOrNull(r.findings_end),
             violations: n(r.v),
             backWages: n(r.bw),
             workers: n(r.w),
-            slug: s(r.employer_slug),
+            slug: textOrNull(r.employer_slug),
           })),
         } satisfies WhdBoardProgram;
       }),

@@ -18,6 +18,7 @@ import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { MAX_BAND_DAYS, type PassedRange } from "@/lib/perm";
 import { COUNT_RULE_SET, type StartGrade } from "@/lib/monthStart";
 import { longDate, monthYear } from "@convex/lib/months";
+import { finiteOrNull } from "@convex/lib/readValues";
 
 export interface CheckRow {
   key: "perm-line" | "perm-range" | "perm-passed" | "perm-passed-range" | "perm-rfi" | "perm-month-start" | "pwd-day" | "bulletin" | "h2a" | "h2b" | "cw1";
@@ -29,9 +30,8 @@ export interface CheckRow {
   basis: string;
 }
 
-const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const share = (x: unknown): number | null => {
-  const n = num(x);
+  const n = finiteOrNull(x);
   return n !== null && n >= 0 && n <= 1 ? n : null;
 };
 const days = (n: number, unit = "day") => `${n % 1 === 0 ? n : n.toFixed(1)} ${n === 1 ? unit : `${unit}s`}`;
@@ -80,8 +80,8 @@ export function estimateChecks(input: ChecksInput): CheckRow[] {
   const end = day(p?.end);
 
   const cur = p?.current ?? null;
-  const curMiss = num(cur?.typicalMissDays);
-  const curDecided = num(cur?.decided);
+  const curMiss = finiteOrNull(cur?.typicalMissDays);
+  const curDecided = finiteOrNull(cur?.decided);
   if (curMiss !== null && curDecided !== null && curDecided > 0 && t0 && end) {
     const w = share(cur?.within7Share);
     out.push({
@@ -111,9 +111,9 @@ export function estimateChecks(input: ChecksInput): CheckRow[] {
   // they're late: DOL's published average, the old comparison, was retired from the case page on Oct 7 2026.
   const rate = p?.passed?.rate ?? null;
   const now = p?.passed?.today ?? null;
-  const rateFloor = num(rate?.missAtLeastDays);
-  const nowFloor = num(now?.missAtLeastDays);
-  const rateCases = num(rate?.cases);
+  const rateFloor = finiteOrNull(rate?.missAtLeastDays);
+  const nowFloor = finiteOrNull(now?.missAtLeastDays);
+  const rateCases = finiteOrNull(rate?.cases);
   if (rateFloor !== null && rateCases !== null && rateCases > 0) {
     out.push({
       key: "perm-passed",
@@ -134,8 +134,8 @@ export function estimateChecks(input: ChecksInput): CheckRow[] {
   }
 
   const rfi = p?.rfiClock?.test ?? null;
-  const rfiMiss = num(rfi?.typicalMissDays);
-  const rfiDecided = num(rfi?.decided);
+  const rfiMiss = finiteOrNull(rfi?.typicalMissDays);
+  const rfiDecided = finiteOrNull(rfi?.decided);
   if (rfiMiss !== null && rfiDecided !== null && rfiDecided > 0) {
     const inside = share(rfi?.insideShare);
     out.push({

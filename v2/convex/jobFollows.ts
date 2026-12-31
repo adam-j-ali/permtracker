@@ -68,6 +68,7 @@ import { dayFromNumber, dayNumber, easternDay } from "./lib/time";
 import { SITE_URL } from "./lib/links";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
 import { maskerForEnv } from "./lib/withheldNames";
+import { nonEmptyString } from "./lib/readValues";
 
 const log = createLogger("JobFollows");
 
@@ -83,7 +84,6 @@ const CAREERS_SEEN_WITHIN_DAYS = 14;
 const withheldEmployer = (slug: string): boolean => maskerForEnv(process.env).withheldBySlug("employer", slug) !== null;
 
 const num = (x: Row[string] | undefined): number | null => (typeof x === "number" ? x : null);
-const text = (x: Row[string] | undefined): string | null => (typeof x === "string" && x !== "" ? x : null);
 
 interface JobLists {
   /** The lists of the employer on a page, by its slug, without any list a withheld employer shares. */
@@ -150,7 +150,7 @@ function newJobsSql(lists: readonly (JobList & { after: number })[], filter: Job
 const jobOf = (r: Row): NewJob => ({
   title: String(r.title),
   places: jobPlaces(r.places),
-  posted: text(r.posted),
+  posted: nonEmptyString(r.posted),
   sponsor: r.sponsor === "yes" || r.sponsor === "no" ? r.sponsor : null,
 });
 

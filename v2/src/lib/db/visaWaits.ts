@@ -6,6 +6,7 @@ import { rows } from "./client";
 import { DEPARTMENT_KEY } from "@/lib/consular/waitPosts";
 import { NEXT_INTERVIEWS } from "@/lib/visaWaits";
 import type { WaitCell, WaitKind } from "@/lib/visaWaits";
+import { blankableNumber } from "@convex/lib/readValues";
 
 /**
  * State's Global Visa Wait Times as `scripts/ingest_visa_wait_times.py` stored
@@ -23,8 +24,6 @@ export interface VisaWaits {
   history: Array<WaitCell & { reading: string }>;
 }
 
-const num = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
-
 function cellOf(r: Record<string, unknown>): WaitCell {
   return {
     post: String(r.post),
@@ -32,10 +31,10 @@ function cellOf(r: Record<string, unknown>): WaitCell {
     measure: String(r.measure) === "average" ? "average" : "next",
     waitText: String(r.wait_text ?? ""),
     kind: String(r.kind) as WaitKind,
-    amount: num(r.amount),
+    amount: blankableNumber(r.amount),
     unit: r.unit === "day" ? "day" : r.unit === "month" ? "month" : null,
     bound: r.bound === "under" ? "under" : null,
-    days: num(r.days),
+    days: blankableNumber(r.days),
   };
 }
 

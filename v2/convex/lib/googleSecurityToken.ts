@@ -4,6 +4,8 @@
  * decides whether a token is real, ours and recent, and what it says; convex/googleSecurityEvents.ts acts on it.
  */
 
+import { isPlainObject } from "./readValues";
+
 /** Google's signing keys, the address its discovery document gives (accounts.google.com/.well-known/risc-configuration). */
 export const GOOGLE_KEYS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 /** The discovery document names the first; the guide's own example token carries the second. */
@@ -50,7 +52,6 @@ export interface SecurityNews {
 export type Refusal = "malformed" | "unknown key" | "bad signature" | "no events" | "wrong issuer" | "wrong audience" | "too old";
 export type TokenRead = { ok: true; news: SecurityNews } | { ok: false; why: Refusal };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | null => (typeof v === "string" && v.length > 0 && v.length <= 255 ? v : null);
 
 function bytes(part: string): Uint8Array<ArrayBuffer> {
@@ -59,7 +60,7 @@ function bytes(part: string): Uint8Array<ArrayBuffer> {
 }
 const record = (part: string): Record<string, unknown> | null => {
   const value: unknown = JSON.parse(new TextDecoder().decode(bytes(part)));
-  return isRecord(value) ? value : null;
+  return isPlainObject(value) ? value : null;
 };
 
 /**
@@ -82,8 +83,8 @@ function eventsOf(events: Record<string, unknown>): GoogleEvent[] {
     // One we never asked for is taken and left alone: a refusal would only have Google send it again.
     const kind = EVENTS_ASKED.get(address);
     if (!kind) continue;
-    const about = isRecord(body) ? body : {};
-    const subject = isRecord(about.subject) ? about.subject : {};
+    const about = isPlainObject(body) ? body : {};
+    const subject = isPlainObject(about.subject) ? about.subject : {};
     // A person by their id at Google. A subject that is a token ("oauth_token") names nobody.
     const named = subject.iss === undefined || ISSUERS.has(String(subject.iss));
     out.push({
@@ -121,7 +122,7 @@ export async function readSecurityToken(
   if (!real) return refuse("bad signature");
 
   // Google signs sign-ins with these same keys, so anybody can hold a token of this kind: only an event tells of one.
-  if (!isRecord(claims.events) || Object.keys(claims.events).length === 0) return refuse("no events");
+  if (!isPlainObject(claims.events) || Object.keys(claims.events).length === 0) return refuse("no events");
   if (!ISSUERS.has(String(claims.iss))) return refuse("wrong issuer");
   const aud = (Array.isArray(claims.aud) ? claims.aud : [claims.aud]).filter((a): a is string => typeof a === "string" && ours.includes(a));
   if (aud.length === 0) return refuse("wrong audience");

@@ -19,6 +19,7 @@
 import { hasEveryWord } from "@/lib/fuzzy";
 import { OUTCOMES, courtTitle, type OutcomeKey } from "@/lib/eoirCourts";
 import { judgeName, MIN_SHARE_DECISIONS } from "@/lib/eoirJudges";
+import { numberOrZero } from "@convex/lib/readValues";
 
 /** The value of `programs` that picks the courts. */
 export const COURTS_PROGRAM = "courts";
@@ -608,20 +609,15 @@ export interface CourtRow extends CourtSums {
   shares: CourtShares;
 }
 
-const num = (v: unknown): number => {
-  const n = typeof v === "number" ? v : Number(v ?? 0);
-  return Number.isFinite(n) ? n : 0;
-};
-
 /** A row's sums, from its columns. */
 export function sumsOf(r: Record<string, unknown>): CourtSums {
   return {
-    decisions: num(r.decisions),
-    sorted: num(r.sorted),
-    outcomes: Object.fromEntries(OUTCOMES.map((o) => [o.key, num(r[o.key])])) as Record<OutcomeKey, number>,
-    removedInAbsentia: num(r.removed_absentia),
-    representedOf: num(r.rep_base),
-    represented: num(r.rep_yes),
+    decisions: numberOrZero(r.decisions),
+    sorted: numberOrZero(r.sorted),
+    outcomes: Object.fromEntries(OUTCOMES.map((o) => [o.key, numberOrZero(r[o.key])])) as Record<OutcomeKey, number>,
+    removedInAbsentia: numberOrZero(r.removed_absentia),
+    representedOf: numberOrZero(r.rep_base),
+    represented: numberOrZero(r.rep_yes),
   };
 }
 
@@ -681,7 +677,7 @@ export async function courtDecisions(
   const total = courtRowOf(c, []);
   return {
     rows: got.map((r) => courtRowOf(r, ask.group)),
-    groups: total.decisions > 0 ? num(c.n_groups) : 0,
+    groups: total.decisions > 0 ? numberOrZero(c.n_groups) : 0,
     total,
     page,
     per,

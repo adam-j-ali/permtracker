@@ -2,11 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 
-import { both, count, countryRun, firstQuarterEnd, n400CountsOf, N400_COUNTS_SELECT } from "@/lib/n400Counts";
+import { both, countryRun, firstQuarterEnd, n400CountsOf, N400_COUNTS_SELECT } from "@/lib/n400Counts";
 import type { N400Counts } from "@/lib/n400Offices";
 import { rows } from "./client";
 import { getUscisMonthly } from "./uscisMonthly";
 import { getSampleMonths } from "./uscisSample";
+import { numberUnlessNull } from "@convex/lib/readValues";
 
 /** One place's military N-400s in the newest quarter; a cell USCIS withholds is null. */
 export interface MilitaryRow {
@@ -27,9 +28,9 @@ export const getN400Military = cache(async (): Promise<{ end: string; rows: Mili
     end: String(list[0]!.quarter_end),
     rows: list.map((r) => ({
       code: String(r.code),
-      received: count(r.mil_received),
-      decided: both(count(r.mil_approved), count(r.mil_denied)),
-      pending: count(r.mil_pending),
+      received: numberUnlessNull(r.mil_received),
+      decided: both(numberUnlessNull(r.mil_approved), numberUnlessNull(r.mil_denied)),
+      pending: numberUnlessNull(r.mil_pending),
     })),
   };
 });

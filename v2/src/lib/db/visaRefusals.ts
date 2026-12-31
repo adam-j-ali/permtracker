@@ -5,6 +5,7 @@ import { cache } from "react";
 import type { RefusalRow, RefusalSummary } from "@/lib/visaRefusals";
 
 import { one, rows } from "./client";
+import { blankableNumber } from "@convex/lib/readValues";
 
 /**
  * State's yearly table of visa refusals by ground (`visa_refusals`, scripts/ingest_visa_refusals.py),
@@ -27,18 +28,15 @@ interface Row {
   niv_overcome: unknown;
 }
 
-/** A stored cell: a count, or null for State's "-" (never 0). */
-const cell = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
-
 const shape = (r: Row): RefusalRow => ({
   fy: Number(r.fy),
   line: Number(r.line),
   code: r.ground_code,
   ground: r.ground,
-  ivFound: cell(r.iv_found),
-  ivOvercome: cell(r.iv_overcome),
-  nivFound: cell(r.niv_found),
-  nivOvercome: cell(r.niv_overcome),
+  ivFound: blankableNumber(r.iv_found),
+  ivOvercome: blankableNumber(r.iv_overcome),
+  nivFound: blankableNumber(r.niv_found),
+  nivOvercome: blankableNumber(r.niv_overcome),
 });
 
 const COLUMNS = "fy, line, ground_code, ground, iv_found, iv_overcome, niv_found, niv_overcome";

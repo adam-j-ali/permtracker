@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * DOL's Trade Adjustment Assistance petitions matched to a PERM sponsor's page (scripts/ingest_taa.py writes
@@ -27,7 +28,6 @@ export interface TaaPetition {
 }
 
 type Row = Record<string, string | number | null>;
-const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
 
 /** A sponsor page's petitions, newest decision first. [] for none or before the first load; other failures throw. */
 export const taaForSlug = cache(async (slug: string): Promise<TaaPetition[]> => {
@@ -40,15 +40,15 @@ export const taaForSlug = cache(async (slug: string): Promise<TaaPetition[]> => 
     return got.map((r) => ({
       petition: String(r.petition),
       name: String(r.name ?? ""),
-      city: s(r.city),
-      state: s(r.state),
-      code: s(r.det_code),
+      city: textOrNull(r.city),
+      state: textOrNull(r.state),
+      code: textOrNull(r.det_code),
       decided: String(r.det_date),
       workers: r.workers === null || r.workers === undefined || r.workers === "" ? null : Number(r.workers),
-      product: s(r.product),
-      petitionDate: s(r.petition_date),
-      impactDate: s(r.impact_date),
-      expirationDate: s(r.expiration_date),
+      product: textOrNull(r.product),
+      petitionDate: textOrNull(r.petition_date),
+      impactDate: textOrNull(r.impact_date),
+      expirationDate: textOrNull(r.expiration_date),
     }));
   } catch (e) {
     if (/no such table/i.test(String(e))) return [];

@@ -71,6 +71,7 @@ import { watchedNumberOf } from "./lib/watchedNumber";
 import { isLapse } from "./lib/caseWatchRules";
 import { createLogger } from "./lib/logging";
 import { fillCertificationDays } from "./certificationFromDol";
+import { nonEmptyString } from "./lib/readValues";
 
 const log = createLogger("appCaseWatch");
 
@@ -240,11 +241,6 @@ export const watchableCases = internalQuery({
   },
 });
 
-/** `str`: a value that is a non-empty string, else null. */
-function str(value: string | number | null | undefined): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
 /** `is_final` as a boolean. `Number(x) === 1` handles the string "1" and the integer 1 alike. */
 function isFinalFlag(value: string | number | null | undefined): boolean {
   return Number(value) === 1;
@@ -344,14 +340,14 @@ export const sweepAppCaseStatuses = internalAction({
     const mirror: Row[] = (await query(statements)).flat();
     const nowByCase = new Map<string, { status: string; isFinal: boolean; filedOn: string | null }>();
     for (const row of mirror) {
-      const numKey = str(row.case_number);
-      const status = str(row.current_status);
+      const numKey = nonEmptyString(row.case_number);
+      const status = nonEmptyString(row.current_status);
       if (!numKey || !status) continue;
       nowByCase.set(numKey, {
         status: canonicalStatus(status),
         isFinal: isFinalFlag(row.is_final),
         // Only a PERM's or a wage request's: an H-2A's number carries its job order's day, never its own.
-        filedOn: ["perm", "pwd"].includes(programOf(numKey)) ? filingDayOnRecord(str(row.submitted_date), str(row.filing_date)) : null,
+        filedOn: ["perm", "pwd"].includes(programOf(numKey)) ? filingDayOnRecord(nonEmptyString(row.submitted_date), nonEmptyString(row.filing_date)) : null,
       });
     }
 
