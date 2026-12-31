@@ -207,8 +207,8 @@ function Split({ program, totals, fy, place }: { program: FirmProgram; totals: F
 }
 
 /**
- * The busiest firms' median waits, said once: they sit within weeks of each
- * other, which no row-by-row figure shows as plainly.
+ * The span of the busiest firms' median waits, said once. No claim that they're
+ * alike: in the country they sit close, in one state they can be months apart.
  */
 function WaitSpread({ list }: { list: readonly FirmRankRow[] }) {
   const days = list.map((r) => r.medianDays).filter((d): d is number => d !== null).map(Math.round);
@@ -217,7 +217,7 @@ function WaitSpread({ list }: { list: readonly FirmRankRow[] }) {
   const hi = Math.max(...days);
   return (
     <p className="mt-6 max-w-2xl border-l-4 border-chart-blue bg-sage p-4 text-base leading-relaxed">
-      The {days.length} busiest firms&apos; cases waited about the same: a median of {formatInt(lo)} to {formatInt(hi)} days
+      The {days.length} busiest firms&apos; cases waited a median of {formatInt(lo)} to {formatInt(hi)} days
       from filing to certification. Tap or hover over a firm for its own.
     </p>
   );
