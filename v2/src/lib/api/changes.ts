@@ -13,7 +13,8 @@ export const API_CHANGES: readonly ApiChange[] = [
   {
     version: "1.45.0",
     date: "2026-12-31",
-    changes: ["/employers/{slug} and the employer search now carry medianAnnualWage, the median wage offered on the employer's PERM filings; get also says it in a sentence, medianOfferedWage."],
+    changes: ["/employers/{slug} and the employer search now carry medianAnnualWage, the median wage offered on the employer's PERM filings; get also says it in a sentence, medianOfferedWage.",
+      "/wages/lca takes employer, an employer page's slug: the quarter, middle and three-quarter yearly wage it offered H-1B workers for the job, and the answer now carries employer, employerName, fromFiscalYear and toFiscalYear."],
   },
   {
     version: "1.44.0",

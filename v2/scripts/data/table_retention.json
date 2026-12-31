@@ -311,6 +311,12 @@
    "by": "scripts/build_employer_map.py",
    "fresh": "dataset:lca-status"
   },
+  "main:lca_employer_jobs": {
+   "kind": "derived",
+   "rule": "rebuilt from the LCA files each night, one row per employer, job and fiscal year",
+   "by": "scripts/build_lca_employer_jobs.py",
+   "fresh": "run:build_lca_employer_jobs.py:3"
+  },
   "main:lca_cities": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",

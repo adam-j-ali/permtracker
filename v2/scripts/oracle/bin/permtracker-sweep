@@ -110,6 +110,8 @@ derived(){  # the full pass's summaries that read only the tables; a failure is 
   timeout 5m nice -n 10 python3 scripts/build_straggler_rates.py || { fail build_straggler_rates.py "stragglers"; derived_failed=1; }
   timeout 10m nice -n 10 python3 scripts/build_census_days.py || { fail build_census_days.py "census days"; derived_failed=1; }
   timeout 10m nice -n 10 python3 scripts/build_wait_trends.py || { fail build_wait_trends.py "wait trends"; derived_failed=1; }
+  # What each employer offers H-1B workers for each job. Stands for the day unless an LCA file loaded (about 4 minutes).
+  timeout 30m nice -n 10 python3 scripts/build_lca_employer_jobs.py || { fail build_lca_employer_jobs.py "employer and job wages"; derived_failed=1; }
 }
 
 filings_by_day(){

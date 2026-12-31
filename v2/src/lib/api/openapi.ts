@@ -801,12 +801,13 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/wages/lca",
     summary: "Get the H-1B wage spread for an occupation",
     description:
-      "What employers offered in certified H-1B LCAs for one occupation: how many filings, the average, the median, the middle half and the 5th and 95th percentiles, in dollars a year. Send state for one worksite state and fiscalYear for one year. No figure comes from fewer than 30 filings. An LCA states an offer for a job, never what a person was paid.",
+      "What employers offered in certified H-1B LCAs for one occupation: how many filings, the average, the median, the middle half and the 5th and 95th percentiles, in dollars a year. Send state for one worksite state and fiscalYear for one year. No figure comes from fewer than 30 filings. Send employer (the slug in an employer's page address) for what that employer offered for the job: the newest three fiscal years, or one with fiscalYear, the quarter, middle and three-quarter wage, from 5 filings. An LCA states an offer for a job, never what a person was paid.",
     example: "/wages/lca?soc=15-1252&state=CA",
     params: [
       { name: "soc", in: "query", required: true, description: "The occupation's SOC code. Find it with /lookup/soc.", example: "15-1252", minLength: 7, maxLength: 10 },
       { name: "state", in: "query", required: false, description: "The worksite's state, as two letters. The whole country when left out.", example: "CA", minLength: 2, maxLength: 2 },
-      { name: "fiscalYear", in: "query", required: false, description: "One fiscal year. Every year held when left out.", example: "2026", minLength: 4, maxLength: 4 },
+      { name: "fiscalYear", in: "query", required: false, description: "One fiscal year. Every year held when left out (the newest three with employer).", example: "2026", minLength: 4, maxLength: 4 },
+      { name: "employer", in: "query", required: false, description: "One employer, by the slug in its page address. Not with state.", example: "google-llc", maxLength: 120 },
     ],
     counted: true,
     response: { schema: LcaWagesSchema, schemaName: "LcaWages", ...sample("/wages/lca?soc=15-1252&state=CA") },

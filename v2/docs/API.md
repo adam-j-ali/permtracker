@@ -181,6 +181,8 @@ webhook modules send are, under [Webhook events](#webhook-events).
 >
 > **H-1B wages (1.9.0).** `/v1/wages/lca` reads `lca_cases` through the wage explorer's own spread
 > (`src/lib/db/lcaWageSpread.ts`), so its floors are the page's: nothing from fewer than 30 certified LCAs.
+> With `employer` (1.45.0) it reads `lca_employer_jobs` (`scripts/build_lca_employer_jobs.py`): one employer's quarter,
+> middle and three-quarter yearly wage for the job, the newest three fiscal years or one, from 5 certified LCAs.
 >
 > **Two decision days (1.8.0).** `/v1/cases` answers `decisionDate` (DOL's own, from its files) apart from
 > `firstSeenDecided` (the day our check first saw the decision, for a case no file dates yet), and the cases

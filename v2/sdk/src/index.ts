@@ -735,8 +735,8 @@ export class PermTracker {
   }
 
   /** What employers offered in certified H-1B LCAs for one SOC code, in one state or fiscal year if asked. */
-  lcaWages(soc: string, by: { state?: string; fiscalYear?: number } = {}): Promise<Answer<Record<string, unknown>>> {
-    return this.get("/wages/lca", { soc, state: by.state, fiscalYear: by.fiscalYear });
+  lcaWages(soc: string, by: { state?: string; fiscalYear?: number; employer?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/wages/lca", { soc, state: by.state, fiscalYear: by.fiscalYear, employer: by.employer });
   }
 
   /** DOL's four prevailing wage levels for one SOC code in each wage area of a state, or in one `area`. */
