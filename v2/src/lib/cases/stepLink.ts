@@ -4,6 +4,7 @@
  */
 
 import { roadStepId, type MyRoadStep } from "@/lib/myCase/road";
+import { caseTypeOf } from "@/lib/perm";
 
 export const stepAnchor = (id: string): string => `step-${id}`;
 
@@ -11,3 +12,9 @@ export const stepAnchor = (id: string): string => `step-${id}`;
 export const myStepAnchor = (key: MyRoadStep["key"], family: boolean): string => stepAnchor(roadStepId(key, family) ?? key);
 
 export const caseStepHref = (caseId: string, id: string): string => `/cases/${caseId}#${stepAnchor(id)}`;
+
+/**
+ * Whether the case's page draws the H-1B's steps (h1bSteps): only an H-1B case's does. A case marked as the person's
+ * visa and since made another kind has a page with other steps, so its H-1B stations aren't links.
+ */
+export const drawsH1bSteps = (c: object): boolean => caseTypeOf(c as Parameters<typeof caseTypeOf>[0]) === "h1b";

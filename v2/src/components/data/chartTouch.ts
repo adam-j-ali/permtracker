@@ -46,11 +46,14 @@ const SHORT = 60;
 
 /**
  * The pop-up's top left corner: over the mark's middle, held inside the screen and under the page's header. With no
- * room above, it goes below a short mark, and over the top of a tall one.
+ * room above, it goes below a short mark, and over the top of a tall one. `within`: a box it also stays inside, left
+ * to right.
  */
-export function placeTip(mark: Box, tip: { width: number; height: number }, view: { width: number; height: number; top: number }): { left: number; top: number } {
+export function placeTip(mark: Box, tip: { width: number; height: number }, view: { width: number; height: number; top: number }, within?: { left: number; right: number }): { left: number; top: number } {
   const middle = (mark.left + mark.right) / 2 - tip.width / 2;
-  const left = Math.max(EDGE, Math.min(view.width - tip.width - EDGE, middle));
+  const from = Math.max(0, within?.left ?? 0);
+  const to = Math.min(view.width, within?.right ?? view.width);
+  const left = Math.max(from + EDGE, Math.min(to - tip.width - EDGE, middle));
   const above = mark.top - tip.height - GAP;
   if (above >= view.top + EDGE / 2) return { left, top: above };
   const below = mark.bottom + GAP;

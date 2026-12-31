@@ -75,6 +75,7 @@ export function TimelineMilestoneMarker({
 
   const self = React.useCallback(() => mark.current, []);
   const hide = React.useCallback(() => setIsHovered(false), []);
+  const timeline = React.useCallback(() => mark.current?.closest(".scroll-box") ?? null, []);
   // One date is its name and day; several are counted, then each on its own line.
   const tipLines =
     all.length === 1 ? [milestone.label, formatISODate(milestone.date)] : [`${all.length} dates`, ...all.map((m) => `${m.label}: ${formatISODate(m.date)}`)];
@@ -153,7 +154,7 @@ export function TimelineMilestoneMarker({
       </div>
 
       {/* Drawn at the end of the page: inside the timeline's scrolling box a tall tip was cut off at the top. */}
-      {isHovered ? <TipBox lines={tipLines} mark={self} chart={self} onOutside={hide} /> : null}
+      {isHovered ? <TipBox lines={tipLines} mark={self} chart={self} within={timeline} onOutside={hide} /> : null}
     </div>
   );
 }

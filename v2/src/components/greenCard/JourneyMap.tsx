@@ -30,6 +30,8 @@ export interface JourneyLane {
   answer?: ReactNode;
   /** False for a spouse's or a child's road: their step is marked, never "You're here". */
   mine?: boolean;
+  /** False where the case's page draws none of these steps, so no station is a link. */
+  linked?: boolean;
 }
 
 const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };
@@ -220,6 +222,7 @@ function atIndex(steps: readonly { key: string; state: LaneState }[]): number {
 
 function Lane({ lane, today, first, lead }: { lane: JourneyLane; today: string; first: boolean; lead: boolean }) {
   const mine = lane.mine !== false;
+  const stepHref = lane.linked === false ? undefined : (key: string) => caseStepHref(lane.key, key);
   const at = atIndex(lane.steps);
   const here = at >= 0 ? lane.steps[at]! : null;
   const done = lane.steps.filter((s) => s.state === "done").length;
@@ -283,7 +286,7 @@ function Lane({ lane, today, first, lead }: { lane: JourneyLane; today: string; 
             ) : null}
           </p>
         </div>{" "}
-        <RoadStations hrefFor={(key) => caseStepHref(lane.key, key)} steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} flag={false} names={false} className="mt-2 px-4 pb-4 sm:px-6 lg:max-w-3xl" />{" "}
+        <RoadStations hrefFor={stepHref} steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} flag={false} names={false} className="mt-2 px-4 pb-4 sm:px-6 lg:max-w-3xl" />{" "}
         <div className="[&_p]:text-base [&_p]:font-normal">{lane.when}</div>{" "}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-border px-4 py-3 sm:px-6">{foot}</div>
       </article>
@@ -319,7 +322,7 @@ function Lane({ lane, today, first, lead }: { lane: JourneyLane; today: string; 
         ) : null}
       </div>{" "}
       <div className="[grid-area:road]">
-        <RoadStations hrefFor={(key) => caseStepHref(lane.key, key)} steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} className="mt-4 px-4 pb-5 sm:px-6" /> {lane.when}
+        <RoadStations hrefFor={stepHref} steps={lane.steps} label={`${lane.title}, step by step`} mine={mine} className="mt-4 px-4 pb-5 sm:px-6" /> {lane.when}
       </div>{" "}
       {lane.answer ? <div className="min-w-0 [grid-area:answer]">{lane.answer}</div> : null}{" "}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-foreground bg-tint px-4 py-3 [grid-area:side] sm:px-6 lg:w-64 lg:flex-col lg:flex-nowrap lg:items-start lg:justify-center lg:border-l-2 lg:border-t-0 lg:py-6">

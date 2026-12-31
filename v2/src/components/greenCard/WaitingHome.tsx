@@ -19,7 +19,7 @@ import { asylumNextStep, caseRoadView, greenCardRoadTitle, needsStepFigures, own
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { mainCaseOf } from "@/lib/greenCard/build";
 import { JourneyMap, RoadStations, type JourneyLane } from "./JourneyMap";
-import { caseStepHref } from "@/lib/cases/stepLink";
+import { caseStepHref, drawsH1bSteps } from "@/lib/cases/stepLink";
 import { LaneWhen } from "./LaneWhen";
 import { HereCard, RoadsCompare } from "./HowYouCompare";
 import { useHereBeside } from "@/hooks/useHereBeside";
@@ -114,6 +114,7 @@ export function WaitingHome(): ReactNode {
       ? [
           {
             key: String(visa._id),
+            linked: drawsH1bSteps(visa),
             ...laneName(visa, rows, "H-1B"),
             steps: h1bSteps(visa, today).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
             when: <LaneWhen c={visa as unknown as Record<string, unknown>} />,
@@ -366,7 +367,7 @@ export function H1bCard({
             <KeepWhole>{(at >= 0 ? steps[at]! : steps[steps.length - 1]!).note}</KeepWhole>
           </p>{" "}
           <VisaPetitionAnswer c={c} w={w} today={today} />{" "}
-          <RoadStations steps={steps.map((s) => ({ key: s.key, name: s.name, state: s.done ? "done" : s.now ? "now" : "ahead" }))} label="Your H-1B, step by step" hrefFor={(key) => caseStepHref(c._id, key)} className="mt-5" />
+          <RoadStations steps={steps.map((s) => ({ key: s.key, name: s.name, state: s.done ? "done" : s.now ? "now" : "ahead" }))} label="Your H-1B, step by step" hrefFor={drawsH1bSteps(c) ? (key) => caseStepHref(c._id, key) : undefined} className="mt-5" />
         </>
       )}{" "}
       <LcaClosedNote status={nonBlankString(c.liveStatus)} className="mt-5" />{" "}
