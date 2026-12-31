@@ -14,7 +14,6 @@ import { SectionFold } from "@/components/ui/section-fold";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { consulateKey } from "@convex/lib/monthAlerts";
 import { consulateFollow } from "@/lib/monthFollow";
-import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -387,21 +386,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           post={post.name}
           readings={schedulingReadings(post.history)}
           pausedSince={pauseActive(CONSULAR_PAUSE) ? CONSULAR_PAUSE.sinceLabel : null}
-        />
-      ) : null}
-
-      {monthFollows.length > 0 ? (
-        <MonthFollowForm
-          forms={monthFollows}
-          source="consular-post-page"
-          className="mt-8 max-w-3xl border-2 border-border bg-card p-5"
-          words={{
-            intro: `Waiting for NVC to reach your month? Pick the month it called your case documentarily complete. We'll email you once, when State's table shows it for ${post.name}.`,
-            pick: "Kind of case",
-            month: "Month your case was complete",
-            missing: "Pick the month your case was complete.",
-            button: "Email me when NVC gets there",
-          }}
+          follows={monthFollows}
         />
       ) : null}
 

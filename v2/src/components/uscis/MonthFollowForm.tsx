@@ -44,6 +44,8 @@ export interface MonthFollowWords {
   month: string;
   missing: string;
   button: string;
+  /** The line naming a month carried in from the page. */
+  picked: string;
 }
 
 export function MonthFollowForm(props: Parameters<typeof MonthFollow>[0]) {
@@ -146,7 +148,7 @@ function MonthFollow({
       </p>{" "}
       <Choices
         shutOn={carried ? "both" : null}
-        picked={`Your ${picked.form}, filed in ${monthYear(month) ?? ""}`}
+        picked={words?.picked ?? `Your ${picked.form}, filed in ${monthYear(month) ?? ""}`}
         change="Change the month"
       >
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
