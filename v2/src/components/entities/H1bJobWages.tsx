@@ -52,10 +52,10 @@ function WageList({ id, as: Heading = "h3", heading, intro, lines, noun, paramKe
               <span className="font-mono text-sm tabular-nums text-muted-foreground sm:text-right">
                 half were {formatDollars(row.p25)} to {formatDollars(row.p75)}
               </span>
-            </IntentLink>
+            </IntentLink>{" "}
           </li>
         ))}
-      </ul>
+      </ul>{" "}
       <ListPages listId={id} total={lines.length} perPage={10} phonePerPage={5} paramKey={paramKey} noun={noun} />{" "}
       <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
         {keepWhole(`Offers written on the forms, never what anyone was paid. One LCA counts once, whatever number of workers it names. ${after}`)}
