@@ -780,6 +780,8 @@ export function FilterableStatTable<T>({
                 {noun} {floorWords}, of {corpusSize.toLocaleString("en-US")}. A name not listed
                 here is looked up across all of them.
               </>
+            ) : listLength === 1 ? (
+              "One in this list"
             ) : (
               <>
                 All{" "}
