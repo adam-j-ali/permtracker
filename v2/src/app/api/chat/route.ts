@@ -36,7 +36,7 @@ import { pageForAssistant } from '@/lib/ai/pageForAssistant';
 import { chatModel, PRIMARY_MODEL_NAME, reportMidStreamFailure } from '@/lib/ai/providers';
 import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
-import { hasAssistant, sideOf } from '@convex/lib/audience';
+import { sideOf } from '@convex/lib/audience';
 import { getSystemPrompt } from '@/lib/ai/system-prompt';
 import { asksOwnCase, nowInZone, savedTurns, siteAnswer, stepShowedCard } from '@/lib/ai/chatTurn';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
@@ -267,10 +267,10 @@ export async function POST(req: Request) {
       convertedMessages = compactAt(4, compactionInput);
     }
 
-    // The assistant is the managing side's (hasAssistant): a tab opened before that is told so, and nothing it holds is
-    // sent to a model. A profile that couldn't be read counts as the managing side, as it always has here.
+    // An account without the assistant (convex/lib/assistant.ts) is told so, a tab opened before included, and nothing it
+    // holds is sent to a model. A profile that couldn't be read counts as the managing side, as it always has here.
     const userProfile = await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(softFail("api/chat/route.fetchQuery", null));
-    if (userProfile && !hasAssistant(sideOf(userProfile))) {
+    if (userProfile && !userProfile.hasAssistant) {
       return new Response(
         JSON.stringify({ error: 'assistant_not_offered', message: 'The assistant is for accounts that manage cases. Your case, its dates and its alerts are on your journey page.' }),
         { status: 403, headers: { 'Content-Type': 'application/json' } }

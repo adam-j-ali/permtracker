@@ -54,6 +54,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   const [picked, setPicked] = useState<Side | null>(null);
   useEffect(() => setPicked(readSignupSide()), []);
   const side = profile === undefined ? null : sideWithPick(profile, picked);
+  const hasAssistant = profile?.hasAssistant ?? null;
 
   // Saved as the role at once, so every device and every page opens on that side; a saved role is never replaced.
   const saveRole = useMutation(api.onboarding.saveOnboardingRole);
@@ -322,6 +323,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   const value: OnboardingContextValue = useMemo(
     () => ({
       side,
+      hasAssistant,
       tourPhases,
       step,
       showWizard,
@@ -345,6 +347,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     }),
     [
       side,
+      hasAssistant,
       tourPhases,
       step,
       showWizard,
