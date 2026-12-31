@@ -1267,6 +1267,15 @@ const scheduling = z
 const postFields = {
   slug: z.string().describe("The post's name in its page's address."),
   name: z.string().describe("The consulate or embassy."),
+  status: z
+    .looseObject({
+      interviews: z.enum(["closed", "limited"]).describe("closed: no immigrant visa interviews are held. limited: only limited visa processing."),
+      what: z.string().describe("State's position and where it sends these cases, in sentences."),
+      source: z.string().describe("The State Department page."),
+      readOn: day("The day that page was read"),
+    })
+    .nullable()
+    .describe("Null for a post holding immigrant visa interviews. A closed post has no wait to give, whatever scheduling says."),
   scheduling: scheduling.nullable().describe("The post's line in State's newest update. Null for a post State's tool doesn't list."),
   issuedLast12Months: z.number().int().nullable().describe("Immigrant visas the post issued in the newest 12 published months. Null when State's tables couldn't be read."),
   employmentLast12Months: z.number().int().nullable().describe("Of those, employment-based visas."),

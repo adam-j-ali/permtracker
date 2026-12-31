@@ -8,6 +8,8 @@
  * as a statement with its source linked, never as a quotation); `goTo` the post State's list of immigrant visa posts
  * names instead; `transfer` whether State says NVC moves a waiting case on its own.
  */
+import { postSlug } from "../../../convex/lib/consularReport";
+
 export interface PostStatus {
   name: string;
   /** "closed": no immigrant visa interviews; "limited": only limited visa processing. */
@@ -89,4 +91,31 @@ export const IV_POST_STATUS: Readonly<Record<string, PostStatus>> = {
 /** The post's status, or null for a post holding immigrant visa interviews (or one not named). */
 export function postStatusOf(slug: string | null | undefined): PostStatus | null {
   return slug ? (IV_POST_STATUS[slug] ?? null) : null;
+}
+
+/** A post holding no immigrant visa interviews: nothing offers a wait for one there, or an email about its month. */
+export const interviewsClosed = (slug: string | null | undefined): boolean => postStatusOf(slug)?.state === "closed";
+
+/** What the post is doing now, and where State sends its cases, in two sentences: the note, the chat and the API. */
+export function postStatusWords(s: PostStatus): { headline: string; goTo: string | null } {
+  return {
+    headline:
+      s.state === "limited"
+        ? `The US embassy or consulate in ${s.name} has only limited visa processing now.`
+        : `The US embassy or consulate in ${s.name} isn't holding immigrant visa interviews now.`,
+    goTo: s.goTo ? `State sends immigrant visa cases from there to ${s.goTo}.` : s.state === "closed" ? "State names no other post for these cases yet." : null,
+  };
+}
+
+/** A post's status as the API and the assistants say it; null for a post holding immigrant visa interviews. */
+export function postStatusOut(slug: string) {
+  const s = postStatusOf(slug);
+  if (!s) return null;
+  const { headline, goTo } = postStatusWords(s);
+  return { interviews: s.state, what: [headline, s.said, goTo].filter(Boolean).join(" "), source: s.source, readOn: POST_STATUS_READ_ON };
+}
+
+/** The posts whose immigrant visa cases State sends to this one, by name. */
+export function postsSentTo(slug: string): string[] {
+  return Object.values(IV_POST_STATUS).flatMap((s) => (s.goTo && postSlug(s.goTo) === slug ? [s.name] : []));
 }

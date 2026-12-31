@@ -11,6 +11,7 @@
  * (they ask monthAlerts.isOpen), the sign-up and the confirm link refuse with FILING_MONTH_ALERTS_CLOSED, and
  * nothing is sent.
  */
+import { interviewsClosed, postStatusOf, postStatusWords } from "../../src/lib/consular/postStatus";
 import monthForms from "../../scripts/data/month_forms.json";
 import type { FollowNewsProps } from "../../src/emails/FollowNews";
 import { SITE_URL } from "./links";
@@ -144,9 +145,11 @@ function consulateTarget({ kind, slug }: { kind: ConsulateKind; slug: string }):
   const post = postNameFromSlug(slug);
   const what = (month: string) => `${CONSULATE_KINDS[kind]} cases for ${post} complete in ${monthYear(month) ?? month}`;
   const page = `/consular-posts/${slug}`;
+  const status = postStatusOf(slug);
+  const shut = interviewsClosed(slug) && status !== null;
   return {
-    open: consulateMonthAlertsOpen(),
-    closed: CONSULATE_MONTH_ALERTS_CLOSED,
+    open: consulateMonthAlertsOpen() && !shut,
+    closed: shut ? `${postStatusWords(status).headline} There's no month to wait for there.` : CONSULATE_MONTH_ALERTS_CLOSED,
     pool: "consulateAlert",
     what,
     picks: (m) => [CONSULATE_KINDS[kind], post, monthYear(m) ?? m],

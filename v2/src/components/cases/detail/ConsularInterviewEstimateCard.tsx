@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { windowText } from "@/lib/reportedSummary";
 import { estimateScheduling, ivKindOf } from "@/lib/consular/interviewEstimate";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
+import { interviewsClosed } from "@/lib/consular/postStatus";
 import { CONSULAR_DETAILS_OPEN } from "@/lib/perm";
 
 import { longDate } from "@convex/lib/months";
@@ -54,6 +55,8 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
   // A later 221(g) is where the case is now.
   if (refused && !(held && held > refused)) return <VisaRefused on={refused} ground={caseData.visaRefusalGround} post={post} today={today} />;
   if (!post && !nvc.waiting) return pause;
+  // A consulate holding no interviews has no wait to give; the note beside this card says where its cases go.
+  if (interviewsClosed(post) && !held && !nvc.waiting) return null;
   const kind = ivKindOf(caseData);
   const caseMonth = complete ? complete.slice(0, 7) : "";
   const postHref = `/consular-posts/${post}`;

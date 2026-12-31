@@ -834,6 +834,7 @@ const SAMPLE_POST = {
     family: sampleCell("Mar-2025", "2025-03", 18),
     immediate: sampleCell("Jun-2026", "2026-06", 3),
   },
+  status: null,
   issuedLast12Months: 9_000,
   employmentLast12Months: 400,
   url: `${SITE}/consular-posts`,

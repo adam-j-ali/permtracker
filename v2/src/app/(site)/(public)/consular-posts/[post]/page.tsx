@@ -81,6 +81,8 @@ import { longDate, shiftMonth, shortDate } from "@convex/lib/months";
 import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
+import { andWords } from "@convex/lib/format";
+import { interviewsClosed, postsSentTo } from "@/lib/consular/postStatus";
 import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
@@ -117,7 +119,7 @@ export async function generateMetadata({ params }: { params: Promise<{ post: str
   if (!post) return workPostMetadata(slug);
   const path = `/consular-posts/${post.slug}`;
   const fitted = fitTitle(post.name, TITLE_FRAMES);
-  const description = consularDescription(post.name);
+  const description = consularDescription(post.name, interviewsClosed(post.slug));
   return withSocialCard(
     {
       title: metadataTitle(fitted),
@@ -262,9 +264,12 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const stepSaid = (postMeasured ? summary!.steps : everyConsulate).find((st) => st.median !== null);
   const stepLine = stepSaid ? `${stepSaid.label}: a median of ${formatDays(stepSaid.median!)}${postMeasured ? "" : ", every consulate together"}.` : undefined;
   const charted = post.history.length > 1;
+  // A post holding no interviews keeps its history: it offers no wait, estimate or email, and says so first.
+  const shut = interviewsClosed(post.slug);
+  const sentHere = postsSentTo(post.slug);
   // The months a case here can be followed for, by kind: those after the month State's table shows.
   const thisMonth = easternDay().slice(0, 7);
-  const monthFollows = monthFollowsOpen && now
+  const monthFollows = monthFollowsOpen && now && !shut
     ? IV_CATEGORIES.flatMap((c) => consulateFollow(consulateKey(c, post.slug), IV_CATEGORY_LABEL[c], now[c].month, asOf, thisMonth) ?? [])
     : [];
   // The page's figure as one line for a group chat, its dates and the page's address typed out: the visas the post
@@ -287,14 +292,18 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       <header>
         <PagePicture name="globe" />{" "}
         <h1 className={PAGE_TITLE}>{post.name} immigrant visa interview wait</h1>{" "}
-        {now?.employment.month && asOf ? (
+        {shut ? (
+          <div className="mt-4 max-w-4xl" data-answer="">
+            <PostStatusNote slug={post.slug} />
+          </div>
+        ) : now?.employment.month && asOf ? (
           <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground" data-answer="">
             {keepWhole(
               `NVC is scheduling employment cases complete in ${monthName(now.employment.month)} at ${post.name}.${pauseActive(CONSULAR_PAUSE) ? " Most consulate interviews are paused, with no end date." : ""}`,
             )}
           </p>
         ) : null}{" "}
-        {now && asOf && post.history.length > 0 ? (
+        {now && asOf && post.history.length > 0 && !shut ? (
           <a href="#interview" className={`${buttonVariants()} mt-4`}>
             When will my interview be scheduled?
           </a>
@@ -314,7 +323,10 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       {/* This post's own status first (State says it isn't holding interviews), then the worldwide pause: both before
           any figure from it. */}
       <div className="mt-6 max-w-4xl space-y-4">
-        <PostStatusNote slug={post.slug} />{" "}
+        {shut ? null : <PostStatusNote slug={post.slug} />}{" "}
+        {sentHere.length ? (
+          <p className="text-base">{keepWhole(`State sends immigrant visa cases from ${andWords(sentHere)} here.`)}</p>
+        ) : null}{" "}
         <ConsularPauseNote />{" "}
         <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} />
       </div>
@@ -380,7 +392,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         />
       ) : null}
 
-      {now && asOf && post.history.length > 0 ? (
+      {now && asOf && post.history.length > 0 && !shut ? (
         <InterviewEstimate
           className="mt-10 scroll-mt-24"
           post={post.name}

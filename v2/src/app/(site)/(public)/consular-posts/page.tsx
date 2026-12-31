@@ -8,6 +8,7 @@
  * Expired by /api/revalidate-consular when a new table is stored.
  */
 
+import { interviewsClosed } from "@/lib/consular/postStatus";
 import { PhonePart } from "@/components/ui/phone-part";
 import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
@@ -158,7 +159,7 @@ export default async function ConsularPostsPage() {
                   {p.name}
                 </Link>
               ),
-              sub: `Scheduling cases complete in ${p.now?.[cat].printed}${yearly}`,
+              sub: `${interviewsClosed(p.slug) ? "Not holding interviews now. " : ""}Scheduling cases complete in ${p.now?.[cat].printed}${yearly}`,
               value: n,
               text: behindLabel(p.now?.[cat], asOf),
               tone: "yellow" as const,

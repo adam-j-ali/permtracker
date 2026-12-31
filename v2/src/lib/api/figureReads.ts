@@ -20,6 +20,7 @@ import { monthYear, shiftMonth } from "@convex/lib/months";
 
 import { I485_KINDS_NOTE, mixesKinds } from "@/lib/i485Kinds";
 import { SITE_URL } from "@/lib/constants/site";
+import { postStatusOut } from "@/lib/consular/postStatus";
 import { monthsBehind, IV_CATEGORIES, postSlug, type IvCell } from "@/lib/consular/scheduling";
 import {
   BORDER_WAITS_PATH,
@@ -2015,6 +2016,7 @@ const postOut = (p: PostSummary, asOf: string | null) => ({
   scheduling: p.now ? cellsOut(p.now, asOf) : null,
   issuedLast12Months: p.issued,
   employmentLast12Months: p.employment,
+  status: postStatusOut(p.slug),
   url: `${SITE_URL}/consular-posts/${p.slug}`,
 });
 
@@ -2201,7 +2203,7 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
       return {
         ok: true,
         data: {
-          slug, name: work!.name, scheduling: null, issuedLast12Months: null, employmentLast12Months: null, url: `${SITE_URL}/consular-posts/${slug}`,
+          slug, name: work!.name, status: postStatusOut(slug), scheduling: null, issuedLast12Months: null, employmentLast12Months: null, url: `${SITE_URL}/consular-posts/${slug}`,
           issuesImmigrantVisas: false, interviewPause: pauseOut(), history: [], monthlyIssuances: [], k1Visas: k1, ...own, unreadable,
         },
         meta: { source: STATE_SOURCE, asOf: own.nextInterviews.asOf, url: `${SITE_URL}/consular-posts/${slug}` },
