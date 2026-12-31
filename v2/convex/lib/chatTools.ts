@@ -39,6 +39,8 @@ export const CHAT_TOOL_NAMES = [
   "calculateDate",
   "whichUscisForm",
   "myRoad",
+  "sharedCases",
+  "myAlerts",
   "navigate",
   "viewCase",
   "scrollTo",

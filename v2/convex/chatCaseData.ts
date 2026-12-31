@@ -16,7 +16,7 @@ import { query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { savedUpdates } from "./firmUpdates";
-import { getCurrentUserIdOrNull } from "./lib/auth";
+import { casesAccountOrNull, membershipOf, readAccountCases } from "./lib/caseAccount";
 import { readUserCases } from "./lib/userCases";
 import { sideOf } from "./lib/audience";
 import { pendingFiling } from "./lib/filingInHand";
@@ -330,22 +330,30 @@ export const queryCases = query({
     idsOnly: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    // Get authenticated user (null-safe for sign-out transitions)
-    const userId = await getCurrentUserIdOrNull(ctx);
+    // The account the person's case list shows: their own, or a team's while they work on it (lib/caseAccount.ts).
+    const account = await casesAccountOrNull(ctx);
 
     // Return empty result if not authenticated
-    if (userId === null) {
+    if (account === null) {
       if (args.countOnly) {
         return { count: 0 };
       }
       return { cases: [], count: 0 };
     }
 
+    const userId = account.actorId;
+    // A colleague's ids are for reading: the bulk changes work on the person's own cases alone (cases.ts bulk*).
+    const ownForBulk = args.idsOnly && account.colleague !== null;
     // Live cases, newest first (convex/lib/userCases.ts). `accountTruncated`
     // goes out with the answer so the assistant can say its answer covers the
     // newest cases only.
-    const read = await readUserCases(ctx, userId);
+    const read = ownForBulk ? await readUserCases(ctx, userId) : await readAccountCases(ctx, account);
     const accountTruncated = read.truncated;
+    // Whose cases these are when they aren't the person's own, said on the answer and on each row.
+    const teamOf = account.colleague && !ownForBulk ? (await membershipOf(ctx, userId))?.invitedBy : undefined;
+    const whose = teamOf
+      ? { casesOf: `These cases are on the account of ${teamOf}, which this person works on as a colleague. They aren't the person's own.` }
+      : {};
 
     // Get today's date for deadline comparisons
     // "Today" in the person's own time zone (Eastern if unset): a UTC date is
@@ -437,7 +445,7 @@ export const queryCases = query({
 
     // Return count only if requested
     if (args.countOnly) {
-      return { count: filteredCases.length, accountTruncated };
+      return { count: filteredCases.length, accountTruncated, ...whose };
     }
 
     // Handle idsOnly mode for bulk operations (minimal data, NO limit)
@@ -455,6 +463,7 @@ export const queryCases = query({
         returnedCount: minimalCases.length,
         cases: minimalCases,
         accountTruncated,
+        ...(ownForBulk ? { ownAccountOnly: true } : {}),
       };
     }
 
@@ -545,6 +554,7 @@ export const queryCases = query({
       const asked = (args.fields ?? []).filter((f) => f in casesTable.validator.fields);
       const empty = asked.filter((f) => !NEVER_CALLED_EMPTY.has(f) && (c as Record<string, unknown>)[f] == null);
       const filed = {
+        ...(teamOf ? { onTheAccountOf: teamOf } : {}),
         ...(empty.length > 0 ? { notSavedYet: empty } : {}),
         ...(uscis ? { lastUscisUpdate: uscis } : {}),
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
@@ -567,6 +577,7 @@ export const queryCases = query({
       cases: projectedCases,
       count: filteredCases.length,
       accountTruncated,
+      ...whose,
     };
   },
 });

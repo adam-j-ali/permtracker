@@ -1696,4 +1696,8 @@ export const WhichUscisFormInputSchema = z.object({
   step: z.string().max(40).optional().describe("Left out to start; then the step of the option they picked."),
 });
 export const MyRoadInputSchema = z.object({});
+export const SharedCasesInputSchema = z.object({});
+export const SHARED_CASES_DESCRIPTION = "The cases a law firm or another account shares with this person to read: what each case's page shows (stage, DOL's status, the firm's dates and case numbers). Use it when they ask about their case and none of their own is saved, or about a case shared with them.";
+export const MyAlertsInputSchema = z.object({});
+export const MY_ALERTS_DESCRIPTION = "What this person follows by email: DOL cases, USCIS receipts, receipt blocks, filing months, employers, the visa bulletin and the rest, with the newest status and the day it changed where there is one.";
 export const MY_ROAD_DESCRIPTION = "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, their priority date against the newest visa bulletin, when their PERM can be filed, every deadline still ahead with its day, how others like them did, and what to do now. Call it first for any question about their own case.";

@@ -375,6 +375,7 @@ export const stateValidator = v.object({
       active: v.boolean(),
       status: v.union(v.string(), v.null()),
       checkedAt: v.union(v.number(), v.null()),
+      changedAt: v.union(v.number(), v.null()),
       notFound: v.boolean(),
     }),
   ),

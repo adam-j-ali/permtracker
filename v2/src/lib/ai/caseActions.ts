@@ -1103,7 +1103,7 @@ async function resolveBulk(
     api.chatCaseData.queryCases,
     { idsOnly: true, ...(params.all && !params.caseIds?.length && params.filterByStatus ? { caseStatus: params.filterByStatus as never } : {}) },
     { token },
-  )) as { cases?: MinimalCase[] };
+  )) as { cases?: MinimalCase[]; ownAccountOnly?: boolean };
   const mine = result.cases ?? [];
   let picked: MinimalCase[];
   if (params.caseIds?.length) {
@@ -1112,7 +1112,12 @@ async function resolveBulk(
     if (missing.length) {
       return {
         kind: 'answer',
-        response: { error: `${missing.length} of those case ids aren't among this account's cases.`, suggestion: 'Use ids from queryCases.' },
+        response: {
+          error: `${missing.length} of those case ids aren't among this account's cases.`,
+          suggestion: result.ownAccountOnly
+            ? "A bulk change covers the person's own cases only. A team's cases are changed one at a time."
+            : 'Use ids from queryCases.',
+        },
       };
     }
     picked = [...new Set(params.caseIds)].map((id) => byId.get(id)!);

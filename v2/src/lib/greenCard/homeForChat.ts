@@ -249,7 +249,12 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     return { page: PAGE, note: [note, unseenRequestLine()].filter(Boolean).join(" ") };
   }
   if (road.kind === "none") {
-    return { page: PAGE, note: "No green card case or receipt of their own is saved yet. Offer to add one by its case or receipt number on the home page." };
+    const shared = await fetchQuery(api.clientCaseLinks.sharedWithMe, {}, { token });
+    const sharedNote =
+      shared.length > 0
+        ? `${shared.length === 1 ? "A case is" : `${shared.length} cases are`} shared with them (${shared.map((c) => `${c.title}, by ${c.sharedBy}`).join("; ")}): read ${shared.length === 1 ? "it" : "them"} with sharedCases.`
+        : null;
+    return { page: PAGE, note: ["No green card case or receipt of their own is saved yet. Offer to add one by its case or receipt number on the home page.", sharedNote].filter(Boolean).join(" ") };
   }
 
   const main = road.kind === "case" ? road.main : null;

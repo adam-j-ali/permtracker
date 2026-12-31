@@ -42,6 +42,8 @@ export const TOOL_DISPLAY_NAMES: Record<(typeof CHAT_TOOL_NAMES)[number], string
   calculateDate: 'Date calculator',
   whichUscisForm: 'Form finder',
   myRoad: 'Your road',
+  sharedCases: 'Cases shared with you',
+  myAlerts: 'What you follow',
   immigrationCourts: 'Immigration court figures',
   getPageContext: 'This page',
 
