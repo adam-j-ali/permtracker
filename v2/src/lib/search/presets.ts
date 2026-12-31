@@ -18,6 +18,9 @@ import type { SearchQuery } from "./query";
  */
 export type Scope = Partial<Pick<SearchQuery, "programs" | "visas" | "filedFrom" | "filedTo">> & { courts?: true };
 
+/** The filters that keep a button of their own on the pages whose first screen is the box: the first two in the panel's order. */
+export const OPEN_FILTERS = 2;
+
 export interface SearchPreset {
   /** What the page is about: each field the address leaves empty takes the scope's value. */
   scope?: Scope;

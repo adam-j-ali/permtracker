@@ -1,5 +1,5 @@
 import { IntentLink } from "@/components/ui/intent-link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { sparkInk } from "@/lib/figureTrend";
 import { cn } from "@/lib/utils";
@@ -128,6 +128,23 @@ export function IndexHeader({
   );
 }
 
+/** One or two real answers to tap, under a search box. */
+export function TryExamples({ examples, className }: { examples: readonly { label: string; href: string }[]; className?: string }) {
+  if (examples.length === 0) return null;
+  return (
+    <p className={cn("mt-2 flex flex-wrap items-center gap-x-4 text-sm", className)}>
+      <span className="font-bold text-muted-foreground">Try</span>{" "}
+      {examples.map((e) => (
+        <Fragment key={e.href}>
+          <IntentLink href={e.href} className="link inline-flex min-h-11 items-center">
+            {keepWhole(e.label)}
+          </IntentLink>{" "}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
 /**
  * A plain GET form into a list's table: no script, so it works before the
  * page's code has loaded, and the address it lands on can be shared. It
@@ -141,6 +158,7 @@ export function IndexSearch({
   footer,
   name = "q",
   button = "Filter",
+  examples = [],
 }: {
   title: string;
   /** The list page and its table's anchor, e.g. "/perm-employers#all", or another page that reads the field. */
@@ -151,6 +169,8 @@ export function IndexSearch({
   placeholder: string;
   note?: ReactNode;
   footer?: ReactNode;
+  /** Said under the box (TryExamples). */
+  examples?: readonly { label: string; href: string }[];
 }) {
   return (
     <form method="get" action={action} role="search" className="object p-5 sm:p-6">
@@ -176,6 +196,7 @@ export function IndexSearch({
           {button}
         </button>
       </div>{" "}
+      <TryExamples examples={examples} />{" "}
       {footer ? <div className="mt-4 border-t-2 border-border pt-2 text-sm">{footer}</div> : null}
     </form>
   );

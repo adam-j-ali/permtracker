@@ -3,6 +3,7 @@
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Fragment, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { DidYouMean, nameSuggestionChips, useNameSuggestions } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
@@ -132,6 +133,8 @@ export interface FilterableStatTableProps<T> {
    */
   fullListFloor?: number;
   facets?: Facet<T>[];
+  /** How many of the filters stand in the open; the rest sit behind one line that says what's picked. */
+  openFacets?: number;
   csv?: CsvSpec<T>;
   /** Rows a page on a computer until the reader picks a size: the site's one size, 25 (usePagedRows). */
   pageSize?: number;
@@ -212,6 +215,7 @@ export function FilterableStatTable<T>({
   serverList,
   fullListFloor,
   facets = [],
+  openFacets,
   csv,
   pageSize: initialPageSize = 25,
   phoneRows = PHONE_ROWS,
@@ -601,6 +605,37 @@ export function FilterableStatTable<T>({
   const didYouMean = suggestKind !== undefined ? nameSuggestionChips(nameSuggestions) : localSuggestions;
   const filtersOn = query.trim() !== "" || activeFacets.length > 0;
 
+  const facetBox = (f: Facet<T>) => (
+    <Fragment key={f.key}>{" "}
+      <label className="flex min-h-[44px] w-full min-w-0 flex-[1_1_14rem] items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm">
+        <span className="text-sm font-bold text-muted-foreground">
+          {keepWhole(f.label)}
+        </span>{" "}
+        <select
+          value={facetValues[f.key] ?? ""}
+          onFocus={ensureAll}
+          onChange={(e) => {
+            ensureAll();
+            setView({ facets: { ...facetValues, [f.key]: e.target.value }, page: 0 });
+          }}
+          // A select is as wide as its longest option unless held: a NAICS
+          // title made this one 615px on a 320px phone (Oct 17 2026).
+          className="min-h-11 min-w-0 max-w-full flex-1 truncate bg-transparent text-base outline-none"
+        >
+          {/* The space that keeps option labels from gluing in the DOM sits
+              INSIDE each option: a whitespace text node between options
+              is invalid in a <select> and React reports it at hydration. */}
+          <option value="">{"All "}</option>
+          {(facetOptions[f.key] ?? []).map((o) => (
+            <option key={o} value={o}>{`${f.format ? f.format(o) : o} `}</option>
+          ))}
+        </select>
+      </label>
+    </Fragment>
+  );
+  const closedFacets = openFacets === undefined ? [] : facets.slice(openFacets);
+  const closedPicked = closedFacets.filter((f) => facetValues[f.key]);
+
   return (
     <div ref={tableTop} className="scroll-mt-28">
       {/* Controls. A fixed grid, so no control's width depends on the data:
@@ -645,34 +680,7 @@ export function FilterableStatTable<T>({
             </label>
           </RecentSearchesField>
 
-          {facets.map((f) => (
-            <Fragment key={f.key}>{" "}
-            <label className="flex min-h-[44px] w-full min-w-0 flex-[1_1_14rem] items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm">
-              <span className="text-sm font-bold text-muted-foreground">
-                {keepWhole(f.label)}
-              </span>{" "}
-              <select
-                value={facetValues[f.key] ?? ""}
-                onFocus={ensureAll}
-                onChange={(e) => {
-                  ensureAll();
-                  setView({ facets: { ...facetValues, [f.key]: e.target.value }, page: 0 });
-                }}
-                // A select is as wide as its longest option unless held: a NAICS
-                // title made this one 615px on a 320px phone (Oct 17 2026).
-                className="min-h-11 min-w-0 max-w-full flex-1 truncate bg-transparent text-base outline-none"
-              >
-                {/* The space that keeps option labels from gluing in the DOM sits
-                    INSIDE each option: a whitespace text node between options
-                    is invalid in a <select> and React reports it at hydration. */}
-                <option value="">{"All "}</option>
-                {(facetOptions[f.key] ?? []).map((o) => (
-                  <option key={o} value={o}>{`${f.format ? f.format(o) : o} `}</option>
-                ))}
-              </select>
-            </label>
-            </Fragment>
-          ))}
+          {facets.slice(0, openFacets).map(facetBox)}
 
           {/* A folded column has no header to tap on a phone, so a phone sorts from here. */}
           {folded.length ? (
@@ -718,6 +726,19 @@ export function FilterableStatTable<T>({
             </div>
           ) : null}{" "}
         </div>
+        {closedFacets.length > 0 ? (
+          <details>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+              <CaretDownIcon weight="bold" aria-hidden="true" className="fold-caret size-4 shrink-0" />{" "}
+              <span className="min-w-0">
+                {closedPicked.length > 0
+                  ? keepWhole(`More filters: ${closedPicked.map((f) => `${f.label} ${f.format ? f.format(facetValues[f.key]!) : facetValues[f.key]}`).join(", ")}`)
+                  : keepWhole(`More filters: ${closedFacets.map((f) => f.label.toLowerCase()).join(", ")}`)}
+              </span>
+            </summary>{" "}
+            <div className="flex flex-wrap items-center gap-3 pt-2 [&>*]:min-w-0">{closedFacets.map(facetBox)}</div>
+          </details>
+        ) : null}{" "}
         {csvFailure ? (
           <RequestFailed what="The CSV" failure={csvFailure} onRetry={downloadCsv} />
         ) : null}
