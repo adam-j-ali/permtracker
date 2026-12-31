@@ -2819,5 +2819,15 @@
     "drawing": "email",
     "credit": "Drawing: PERM Tracker",
     "alt": "A letter coming out of a blue envelope, with a bell beside it"
+  },
+  "changelog/find-cases-by-law-firm": {
+    "drawing": "court",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A courthouse with four columns, one of them green"
+  },
+  "changelog/ask-the-assistant-about-shared-cases": {
+    "drawing": "safe",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A blue safe with a dial"
   }
 }
