@@ -181,6 +181,8 @@ export interface FoundCases {
   lawFirmUnknown: boolean;
   /** A `firm` was asked for: DOL names it only at the decision, so no pending case is listed. */
   decidedOnly: boolean;
+  /** With `firm`: the newest decision in DOL's published files. A case decided after it has no firm named yet. */
+  lawFirmsThrough?: string | null;
   /** A read stopped at its limit, so a case can be missing from this answer. */
   dayListCapped: boolean;
   [field: string]: unknown;
