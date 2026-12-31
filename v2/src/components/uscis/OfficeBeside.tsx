@@ -12,11 +12,18 @@ import { approvedPer100, middleOf, per100Words, rankOffices, type OfficeRow } fr
 /** How many of the busiest offices stand beside this one. */
 const BUSIEST = 3;
 
+/** Each I-485 group's columns, name and place on the page. */
+const GROUPS = {
+  employment: { approved: "empApproved", pending: "empPending", name: "Employment-based", id: "beside" },
+  family: { approved: "famApproved", pending: "famPending", name: "Family-based", id: "beside-family" },
+} as const;
+
 /**
- * One office beside others of its kind, employment-based: approvals in the quarter for every 100 waiting at its end,
- * here, at the middle office and at the busiest. Draws nothing where this office's own figure can't be worked out.
+ * One office beside others of its kind, for one group of I-485s: approvals in the quarter for every 100 waiting at its
+ * end, here, at the middle office and at the busiest. Draws nothing where this office's own figure can't be worked out.
  */
 export function OfficeBeside({
+  group,
   offices,
   code,
   name,
@@ -24,6 +31,7 @@ export function OfficeBeside({
   compareHref,
   kind,
 }: {
+  group: keyof typeof GROUPS;
   /** What the others are called: "office", or "center" among the service centers. */
   kind: "office" | "center";
   /** Every office of this one's kind (field offices, or service centers), this one among them. */
@@ -33,12 +41,14 @@ export function OfficeBeside({
   quarterEnd: string;
   compareHref: string;
 }) {
-  const rate = (o: OfficeRow) => approvedPer100(o.empApproved, o.empPending);
+  const { approved, pending, name: groupName, id } = GROUPS[group];
+  const title = `${groupName}, beside other offices`;
+  const rate = (o: OfficeRow) => approvedPer100(o[approved] ?? null, o[pending] ?? null);
   const mine = offices.find((o) => o.code === code);
   const own = mine ? rate(mine) : null;
   if (!mine || own === null) return null;
   const middle = middleOf(offices.map(rate).filter((v): v is number => v !== null));
-  const busiest = rankOffices(offices, "empPending", offices.length)
+  const busiest = rankOffices(offices, pending, offices.length)
     .filter((o) => o.code !== code && rate(o) !== null)
     .slice(0, BUSIEST);
   if (middle === null || busiest.length === 0) return null;
@@ -46,7 +56,7 @@ export function OfficeBeside({
     key: o.code,
     href: o.code === code ? undefined : (officeHref(o.code) ?? undefined),
     label: o.office,
-    sub: `${formatInt(o.empApproved!)} approved, ${formatInt(o.empPending!)} waiting`,
+    sub: `${formatInt(o[approved]!)} approved, ${formatInt(o[pending]!)} waiting`,
     value: rate(o),
     text: per100Words(rate(o)!),
     tone,
@@ -58,11 +68,11 @@ export function OfficeBeside({
     ...busiest.map((o) => row(o, "blue")),
   ];
   return (
-    <PhonePart row title="Employment-based, beside other offices" line={`${name}: ${per100Words(own)} approved for every 100 waiting. The middle ${kind}: ${per100Words(middle)}.`}>
+    <PhonePart row title={title} line={`${name}: ${per100Words(own)} approved for every 100 waiting. The middle ${kind}: ${per100Words(middle)}.`}>
       <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
-        <section id="beside" className="mt-8 max-w-3xl scroll-mt-24" aria-labelledby="beside-h">
-          <h2 id="beside-h" className={SECTION_TITLE}>
-            Employment-based, beside other offices
+        <section id={id} className="mt-8 max-w-3xl scroll-mt-24" aria-labelledby={`${id}-h`}>
+          <h2 id={`${id}-h`} className={SECTION_TITLE}>
+            {title}
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-soft">
             <KeepWhole>{`I-485s approved in the quarter for every 100 still waiting on ${day}. The others shown hold the most.`}</KeepWhole>

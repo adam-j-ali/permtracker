@@ -110,7 +110,7 @@ from lib_search_changes import announce_load  # noqa: E402
 from lib_gov_data import SPREADSHEET_NS, column_index, fetch, log, read_shared_strings  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import canonical_soc  # noqa: E402
-from lib_workers import H1B, WORKER_FLOOR, WORKER_TOP, display  # noqa: E402
+from lib_workers import H1B, NO_ANSWER, TYPED_FIELDS, WORKER_FLOOR, WORKER_TOP, display  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -813,7 +813,7 @@ def build_history_facets(db, occ_slug_by_code: dict[str, str]) -> int:
                 k, v, n = str(r[0]), str(r[1]), int(r[2])
                 k = canonical_soc(k) if kind == "occupation" else k
                 slug = (k if k in pages else None) if kind == "employer" else occ_slug_by_code.get(k)
-                if not slug or totals.get(k, 0) < WORKER_FLOOR:
+                if not slug or totals.get(k, 0) < WORKER_FLOOR or (facet in TYPED_FIELDS and v.upper() in NO_ANSWER):
                     continue
                 groups[slug][v] = groups[slug].get(v, 0) + n
             for slug, values in groups.items():

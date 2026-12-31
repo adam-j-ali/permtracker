@@ -675,8 +675,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         {/* The picked group's own quarter is its first figure; a family group with none of its own shows the employment one. */}
         {figures.length > 0 ? (
           <OfficeGroupPanel groups={famFigures.length > 0 ? ["employment"] : ["employment", "family"]}>
-            <div id="this-quarter" className="mt-6">
-              <RecordStrip tiles record={figures} label={`Employment-based, the quarter at ${theOffice(office)}`} />
+            <div id="this-quarter">
+              <RecordStrip tiles record={figures} label={`Employment-based, the quarter at ${theOffice(office)}`} className="mt-6" />
             </div>
           </OfficeGroupPanel>
         ) : null}{" "}
@@ -813,16 +813,21 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </section>
         ) : null}{" "}
 
-        {current && newest ? (
-          <OfficeBeside
-            offices={sameKind}
-            code={office.code}
-            name={office.name}
-            quarterEnd={newest.quarterEnd}
-            kind={center ? "center" : "office"}
-            compareHref={`${INDEX}?office=${office.slug}#two-offices`}
-          />
-        ) : null}{" "}
+        {current && newest
+          ? (["employment", "family"] as const).map((group) => (
+              <OfficeGroupPanel key={group} groups={[group]}>
+                <OfficeBeside
+                  group={group}
+                  offices={sameKind}
+                  code={office.code}
+                  name={office.name}
+                  quarterEnd={newest.quarterEnd}
+                  kind={center ? "center" : "office"}
+                  compareHref={`${INDEX}?office=${office.slug}#two-offices`}
+                />
+              </OfficeGroupPanel>
+            ))
+          : null}{" "}
 
         {/* USCIS posts no I-130 time for one office, so its counts are what that choice opens on. */}
         {i130 || !i130Rows ? (

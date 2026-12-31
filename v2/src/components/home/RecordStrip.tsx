@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { IntentLink } from "@/components/ui/intent-link";
 import { DatabaseIcon } from "@phosphor-icons/react/ssr";
 
@@ -50,15 +52,17 @@ export function RecordStrip({
   /** Each count as its own tile, two across on a phone, for a page where the counts are the picture. */
   tiles?: boolean;
 }) {
+  // A page can hold two strips, one for each group.
+  const labelId = useId();
   if (record.length === 0) return null;
   return (
     // An object with its own ink band (round 3, Oct 15 2026: the sentence that
     // introduced it read as a stray line, so the ledger names itself).
-    <section aria-labelledby="record-ledger" className={cn("object", className)} data-answer="">
+    <section aria-labelledby={labelId} className={cn("object", className)} data-answer="">
       {/* A label, not a heading: the ledger sits under an h1 on some pages and
           an h2 on others, and a fixed level would skip one. */}
       <p
-        id="record-ledger"
+        id={labelId}
         className={cn(
           "flex items-center gap-2 border-b-2 border-black bg-[#141414] px-5 py-3 font-heading text-base font-bold text-white",
           foldedOnPhone && "max-sm:sr-only",
