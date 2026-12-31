@@ -278,9 +278,10 @@ export default async function VisaBulletinPage() {
     LINE_COUNTRIES.map((country) => [country, packLine(cellsOf(lineOf("employment", SERVED_CATEGORY, country, series), SERVED_MONTHS))]),
   ) as Record<CountryKey, ReturnType<typeof packLine>>;
 
+  // One list for both pickers, so the page's data carries each line once.
   const pickRows = twoCountries.map((r) => {
     const move = latestMoves.find((s) => s.key === r.category)?.rows.find((m) => m.country === r.country)?.move ?? null;
-    return { category: r.category, country: r.country, finalAction: r.finalAction, datesForFiling: r.datesForFiling, trend: move ? trendOfMove(move.kind, move.movedDays) : null, held: move?.kind === "held" };
+    return { ...r, trend: move ? trendOfMove(move.kind, move.movedDays) : null, held: move?.kind === "held" };
   });
 
   const eb2 = (country: string) => twoCountries.find((r) => r.category === "EB2" && r.country === country)?.finalAction;
@@ -435,7 +436,7 @@ export default async function VisaBulletinPage() {
         title="Two countries of birth, side by side"
         line={twoCountriesLine}
       >
-        <TwoCountries month={monthLabel(last.bulletinMonth)} rows={twoCountries} />
+        <TwoCountries month={monthLabel(last.bulletinMonth)} rows={pickRows} />
       </SectionFold>{" "}
 
       <SectionFold
