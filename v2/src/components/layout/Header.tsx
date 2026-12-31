@@ -24,7 +24,6 @@ import { AppSearch } from "@/components/search/AppSearch";
 import { useNotificationToasts } from "@/hooks/useNotificationToasts";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -94,7 +93,7 @@ function UserMenu({ userName, userEmail, onFeedback }: UserMenuProps) {
           onSelect={handleSettingsClick}
           disabled={isNavigatingToSettings || isOnSettingsPage}
           className={cn(
-            "flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm",
+            "flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm md:px-4",
             "border-b border-border",
             isOnSettingsPage
               ? "cursor-default bg-muted text-muted-foreground"
@@ -110,18 +109,21 @@ function UserMenu({ userName, userEmail, onFeedback }: UserMenuProps) {
         </DropdownMenuItem>
 
         {/* The privacy mask for screen sharing (src/lib/privacyMask.ts), one tap from any page. */}
-        <DropdownMenuCheckboxItem
-          checked={privacy.on}
-          onCheckedChange={(checked) => void privacy.turn(checked === true)}
+        <DropdownMenuItem
+          role="menuitemcheckbox"
+          aria-checked={privacy.on}
+          onSelect={() => void privacy.toggle()}
           aria-keyshortcuts={PRIVACY_MASK_SHORTCUT}
-          className="min-h-11 border-b border-border text-sm hover:bg-muted md:py-3"
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted md:px-4"
         >
+          <EyeSlashIcon className="size-4" />
           {maskLabel}
-        </DropdownMenuCheckboxItem>
+          {privacy.on ? <span className="ml-auto font-semibold">On</span> : null}
+        </DropdownMenuItem>
 
         <DropdownMenuItem
           onSelect={onFeedback}
-          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted"
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted md:px-4"
         >
           <ChatTextIcon className="size-4" />
           Give feedback
@@ -129,7 +131,7 @@ function UserMenu({ userName, userEmail, onFeedback }: UserMenuProps) {
 
         <DropdownMenuItem
           onSelect={() => afterUnsavedWork(() => void leave("chosen"))}
-          className="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted"
+          className="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted md:px-4"
         >
           <SignOutIcon className="size-4" />
           Sign out

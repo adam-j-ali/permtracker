@@ -74,7 +74,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
   const at = Math.max(0, PERM_WAITING.road.findIndex((r) => r.state === "now"));
   const { email, likely, between, next, decided, ahead } = WAITING;
   return (
-    <figure className={cn("m-0", className)}>
+    <figure className={cn("@container m-0", className)}>
       <div
         role="img"
         aria-label={`A sample case on PERM Tracker. An email says ${email}. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${likely}, ${between}. ${next}. In this made-up case, ${decided}% of the cases filed in its month are decided and ${ahead} are ahead of it.`}
@@ -109,12 +109,12 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
             </p>
           </div>
 
-          {/* People like you, and the line ahead. */}
+          {/* People like you, and the line ahead: sized by the picture's own width, so no word or number breaks. */}
           <div className="relative z-20 -mt-5 ml-3 flex flex-col gap-3 min-[360px]:flex-row sm:ml-6">
-            <div className={cn(CARD, "min-w-0 flex-1 p-4")}>
+            <div className={cn(CARD, "min-w-0 flex-1 p-3 @md:p-4")}>
               <span className="block text-sm font-semibold">Your filing month</span>{" "}
-              <div className="mt-3 flex items-center gap-4">
-                <svg viewBox="0 0 200 200" className="size-20 shrink-0 sm:size-24">
+              <div className="mt-3 flex items-center gap-2.5 @md:gap-4">
+                <svg viewBox="0 0 200 200" className="size-14 shrink-0 @md:size-24">
                   <path d={slice(0, decided / 100)} fill="#8FD694" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />
                   <path d={slice(decided / 100, 1)} fill="#F5D76E" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />
                 </svg>{" "}
@@ -124,8 +124,8 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
                 </div>
               </div>
             </div>{" "}
-            <div className="flex shrink-0 flex-col justify-center min-[360px]:w-[34%] border-2 border-[#141414] bg-[#141414] p-4 text-white shadow-[5px_5px_0_0_#141414]">
-              <span className="font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl">{ahead}</span>{" "}
+            <div className="flex shrink-0 flex-col justify-center min-[360px]:w-[34%] min-w-min border-2 border-[#141414] bg-[#141414] p-3 @md:p-4 text-white shadow-[5px_5px_0_0_#141414]">
+              <span className="whitespace-nowrap font-heading text-xl font-bold leading-none tabular-nums @md:text-3xl">{ahead}</span>{" "}
               <span className="mt-1.5 text-sm leading-snug text-white/80">cases ahead of yours</span>
             </div>
           </div>
