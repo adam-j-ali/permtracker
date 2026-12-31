@@ -35,6 +35,10 @@ export interface CourtRow {
   note?: string;
 }
 
+/** Where a court's cases waiting stand among every court's: the two ends are named, the rest numbered. */
+export const courtRankWords = (rank: number, courts: number, ofAll = `${courts} courts`) =>
+  rank === 1 ? `the most of ${ofAll}` : rank === courts ? `the fewest of ${ofAll}` : `the ${ordinal(rank)} most of ${courts} courts`;
+
 /** The court's figures, each with every court's beside it where its page has one. */
 export function courtRows(c: ShownCourt, doc: EoirDoc): CourtRow[] {
   const n = doc.national;
@@ -42,7 +46,7 @@ export function courtRows(c: ShownCourt, doc: EoirDoc): CourtRow[] {
   const everyCourt = (figure: string | null) => (figure === null ? {} : { note: `${figure} at every court` });
   const asylum = c.asylum && c.asylum.decided > 0 ? c.asylum : null;
   return [
-    { label: "Cases waiting", value: formatInt(c.pending), note: c.rank === 1 ? `the most of ${courts} courts` : `the ${ordinal(c.rank)} most of ${courts} courts` },
+    { label: "Cases waiting", value: formatInt(c.pending), note: courtRankWords(c.rank, courts) },
     { label: `Cases decided in FY${doc.fy}`, value: formatInt(c.completed_by_fy[String(doc.fy)] ?? 0) },
     ...(c.median_days !== null
       ? [{ label: "Median wait for a decision", value: `${formatInt(c.median_days)} days`, ...everyCourt(n.median_days === null ? null : formatInt(n.median_days)) }]

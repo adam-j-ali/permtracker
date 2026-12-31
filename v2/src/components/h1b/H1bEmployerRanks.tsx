@@ -177,12 +177,14 @@ function Row({
       </div>{" "}
       <dl className="col-span-2 mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:contents [&>*]:min-w-0">
         {cols.map((c) => {
+          const value = c.value(r);
           const sub = c.sub?.(r) ?? null;
           return (
-            <div key={c.label} className="min-w-0 lg:text-right">
+            // A figure that isn't shown keeps its column on a wide screen and leaves no bare label on a phone.
+            <div key={c.label} className={`min-w-0 lg:text-right ${value ? "" : "max-lg:hidden"}`}>
               <dt className="text-sm text-muted-foreground lg:sr-only">{keepWhole(c.label)}</dt>{" "}
               <dd className={`font-mono text-base tabular-nums ${c.lead ? "font-bold" : ""}`}>
-                {c.value(r)}
+                {value}
                 {sub ? " " : null}
                 {sub ? (
                   <span className="block text-sm text-muted-foreground">{sub}</span>

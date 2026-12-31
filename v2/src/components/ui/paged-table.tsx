@@ -295,10 +295,11 @@ export function PagedTable({
   const paged = usePagedRows(rows, {
     wide: perPage,
     narrow: phonePerPage,
-    options: phonePerPage ? [phonePerPage, ...LIST_SIZE_OPTIONS] : undefined,
+    options: phonePerPage ? [...new Set([phonePerPage, ...LIST_SIZE_OPTIONS])].sort((a, b) => a - b) : undefined,
   });
-  // A phone's own size is offered on a phone alone: a wide screen's choices stay as they were.
-  const offered = phonePerPage && !narrowScreen ? paged.per.options.filter((n) => n !== phonePerPage) : paged.per.options;
+  // A size only a phone has is offered on a phone alone: a wide screen's choices stay as they were.
+  const phoneOnly = LIST_SIZE_OPTIONS.some((n) => n === phonePerPage) ? undefined : phonePerPage;
+  const offered = narrowScreen ? paged.per.options : paged.per.options.filter((n) => n !== phoneOnly);
   const [picked, setPicked] = useState(AS_LISTED);
   const choices = columns ? [] : (sorts ?? []).slice(0, 3);
   const chosen = choices.find((c) => c.label === picked) ?? null;

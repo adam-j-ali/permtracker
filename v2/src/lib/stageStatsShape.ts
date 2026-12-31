@@ -153,6 +153,9 @@ const NOT_A_DIVERSION = new Set([
   "APPLICATION ON HOLD",
 ]);
 
+/** Whether a typical time is ever worked out for a stage; false for the ones named above. */
+export const isTimedStage = (status: string) => !NOT_A_DIVERSION.has(status.trim().toUpperCase());
+
 /**
  * How long a stage takes, or null while that is not yet answerable. The switch
  * is the data, not a flag: a median is read off the survival curve, so a day
@@ -164,7 +167,7 @@ export function stageDurationFor(
   status: string,
 ): { p50: number; share: number; entered: number; eligible: number; windowDays: number } | null {
   const key = status.trim().toUpperCase();
-  if (NOT_A_DIVERSION.has(key)) return null;
+  if (!isTimedStage(key)) return null;
   const row = (stats?.durations ?? []).find((d) => d.stage.toUpperCase() === key);
   if (!row || row.entered < MIN_ENTRANTS) return null;
 

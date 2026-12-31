@@ -4,6 +4,7 @@ import { FoldedFigures } from "@/components/ui/phone-table";
 
 import { ROW_LINK } from "@/components/entities/caseRows";
 import type { EmployerYear, HistoryCase } from "@/lib/db/employerHistory";
+import { spansYears } from "@/lib/employerYears";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 import { CURRENT_FIRST_FY, HISTORY_SPAN, fySpan } from "@/lib/permEras";
@@ -35,10 +36,7 @@ export function EmployerYears({
   show?: "both" | "chart" | "cases";
 }) {
   if (years.length === 0 && cases.length === 0) return null;
-  // One year of filings is a single bar, which says nothing the page's own
-  // headline doesn't; the chart needs a span to show a track record.
-  const showChart =
-    show !== "cases" && years.length > 0 && years[years.length - 1]!.fy > years[0]!.fy;
+  const showChart = show !== "cases" && spansYears(years);
   const showCases = show !== "chart" && cases.length > 0;
   if (!showChart && !showCases) return null;
   const first = years[0]?.fy ?? 0;

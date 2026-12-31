@@ -287,7 +287,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
           {onetOnly.slice(0, 6).map((c, i, all) => (
             <Fragment key={c.soc}>
               <Link href={codeHref(c.soc, c.slug)} className="link">
-                {c.soc} {c.codeTitle}
+                <span className="whitespace-nowrap">{c.soc}</span> {c.codeTitle}
               </Link>
               {i < all.length - 1 ? ", " : "."}{" "}
             </Fragment>
@@ -296,7 +296,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
       ) : null}{" "}
       <CodeCards title={a.title} codes={filed.slice(0, 12)} summaries={summaries} total={a.total} payOf={payOf} version={onet.version} />{" "}
       {spellings.length > 1 && top ? (
-        <ChapterFold summary="How employers wrote it" hint={`The commonest spellings filed under ${top.soc}`} className="mt-10">
+        <ChapterFold summary="How employers wrote it" hint={<>The commonest spellings filed under <span className="whitespace-nowrap">{top.soc}</span></>} className="mt-10">
           <ul id="spellings" className="flex flex-wrap gap-2">
             {spellings.map(([s, n]) => (
               <li key={s} className="border-2 border-border bg-card px-3 py-1.5 text-base">
