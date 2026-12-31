@@ -152,6 +152,7 @@ export function ColumnChart({
   nameEach = false,
   lastTop = false,
   says,
+  rowHead = "Period",
   onPick,
   line = false,
 }: {
@@ -195,6 +196,8 @@ export function ColumnChart({
   lastTop?: boolean;
   /** The image label, where the range of heights says nothing: columns that all fill the scale. */
   says?: string;
+  /** The table's first heading, where the columns aren't periods. */
+  rowHead?: string;
   /** Opening a column (a click, a second tap, Enter) hands its key back, for a chart whose columns open into something; a control beside it does the same. */
   onPick?: (key: string) => void;
   /**
@@ -446,7 +449,7 @@ export function ColumnChart({
           <caption>{label}</caption>
           <thead>
             <tr>
-              <th scope="col">Period{" "}</th>
+              <th scope="col">{rowHead}{" "}</th>
               <th scope="col">{unit}{" "}</th>
               {partNames.map((n) => (
                 <th key={n} scope="col">

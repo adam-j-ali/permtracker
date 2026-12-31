@@ -70,7 +70,7 @@ describe("SalaryExplorer", () => {
     expect(screen.getByText("$102,919")).toBeInTheDocument();   // average
     expect(screen.getByText("$24,960")).toBeInTheDocument();    // 5th
     expect(screen.getByText("$199,597")).toBeInTheDocument();   // 95th
-    expect(screen.getByText(/25th and 75th percentiles/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Half of these cases offered $103,272 or more" })).toBeInTheDocument();
     expect(screen.getByText(/343,211 cases with a usable wage/)).toBeInTheDocument();
   });
 
@@ -88,13 +88,13 @@ describe("SalaryExplorer", () => {
       // is genuinely absent rather than suppressed for the test.
       byState: [],
     }));
-    expect(screen.getByText("Median")).toBeInTheDocument();
+    expect(screen.getByText("Half offered less than")).toBeInTheDocument();
     expect(screen.getByText("Average")).toBeInTheDocument();
     // Asserted on the CARD LABELS, not on the values: $30,000 is also a
     // legitimate histogram bin edge, so querying the number would fail for a
     // reason that has nothing to do with what is under test.
-    expect(screen.queryByText("5th percentile")).not.toBeInTheDocument();
-    expect(screen.queryByText("95th percentile")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 in 20 offered less than")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 in 20 offered more than")).not.toBeInTheDocument();
     expect(screen.getByText(/5th and 95th are withheld/)).toBeInTheDocument();
   });
 
@@ -117,12 +117,10 @@ describe("SalaryExplorer", () => {
     expect(screen.getByText(/3,283 cases sit outside this range/)).toBeInTheDocument();
   });
 
-  it("draws one row per histogram bin and names the band width", () => {
+  it("draws one column per histogram bin and names the band width", () => {
     renderExplorer(payload());
-    expect(screen.getByText(/Each bar is a \$10,000 band/)).toBeInTheDocument();
-    expect(
-      screen.getByLabelText("$20,000 to $30,000: 35,134 cases"),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Each column is a \$10,000 band/)).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "$20,000 to $30,000" }).closest("tr")?.textContent).toContain("35,134");
   });
 
   it("withholds a state's tails when that state is thin, keeping its median", () => {

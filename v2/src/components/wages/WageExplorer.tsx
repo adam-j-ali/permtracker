@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { SalaryExplorer } from "@/components/tools/SalaryExplorer";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getWageByState, getWageFilterOptions, getWageHistogram, getWageStats } from "@/lib/db/publicData";
@@ -14,7 +16,8 @@ import { binWidth, clampBins, MIN_FOR_MEDIAN } from "@/lib/wageStats";
  * with no JavaScript and a crawler sees real figures; filtering goes through /api/perm-wages, because the database
  * credential must not reach the browser.
  */
-export async function WageExplorer() {
+/** The unfiltered answer: every certified job, every state, every year. Read once a render, for the page's top and the explorer. */
+export const loadWageDefault = cache(async () => {
   const filters = { status: "certified" as const };
   const [options, stats] = await Promise.all([getWageFilterOptions(MIN_FOR_MEDIAN), getWageStats(filters)]);
   const width = binWidth(stats.p5, stats.p95);
@@ -27,6 +30,12 @@ export async function WageExplorer() {
   const { bins, below, above } = clampBins(raw, lo, hi);
   // The no-year choice pools perm_cases (FY2024 on); the picker's older years stand alone, so it names its own years.
   const pooledLabel = fiscalYearSpan(options.fiscalYears.filter((y) => !options.historyYears.includes(y))) ?? undefined;
+  return { options, stats, width, bins, below, above, byState, pooledLabel };
+});
+
+/** `answerAbove`: the page already draws the default answer, so the explorer shows its own only once something is picked. */
+export async function WageExplorer({ answerAbove = false }: { answerAbove?: boolean }) {
+  const { options, stats, width, bins, below, above, byState, pooledLabel } = await loadWageDefault();
   return (
     // useSearchParams needs a boundary. Its fallback is the explorer itself with no filters, so the prerendered page
     // holds the whole tool and nothing jumps at hydration.
@@ -39,6 +48,7 @@ export async function WageExplorer() {
         pooledLabel={pooledLabel}
         initial={{ stats, bins, binWidth: width, below, above, byState }}
         placeFilters
+        answerAbove={answerAbove}
       />
     </SearchParamsBoundary>
   );

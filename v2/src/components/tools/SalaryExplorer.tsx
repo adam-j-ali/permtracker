@@ -3,7 +3,6 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChartTips } from "@/components/data/ChartTips";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { CircleNotchIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
@@ -24,6 +23,8 @@ import { MAX_CITY } from "@/lib/wagePlaceFilters";
 import { SECTOR_GROUPS, sectorGroup } from "@/lib/naicsSectors";
 import { formatDollars, formatInt } from "@/lib/format";
 import { StatePay } from "@/components/tools/StatePay";
+import { WageAnswer } from "@/components/wages/WageAnswer";
+import { FoldCaret } from "@/components/data/Fold";
 import { choiceVariants } from "@/components/ui/choice";
 // A type only: BLS's crosswalk itself stays on the server.
 import type { EarlierSocCode } from "@/lib/socCrosswalk";
@@ -94,6 +95,8 @@ export interface SalaryExplorerProps {
    * column until its backfill has run.
    */
   placeFilters?: boolean;
+  /** The page draws the unfiltered answer above this box: it isn't said again until something is picked. */
+  answerAbove?: boolean;
   /**
    * Offer an employer beside the job (the H-1B lookup). Picking one hands the answer to the page, which reads it from
    * the address and draws it above; the explorer then keeps only its picks. `picked` is the employer in the address,
@@ -195,6 +198,7 @@ export function SalaryExplorer({
   initial,
   initialQuery = explorerQuery({}),
   placeFilters = false,
+  answerAbove = false,
   employerPick,
 }: SalaryExplorerProps) {
   const router = useRouter();
@@ -311,8 +315,6 @@ export function SalaryExplorer({
     setEarlierPicked((was) => ({ ...was, [c.code]: c.title }));
     setParam("soc", c.code);
   };
-
-  const maxBin = Math.max(1, ...data.bins.map((b) => b.count));
 
   return (
     <div className="object">
@@ -580,77 +582,51 @@ export function SalaryExplorer({
 
         {report.showMiddle ? (
           <>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {[
-                { label: "5th percentile", v: data.stats.p5, gated: true },
-                { label: "Median", v: data.stats.p50, gated: false },
-                { label: "Average", v: data.stats.avg, gated: false },
-                { label: "95th percentile", v: data.stats.p95, gated: true },
-              ]
-                .filter((c) => (c.gated ? report.showTails : true))
-                .map((c) => (
-                  <div
-                    key={c.label}
-                    className="min-w-0 flex-1 basis-52 bg-sage p-4 border-2 border-border"
-                  >
-                    <p className="text-sm font-semibold text-muted-foreground">
-                      {keepWhole(c.label)}
-                    </p>{" "}
-                    <p className="mt-1 font-heading text-2xl font-bold leading-none tabular-nums">
-                      {usd(c.v)}
-                    </p>
-                  </div>
-                ))}
-            </div>
-            <p className="mt-3 text-base text-muted-foreground">
-              Half of these {nounPlural} fall between{" "}
-              <b className="font-bold text-foreground tabular-nums">{usd(data.stats.p25)}</b> and{" "}
-              <b className="font-bold text-foreground tabular-nums">{usd(data.stats.p75)}</b>, the
-              25th and 75th percentiles.
-            </p>
-
-            {data.bins.length > 0 ? (
-              <div className="mt-8">
-                <h3 className="font-heading text-xl font-bold">Where the wages land</h3>{" "}
-                <p className="mt-2 text-base text-muted-foreground">
-                  Each bar is a {usd(data.binWidth)} band.
-                  {data.below > 0 || data.above > 0 ? (
-                    <>
-                      {" "}
-                      {formatInt(data.below + data.above)} {nounPlural} sit outside this range and are counted
-                      but not drawn, so the axis isn&apos;t stretched by a handful of outliers.
-                    </>
-                  ) : null}
-                </p>
-                <ChartTips label={`Where the wages land, ${nounPlural} by wage band`} className="mt-4">
-                <ol className="space-y-1">
-                  {data.bins.map((b) => (
-                    // Fragment with an explicit space: mapped siblings arrive
-                    // with nothing between them and would read as one run.
-                    <Fragment key={b.from}>
-                      {" "}
-                      <li
-                        className="grid grid-cols-[6rem_1fr_4rem] items-center gap-2 [&>*]:min-w-0 sm:grid-cols-[8rem_1fr_5rem] sm:gap-3"
-                        aria-label={`${usd(b.from)} to ${usd(b.from + data.binWidth)}: ${formatInt(b.count)} ${nounPlural}`}
-                        data-tip={`${usd(b.from)} to ${usd(b.from + data.binWidth)}\n${formatInt(b.count)} ${nounPlural}`}
-                      >
-                        <span className="text-sm tabular-nums text-muted-foreground">{usd(b.from)}</span>{" "}
-                        <span className="block h-5 w-full border-input bg-sage border">
-                          <span
-                            className="block h-full bg-primary"
-                            style={{ width: `${Math.max((b.count / maxBin) * 100, 1)}%` }}
-                          />
-                        </span>{" "}
-                        <span className="text-right text-sm tabular-nums text-muted-foreground">
-                          {formatInt(b.count)}
-                        </span>
-                      </li>
-                    </Fragment>
-                  ))}
-                </ol>
-                </ChartTips>
+            {answerAbove && held ? null : (
+              <div className="mt-4">
+                <WageAnswer
+                  who={`Half of these ${nounPlural}`}
+                  middle={data.stats.p50!}
+                  bins={data.bins}
+                  binWidth={data.binWidth}
+                  below={data.below}
+                  above={data.above}
+                  nounPlural={nounPlural}
+                />
               </div>
-            ) : null}
+            )}{" "}
+            <details className="group/fold mt-6 border-t-2 border-[var(--object-border)]">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold">
+                Low, average and high pay <FoldCaret />
+              </summary>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {[
+                  { label: "1 in 20 offered less than", v: data.stats.p5, gated: true },
+                  { label: "Half offered less than", v: data.stats.p50, gated: false },
+                  { label: "Average", v: data.stats.avg, gated: false },
+                  { label: "1 in 20 offered more than", v: data.stats.p95, gated: true },
+                ]
+                  .filter((c) => (c.gated ? report.showTails : true))
+                  .map((c) => (
+                    <div
+                      key={c.label}
+                      className="min-w-0 flex-1 basis-52 bg-sage p-4 border-2 border-border"
+                    >
+                      <p className="text-sm font-semibold text-muted-foreground">
+                        {keepWhole(c.label)}
+                      </p>{" "}
+                      <p className="mt-1 font-heading text-2xl font-bold leading-none tabular-nums">
+                        {usd(c.v)}
+                      </p>
+                    </div>
+                  ))}
+              </div>
+              <p className="mt-3 text-base text-muted-foreground">
+                Half of these {nounPlural} fall between{" "}
+                <b className="font-bold text-foreground tabular-nums">{usd(data.stats.p25)}</b> and{" "}
+                <b className="font-bold text-foreground tabular-nums">{usd(data.stats.p75)}</b>.
+              </p>
+            </details>
 
             {data.byState.length > 0 ? (
               <StatePay rows={data.byState} nounPlural={nounPlural} minCases={MIN_FOR_MEDIAN} />

@@ -1,4 +1,4 @@
-import { UpdatesHere } from "@/components/updates/UpdatesHere";
+import { ADD_UPDATES_HREF } from "@/components/updates/UpdatesHere";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PhonePart } from "@/components/ui/phone-part";
 import { SectionFold } from "@/components/ui/section-fold";
@@ -19,7 +19,6 @@ import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts"
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import {
-  AccountCodes,
   BoardKey,
   ContactOutcomes,
   BiometricsLine,
@@ -54,14 +53,12 @@ import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { agencyStepNotes } from "@/lib/agencyStepNotes";
 import { waitPapers } from "@/lib/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
-import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { StepsByStage } from "@/components/community/StepFigures";
 import { STAGE_GROUPS } from "@/lib/stepStages";
 import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces, howSoonHeld } from "@/lib/db/reportedSummary";
-import { formatInt } from "@/lib/format";
+import { formatDays, formatInt } from "@/lib/format";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
-import { stillWaitingShort, typicalWords } from "@/lib/stepTimes";
-import { howSoonFigure, stepTrend, windowText, type ReportedSummary, type SideFigure } from "@/lib/reportedSummary";
+import { howSoonFigure, type ReportedSummary, type SideFigure, type StepFigure } from "@/lib/reportedSummary";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -71,6 +68,8 @@ import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { WaitBars } from "@/components/data/WaitBars";
+import { RoadSwitch } from "@/components/community/RoadSwitch";
+import { UPDATES_PATH } from "@/lib/updateFigures";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -127,7 +126,7 @@ const FAQS = [
   },
   {
     q: "Who can see my timeline?",
-    a: `We check each timeline before it counts. After that your dates count in the anonymous medians beside every other source, and a figure shows once ${METRIC_MIN_N} cases have finished the step. A row of your own is listed only if you tick the box, and only once ${BOARD_OPENS_AT} people have shared (${OFFICE_LIST_OPENS_AT} for one office's list). A row is the month you filed and the days each step took. A case number, an employer or an exact PERM date never shows.`,
+    a: `We check each timeline before it counts. After that your dates count in the anonymous half-way figures beside every other source, and a figure shows once ${METRIC_MIN_N} cases have finished the step. A row of your own is listed only if you tick the box, and only once ${BOARD_OPENS_AT} people have shared (${OFFICE_LIST_OPENS_AT} for one office's list). A row is the month you filed and the days each step took. A case number, an employer or an exact PERM date never shows.`,
   },
   {
     q: "Can I see timelines for one USCIS field office?",
@@ -138,62 +137,42 @@ const FAQS = [
 /** The address that opens "how soon" (below) on a step over the last so many months; its other two picks stay as they open. */
 const howSoonHref = (step: string, months: 1 | 6 | 12) => `?step=${step}&time=${months}#how-soon`;
 
-/**
- * The headline: the three steps people ask about most, each against the 6 months before. The count of cases is the
- * lede's and the last 30 days' green cards sit with the week's approvals (Nov 23 2026: five cells here buried the
- * durations, and the lede already gave the count on the same screen).
- */
-function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: ReadonlySet<string> }) {
-  // Each figure opens "how soon" on its own step, over its own window.
-  const pick = (s: { id: string; windowDays: number | null }, label: string) =>
-    pickable.has(s.id) ? (
-      <IntentLink href={howSoonHref(s.id, (s.windowDays ?? 0) > 200 ? 12 : 6)} className="link inline-flex min-h-11 items-center text-sm font-semibold">
-        Pick a time frame<span className="sr-only">{`: ${label}`}</span>
-      </IntentLink>
-    ) : undefined;
-  const step = (id: string) => summary.steps.find((s) => s.id === id && s.median !== null);
-  const gc = step("i485-gc");
-  const perm = step("perm");
-  const i140 = step("i140-premium");
-  if (!gc && !perm && !i140) return null;
-  // The three bars share one scale from day zero.
-  const max = Math.max(...[gc, perm, i140].map((s) => s?.median ?? 0));
-  const bar = (s: NonNullable<typeof gc>) => <WaitBars label={s.label} rows={[{ key: s.id, days: s.median! }]} max={max} className="max-w-36" />;
-  const half = (s: NonNullable<typeof gc>) =>
-    [s.p25 !== null && s.p75 !== null ? `, ${typicalWords(s.p25, s.p75)}` : "", s.open ? `. ${stillWaitingShort(s.open)}` : ""].join("");
+/** The road's main steps in order, with a plainer name where the summary's own is long. */
+const WORK_ROAD: readonly (readonly [string, string?])[] = [
+  ["pwd"],
+  ["perm", "PERM filed to decided"],
+  ["i140-premium", "PERM-based I-140 with premium"],
+  ["i485-gc", "I-485 filed to green card"],
+];
+/** The family road: the I-485 inside the US, the consulate steps abroad. */
+const FAMILY_ROAD: readonly (readonly [string, string?])[] = [["i130"], ["i485-gc"], ["nvc-interview"], ["consular-visa"]];
+
+/** One road: every step's wait on one scale of days, the longest one said large and drawn in the strong colour. */
+function Road({ steps, road, label }: { steps: readonly StepFigure[]; road: readonly (readonly [string, string?])[]; label: string }) {
+  const rows = road.flatMap(([id, name]) => {
+    const step = steps.find((s) => s.id === id && s.median !== null);
+    return step ? [{ id, label: name ?? step.label, days: step.median! }] : [];
+  });
+  if (!rows.length) return null;
+  const longest = rows.reduce((a, b) => (b.days > a.days ? b : a));
   return (
-    <FigureRow className="mt-8">
-      {gc ? (
-        <Figure kind="community"
-          label="I-485 filed to green card"
-          value={`${formatInt(gc.median!)} days`}
-          more={pick(gc, "I-485 filed to green card")}
-          trend={stepTrend(gc) ?? undefined}
-          visual={bar(gc)}
-          note={`median of ${formatInt(gc.n)} decided in ${windowText(gc.windowDays)}${gc.before ? ", against the 6 months before" : ""}${half(gc)}`}
-        />
-      ) : null}
-      {perm ? (
-        <Figure kind="community"
-          label="PERM filed to decided"
-          value={`${formatInt(perm.median!)} days`}
-          more={pick(perm, "PERM filed to decided")}
-          trend={stepTrend(perm) ?? undefined}
-          visual={bar(perm)}
-          note={`median of ${formatInt(perm.n)} decided in ${windowText(perm.windowDays)}${perm.before ? ", against the 6 months before" : ""}${half(perm)}`}
-        />
-      ) : null}
-      {i140 ? (
-        <Figure kind="community"
-          label="PERM-based I-140 with premium"
-          value={`${formatInt(i140.median!)} days`}
-          more={pick(i140, "PERM-based I-140 with premium")}
-          trend={stepTrend(i140) ?? undefined}
-          visual={bar(i140)}
-          note={`median of ${formatInt(i140.n)} decided in ${windowText(i140.windowDays)}${i140.before ? ", against the 6 months before" : ""}${half(i140)}`}
-        />
-      ) : null}
-    </FigureRow>
+    <>
+      <p className="mt-4 text-lg leading-snug" data-answer="">
+        <b className="block font-heading text-4xl font-black tabular-nums sm:text-5xl">{formatDays(longest.days)}</b>{" "}
+        {keepWhole(`or less for half the people, on the longest step: ${longest.label}.`)}
+      </p>{" "}
+      <WaitBars
+        label={label}
+        className="mt-5"
+        rows={rows.map((r) => ({
+          key: r.id,
+          label: r.label,
+          days: r.days,
+          tone: r.id === longest.id ? ("subject" as const) : ("everyone" as const),
+          tip: `${r.label}\nHalf took ${formatDays(r.days)} or less`,
+        }))}
+      />
+    </>
   );
 }
 
@@ -246,6 +225,7 @@ export default async function GreenCardTimelinesPage() {
     perm: pickable.has("perm") ? howSoonHref("perm", 1) : undefined,
   };
   const familySteps = family ? family.steps.filter((s) => s.median !== null) : [];
+  const familyRoad = familySteps.filter((s) => FAMILY_ROAD.some(([id]) => id === s.id));
   // What each part shut on a phone says under its title: the figure people open it for.
   const familyLead = familySteps.find((s) => s.id === "i485-gc") ?? familySteps[0];
   const familyLine = familyLead ? `${familyLead.label}: half within ${formatInt(familyLead.median!)} days.` : "Counted on their own.";
@@ -295,31 +275,54 @@ export default async function GreenCardTimelinesPage() {
         </p>
       </header>
 
-      {summary ? <Headline summary={summary} pickable={pickable} /> : null}
-
-      {/* The page's action right under the answer cards, still near the top of a phone's screen. */}
-      {board || summary ? (
-        <section className="mt-6 max-w-3xl" aria-labelledby="add-h">
-          <h2 id="add-h" className="sr-only">
-            Add yours
-          </h2>{" "}
-          <p className="text-base leading-relaxed text-soft">
-            <KeepWhole>
-              {`Waiting on ${orList(SHARED_CASES)}? Add your dates. It takes a minute, with no account and no case ` +
-                "number, and we check each timeline before it counts."}
-            </KeepWhole>
-          </p>{" "}
-          <ShareTimeline
-            asylum
-            sharePath="/green-card-timelines"
-            shareLabel="the green card timelines"
-            progress={board && board.total > 0 ? shareProgress(board, "the board's list") : undefined}
-            className="mt-3"
-          />{" "}
-          {ASYLUM_TIMELINES_OPEN ? ASYLUM_LINE : null}
-        </section>
-      ) : null}
-
+      {/* The answer, then the page's one next step beside it (under it on a phone). */}
+      <div className="mt-8 grid grid-cols-1 items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*]:min-w-0">
+        {summary ? (
+          <section aria-labelledby="road-h" data-embed="reported-timelines">
+            <h2 id="road-h" className={SECTION_TITLE}>
+              How long half the people took
+            </h2>{" "}
+            <div className="mt-3">
+              {familyRoad.length ? (
+                <RoadSwitch
+                  work={<Road steps={summary.steps} road={WORK_ROAD} label="Through work, step by step" />}
+                  family={
+                    <>
+                      <Road steps={familyRoad} road={FAMILY_ROAD} label="Through family, step by step" />{" "}
+                      <p className="mt-3 text-base text-muted-foreground">
+                        <KeepWhole>{"In the US you file an I-485; abroad you go through the consulate."}</KeepWhole>
+                      </p>
+                    </>
+                  }
+                />
+              ) : (
+                <Road steps={summary.steps} road={WORK_ROAD} label="Through work, step by step" />
+              )}
+            </div>
+          </section>
+        ) : null}{" "}
+        {board || summary ? (
+          <section aria-labelledby="add-h">
+            <h2 id="add-h" className="sr-only">
+              Add yours
+            </h2>{" "}
+            <p className="text-base leading-relaxed text-soft">
+              <KeepWhole>
+                {`Waiting on ${orList(SHARED_CASES)}? Add your dates. It takes a minute, with no account and no case ` +
+                  "number, and we check each timeline before it counts."}
+              </KeepWhole>
+            </p>{" "}
+            <ShareTimeline
+              asylum
+              sharePath="/green-card-timelines"
+              shareLabel="the green card timelines"
+              progress={board && board.total > 0 ? shareProgress(board, "the board's list") : undefined}
+              className="mt-3"
+            />{" "}
+            {ASYLUM_TIMELINES_OPEN ? ASYLUM_LINE : null}
+          </section>
+        ) : null}
+      </div>
 
       {board || summary ? (
         <>
@@ -351,12 +354,23 @@ export default async function GreenCardTimelinesPage() {
             <ThirtyDayLine month={month} links={monthLinks} className="mt-8 max-w-3xl" />
           ) : null}{" "}
 
-          <section className="mt-10" aria-labelledby="stages-h" data-embed="reported-timelines">
-            <h2 id="stages-h" className={SECTION_TITLE}>
-              How long each step took
-            </h2>{" "}
-            {summary ? (
-              <>
+          {soonStep && stepChoices ? (
+            <section id="how-soon" className="mt-10 scroll-mt-24" aria-labelledby="how-soon-h">
+              <h2 id="how-soon-h" className={SECTION_TITLE}>
+                Pick any step and any time
+              </h2>{" "}
+              <p className="mt-2 mb-4 max-w-2xl text-base text-muted-foreground">
+                How soon people got it: the last month, one month, or your own dates.
+              </p>{" "}
+              <SearchParamsBoundary>
+                <HowSoon step={soonStep} figure={howSoonFigure(soonStep)} choices={stepChoices.steps} today={stepChoices.today} held={soonHeld} />
+              </SearchParamsBoundary>
+            </section>
+          ) : null}
+
+          {summary ? (
+          <section className="mt-10 max-sm:mt-0" aria-labelledby="stages-h">
+            <SectionFold headingId="stages-h" title="How long each step took" line={`One row a step, ${formatInt(summary.steps.filter((s) => s.median !== null).length)} of them, with the change month by month.`} foldOnWide>
                 {/* Whose cases these are stays open, above the bars; how to read a bar is a fold under them. */}
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                   These are employment-based
@@ -372,7 +386,7 @@ export default async function GreenCardTimelinesPage() {
                   <p>
                     Each bar runs from day zero to the day half the cases were done. Each step
                     counts the cases that finished it in the last 6 months, or 12 when 6 hold too few, so older years
-                    don&apos;t outvote this one. The small bars at the right end of a row are the median by the month each
+                    don&apos;t outvote this one. The small bars at the right end of a row show the same half-way wait by the month each
                     case finished.
                   </p>
                 </FinePrint>{" "}
@@ -387,19 +401,6 @@ export default async function GreenCardTimelinesPage() {
                   <PhonePart title="The consulate interview and after" line={besideLine(consulateSide)} row className="sm:mt-0">
                     <div className="max-sm:[&>div]:mt-4 max-sm:[&>div>h3]:sr-only">
                       <BesideTheCase side={consulateSide} title="The consulate interview and after" />
-                    </div>
-                  </PhonePart>
-                ) : null}{" "}
-                {soonStep && stepChoices ? (
-                  <PhonePart title="Pick any step and any time" line={`${formatInt(stepChoices.steps.length)} steps: how soon people got each one.`} row className="sm:mt-0">
-                    <div id="how-soon" className="mt-10 scroll-mt-24 max-sm:mt-4">
-                      <h3 className="font-heading text-xl font-bold sm:text-2xl max-sm:sr-only">Pick any step and any time</h3>{" "}
-                      <p className="mt-2 mb-4 max-w-2xl text-base text-muted-foreground">
-                        How soon people got it: the last month, one month, or your own dates.
-                      </p>{" "}
-                      <SearchParamsBoundary>
-                        <HowSoon step={soonStep} figure={howSoonFigure(soonStep)} choices={stepChoices.steps} today={stepChoices.today} held={soonHeld} />
-                      </SearchParamsBoundary>
                     </div>
                   </PhonePart>
                 ) : null}{" "}
@@ -422,31 +423,18 @@ export default async function GreenCardTimelinesPage() {
                   </Link>
                   .
                 </p>
-              </>
-            ) : (
-              // Every figure here is the hourly build's (scripts/lib_reported_summary.py): without it there's none.
-              <NoteBanner alert className="mt-4 max-w-2xl">
-                <p>The step figures can&apos;t be read right now. Try again in a few minutes.</p>
-              </NoteBanner>
-            )}{" "}
-            {papers && (papers.ead || papers.ap) ? (
-              <p className="mt-5 max-w-2xl text-base leading-relaxed">
-                {keepWhole(`USCIS's own posted times, as of its ${formatAsOf(papers.published)} posting: ${[
-                  papers.ead ? `${papers.ead.months} months for a work permit based on a pending I-485, at the ${papers.ead.office}` : null,
-                  papers.ap ? `${papers.ap.months} months for advance parole` : null,
-                ]
-                  .filter(Boolean)
-                  .join(", and ")}. Each is the time within which it decided 8 cases in 10.`)}{" "}
-                <Link href="/uscis-processing-times" className="link font-bold">
-                  Every time USCIS posts
-                </Link>
-              </p>
-            ) : null}
+            </SectionFold>
           </section>
+          ) : (
+            // Every figure here is the hourly build's (scripts/lib_reported_summary.py): without it there's none.
+            <NoteBanner alert className="mt-4 max-w-2xl">
+              <p>The step figures can&apos;t be read right now. Try again in a few minutes.</p>
+            </NoteBanner>
+          )}
 
           {familySteps.length ? (
             <section className="mt-10 max-sm:mt-0" aria-labelledby="family-h">
-              <SectionFold headingId="family-h" title="Family-based cases" line={familyLine}>
+              <SectionFold headingId="family-h" title="Family-based cases" line={familyLine} foldOnWide>
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                   The same steps for people whose green card comes through a relative, counted on their own and never in
                   the employment-based figures above.
@@ -481,7 +469,8 @@ export default async function GreenCardTimelinesPage() {
           <PhonePart
             title="People with your priority date"
             line={summary?.waiting.open ? `${formatInt(summary.waiting.heard)} people heard from in the last year.` : "Pick your category, country and month."}
-            className="mt-12 sm:mt-0"
+            shutOn="both"
+            row
           >
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <PriorityDateCohorts />
@@ -489,7 +478,7 @@ export default async function GreenCardTimelinesPage() {
           </PhonePart>{" "}
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="waiting-h">
-            <SectionFold headingId="waiting-h" title="Who&apos;s waiting, and where" line={waitingLine}>
+            <SectionFold headingId="waiting-h" title="Who&apos;s waiting, and where" line={waitingLine} foldOnWide>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 {summary?.waiting.open
                   ? `The ${formatInt(summary.waiting.heard)} people heard from in the last year, at the furthest step each reported, then by category and country.`
@@ -516,7 +505,7 @@ export default async function GreenCardTimelinesPage() {
             </SectionFold>
           </section>
 
-          <PhonePart title="Every case people reported, from every source" line={reported ? `${formatInt(reported.people)} people\u2019s cases, each counted once.` : undefined} row>
+          <PhonePart title="Every case people reported, from every source" line={reported ? `${formatInt(reported.people)} people\u2019s cases, each counted once.` : undefined} row shutOn="both">
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <ReportedOverview overview={reported} counted={summary?.headline.cases ?? null} />
             </div>
@@ -525,7 +514,7 @@ export default async function GreenCardTimelinesPage() {
           {board ? (
           <>
           <section className="mt-12 max-sm:mt-0" aria-labelledby="board-h">
-            <SectionFold headingId="board-h" title="Timelines shared here" line={`${formatInt(board.total)} shared on this site, ${formatInt(board.shared)} of them listed.`}>
+            <SectionFold headingId="board-h" title="Timelines shared here" line={`${formatInt(board.total)} shared on this site, ${formatInt(board.shared)} of them listed.`} foldOnWide>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. They join the figures above five at a time, so no figure gives one person away. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
               </p>{" "}
@@ -580,7 +569,7 @@ export default async function GreenCardTimelinesPage() {
           </section>
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="rfe-h">
-            <SectionFold headingId="rfe-h" title="Requests for evidence" line={rfeLine}>
+            <SectionFold headingId="rfe-h" title="Requests for evidence" line={rfeLine} foldOnWide>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 {rfeLead ? "What the RFEs on the timelines shared here asked about, and how they ended." : "How the RFEs on the timelines shared here ended."} It&apos;s
                 self-reported, and people who got one are likelier to say so than people who didn&apos;t. It isn&apos;t a rate.
@@ -592,28 +581,29 @@ export default async function GreenCardTimelinesPage() {
             </SectionFold>
           </section>
 
-          {/* Optional: a backend older than Nov 17 2026 sends no codes and no third-FTA0 count. */}
-          {board.codes?.length || board.thirdFta0?.reported ? (
-            <section className="mt-12 max-sm:mt-0" aria-labelledby="codes-h">
-              <PhoneFold anchored row title={<h2 id="codes-h" className={SECTION_TITLE}>
-                Account updates
-              </h2>}>
-                {board.thirdFta0 ? (
-                  <div className="mt-4">
-                    <ThirdFta0Line r={board.thirdFta0} />
-                  </div>
-                ) : null}{" "}
-                <AccountCodes codes={board.codes ?? []} where="shared timelines" className="mt-4" />
-              </PhoneFold>
-            </section>
-          ) : null}
-
-          <UpdatesHere group="all" />{" "}
+          <div id="codes-h" className="scroll-mt-24">
+            <PhonePart shutOn="both" row title="Silent updates before a decision" line="Changes USCIS makes in an account without sending a notice.">
+              {/* Optional: a backend older than Nov 17 2026 sends no third-FTA0 count. */}
+              {board.thirdFta0 ? (
+                <div className="mt-4">
+                  <ThirdFta0Line r={board.thirdFta0} />
+                </div>
+              ) : null}{" "}
+              <p className="mt-2">
+                <IntentLink href={UPDATES_PATH} className="link inline-flex min-h-11 items-center font-bold">
+                  Every silent update, by office and country
+                </IntentLink>{" "}
+                <IntentLink href={ADD_UPDATES_HREF} className="link ml-5 inline-flex min-h-11 items-center font-bold">
+                  Add your updates
+                </IntentLink>
+              </p>
+            </PhonePart>
+          </div>{" "}
 
           {/* Optional: a backend older than Nov 18 2026 sends no contacts and no interview answers. */}
           {board.contacts?.some((o) => o.reported > 0) || summary?.interviews || family?.interviews || board.familyInterviews || board.biometrics || board.coveredInterviews ? (
             <section className="mt-12 max-sm:mt-0" aria-labelledby="contacts-h">
-              <PhoneFold anchored row title={<h2 id="contacts-h" className={SECTION_TITLE}>
+              <PhoneFold anchored row shutOn="both" title={<h2 id="contacts-h" className={SECTION_TITLE}>
                 Interviews, and what people did to move a case
               </h2>}>
                 <InterviewShares
@@ -656,7 +646,11 @@ export default async function GreenCardTimelinesPage() {
         </section>
       )}
 
-      <TimelinePictureLink className="mt-12" note="Saved your dates on this page? Choose Make a picture under Your timeline." />
+      <PhonePart shutOn="both" title="Share your timeline as a picture" line="One picture per form, never your receipt number or name.">
+        <div className="[&>section]:mt-4 [&_h2]:sr-only">
+          <TimelinePictureLink note="Saved your dates on this page? Choose Make a picture under Your timeline." />
+        </div>
+      </PhonePart>
 
       <details className="group/fold mt-10 max-w-3xl border-t-2 border-border pt-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
@@ -666,11 +660,11 @@ export default async function GreenCardTimelinesPage() {
         <div className="mt-3 space-y-3 text-base leading-relaxed text-soft">
           <p>
             <b>They aren&apos;t a sample of everyone.</b> People with a fast or a stuck case are likelier to add their
-            dates than people whose case went as expected, and nobody can check a date after PERM. Read a median here
+            dates than people whose case went as expected, and nobody can check a date after PERM. Read a figure here
             as what the people who reported saw. It doesn&apos;t say what will happen to a case.
           </p>{" "}
           <p>
-            <b>USCIS publishes its own medians.</b> For the office-wide picture, see{" "}
+            <b>USCIS publishes its own times.</b> For the office-wide picture, see{" "}
             <Link href="/uscis-processing-times" className="font-bold link">
               USCIS processing times
             </Link>
@@ -681,16 +675,33 @@ export default async function GreenCardTimelinesPage() {
             <KeepWhole>{", which decides when an I-485 can be filed at all."}</KeepWhole>
           </p>{" "}
           <p>
-            <b><KeepWhole>{"Premium and regular I-140s are kept apart"}</KeepWhole></b>, because a median across both describes neither. A
+            <b><KeepWhole>{"Premium and regular I-140s are kept apart"}</KeepWhole></b>, because one figure across both describes neither. A
             timeline that doesn&apos;t say is left out of both.
           </p>
         </div>
       </details>
 
       <ReportedRowsLink set="reported-cases">See every reported case, date by date</ReportedRowsLink>{" "}
-      <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} foldOnPhone />{" "}
+      <PhonePart shutOn="both" row title="The agencies' own figures" line="What DOL, USCIS and the State Department publish for the same steps.">
+        <div className="[&>section]:mt-4 [&>section]:border-t-0 [&>section]:pt-0 [&>section>span]:hidden [&_h2]:sr-only">
+          <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} />
+        </div>{" "}
+        {papers && (papers.ead || papers.ap) ? (
+              <p className="mt-5 max-w-2xl text-base leading-relaxed">
+                {keepWhole(`USCIS's own posted times, as of its ${formatAsOf(papers.published)} posting: ${[
+                  papers.ead ? `${papers.ead.months} months for a work permit based on a pending I-485, at the ${papers.ead.office}` : null,
+                  papers.ap ? `${papers.ap.months} months for advance parole` : null,
+                ]
+                  .filter(Boolean)
+                  .join(", and ")}. Each is the time within which it decided 8 cases in 10.`)}{" "}
+                <Link href="/uscis-processing-times" className="link font-bold">
+                  Every time USCIS posts
+                </Link>
+              </p>
+            ) : null}
+      </PhonePart>{" "}
       <section className="mt-12 max-sm:mt-0 max-w-3xl">
-        <PhoneFold anchored row title={<h2 className={SECTION_TITLE}>Questions about these timelines</h2>}>
+        <PhoneFold anchored row shutOn="both" title={<h2 className={SECTION_TITLE}>Questions about these timelines</h2>}>
           <FaqList items={FAQS} />
         </PhoneFold>
       </section>{" "}
