@@ -43,6 +43,8 @@ export interface CaseListRowProps {
   selectionMode?: boolean;
   /** The extra dates the person picked to see on every row. */
   columns?: readonly ListColumn[];
+  /** Whether the list shows the last USCIS update column (some row has one). */
+  showUpdate?: boolean;
   onDeleteRequest?: (caseId: string, caseName: string) => void;
   onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
@@ -55,6 +57,7 @@ export const CaseListRow = memo(function CaseListRow({
   onSelect,
   selectionMode = false,
   columns = NO_COLUMNS,
+  showUpdate = false,
   onDeleteRequest,
   onArchiveRequest,
 }: CaseListRowProps) {
@@ -80,7 +83,7 @@ export const CaseListRow = memo(function CaseListRow({
       className={cn(
         "relative flex min-h-16 items-center gap-x-3 gap-y-2 border-b border-border py-3 pl-5 pr-4 transition-colors hover:bg-accent max-sm:flex-wrap",
         // The picked dates take a line of their own until the row is wide enough for columns.
-        columns.length > 0 && "max-xl:flex-wrap",
+        (columns.length > 0 || showUpdate) && "max-xl:flex-wrap",
         isSelected && "bg-tint",
       )}
     >
@@ -127,7 +130,7 @@ export const CaseListRow = memo(function CaseListRow({
           {keepWhole(stage?.label)}
         </p>
       </div>
-      {columns.length > 0 ? (
+      {columns.length > 0 || showUpdate ? (
         <dl className="order-last flex basis-full flex-wrap gap-x-6 gap-y-1 text-sm xl:order-none xl:shrink-0 xl:basis-auto xl:flex-nowrap xl:gap-4 xl:text-right">
           {LIST_COLUMNS.filter(({ id }) => columns.includes(id)).map(({ id, label }) => {
             const day = c.dates[id];
@@ -141,6 +144,7 @@ export const CaseListRow = memo(function CaseListRow({
               <div key={id} aria-hidden="true" className="hidden xl:block xl:w-28" />
             );
           })}
+          {showUpdate ? <LastUpdateCell update={c.uscisUpdate} /> : null}
         </dl>
       ) : null}
       {open && c.nextDeadline ? (
@@ -182,3 +186,18 @@ export const CaseListRow = memo(function CaseListRow({
     </div>
   );
 });
+
+/** The last USCIS update on a case: its day, silent in blue, and whose account showed it when the firm didn't save it. */
+function LastUpdateCell({ update }: { update: CaseCardData["uscisUpdate"] }) {
+  if (!update?.lastOn) return <div aria-hidden="true" className="hidden xl:block xl:w-36" />;
+  return (
+    <div className="flex gap-2 xl:block xl:w-36">
+      <dt className="text-muted-foreground">Last USCIS update</dt>{" "}
+      <dd>
+        <span className="font-mono">{formatDeadlineDate(update.lastOn)}</span>
+        {update.silent ? <span className="text-data-info-ink">{" "}silent</span> : null}
+        {update.from === "client" ? <span className="text-muted-foreground">{" "}shown by client</span> : null}
+      </dd>
+    </div>
+  );
+}

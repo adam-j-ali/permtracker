@@ -446,6 +446,13 @@ export function sortCases(
         break;
       }
 
+      case "uscisUpdate": {
+        const nullResult = compareNullsLast(a.uscisUpdate?.lastOn, b.uscisUpdate?.lastOn);
+        if (nullResult !== undefined) return nullResult;
+        comparison = a.uscisUpdate!.lastOn!.localeCompare(b.uscisUpdate!.lastOn!);
+        break;
+      }
+
       case "favorites":
         // Favorites first (true before false)
         // When a is favorite and b is not, a comes first (-1)

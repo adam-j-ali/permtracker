@@ -317,6 +317,8 @@ function CaseManagerCases() {
   // How many cases each stage holds, the dashboard's own count: the one-tap filters offer only stages with a case.
   const stages = useQuery(api.dashboard.getSummary);
   const visas = useQuery(api.visaStatus.mine);
+  // Whether any case has a saved or shown USCIS account: only then is the last update offered as a sort and a filter.
+  const hasUpdates = (useQuery(api.firmUpdates.lastUpdatesForFirm)?.length ?? 0) > 0;
   const groups = useGroupNames();
   const customOrderData = useQuery(api.userCaseOrder.getCaseOrder);
   const saveCaseOrderMutation = useMutation(api.userCaseOrder.saveCaseOrder);
@@ -371,6 +373,7 @@ function CaseManagerCases() {
         prev.favoritesOnly === urlFilters.favoritesOnly &&
         prev.duplicatesOnly === urlFilters.duplicatesOnly &&
         prev.atNvc === urlFilters.atNvc &&
+        prev.uscisUpdates === urlFilters.uscisUpdates &&
         prev.visaStatus === urlFilters.visaStatus &&
         prev.activeOnly === urlFilters.activeOnly &&
         prev.kind === urlFilters.kind &&
@@ -1215,6 +1218,7 @@ function CaseManagerCases() {
         cw1Open={cw1Open}
         stages={stages}
         visas={visas}
+        hasUpdates={hasUpdates}
         groups={managing ? groups : undefined}
       />
 

@@ -948,7 +948,8 @@ export default defineSchema({
       v.literal("status"),
       v.literal("pwdFiled"),
       v.literal("etaFiled"),
-      v.literal("i140Filed")
+      v.literal("i140Filed"),
+      v.literal("uscisUpdate")
     ),
     baseSortOrder: v.union(v.literal("asc"), v.literal("desc")),
     // Timestamps

@@ -6,6 +6,7 @@
  * and create-tools.ts reads those. Tool names: convex/lib/chatTools.ts.
  */
 
+import { USCIS_UPDATE_FILTERS } from "@convex/lib/caseListTypes";
 import { QUARTERLY_FAMILIES } from '@/lib/api/quarterlyFamilies';
 import { tool } from 'ai';
 import { z } from 'zod';
@@ -121,6 +122,7 @@ const LIST_FILTER_SHAPE = {
   favoritesOnly: z.boolean().optional().describe('Bookmarked cases only'),
   duplicatesOnly: z.boolean().optional().describe('Only cases marked as duplicates'),
   atNvc: z.boolean().optional().describe('Only cases waiting on the National Visa Center'),
+  uscisUpdates: z.enum(USCIS_UPDATE_FILTERS).optional().describe('By the last USCIS account update saved or shown: in the last 7 days, 30 days, or none saved'),
   visaStatus: z
     .enum(VISA_STATUSES.map((s) => s.key) as [VisaStatusKey, ...VisaStatusKey[]])
     .optional()

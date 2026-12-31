@@ -2,6 +2,7 @@
  * The newest USCIS account update on each of a firm's cases, from what the firm saved itself and what a client chose to
  * show it (convex/firmUpdates.ts). Pure.
  */
+import type { UscisUpdateFilter } from "./caseListTypes";
 import { daysBetween } from "./time";
 
 export interface UpdateSeen {
@@ -34,4 +35,10 @@ export function lastUpdate(saved: readonly UpdateSeen[] | null, shown: readonly 
     month: within(30),
     from: saved && shown ? "both" : shown ? "client" : "firm",
   };
+}
+
+/** Whether a case passes the list's filter; "none" is every case with no update saved or shown. */
+export function matchesUpdates(u: LastUpdate | undefined, filter: UscisUpdateFilter): boolean {
+  if (filter === "none") return !u?.lastOn;
+  return (filter === "week" ? u?.week : u?.month) ? true : false;
 }

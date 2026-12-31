@@ -3,6 +3,7 @@
  * Extracted from CasesPageClient.tsx for cleaner separation.
  */
 
+import { USCIS_UPDATE_FILTERS } from "@convex/lib/caseListTypes";
 import { isKindFilter } from "@convex/lib/road/caseRoadView";
 import { visaStatus, type VisaStatusKey } from "@convex/lib/visaStatus";
 import { cleanListColumns, type ListColumn } from "@/components/cases/listColumns";
@@ -200,6 +201,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
   const kindParam = searchParams.get("kind");
   const kind = isKindFilter(kindParam) ? kindParam : undefined;
   const visa = visaStatus(searchParams.get("visa"));
+  const updates = USCIS_UPDATE_FILTERS.find((f) => f === searchParams.get("updates"));
 
   return {
     status: status || undefined,
@@ -209,6 +211,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
     duplicatesOnly: duplicatesOnly || undefined,
     ...(searchParams.get("nvc") === "true" ? { atNvc: true } : {}),
     ...(visa ? { visaStatus: visa.key as VisaStatusKey } : {}),
+    ...(updates ? { uscisUpdates: updates } : {}),
     activeOnly,
     ...(kind ? { kind } : {}),
   };
@@ -246,6 +249,7 @@ export function caseListFilterArgs(filters: CaseListFilters) {
     duplicatesOnly: filters.duplicatesOnly,
     ...(filters.atNvc ? { atNvc: true } : {}),
     ...(filters.visaStatus ? { visaStatus: filters.visaStatus } : {}),
+    ...(filters.uscisUpdates ? { uscisUpdates: filters.uscisUpdates } : {}),
     ...(filters.group ? { group: filters.group } : {}),
     activeOnly: filters.activeOnly,
     kind: filters.kind,
