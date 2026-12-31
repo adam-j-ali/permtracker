@@ -146,6 +146,62 @@ export function parseUpdatesAsk(params: { get: (name: string) => string | null }
   return kind ? { code: kind } : "all";
 }
 
+/** A group of fewer people than this says too little about one person's own case. */
+export const NEAREST_PEOPLE = 20;
+
+/** Where somebody's own case sits: its field office, its category and the form the updates are on. */
+export interface UpdatesAt {
+  office?: string;
+  category?: string;
+  form?: string;
+}
+
+/** A case's category as the stored groups spell it; an NIW and an EB-3 other worker have groups of their own. */
+export function updateCategory(ebCategory: string | null | undefined): string | undefined {
+  if (!ebCategory) return undefined;
+  const special: Record<string, string> = { "EB-2-NIW": "eb2-niw", "EB-3-other": "eb3-ew", "EB-3-professional": "eb3", "EB-3-skilled": "eb3" };
+  return special[ebCategory] ?? (/^EB-\d[A-C]?$/.test(ebCategory) ? ebCategory.replace("-", "").toLowerCase() : undefined);
+}
+
+/** The groups a case belongs to, the closest first: its office with its category, its office, its category, its form, everyone. */
+export function nearestGroups({ office, category, form }: UpdatesAt): UpdatesGroup[] {
+  return [
+    ...(office && category ? [{ office, category }] : []),
+    ...(office ? [{ office }] : []),
+    ...(category ? [{ category }] : []),
+    ...(form ? [{ form }] : []),
+    "all" as const,
+  ];
+}
+
+export interface NearestUpdates {
+  group: UpdatesGroup;
+  figures: UpdateFigures;
+}
+
+/** The closest group with NEAREST_PEOPLE or more, read one at a time and stopping there; null when none has. */
+export async function nearestUpdates(at: UpdatesAt, read: (group: UpdatesGroup) => Promise<UpdateFigures | null>): Promise<NearestUpdates | null> {
+  for (const group of nearestGroups(at)) {
+    const figures = await read(group);
+    if (figures && figures.people >= NEAREST_PEOPLE) return { group, figures };
+  }
+  return null;
+}
+
+/** The case an address describes (`?nearest=1&office=&category=&form=`), or null when a value isn't one this can be. */
+export function parseNearestAsk(params: { get: (name: string) => string | null }): UpdatesAt | null {
+  const at: UpdatesAt = {};
+  for (const name of ["office", "category", "form"] as const) {
+    const value = params.get(name);
+    if (!value) continue;
+    if (!ASKED[name]!.test(value)) return null;
+    at[name] = value;
+  }
+  return at;
+}
+
+export const nearestQuery = (at: UpdatesAt): string => new URLSearchParams({ nearest: "1", ...at }).toString();
+
 /** A group's pick as address words; "" for everyone. */
 export function updatesQuery(group: UpdatesGroup): string {
   if (group === "all") return "";
