@@ -556,6 +556,7 @@ describe("the functions that let a colleague in", () => {
         "cases.toggleFavorite",
         "cases.togglePinned",
         "cases.update",
+        "chatCaseData.casesNamed",
         "chatCaseData.queryCases",
         "clientAsks.ask",
         "clientAsks.forFirm",

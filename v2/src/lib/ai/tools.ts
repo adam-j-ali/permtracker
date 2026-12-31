@@ -1245,7 +1245,7 @@ export const UpdateCaseInputSchema = z.object({
     .optional()
     .describe('A new RFI from DOL. Its due date is filled in as received + 30 days unless the letter\'s own day is given. Only one open RFI at a time.'),
   rfiResponseDueDate: ISODateString.optional().describe('Sets the open RFI\'s due date to the day printed on DOL\'s letter'),
-  rfiResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFI as answered on this date'),
+  rfiResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFI as answered on this date, or corrects the day of the newest answered one'),
   addRfe: z
     .object({
       receivedDate: ISODateString,
@@ -1256,7 +1256,7 @@ export const UpdateCaseInputSchema = z.object({
     })
     .optional()
     .describe('A new RFE from USCIS. Only one open RFE per form at a time.'),
-  rfeResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFE as answered on this date'),
+  rfeResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFE as answered on this date, or corrects the day of the newest answered one'),
   rfeForm: z
     .enum(ASSISTANT_RFE_FORMS)
     .optional()

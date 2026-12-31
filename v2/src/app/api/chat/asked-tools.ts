@@ -82,10 +82,10 @@ const MESSAGES_READ = 3;
 type Said = { role?: string; parts?: readonly { type: string; text?: string }[] };
 
 /** The person's latest words, newest messages only. */
-export function latestWords(messages: readonly Said[]): string {
+export function latestWords(messages: readonly Said[], howMany = MESSAGES_READ): string {
   return messages
     .filter((m) => m.role === "user")
-    .slice(-MESSAGES_READ)
+    .slice(-howMany)
     .flatMap((m) => m.parts ?? [])
     .map((p) => (p.type === "text" ? (p.text ?? "") : ""))
     .join("\n");

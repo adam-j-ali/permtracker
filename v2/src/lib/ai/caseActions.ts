@@ -42,7 +42,7 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, RFI_DUE_DAYS, firstStageOf, petitionFormOf } from '@/lib/perm';
 import { dolRequestsLeft, requestsLeft } from '@convex/lib/perm/openRequests';
-import { GREEN_CARD_RFE_FORMS, rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
+import { GREEN_CARD_RFE_FORMS, rfeEntriesOn, rfeFormsFor, rfeFormWords, withoutOwnFilingRequests, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { LATER_DECISION_DAYS_CLOSED, LATER_DECISION_FIELDS, LATER_DECISION_LABELS, LATER_DECISIONS_OPEN, laterDecisionsRefused, type LaterDecisionKind } from '@convex/lib/laterDecisions';
 import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
@@ -517,6 +517,22 @@ function laterDecisionRefusal(params: UpdateCaseInput, current: CaseDoc): string
   return laterDecisionsRefused(params, true, kind, current);
 }
 
+/** Marks the newest open request answered on `on`; with none open, corrects the day of the newest answered one. */
+function answerRequest(
+  kind: 'RFI' | 'RFE',
+  entries: { receivedDate: string; responseSubmittedDate?: string }[],
+  on: string,
+): { ask: string } | { line: string } {
+  const newest = [...entries].sort((a, b) => b.receivedDate.localeCompare(a.receivedDate));
+  const e = newest.find((x) => !x.responseSubmittedDate) ?? newest[0];
+  if (!e) return { ask: `This case has no ${kind} to mark answered.` };
+  if (on < e.receivedDate) return { ask: `The ${kind} response date is before the ${kind} was received.` };
+  if (e.responseSubmittedDate === on) return { ask: `The ${kind} received ${day(e.receivedDate)} already shows as answered ${day(on)}.` };
+  const line = `${kind} received ${day(e.receivedDate)}: answered ${e.responseSubmittedDate ? `${day(e.responseSubmittedDate)} to ` : ''}${day(on)}`;
+  e.responseSubmittedDate = on;
+  return { line };
+}
+
 /**
  * The mutation arguments and plain-words changes for an update, before the
  * stage and rule checks. Exported for tests; `prepareUpdateCase` is the entry.
@@ -622,11 +638,9 @@ export function buildCaseUpdate(
       }
     }
     if (params.rfiResponseSubmittedDate) {
-      const open = list.filter((e) => !e.responseSubmittedDate).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
-      if (!open) return ask('This case has no open RFI to mark answered.');
-      if (params.rfiResponseSubmittedDate < open.receivedDate) return ask('The RFI response date is before the RFI was received.');
-      open.responseSubmittedDate = params.rfiResponseSubmittedDate;
-      changes.push(`RFI received ${day(open.receivedDate)}: answered ${day(params.rfiResponseSubmittedDate)}`);
+      const answer = answerRequest('RFI', list, params.rfiResponseSubmittedDate);
+      if ('ask' in answer) return ask(answer.ask);
+      changes.push(answer.line);
     }
     if (params.addRfi) {
       // One its form's decision ended doesn't stand in the way (openRequests.ts), nor does adding an answered one.
@@ -662,15 +676,15 @@ export function buildCaseUpdate(
     if (params.rfeForm && !own.includes(params.rfeForm)) {
       return ask(`This case can't have an RFE on the ${rfeFormWords(params.rfeForm, petition)}. It can have one on ${own.map((f) => `the ${rfeFormWords(f, petition)}`).join(' or ')}.`);
     }
-    const openOn = (form: RfeEntryForm) => rfeEntriesOn(list, form).filter((e) => !e.responseSubmittedDate);
+    // Never a request the assistant doesn't read (rfeForms.ts), by name or by change.
+    const readable = () => withoutOwnFilingRequests(caseBasisOf(current), list);
+    const openOn = (form: RfeEntryForm) => rfeEntriesOn(readable(), form).filter((e) => !e.responseSubmittedDate);
     if (params.rfeResponseSubmittedDate) {
       const forms = params.rfeForm ? [params.rfeForm] : own.filter((f) => openOn(f).length > 0);
       if (forms.length > 1) return ask(`This case has an open RFE on each of these: ${forms.map((f) => `the ${rfeFormWords(f, petition)}`).join(', ')}. Ask which was answered (rfeForm).`);
-      const open = forms.length === 0 ? undefined : openOn(forms[0]!).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
-      if (!open) return ask('This case has no open RFE to mark answered.');
-      if (params.rfeResponseSubmittedDate < open.receivedDate) return ask('The RFE response date is before the RFE was received.');
-      open.responseSubmittedDate = params.rfeResponseSubmittedDate;
-      changes.push(`RFE received ${day(open.receivedDate)}: answered ${day(params.rfeResponseSubmittedDate)}`);
+      const answer = answerRequest('RFE', forms.length === 1 ? rfeEntriesOn(readable(), forms[0]!) : readable(), params.rfeResponseSubmittedDate);
+      if ('ask' in answer) return ask(answer.ask);
+      changes.push(answer.line);
     }
     if (params.addRfe) {
       const form: RfeEntryForm = params.rfeForm ?? own[0]!;
@@ -867,10 +881,14 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
   };
 }
 
+/** A stored list comes back with each entry's fields in another order, which isn't a difference. */
+const inOrder = (_key: string, v: unknown): unknown =>
+  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v;
+
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === null || a === '') a = undefined;
   if (b === null || b === '') b = undefined;
-  if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+  if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify(a ?? [], inOrder) === JSON.stringify(b ?? [], inOrder);
   return a === b;
 }
 
@@ -1633,8 +1651,42 @@ export const ACTION_TOOLS = [
 
 export type ActionTool = (typeof ACTION_TOOLS)[number];
 
+/** What the newest message says about which case it means. */
+export interface MeantCase {
+  /** The newest message alone. */
+  words: string;
+  /** The name the assistant last looked for in this reply and found no case under. */
+  missed?: string;
+}
+
+/** The answer when a change to one case isn't for the case the person named: the open page's case taken for another. */
+async function notTheirCase(params: unknown, token: string, meant: MeantCase): Promise<Answer | null> {
+  const caseId = (params as { caseId?: unknown } | null)?.caseId;
+  if (!meant.words.trim() || typeof caseId !== 'string' || !CONVEX_ID.test(caseId)) return null;
+  const named = await fetchQuery(api.chatCaseData.casesNamed, { caseId: caseId as Id<'cases'>, words: meant.words }, { token }).catch(orNull('casesNamed'));
+  if (!named || named.thisOne) return null;
+  const nothing = { changed: false, needsInfo: true };
+  if (named.others.length > 0) {
+    return {
+      kind: 'answer',
+      response: {
+        ...nothing,
+        message: "Nothing was changed: this caseId isn't the case the person named. Make the change on the one they named, or ask which when there are several.",
+        theyNamed: named.others.map((c) => ({ caseId: c.caseId, case: caseLabel(c) })),
+      },
+    };
+  }
+  if (!meant.missed) return null;
+  return {
+    kind: 'answer',
+    response: { ...nothing, message: `Nothing was changed: no case of theirs matches "${meant.missed}". Tell them that and ask which case they mean. Never use the open page's case instead.` },
+  };
+}
+
 /** `said` is the person's own latest words: the only place an address to write to may come from. */
-export async function prepareAction(toolName: ActionTool, params: unknown, token: string, said = ''): Promise<Prepared> {
+export async function prepareAction(toolName: ActionTool, params: unknown, token: string, said = '', meant: MeantCase = { words: '' }): Promise<Prepared> {
+  const notTheirs = await notTheirCase(params, token, meant);
+  if (notTheirs) return notTheirs;
   switch (toolName) {
     case 'createCase':
       return prepareCreateCase(params as CreateCaseInput, token);
@@ -1827,12 +1879,12 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       const after = await readCaseOrUnreadable(String(args.id), token);
       if (after === UNREADABLE) {
         // The delete ran (it throws when it fails); only the check that it's gone couldn't be made.
-        return outcome(true, `The delete ran, ${NOT_CONFIRMED}`, { caseId: args.id, action: 'permanently_deleted', deletedIds: [args.id] });
+        return outcome(true, `The delete ran, ${NOT_CONFIRMED}`, { caseId: args.id, action: 'case_deleted', deletedIds: [args.id] });
       }
       const gone = after === null;
       return outcome(gone, gone ? `Deleted ${before ? caseLabel(before) : 'the case'}. ${caseRestoreLine(1)}` : "The case wasn't deleted.", {
         caseId: args.id,
-        action: 'permanently_deleted',
+        action: 'case_deleted',
         ...(gone ? { deletedIds: [args.id] } : {}),
       });
     }
@@ -1887,7 +1939,7 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       const r = await inBatches(ids, BULK_DELETE_BATCH, (batch) => fetchMutation(api.cases.bulkRemove, { ids: batch }, { token }));
       const restorable = r.successCount > 0 ? ` ${caseRestoreLine(r.successCount)}` : '';
       return outcome(r.failedCount === 0, `${bulkMessage('Deleted', r, ids.length)}${restorable}`, {
-        action: 'bulk_permanently_deleted',
+        action: 'cases_deleted',
         // The ones that went, for the Undo message (some of a bulk delete can fail).
         deletedIds: r.answers.flatMap((a) => a.deletedIds ?? []),
         successCount: r.successCount,

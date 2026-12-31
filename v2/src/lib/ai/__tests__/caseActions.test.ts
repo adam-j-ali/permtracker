@@ -706,3 +706,59 @@ describe('what a removed request tells the assistant', () => {
     expect(removing({})).toMatch(/I-140.*Ability to pay.*Tax returns/);
   });
 });
+
+describe('the answered day of a request', () => {
+  const rfi = { id: 'rfi_a', receivedDate: '2026-12-03', responseDueDate: '2027-01-02', createdAt: 1 };
+  const change = (on: string, before: Doc<'cases'>) => {
+    const out = buildCaseUpdate(params({ rfiResponseSubmittedDate: on }), before);
+    return 'kind' in out ? JSON.stringify(out) : { line: out.changes.join(' '), list: out.args.rfiEntries };
+  };
+
+  it('is corrected when the request was already answered, never added as a second request', () => {
+    const before = caseDoc({ rfiEntries: [{ ...rfi, responseSubmittedDate: '2026-12-29' }] } as never);
+    expect(change('2026-12-30', before)).toEqual({
+      line: 'RFI received Dec 3, 2026: answered Dec 29, 2026 to Dec 30, 2026',
+      list: [{ ...rfi, responseSubmittedDate: '2026-12-30' }],
+    });
+    expect(change('2026-12-29', before)).toMatch(/already shows as answered Dec 29, 2026/);
+  });
+
+  it("is read back as saved when the stored entry's fields come in another order", async () => {
+    const stored = caseDoc({ rfiEntries: [{ responseSubmittedDate: '2026-12-29', receivedDate: '2026-12-03', responseDueDate: '2027-01-02', id: 'rfi_a', createdAt: 1 }] } as never);
+    fetchMutation.mockResolvedValue(null);
+    fetchQuery.mockResolvedValue(stored);
+    const out = await runAction('updateCase', { id: ID, rfiEntries: [{ ...rfi, responseSubmittedDate: '2026-12-29' }] }, 't');
+    expect(out.result).toMatchObject({ success: true, notSaved: [] });
+  });
+
+  it("never names or answers a request the assistant doesn't read", () => {
+    const before = caseDoc({ caseBasis: 'o1', rfeEntries: [{ id: 'rfe_a', receivedDate: '2026-06-01', responseDueDate: '2026-08-28', form: 'I-129', createdAt: 1 }] } as never);
+    const out = buildCaseUpdate(params({ rfeResponseSubmittedDate: '2026-07-01' }), before);
+    expect(JSON.stringify(out)).not.toContain('2026-06-01');
+    expect(out).toMatchObject({ kind: 'answer' });
+  });
+});
+
+describe('the case a message names', () => {
+  const meant = { words: 'P. Venter also had a radio ad on September 3' };
+  const other = { caseId: 'k577zsgc2hqkypgjp070hhnh458other', employerName: 'Northwind Analytics', beneficiaryIdentifier: 'P. Venter', positionTitle: 'Data Lead' };
+
+  it('is the only one changed: the open page is never taken for it', async () => {
+    fetchQuery.mockResolvedValue({ thisOne: false, others: [other] });
+    const out = await prepareAction('archiveCase', { caseId: ID }, 't', '', meant);
+    expect(out).toMatchObject({ kind: 'answer', response: { changed: false, theyNamed: [{ caseId: other.caseId }] } });
+  });
+
+  it("isn't swapped for the open page's when no case has that name", async () => {
+    fetchQuery.mockResolvedValue({ thisOne: false, others: [] });
+    const out = await prepareAction('archiveCase', { caseId: ID }, 't', '', { words: 'Close the case for Globex', missed: 'Globex' });
+    expect(JSON.stringify(out)).toContain('no case of theirs matches');
+  });
+
+  it('goes ahead when the message names this one, or nobody', async () => {
+    for (const thisOne of [true, false]) {
+      fetchQuery.mockReset().mockResolvedValueOnce({ thisOne, others: [] }).mockResolvedValueOnce(caseDoc());
+      expect(await prepareAction('archiveCase', { caseId: ID }, 't', '', { words: 'close it' })).toMatchObject({ kind: 'plan' });
+    }
+  });
+});

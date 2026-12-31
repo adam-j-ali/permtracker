@@ -10,6 +10,7 @@
  */
 
 import { shownWorker, WORKER_PLACEHOLDER } from "./lib/caseLabel";
+import { casesNamedIn } from "./lib/namedCases";
 import { FUZZY_MATCH_MIN, everyWordScore } from "./lib/fuzzy";
 import { casesTable } from "./lib/casesTable";
 import { query } from "./_generated/server";
@@ -250,6 +251,35 @@ function projectFields(
 
   return result;
 }
+
+/**
+ * Whether the case about to be changed is the one a person's words name, and the others they name: the chat asks before
+ * every change to one case, so a page left open on another case is never changed for the one they meant.
+ */
+export const casesNamed = query({
+  args: { caseId: v.id("cases"), words: v.string() },
+  returns: v.object({
+    thisOne: v.boolean(),
+    others: v.array(v.object({ caseId: v.id("cases"), employerName: v.string(), beneficiaryIdentifier: v.string(), positionTitle: v.string() })),
+  }),
+  handler: async (ctx, args) => {
+    const account = await casesAccountOrNull(ctx);
+    if (!account || !args.words.trim()) return { thisOne: false, others: [] };
+    const named = casesNamedIn(args.words.slice(0, 4_000), (await readAccountCases(ctx, account)).cases);
+    return {
+      thisOne: named.some((c) => c._id === args.caseId),
+      others: named
+        .filter((c) => c._id !== args.caseId)
+        .slice(0, 5)
+        .map((c) => ({
+          caseId: c._id,
+          employerName: c.employerName,
+          beneficiaryIdentifier: shownWorker(c.beneficiaryIdentifier),
+          positionTitle: c.positionTitle,
+        })),
+    };
+  },
+});
 
 /**
  * Flexible case query with all filter options

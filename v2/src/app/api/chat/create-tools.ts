@@ -495,6 +495,8 @@ export function createTools(
   said = '',
   /** The visitor's address: the chat's searches count against the same allowance as the ones made on the site. */
   clientIp: string | null = null,
+  /** The newest message alone: the case it names is the one a change goes to. */
+  justSaid = '',
 ): Record<string, Tool> {
   const pageContext = pageForAssistant(sentPage);
   chatDebug(`[Chat API] Creating tools with actionMode: ${actionMode}`);
@@ -503,6 +505,8 @@ export function createTools(
   // same change twice in a reply gets one card or one write, not two.
   const proposedInReply = new Set<string>();
   const ranInReply = new Map<string, Record<string, unknown>>();
+  /** The name last looked for and found under no case: a change after it is never made on the open page's case instead. */
+  let missedName: string | undefined;
 
   /**
    * Every write tool: prepare the change against the case as it is now
@@ -517,7 +521,7 @@ export function createTools(
 
     let prepared: Prepared;
     try {
-      prepared = await prepareAction(toolName, params, token, said);
+      prepared = await prepareAction(toolName, params, token, said, { words: justSaid, missed: missedName });
     } catch (error) {
       captureError(error);
       return buildToolError(toolName, error);
@@ -616,7 +620,9 @@ export function createTools(
           // and a 5-minute-old answer read as the case's current state.
           let result: unknown;
           try {
-            result = sanitizeBigInts(await fetchQuery(api.chatCaseData.queryCases, { ...params, accountUpdates: true }, { token }));
+            const found = await fetchQuery(api.chatCaseData.queryCases, { ...params, accountUpdates: true }, { token });
+            if (params.searchText) missedName = found.count === 0 ? params.searchText : undefined;
+            result = sanitizeBigInts(found);
           } catch (error) {
             console.error(`[Chat API] queryCases error:`, error instanceof Error ? error.message : String(error));
             captureError(error);
