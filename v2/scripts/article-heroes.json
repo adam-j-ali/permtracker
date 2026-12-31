@@ -2814,5 +2814,10 @@
     "drawing": "bell",
     "credit": "Drawing: PERM Tracker",
     "alt": "A desk bell"
+  },
+  "changelog/your-cases-show-their-newest-uscis-update": {
+    "drawing": "email",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A letter coming out of a blue envelope, with a bell beside it"
   }
 }
