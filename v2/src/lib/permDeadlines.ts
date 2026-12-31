@@ -21,6 +21,8 @@ import { formatAsOf } from "@/lib/dolFormat";
 
 export interface PermDeadlineRow {
   label: string;
+  /** A few words for the dated line. */
+  short: string;
   date: string;
   detail: string;
 }
@@ -89,6 +91,7 @@ export function permDeadlines({
     const rows: PermDeadlineRow[] = [
       {
         label: "Prevailing wage determination expires",
+        short: "Wage expires",
         date: pwdExpiration,
         detail:
           "20 CFR 656.40(c). Recruitment has to begin by this date, or the application be filed by it. Once recruitment begins inside it, this date no longer limits the filing.",
@@ -138,16 +141,19 @@ export function permDeadlines({
       rows.push(
         {
           label: "Notice of filing must be posted by",
+          short: "Post the notice by",
           date: deadlines.notice_of_filing_deadline,
           detail: "It stays up for ten consecutive business days. Posted by this date, it finishes inside the recruitment window.",
         },
         {
           label: "State job order must start by",
+          short: "Start the job order by",
           date: deadlines.job_order_start_deadline,
           detail: "Thirty days minimum, run through the state workforce agency.",
         },
         {
           label: adWords("First Sunday advertisement by", { noSundayPaper }),
+          short: "First ad by",
           date: deadlines.first_sunday_ad_deadline,
           detail: noSundayPaper
             ? "Two print advertisements are required, in the edition with the widest circulation in the area."
@@ -196,6 +202,7 @@ export function permDeadlines({
           if (hasLast) {
             rows.push({
               label: "Ready to file the ETA-9089",
+              short: "File from",
               date: window.opens,
               detail:
                 "The filing window opens 30 days after the last required recruitment step, the quiet period. Filing before this is an automatic denial.",
@@ -203,6 +210,7 @@ export function permDeadlines({
           }
           rows.push({
             label: "ETA-9089 filing window closes",
+            short: "Window closes",
             date: window.closes,
             detail: window.isPwdLimited
               ? "Capped by the prevailing wage expiration. Recruitment began before the determination was issued, so the application has to be filed while it's still valid (20 CFR 656.40(c))."

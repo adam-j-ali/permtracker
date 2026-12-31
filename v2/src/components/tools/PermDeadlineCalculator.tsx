@@ -23,7 +23,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 
-import { adWords, NO_SUNDAY_PAPER_LABEL, NO_SUNDAY_PAPER_RULE } from "@/lib/perm";
+import { NO_SUNDAY_PAPER_LABEL, NO_SUNDAY_PAPER_RULE } from "@/lib/perm";
 import {
   SHUTDOWN_ANNOUNCED,
   SHUTDOWN_QUOTE,
@@ -35,13 +35,16 @@ import { deadlinesIcs, deadlinesText, downloadIcs, icsStamp } from "@/lib/deadli
 import { cleanCarried } from "@/lib/carriedCase";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { permDeadlines } from "@/lib/permDeadlines";
+import { permDeadlines, type PermDeadlines } from "@/lib/permDeadlines";
 import { DateInput } from "@/components/forms/DateInput";
 import { DeadlineWindowDiagram } from "./DeadlineWindowDiagram";
+import { DateRuler, type RulerMark } from "./DateRuler";
 import { SaveDatesAsCase } from "./SaveDatesAsCase";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
+import { shortDayOf } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export interface PermDeadlineCalculatorProps {
@@ -51,6 +54,18 @@ export interface PermDeadlineCalculatorProps {
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The dates the line is drawn from before the reader types their own; every other date on it comes from the rules. */
+const EXAMPLE = { pwdDate: "2026-01-15", firstRecruitment: "2026-02-01", lastRecruitment: "2026-03-01" };
+
+/** The deadlines as one dated line: from the wage determination to the last date, each one between ticked and named. */
+function DeadlineLine({ pwdDate, rows }: { pwdDate: string; rows: PermDeadlines["rows"] }) {
+  const end = rows[rows.length - 1]!;
+  const marks: RulerMark[] = rows.slice(0, -1).map((r) => ({ at: r.date, label: r.short, tone: r.short === "File from" ? "good" : "ink" }));
+  return (
+    <DateRuler className="mt-4" from={pwdDate} to={end.date} fromLabel="Wage decided" toLabel={end.short} marks={marks} emptyHint="No dates to draw" />
+  );
+}
 
 export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalculatorProps) {
   const pwdId = useId();
@@ -71,6 +86,9 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
     () => permDeadlines({ pwdDate, firstRecruitment, lastRecruitment, noSundayPaper }),
     [pwdDate, firstRecruitment, lastRecruitment, noSundayPaper],
   );
+
+  const example = useMemo(() => permDeadlines(EXAMPLE)!, []);
+  const theirs = result !== null && result.rows.length > 0;
 
   // FOR FIRMS THAT KEEP CASES ELSEWHERE (plain Salesforce, a spreadsheet),
   // where someone works these dates out by hand and types them in: the dates
@@ -107,19 +125,25 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
 
   return (
     <div className={cn("object", className)}>
-      <div className="border-b-2 border-border p-6 sm:p-8">
-        {/* The icon sits beside the heading only. Wrapping the copy in
-            the icon flex indented it 36px against the form below, which
-            reads as the inputs sticking out to the left. */}
+      <div className="grid grid-cols-1 border-b-2 border-border [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div data-answer className="p-6 sm:p-8 lg:col-start-2 lg:row-start-1 lg:border-l-2 lg:border-border">
         {/* data-embed-hide: the embed's own title bar already says this. */}
         <div data-embed-hide className="flex items-center gap-3">
-          <CalendarCheckIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+          <CalendarCheckIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />{" "}
           <h2 className={SECTION_TITLE}>
             Your PERM deadlines
           </h2>
-        </div>
+        </div>{" "}
+        <p className="mt-2 text-base leading-relaxed text-soft">
+          {theirs
+            ? "From your dates."
+            : `For example: a wage decided ${shortDayOf(EXAMPLE.pwdDate)} and recruitment from ${shortDayOf(EXAMPLE.firstRecruitment)} to ${shortDayOf(EXAMPLE.lastRecruitment)}. Enter your prevailing wage determination date and this becomes yours.`}
+        </p>{" "}
+        <DeadlineLine pwdDate={theirs ? pwdDate : EXAMPLE.pwdDate} rows={theirs ? result.rows : example.rows} />
+      </div>{" "}
 
-        <div className="mt-6 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="border-t-2 border-border p-6 sm:p-8 lg:col-start-1 lg:row-start-1 lg:border-t-0">
+        <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor={pwdId} className="text-sm font-bold">
               Prevailing wage determination date
@@ -190,6 +214,7 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
           </div>
         </div>
       </div>
+      </div>{" "}
 
       {result && result.warnings.length > 0 ? (
         // Warnings sit ABOVE the dates: a date computed from suspect input
@@ -264,17 +289,19 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
       ) : null}{" "}
 
       {result && result.diagram && DATE_RE.test(pwdDate) ? (
-        <div className="border-b-2 border-border p-6 sm:p-8">
-          <DeadlineWindowDiagram
-            pwdDate={pwdDate}
-            pwdExpiration={result.diagram.pwdExpiration}
-            firstRecruitment={DATE_RE.test(firstRecruitment) ? firstRecruitment : undefined}
-            lastRecruitment={DATE_RE.test(lastRecruitment) ? lastRecruitment : undefined}
-            windowOpens={result.diagram.windowOpens}
-            windowCloses={result.diagram.windowCloses}
-            isPwdLimited={result.diagram.isPwdLimited}
-          />
-        </div>
+        <PhonePart title="How the windows overlap" shutOn="both" className="border-b-2 border-border px-6 sm:px-8">
+          <div className="pb-6 sm:pb-8">
+            <DeadlineWindowDiagram
+              pwdDate={pwdDate}
+              pwdExpiration={result.diagram.pwdExpiration}
+              firstRecruitment={DATE_RE.test(firstRecruitment) ? firstRecruitment : undefined}
+              lastRecruitment={DATE_RE.test(lastRecruitment) ? lastRecruitment : undefined}
+              windowOpens={result.diagram.windowOpens}
+              windowCloses={result.diagram.windowCloses}
+              isPwdLimited={result.diagram.isPwdLimited}
+            />
+          </div>
+        </PhonePart>
       ) : null}{" "}
 
       {result && result.rows.length > 0 ? (
@@ -336,32 +363,7 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
             ) : null}
           </div>
         </div>
-      ) : (
-        // BEFORE A DATE, THE DATES IT WILL FILL: each deadline the calculator
-        // works out, named, with a hatched space where its date goes. The
-        // sentence says which box unlocks which rows.
-        <div className="p-6 sm:p-8">
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Enter the prevailing wage determination date to see the dates it
-            fixes. Add the first recruitment step for the full set.
-          </p>{" "}
-          <ol aria-hidden="true" className="mt-5 divide-y divide-dashed divide-foreground/20 border-dashed border-foreground/30 border">
-            {[
-              "Prevailing wage determination expires",
-              "Notice of filing must be posted by",
-              "State job order must start by",
-              adWords("First Sunday advertisement by", { noSundayPaper }),
-              "Ready to file the ETA-9089",
-              "ETA-9089 filing window closes",
-            ].map((label) => (
-              <li key={label} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-                <span className="text-sm font-bold text-muted-foreground">{label}</span>{" "}
-                <span className="h-6 w-36 text-muted-foreground bg-hatch" />
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}{" "}
+      ) : null}{" "}
 
       {result && carried ? <SaveDatesAsCase dates={carried} headingId={`${pwdId}-save`} offer={offer} /> : null}
 
