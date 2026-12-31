@@ -439,7 +439,7 @@ function LineCard({
       {result.kind === "estimate" ? (
         <IntentLink
           href={href}
-          className="link mt-4 inline-flex min-h-[44px] items-center gap-2"
+          className="link mt-4 inline-flex min-h-[44px] items-center gap-2 text-foreground"
         >
           Where they sit in {LINE_NAME[line]}
           <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />

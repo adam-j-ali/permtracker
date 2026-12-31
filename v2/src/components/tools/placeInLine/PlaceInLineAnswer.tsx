@@ -328,15 +328,15 @@ export function PlaceInLineAnswer({
         {zones ? <CutoffBar zones={zones} label={`${name}: ${rows.map((r) => `${r.name}, ${r.value.toLowerCase()}`).join("; ")}${pd ? `; your date, ${formatAsOf(pd) ?? pd}` : ""}`} /> : null}{" "}
         <dl className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0", zones && "mt-5")}>
           {rows.map((r) => (
-            <div key={r.key} className="flex items-start gap-3">
-              <span aria-hidden="true" className={cn("mt-1 size-5 shrink-0 border-2 border-foreground", ZONE_FILL[r.key])} />{" "}
-              <div className="min-w-0">
-                <dt className="text-base">{keepWhole(r.name)}</dt>{" "}
-                <dd>
-                  <span className="block font-heading text-xl font-bold leading-tight tabular-nums">{r.value}</span>{" "}
-                  {r.note ? <span className="mt-1 block text-base leading-relaxed text-soft">{keepWhole(r.note)}</span> : null}
-                </dd>
-              </div>{" "}
+            <div key={r.key}>
+              <dt className="flex items-start gap-3 text-base">
+                <span aria-hidden="true" className={cn("mt-1 size-5 shrink-0 border-2 border-foreground", ZONE_FILL[r.key])} />{" "}
+                <span className="min-w-0">{keepWhole(r.name)}</span>
+              </dt>{" "}
+              <dd className="pl-8">
+                <span className="block font-heading text-xl font-bold leading-tight tabular-nums">{r.value}</span>{" "}
+                {r.note ? <span className="mt-1 block text-base leading-relaxed text-soft">{keepWhole(r.note)}</span> : null}
+              </dd>{" "}
             </div>
           ))}
         </dl>
