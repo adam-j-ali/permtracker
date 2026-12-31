@@ -18,6 +18,7 @@ import {
   validateRecruitment,
   adWords,
 } from '@convex/lib/perm';
+import { andWords } from '@convex/lib/format';
 import { weekdayName } from '@convex/lib/months';
 import type { RecruitmentDates } from './tools';
 
@@ -31,6 +32,13 @@ const DAYS = {
   noticeOfFilingStartDate: 'Notice of filing starts',
   noticeOfFilingEndDate: 'Notice of filing ends',
 } as const satisfies Partial<Record<keyof RecruitmentDates, string>>;
+
+/** The steps every PERM needs, each by the days that say it's done. */
+const REQUIRED: readonly (readonly [string, readonly (keyof RecruitmentDates)[]])[] = [
+  ['the job order', ['jobOrderStartDate', 'jobOrderEndDate']],
+  ['both Sunday ads', ['sundayAdFirstDate', 'sundayAdSecondDate']],
+  ['the notice of filing', ['noticeOfFilingStartDate', 'noticeOfFilingEndDate']],
+];
 
 /** What of a saved case the check reads: the recruitment's own dates and choices, nothing else on it. */
 const FROM_CASE = [...Object.keys(DAYS), 'additionalRecruitmentMethods', 'isProfessionalOccupation', 'sundayAdSecondInJournal', 'noSundayPaper'] as const;
@@ -85,6 +93,9 @@ export function checkRecruitment(sent: RecruitmentDates, saved: Record<string, u
   // The case page's own sentence. The rest of the saved case says whether the ETA 9089 is filed already, or needed at all.
   const cantFile = cantFileLine({ ...saved, ...dates }, today);
 
+  // Two ad dates alone read as "you can file now".
+  const undated = REQUIRED.filter(([, needs]) => needs.some((f) => !dates[f])).map(([step]) => step);
+
   return {
     dates: days.map(({ field, date }) => {
       const holiday = federalHolidayName(date);
@@ -98,7 +109,7 @@ export function checkRecruitment(sent: RecruitmentDates, saved: Record<string, u
     ...(cantFile
       ? { filing: { cantFile } }
       : window && firstDay && firstDay <= window.closes
-        ? { filing: { firstDay, lastDay: window.closes, countsOnly: 'the dates here; a later step moves the first day' } }
+        ? { filing: { firstDay, lastDay: window.closes, countsOnly: 'the dates here; a later step moves the first day', ...(undated.length ? { cantFileYet: `No dates were given for ${andWords(undated)}. The ETA 9089 needs every required step done first: say the first day is no sooner than this one, ask for those dates, and never say it can be filed now.` } : {}) } }
         : {}),
     ...(wage && dates.pwdExpirationDate ? { wageDetermination: { expires: dates.pwdExpirationDate, means: wage } } : {}),
     rule: '20 CFR 656.17(e), 656.10(d) and 656.40(c)',

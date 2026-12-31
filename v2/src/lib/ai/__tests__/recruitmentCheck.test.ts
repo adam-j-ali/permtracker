@@ -49,6 +49,12 @@ describe("recruitment dates checked before anyone saves them", () => {
     expect(check({ ...DONE, sundayAdSecondDate: "2027-06-20" }).filing).toEqual({ cantFile: expect.stringContaining("The first would be Jul 20, 2027") });
   });
 
+  it("never lets two ad dates alone read as a case that can be filed", () => {
+    const { filing } = check({ sundayAdFirstDate: "2026-11-15", sundayAdSecondDate: "2026-11-22" }) as { filing: { cantFileYet?: string } };
+    expect(filing.cantFileYet).toContain("the job order and the notice of filing");
+    expect(check(DONE).filing).not.toHaveProperty("cantFileYet");
+  });
+
   it("checks a date against the saved case, and the date sent wins over the saved one", () => {
     const out = check({ sundayAdSecondDate: "2027-01-24" }, { ...DONE, employerName: "Acme Corp", i485ReceiptNumber: "IOE0000000011" });
     expect(out.dates.filter((d) => !d.savedOnCase).map((d) => d.date)).toEqual(["2027-01-24"]);
