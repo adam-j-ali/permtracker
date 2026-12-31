@@ -16,6 +16,7 @@ vi.mock("convex/react", () => ({ useQuery: (ref: unknown) => answers.get(ref), u
 vi.mock("@/components/app/FirstReads", () => ({
   useFirstQuery: (ref: unknown) => answers.get(ref),
   useSeeded: () => undefined,
+  useSeededValues: () => ({}),
   useReaderDay: () => "2026-12-30",
 }));
 vi.mock("@convex/_generated/api", () => ({
