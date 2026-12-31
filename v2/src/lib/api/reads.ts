@@ -32,6 +32,9 @@ import { getObservedDays } from "@/lib/db/pulse";
 import { findFront } from "@/lib/liveQueue";
 import { dolAverageLine, dolNow, dolPwdNow, pwdSentence } from "@/lib/dolNow";
 import { formatMonth } from "@/lib/dolFormat";
+import { formatDollars } from "@/lib/format";
+import { countWords } from "@convex/lib/format";
+import { CURRENT_PERIOD } from "@/lib/permEras";
 import { DAYS_A_MONTH } from "@/lib/programGlance";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { lineSentence, type PwdLine } from "@/lib/pwdLine";
@@ -571,10 +574,19 @@ function entityData(kind: EntityKind, page: string, e: NonNullable<Awaited<Retur
     // Each kind carries only the fields its record holds: an occupation its
     // code and median offered wage, a law firm its state. Printing null for
     // the others read as missing data.
-    ...(kind === "occupation" ? { occupationCode: e.code, medianAnnualWage: e.medianAnnualWage } : {}),
+    ...(kind === "occupation" ? { occupationCode: e.code } : {}),
+    ...(kind === "attorney" ? {} : { medianAnnualWage: e.medianAnnualWage }),
     ...(kind === "attorney" ? { state: e.state } : {}),
     filingsLast12Months: e.recent12m,
     url: `${SITE_URL}${page}/${e.slug}`,
+  };
+}
+
+/** An employer's median offered wage as one sentence with its unit, count, span, source and date; nothing without a wage. */
+function medianOfferedWage(e: { medianAnnualWage: number | null; total: number }, through: string | null) {
+  if (e.medianAnnualWage === null) return {};
+  return {
+    medianOfferedWage: `${formatDollars(e.medianAnnualWage)} a year: the median wage offered on its PERM filings decided ${CURRENT_PERIOD}, whatever their outcome (${countWords(e.total, "filing")}), in DOL's disclosure files${through ? ` through ${through}` : ""}. An offer on a filing, not what anyone is paid.`,
   };
 }
 
@@ -635,6 +647,7 @@ export async function readEntity(kind: EntityKind, slug: string, timeInput?: str
     ok: true,
     data: {
       ...entityData(kind, page, e),
+      ...(kind === "employer" ? medianOfferedWage(e, dates.disclosedThrough) : {}),
       // DOL's live status for this entity's cases, from the latest sweep: the
       // queue the published files can't show, because they hold decided cases only.
       pendingNow: live

@@ -292,7 +292,7 @@ const entityFields = {
   filingsLast12Months: z.number().int().nullable().describe("PERM cases filed in the last 12 months."),
   state: z.string().nullable().optional().describe("Law firms only: the firm's state, two letters."),
   occupationCode: z.string().nullable().optional().describe("Occupations only: the SOC code, e.g. 15-1252."),
-  medianAnnualWage: z.number().nullable().optional().describe("Occupations only: the median offered wage, a year, in dollars."),
+  medianAnnualWage: z.number().nullable().optional().describe("Employers and occupations: the median wage offered on their PERM filings, a year, in dollars."),
   url: z.string().describe("The record's page on permtracker.app."),
 };
 
@@ -308,6 +308,7 @@ export const EntitySearchSchema = z
 export const EntitySchema = z
   .looseObject({
     ...entityFields,
+    medianOfferedWage: z.string().optional().describe("Employers only: the median offered wage in one sentence, with its count, years, source and date."),
     pendingNow: z
       .looseObject({
         pending: z.number().int().describe("Its cases pending at DOL now."),

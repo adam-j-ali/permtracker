@@ -525,7 +525,7 @@ export function createTools(
     if (prepared.kind === 'answer') return prepared.response;
 
     const hash = hashAction(prepared.toolName, prepared.args);
-    if (requiresConfirmation(toolName, actionMode)) {
+    if (requiresConfirmation(toolName, actionMode) || prepared.permissionType === 'destructive') {
       if (proposedInReply.has(hash)) {
         return {
           error: 'A card for this exact change is already showing.',

@@ -1087,6 +1087,19 @@ export const CLEARABLE_CASE_FIELDS = [
 const clearFieldsInput = (fields: readonly (typeof CLEARABLE_CASE_FIELDS)[number][]) =>
   z.array(z.enum(fields)).max(40).optional().describe('Fields to empty, when the person asks to remove a value');
 
+const requestRefs = (about: string) =>
+  z
+    .array(
+      z.object({
+        type: z.enum(['RFI', 'RFE']),
+        form: z.enum(ASSISTANT_RFE_FORMS).optional().describe('The form an RFE is about, when more than one RFE came the same day'),
+        receivedDate: ISODateString,
+      }),
+    )
+    .max(10)
+    .optional()
+    .describe(about);
+
 /**
  * Schema for updateCase tool input.
  *
@@ -1227,6 +1240,7 @@ export const UpdateCaseInputSchema = z.object({
       responseDueDate: ISODateString.optional().describe("The due day printed on DOL's letter, when the person gives it"),
       title: z.string().max(200).optional(),
       description: z.string().max(2000).optional(),
+      answeredDate: ISODateString.optional().describe('When it was already answered, so it goes in answered'),
     })
     .optional()
     .describe('A new RFI from DOL. Its due date is filled in as received + 30 days unless the letter\'s own day is given. Only one open RFI at a time.'),
@@ -1238,6 +1252,7 @@ export const UpdateCaseInputSchema = z.object({
       responseDueDate: ISODateString.describe('From the USCIS notice; ask for it'),
       title: z.string().max(200).optional(),
       description: z.string().max(2000).optional(),
+      answeredDate: ISODateString.optional().describe('When it was already answered, so it goes in answered'),
     })
     .optional()
     .describe('A new RFE from USCIS. Only one open RFE per form at a time.'),
@@ -1246,6 +1261,9 @@ export const UpdateCaseInputSchema = z.object({
     .enum(ASSISTANT_RFE_FORMS)
     .optional()
     .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition, the I-485, the work permit (I-765), the travel document (I-131), or an H-1B or H-2 case\'s petition (I-129). Ask when the case has more than one pending; without it, the I-140 (the I-129 on an H-1B or H-2 case)'),
+
+  removeRequests: requestRefs('Requests to remove from the case, when the person says one is wrong or never happened. It takes its deadline and reminders with it'),
+  clearRequestAnswers: requestRefs('Requests whose answered day to take back, so they are open again'),
 
   // Notes
   addNote: z
@@ -1387,7 +1405,7 @@ The case's stage (caseStatus, progressStatus) is worked out from its dates. To m
 If you send only a stage, the tool answers with the date it needs; ask the person for it. Set setStageByHand only when they explicitly want the stage set without the date. To close a case use archiveCase.
 
 ## LISTS ARE CHANGED, NEVER REPLACED
-addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges. Everything already on the case stays.
+addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, removeRequests / clearRequestAnswers, addNote / noteChanges. Everything already on the case stays.
 
 ## WHAT IT DOES FOR YOU
 - PWD expiration from the determination date; ETA 9089 expiration (certification + 179 days); RFI due date (received + 30 days, unless the day on DOL's letter is given).

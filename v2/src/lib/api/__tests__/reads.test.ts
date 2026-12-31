@@ -185,11 +185,12 @@ describe("searchEntities", () => {
 });
 
 describe("fields by kind", () => {
-  it("gives an employer no wage, state or occupation code", async () => {
+  it("gives an employer its offered wage with its unit, years and date, no state or occupation code", async () => {
     const r = await readEntity("employer", "adobe-inc");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.data).not.toHaveProperty("medianAnnualWage");
+    expect(r.data.medianAnnualWage).toBe(180000);
+    expect(r.data.medianOfferedWage).toMatch(/\$180,000 a year.*since FY2024.*through 2026-06-30/);
     expect(r.data).not.toHaveProperty("state");
     expect(r.data).not.toHaveProperty("occupationCode");
   });
