@@ -22,6 +22,8 @@
  * the panel says so rather than printing a zero.
  */
 
+import { oneVisa } from "@/lib/workerStatus";
+
 export type LcaKindKey =
   | "newEmployment"
   | "changeEmployer"
@@ -84,8 +86,9 @@ export const LCA_VISAS: readonly { key: "h1b" | "e3" | "h1b1Chile" | "h1b1Singap
 ];
 const LCA_SPELLINGS = new Map(LCA_VISAS.map((v) => [v.dol.toUpperCase(), v.dol]));
 
-/** A visa class typed in any case as DOL's files print it: capitals, but for the LCA's own names for a country's visa. */
-export const visaAsPrinted = (typed: string): string => LCA_SPELLINGS.get(typed.toUpperCase()) ?? typed.toUpperCase();
+/** A visa class typed in any case as the case search holds it: capitals, but for the LCA's own names for a country's visa,
+ * and one spelling where DOL's forms have two (worker_statuses.json). */
+export const visaAsPrinted = (typed: string): string => oneVisa(LCA_SPELLINGS.get(typed.toUpperCase()) ?? typed.toUpperCase());
 
 /** One aggregate row, as the read layer's SQL names it. libSQL may return numbers as strings. */
 export interface LcaProfileRow {

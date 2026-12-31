@@ -1,5 +1,8 @@
 {
-  "about": "DOL's codes for the status a sponsored worker held when the case was filed, where the code isn't a visa's own name. scripts/lib_workers.py and src/lib/workerStatus.ts read it.",
+  "about": "DOL's codes for the status a sponsored worker held when the case was filed, where the code isn't a visa's own name (`words`), and the one spelling of a visa DOL's forms name two ways (`same`: the wage request and the LCA say E-3 Australian, Form 9089 says E-3). scripts/lib_workers.py and src/lib/workerStatus.ts read it.",
+  "same": {
+    "E-3 Australian": "E-3"
+  },
   "words": {
     "NOT IN USA": "Living abroad",
     "PAROLEE": "Paroled into the U.S.",

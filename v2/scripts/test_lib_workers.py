@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 
 from ingest_perm_disclosure import worker_fields
-from lib_workers import _COUNTRIES, country_label, display, one_country
+from lib_workers import _COUNTRIES, country_label, display, one_country, one_visa
 
 failures = 0
 
@@ -25,6 +25,9 @@ def main() -> int:
           [worker_fields({"citizenship": "Swaziland", "birth_country": "ST LUCIA"})[k] for k in ("citizenship", "birthCountry")],
           ["ESWATINI", "SAINT LUCIA"])
     check("a country with one spelling is left as printed", [one_country(c) for c in ("INDIA", "PALESTINE")], ["INDIA", "PALESTINE"])
+    check("a country typed both ways is one", [one_country(c) for c in ("IVORY COAST", "COTE D'IVOIRE")], ["COTE D'IVOIRE"] * 2)
+    check("a visa the forms name two ways is one, the rest as printed", [one_visa(v) for v in ("E-3 Australian", "E-3", "H-1B1 Chile", None)],
+          ["E-3", "E-3", "H-1B1 Chile", None])
     check("a country reads in ordinary capitals",
           [country_label(c) for c in ("TRINIDAD AND TOBAGO", "COTE D'IVOIRE", "BURMA (MYANMAR)", "GUINEA-BISSAU")],
           ["Trinidad and Tobago", "Côte d'Ivoire", "Burma (Myanmar)", "Guinea-Bissau"])

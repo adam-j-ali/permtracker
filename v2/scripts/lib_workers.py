@@ -15,7 +15,8 @@ WORKER_FIELDS = ("citizenship", "visa_class")  # the two DOL's newer form still 
 H1B = "H-1B"
 NOT_STATED = "Not stated"
 #: DOL's codes for a worker's status that aren't a visa's own name, in words.
-STATUS_WORDS = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "worker_statuses.json").read_text())["words"]
+_STATUSES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "worker_statuses.json").read_text())
+STATUS_WORDS = _STATUSES["words"]
 _COUNTRIES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "dol_countries.json").read_text())
 #: The worker fields a filer typed, which DOL's older files print in capitals.
 TYPED_FIELDS = ("institution", "major")
@@ -43,6 +44,11 @@ def _in_title_case(value: str) -> str:
 def one_country(name: str) -> str:
     """The one spelling our records hold for a country DOL's files print two ways."""
     return _COUNTRIES["same"].get(name, name)
+
+
+def one_visa(visa: str | None) -> str | None:
+    """The one spelling the case search holds for a visa DOL's forms name two ways."""
+    return _STATUSES["same"].get(visa, visa) if visa else visa
 
 
 def country_label(name: str) -> str:

@@ -103,7 +103,7 @@ describe("parseSearch", () => {
 
   it("reads a visa typed in any case as DOL prints it, the LCA's own names for a country's visa too", () => {
     const picked = parseSearch(p("visa=e-3%20australian,H-1B1%20CHILE,h-1b1%20Singapore,h-1b1,not%20in%20usa")).query;
-    expect(picked.visas).toEqual(["E-3 Australian", "H-1B1 Chile", "H-1B1 Singapore", "H-1B1", "NOT IN USA"]);
+    expect(picked.visas).toEqual(["E-3", "H-1B1 Chile", "H-1B1 Singapore", "H-1B1", "NOT IN USA"]);
     expect(parseSearch(searchToParams(picked)).query.visas).toEqual(picked.visas);
   });
 

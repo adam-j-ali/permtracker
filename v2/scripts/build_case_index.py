@@ -1200,7 +1200,7 @@ FIRST_WINDOW_MS = 36 * 3600 * 1000
 MOVED_SLUGS_MAX = 20_000        # more than this and every DOL family is read whole instead
 DOL_FAMILIES = ("perm", "pwd", "seasonal", "lca")
 # A change to how a row is made reaches every row only by reading every row.
-RULE_FILES = ("lib_case_index.py", "lib_wage.py", "lib_status_groups.py", "data/pay_periods.json")
+RULE_FILES = ("lib_case_index.py", "lib_wage.py", "lib_status_groups.py", "data/pay_periods.json", "data/worker_statuses.json")
 # The receipts' night run (--nightly --family uscis): the ones lib_receipt_changes holds, and its share of all of them.
 RECEIPT_STATE_KEY = "search_receipts_state"
 RECEIPT_RULE_FILES = ("lib_case_index.py", "lib_status_groups.py", "lib_packed_receipts.py")
