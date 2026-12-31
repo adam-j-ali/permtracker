@@ -7,6 +7,7 @@ import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { shortDate } from "@convex/lib/months";
+import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { hasOpenJobs } from "@/lib/db/openJobs";
 import { findSponsors, hasSponsorCities, resolveJob, type FinderRow, type JobPick } from "@/lib/db/sponsorFinder";
 import { MIN_DECIDED_FOR_MEDIAN, MIN_DECIDED_FOR_RATE, entityHref } from "@/lib/entityPayload";
-import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
+import { formatApprovalRate, formatDollars, formatInt, formatShare } from "@/lib/format";
 import { NEWER_FROM_FY } from "@/lib/employerPrograms";
 import { SECTOR_GROUPS } from "@/lib/naicsSectors";
 import { isJobsView, parseOpenJobs } from "@/lib/openJobs";
@@ -44,6 +45,7 @@ import {
   pageSize,
   parseFinder,
   type FinderFilters,
+  type FinderSort,
 } from "@/lib/sponsorFinder";
 import { US_STATE_NAMES, stateName } from "@/lib/usStateNames";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -101,10 +103,10 @@ const FIGURES: Column[] = [
           ? "too few to rate"
           : NONE,
   },
-  { label: "Median offered wage", numeric: true, cell: (r) => (r.medianWage === null ? NONE : formatDollars(r.medianWage)) },
+  { label: "Typical wage offered", numeric: true, cell: (r) => (r.medianWage === null ? NONE : formatDollars(r.medianWage)) },
   { label: "Typical decision", numeric: true, cell: (r) => (r.medianDays === null ? NONE : `${formatInt(r.medianDays)} days`) },
   { label: "Waiting with DOL now", numeric: true, cell: (r) => formatInt(r.waiting) },
-  { label: "H-1B LCAs, 24 months", numeric: true, cell: (r) => formatInt(r.lca24m) },
+  { label: "H-1B LCAs", numeric: true, cell: (r) => formatInt(r.lca24m) },
 ];
 
 /** The table's columns, left to right after the employer. */
@@ -158,6 +160,53 @@ function EmployerCell({ r, jobSlug, place = false }: { r: FinderRow; jobSlug: st
       ) : null}
       {r.debarred ? <span className="block font-bold text-data-bad-ink">Debarred </span> : null}
     </>
+  );
+}
+
+/** The jobs to tap under the box. */
+const EXAMPLE_JOBS = ["Software developers", "Accountants"];
+/** The most matches the picture draws. */
+const TOP_MATCHES = 10;
+
+/** The figure each order is drawn by. An order by date has no length to draw. */
+const SORT_FIGURE: Record<FinderSort, ((r: FinderRow) => { value: number | null; text: string }) | null> = {
+  recent: (r) => ({ value: r.recent, text: formatInt(r.recent) }),
+  filed: (r) => ({ value: r.filed, text: formatInt(r.filed) }),
+  waiting: (r) => ({ value: r.waiting, text: formatInt(r.waiting) }),
+  latest: null,
+  rate: (r) => ({ value: r.rate, text: r.rate === null ? NONE : formatApprovalRate(r.rate) }),
+  wage: (r) => ({ value: r.medianWage, text: r.medianWage === null ? NONE : formatDollars(r.medianWage) }),
+  quickest: (r) => ({ value: r.medianDays, text: r.medianDays === null ? NONE : `${formatInt(r.medianDays)} days` }),
+  lca: (r) => ({ value: r.lca24m, text: formatInt(r.lca24m) }),
+  transfers: (r) => ({ value: r.transferShare, text: r.transferShare === null ? NONE : formatShare(r.transferShare) }),
+};
+
+/** The first matches as bars, in the order the list is in. */
+function TopMatches({ sort, rows }: { sort: FinderSort; rows: readonly FinderRow[] }) {
+  const figure = SORT_FIGURE[sort];
+  if (!figure || rows.length < 2) return null;
+  const label = SORTS[sort].label;
+  return (
+    <div className="mt-4 border-2 border-border bg-card p-5 sm:p-6">
+      <p className="mb-4 text-base font-semibold">{keepWhole(label)}</p>{" "}
+      <BarRows
+        inline
+        label={`The first matches, by ${label}`}
+        rows={rows.slice(0, TOP_MATCHES).map((r) => {
+          const href = entityHref("employer", r.slug);
+          return {
+            key: r.slug,
+            href,
+            label: (
+              <IntentLink href={href} className="link break-words">
+                {r.name}
+              </IntentLink>
+            ),
+            ...figure(r),
+          };
+        })}
+      />
+    </div>
   );
 }
 
@@ -252,7 +301,7 @@ export default async function SponsorFinderPage({
     sizeHref: (per: number) => finderHref({ ...f, per }, 1),
   };
   // The narrowing choices beyond the job and the place stand folded until one is set.
-  const extraSet = finderHref({ ...f, job: "", state: null, city: "", per: null }, 1) !== finderHref(DEFAULT_FILTERS, 1);
+  const extraSet = finderHref({ ...f, job: "", state: null, per: null }, 1) !== finderHref(DEFAULT_FILTERS, 1);
   const mostFiled = Math.max(0, ...(found?.rows ?? []).map((r) => r.filed));
 
   return (
@@ -290,6 +339,26 @@ export default async function SponsorFinderPage({
                 ))}
             </select>
           </label>{" "}
+        </div>{" "}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="submit" className={buttonVariants({ size: "lg" })}>
+            Find sponsors
+          </button>{" "}
+          <IntentLink href={PATH} className="link min-h-[44px] content-center text-sm">
+            Clear
+          </IntentLink>
+        </div>{" "}
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
+          <span className="font-bold text-muted-foreground">Try</span>{" "}
+          {EXAMPLE_JOBS.map((job) => (
+            <IntentLink key={job} href={finderHref({ ...DEFAULT_FILTERS, job }, 1)} className="link inline-flex min-h-11 items-center">
+              {job}{" "}
+            </IntentLink>
+          ))}
+        </p>{" "}
+        <div className="mt-2">
+        <Fold name="sponsor-filters" summary="More filters" said={`${cityBox ? "City, industry" : "Industry"}, filings, approval rate, pay, speed and order`} filled={extraSet}>
+        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {cityBox ? (
             <label className="block text-sm font-bold">
               City of the job
@@ -304,10 +373,6 @@ export default async function SponsorFinderPage({
               />
             </label>
           ) : null}
-        </div>{" "}
-        <div className="mt-2">
-        <Fold name="sponsor-filters" summary="More filters" said="Industry, filings, approval rate, pay, speed and order" filled={extraSet}>
-        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           <label className="block text-sm font-bold">
             Industry
             <select name="sector" defaultValue={f.sector ?? ""} className={`mt-1 ${FIELD}`}>
@@ -339,7 +404,7 @@ export default async function SponsorFinderPage({
             defaultValue={f.minRate === null ? "" : String(f.minRate)}
           />{" "}
           <label className="block text-sm font-bold">
-            Median offered wage
+            Typical wage offered
             <select name="wage" defaultValue={f.minWage === null ? "" : String(f.minWage)} className={`mt-1 ${FIELD}`}>
               <option value="">Any</option>
               {WAGE_STEPS.map((w) => (
@@ -395,14 +460,6 @@ export default async function SponsorFinderPage({
           </label>
         </fieldset>
         </Fold>
-        </div>{" "}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="submit" className={buttonVariants()}>
-            Find sponsors
-          </button>{" "}
-          <IntentLink href={PATH} className="link min-h-[44px] content-center text-sm">
-            Clear
-          </IntentLink>
         </div>
       </form>
 
@@ -415,17 +472,6 @@ export default async function SponsorFinderPage({
             )}
           </p>
         ) : null}{" "}
-
-        <p className="mt-6 max-w-3xl border-l-4 border-primary pl-4 text-base text-soft">
-          These employers filed PERM cases, and every name links to its full record. Whether one will sponsor you
-          depends on the job and on them. DOL&apos;s
-          records can&apos;t say. Debarred employers are left out unless you ask for them. To look one employer up by
-          its name, use the{" "}
-          <PendingLink href="/perm-employers" className="link">
-            PERM employer search
-          </PendingLink>
-          .
-        </p>
 
         {pick.kind === "unknown" ? null : found === null ? (
           <p className="mt-8 bg-sage p-5 text-base border-2 border-border">
@@ -446,10 +492,12 @@ export default async function SponsorFinderPage({
               </p>
             ) : (
               <>
-                <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+                {f.page === 1 ? <TopMatches sort={f.sort} rows={found.rows} /> : null}{" "}
+                <p className="mt-4 max-w-3xl text-base text-muted-foreground">
                   {narrowed
                     ? "Filings, approval, wage and typical decision are for this job and place, from DOL's published files. Waiting now and the newest filing are the whole employer, from DOL's live record."
-                    : "Waiting now and the newest filing come from DOL's live record. The rest come from DOL's published files. Employers with no case decided yet are included."}
+                    : "Waiting now and the newest filing come from DOL's live record. The rest come from DOL's published files. Employers with no case decided yet are included."}{" "}
+                  <KeepWhole>{"H-1B LCAs cover the last 24 months."}</KeepWhole>
                 </p>{" "}
                 {/* A phone gets a card per sponsor, every figure labelled, from the same columns, in a small grid
                     with the two that compare drawn as bars. */}
@@ -511,7 +559,18 @@ export default async function SponsorFinderPage({
               </>
             )}
           </section>
-        )}
+        )}{" "}
+
+        <p className="mt-6 max-w-3xl border-l-4 border-primary pl-4 text-base text-soft">
+          These employers filed PERM cases, and every name links to its full record. Whether one will sponsor you
+          depends on the job and on them. DOL&apos;s
+          records can&apos;t say. Debarred employers are left out unless you ask for them. To look one employer up by
+          its name, use the{" "}
+          <PendingLink href="/perm-employers" className="link">
+            PERM employer search
+          </PendingLink>
+          .
+        </p>
       </div>
 
       <FinePrint summary="How these are counted" className="mt-8">
