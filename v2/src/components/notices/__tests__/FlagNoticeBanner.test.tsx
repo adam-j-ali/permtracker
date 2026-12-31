@@ -23,14 +23,14 @@ const answering = (notice: unknown) =>
 describe("FlagNoticeBanner", () => {
   it("draws nothing while no notice is up", async () => {
     answering(null);
-    const { container } = render(<FlagNoticeBanner />);
+    const { container } = render(<FlagNoticeBanner atHome />);
     await new Promise((r) => setTimeout(r, 20));
     expect(container.textContent).toBe("");
   });
 
   it("reads as one line, with what it means here and DOL's words behind it", async () => {
     answering(NOTICE);
-    const { container } = render(<FlagNoticeBanner />);
+    const { container } = render(<FlagNoticeBanner atHome />);
     await waitFor(() => expect(screen.getByRole("region", { name: "DOL notice on FLAG" })).toBeDefined());
     const details = container.querySelector("details")!;
     expect(details).not.toBeNull();
@@ -46,7 +46,7 @@ describe("FlagNoticeBanner", () => {
 
   it("keeps a notice with no text of its own to one line too", async () => {
     answering({ ...NOTICE, body: "" });
-    const { container } = render(<FlagNoticeBanner />);
+    const { container } = render(<FlagNoticeBanner atHome />);
     await waitFor(() => expect(container.querySelector("summary")).not.toBeNull());
     expect(container.querySelector("details")!.textContent).toContain("so a change may show late");
   });
