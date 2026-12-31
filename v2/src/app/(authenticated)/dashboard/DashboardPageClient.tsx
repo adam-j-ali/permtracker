@@ -164,7 +164,6 @@ export function DashboardPageClient() {
       <PastedReadsSaver />
       <CaseCapNotice />
       <AutoClosureAlertBanner />
-      <HeardAboutUs />
       {/* Someone waiting on their own case sees their green card first; someone managing cases, the deadlines. */}
       {profile === undefined
         ? null
@@ -182,6 +181,8 @@ export function DashboardPageClient() {
               </Fragment>
             ));
           })()}
+      {/* Last: the question arrives after the page is drawn, and above anything it would push it down under a finger. */}
+      <HeardAboutUs />
     </div>
   );
 }
