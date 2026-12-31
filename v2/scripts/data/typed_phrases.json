@@ -277,5 +277,11 @@
   "asylum green card processing time 2026": "/refugee-asylee-green-cards",
   "cuban adjustment act": "/refugee-asylee-green-cards",
   "ajuste cubano": "/refugee-asylee-green-cards",
-  "refugee i-485 hold": "/refugee-asylee-green-cards"
+  "refugee i-485 hold": "/refugee-asylee-green-cards",
+  "uscis travel ban hold": "/guides/uscis-hold-by-country",
+  "uscis hold 39 countries": "/guides/uscis-hold-by-country",
+  "is uscis still holding cases": "/guides/uscis-hold-by-country",
+  "uscis pause travel ban countries": "/guides/uscis-hold-by-country",
+  "uscis adjudication hold": "/guides/uscis-hold-by-country",
+  "dorcas v uscis": "/guides/uscis-hold-by-country"
 }

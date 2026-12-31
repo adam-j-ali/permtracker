@@ -61,7 +61,7 @@ const REASONS: readonly LinkRow[] = [
   { href: "/visa-bulletin", title: "No visa number yet", note: "Its category and country are still behind the cutoff." },
   { href: "/uscis-rfe-rates", title: "Evidence", note: "USCIS asked for more, or is still reading the answer." },
   { href: "/i485-by-field-office", title: "An interview", note: "It needs one that isn't scheduled yet." },
-  { href: "/guides/immigrant-visa-interview-pause", title: "A pause for some countries", note: "USCIS has paused decisions for people from the countries listed." },
+  { href: "/guides/uscis-hold-by-country", title: "A second look at approvals", note: "Courts ended the country hold. An approval can still be reviewed again." },
 ];
 
 const NEXT: readonly LinkRow[] = [

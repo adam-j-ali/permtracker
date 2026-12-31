@@ -394,6 +394,7 @@ export default async function PolicyChangesPage() {
         reading={[
           { href: "/perm-queue#wait", label: "PERM processing times", note: "DOL's own queue figures, each with its date" },
           { href: "/visa-bulletin", label: "The next visa bulletin", note: "what every earlier same-month bulletin did" },
+          { href: "/guides/uscis-hold-by-country", label: "The USCIS country hold", note: "what courts ended and what can still be reviewed" },
           { href: "/guides/three-180-day-clocks", label: "The three 180-day clocks", note: "the rules a rule change usually touches" },
         ]}
       />

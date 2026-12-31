@@ -157,6 +157,7 @@
     "i-290b-appeal-or-motion": "/uscis-processing-times/i-290b",
     "form-i-824": "/uscis-processing-times/i-824",
     "travel-while-i-485-is-pending": "/uscis-processing-times/i-131",
-    "h1b-visa-stamping": "/visa-wait-times"
+    "h1b-visa-stamping": "/visa-wait-times",
+    "uscis-hold-by-country": "/policy-changes"
   }
 }
