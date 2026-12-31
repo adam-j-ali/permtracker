@@ -8,6 +8,7 @@ import { ArrowDownIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { FactRows } from "@/components/data/FactRows";
 import { FinePrint } from "@/components/data/FinePrint";
+import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { stageFromSlug } from "@/components/rfi/stageMeta";
@@ -22,7 +23,6 @@ import {
   PWD_STATUSES,
   PERM_AT_A_GLANCE,
   statusAnchor,
-  statusGist,
   type FlagStatusEntry,
 } from "@/lib/statusDictionary";
 import { getStatusMeaning, statusFaq, type StatusMeaning } from "@/lib/permStatus";
@@ -219,8 +219,8 @@ const PROGRAMS = [
 ] as const;
 
 /**
- * The page's answer, first: a few PERM statuses with what each means in a line, on the tint, each linking to its full
- * entry below, where its rule, its clock and its count stay, once.
+ * The page's answer, first: the statuses a PERM case most often shows, as one strip in the order a case meets them,
+ * each in its status colour and each opening its own entry below, where its meaning, rule, clock and count are.
  */
 function AtAGlance({ entries }: { entries: StatusMeaning[] }) {
   if (entries.length === 0) return null;
@@ -229,20 +229,23 @@ function AtAGlance({ entries }: { entries: StatusMeaning[] }) {
       <h2 id="at-a-glance" className={SECTION_TITLE}>
         Common PERM statuses at a glance
       </h2>{" "}
-      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+      <p className="mt-2 text-base leading-relaxed text-soft">
+        In the order a case meets them. Tap one for what it means.
+      </p>{" "}
+      <ol className="mt-4 flex flex-col divide-y-2 divide-border border-2 border-border shadow-hard lg:flex-row lg:divide-x-2 lg:divide-y-0">
         {entries.map((m) => (
-          <li key={m.status} className="bg-tint px-4 pb-4 pt-1">
+          <li key={m.status} className={cn("min-w-0 lg:flex-1", CASE_STATUS_FILL[caseStatusTint(m.status)])}>
             <a
               href={`#${statusAnchor(m.status)}`}
-              className="link flex min-h-[44px] items-center gap-2.5 font-heading text-lg font-bold"
+              className="flex h-full min-h-[52px] items-center justify-between gap-2 px-4 py-2 font-heading text-lg font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:min-h-28 lg:flex-col lg:items-start lg:justify-between lg:px-3 lg:py-3 lg:text-base"
             >
-              <ToneChip status={m.status} />{" "}
-              <span>{keepWhole(m.label)}</span>
+              <span>{keepWhole(m.label)}</span>{" "}
+              <ArrowDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0" />
             </a>{" "}
-            <p className="text-base leading-relaxed text-soft">{keepWhole(statusGist(m.summary))}</p>
           </li>
         ))}
-      </ul>
+      </ol>{" "}
+      <OpenOnHash />
     </section>
   );
 }
