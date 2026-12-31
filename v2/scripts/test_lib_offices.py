@@ -64,7 +64,8 @@ def main() -> int:
     for text, want in (("My field office is Portland, Oregon.", "POO"), ("FO transfer to Seattle", "SEA")):
         check(office_in_post(text), want, text)
     for text, want in (("My I-140 is at TSC", "TSC"), ("Service Center: Nebraska", "NSC"), ("Texas Service Centre", "TSC"),
-                       ("TSC or NSC?", None), ("I live in Texas", None)):
+                       ("TSC or NSC?", None), ("I live in Texas", None),
+                       ("My I-485 was transferred from NBC to NSC", None)):
         check(center_in_post(text), want, text)
     for text, want in (("EB3 Philippines", "Philippines"), ("(EB2 India)", "India"), ("China EB-1A", "China"),
                        ("EB3 Skilled ROW", "Rest of world"), ("Country of chargeability: Mexico", "Mexico"),

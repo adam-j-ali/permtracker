@@ -170,9 +170,13 @@ _CENTER_SAID = re.compile(r"\b(tsc|nsc|texas(?=\s+service\s+cent)|nebraska(?=\s+
                           r"|\bservice\s+cent(?:er|re)\s*[:=-]\s*(texas|nebraska)\b", re.I)
 
 
+# A center a case was moved to ("my 485 transferred to TSC") is another form's or a later one, never the I-140's own.
+_MOVED_TO = re.compile(r"(?:transfer(?:r?ed)?|moved|sent)\b[^.\n]{0,60}?\bto\s+(?:the\s+)?(?:tsc|nsc|texas|nebraska)\b", re.I)
+
+
 def center_in_post(text: str | None) -> str | None:
     """The one I-140 service center a post names, or None when it names none or both."""
-    found = {CENTERS[(m[1] or m[2]).lower()] for m in _CENTER_SAID.finditer(text or "")}
+    found = {CENTERS[(m[1] or m[2]).lower()] for m in _CENTER_SAID.finditer(_MOVED_TO.sub(" ", text or ""))}
     return found.pop() if len(found) == 1 else None
 
 
