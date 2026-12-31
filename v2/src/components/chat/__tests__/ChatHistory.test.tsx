@@ -99,7 +99,7 @@ describe('ChatHistory', () => {
     list = undefined;
     render(<ChatHistory {...props} />);
     expect(screen.getByText('Loading your conversations…')).toBeInTheDocument();
-    expect(screen.queryByText('No conversations yet')).not.toBeInTheDocument();
+    expect(screen.queryByText(/kept here for 90 days/)).not.toBeInTheDocument();
     list = many;
   });
 

@@ -13,10 +13,10 @@ import { rateLimitedToolResult } from './limits';
 
 /** AI instruction shown with every confirmation card */
 export const CONFIRMATION_AI_INSTRUCTION =
-  'A confirmation card is now visible. Briefly explain what action this card will perform. Do NOT retry this tool - the user will click Approve or Cancel on the card.';
+  'A confirmation card is now visible. Briefly explain what action this card will perform. Do NOT retry this tool - the user will click Confirm or Cancel on the card. Call that button Confirm, never Approve.';
 
 /**
- * Build a confirmation response for tools that require user approval.
+ * Build a confirmation response for tools that wait for the person to confirm.
  * Replaces ~7 repeated fields across 14+ tool implementations.
  */
 export function buildConfirmationResponse(

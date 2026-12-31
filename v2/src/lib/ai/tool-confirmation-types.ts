@@ -8,6 +8,7 @@
  */
 
 import type { DownloadLink } from '@/lib/cases/exportLink';
+import type { ChangeLine } from './actionBase';
 import type { PermissionLevel } from './tool-permissions';
 
 // ============================================================================
@@ -19,7 +20,6 @@ import type { PermissionLevel } from './tool-permissions';
  */
 export type ConfirmationStatus =
   | 'pending'    // Awaiting user decision
-  | 'approved'   // User approved, about to execute
   | 'denied'     // User denied the action
   | 'executing'  // Currently executing the tool
   | 'done'       // Execution completed successfully
@@ -38,8 +38,8 @@ export interface PermissionRequestResult {
   description: string;
   /** Shown above the buttons, e.g. "This can't be undone." */
   warning?: string;
-  /** What the card changes, a line each, in plain words. */
-  preview?: { changes?: string[]; [key: string]: unknown };
+  /** What the card changes, a line each. A card saved before Dec 31 2026 holds sentences only. */
+  preview?: { changes?: ChangeLine[]; [key: string]: unknown };
 }
 
 /**
@@ -82,7 +82,7 @@ interface ToolConfirmationBase {
   permissionType: PermissionLevel;
   warning?: string;
   /** What the card changes, a line each. */
-  changes?: string[];
+  changes?: ChangeLine[];
   /** After it ran: what the data says now, read back by the server. */
   resultMessage?: string;
   /** After it ran: the file it made, when it made one. */
@@ -94,13 +94,6 @@ interface ToolConfirmationBase {
  */
 interface PendingConfirmationState extends ToolConfirmationBase {
   status: 'pending';
-}
-
-/**
- * State when user approved (brief transition state)
- */
-interface ApprovedConfirmationState extends ToolConfirmationBase {
-  status: 'approved';
 }
 
 /**
@@ -133,6 +126,8 @@ interface DoneConfirmationState extends ToolConfirmationBase {
 interface ErrorConfirmationState extends ToolConfirmationBase {
   status: 'error';
   error: string;
+  /** Some of it saved and some didn't. */
+  partial?: boolean;
   startTime?: number;
   endTime: number;
 }
@@ -142,7 +137,6 @@ interface ErrorConfirmationState extends ToolConfirmationBase {
  *
  * Each status has precisely defined required fields:
  * - pending: No timing info needed
- * - approved: No timing info needed (brief transition)
  * - denied: No timing info needed
  * - executing: startTime required
  * - done: endTime required
@@ -152,7 +146,6 @@ interface ErrorConfirmationState extends ToolConfirmationBase {
  */
 export type ToolConfirmationState =
   | PendingConfirmationState
-  | ApprovedConfirmationState
   | DeniedConfirmationState
   | ExecutingConfirmationState
   | DoneConfirmationState
@@ -175,19 +168,14 @@ export function hasError(state: ToolConfirmationState): state is ErrorConfirmati
   return state.status === 'error';
 }
 
-/**
- * Safely get duration from a confirmation state
- * Returns undefined if timing info is not available
- */
-export function getConfirmationDuration(state: ToolConfirmationState | undefined): number | undefined {
-  if (!state) return undefined;
-  if (state.status === 'done' && state.endTime && state.startTime) {
-    return state.endTime - state.startTime;
-  }
-  if (state.status === 'error' && state.endTime && state.startTime) {
-    return state.endTime - state.startTime;
-  }
-  return undefined;
+/** A card's change lines off a tool's result: sentences and old-to-new pairs, a sane number of them. */
+export function changeLinesOf(raw: unknown): ChangeLine[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const side = (v: unknown) => v === null || typeof v === 'string';
+  const lines = raw
+    .filter((x): x is ChangeLine => (typeof x === 'string' && x.length > 0) || (typeof x?.label === 'string' && side(x.was) && side(x.now)))
+    .slice(0, 40);
+  return lines.length ? lines : undefined;
 }
 
 /**

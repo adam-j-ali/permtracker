@@ -18,6 +18,7 @@ export function TypingIndicator() {
       exit={{ opacity: 0, transition: { duration: 0 } }}
       transition={{ delay: 0.4, duration: 0.15 }}
     >
+      <span className="sr-only">Answering</span>{" "}
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}

@@ -323,8 +323,10 @@ export function useChatWithPersistence(options: UseChatWithPersistenceOptions = 
     setHistory(null);
     setStoppedIds(new Set());
     setLocalError(null);
+    // The last conversation's failed turn isn't this one's.
+    clearError();
     historyRef.current = [];
-  }, [setAIMessages, stop]);
+  }, [setAIMessages, stop, clearError]);
 
   // The current conversation was deleted (from ChatHistory): drop it.
   useEffect(() => {

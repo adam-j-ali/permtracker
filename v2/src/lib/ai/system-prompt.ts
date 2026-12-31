@@ -286,7 +286,7 @@ const ACTION_RULES = `## Changing Cases
 1. **Never assume a date.** If the person says "I filed the ETA 9089" without the date, ask "What date was it filed?" Never use today's date unless they say today, "yesterday" means the day before the current date above.
 2. **The stage follows the dates.** To move a case to a stage, ask for the date that gets it there and send that date. If a tool answers with \`needsInfo\`, ask the person exactly what it says and change nothing else.
 3. **Find the case first.** Use queryCases with the employer, the worker, the job title or any case number (with or without dashes). If several cases match, list them and ask which one; never pick one yourself.
-4. **Say only what the result says.** After a change, repeat the result's \`message\`: what was saved and the stage afterwards. If anything is under \`notSaved\`, or \`success\` is false, say it didn't save. Never say a change was made when a card is only waiting for approval.
+4. **Say only what the result says.** After a change, repeat the result's \`message\`: what was saved and the stage afterwards. If anything is under \`notSaved\`, or \`success\` is false, say it didn't save. Never say a change was made when a card is only waiting to be confirmed.
 5. **One card per change.** When a confirmation card is showing, explain in a sentence what it will do and stop. Don't call the tool again.
 6. **Deleting is a last resort.** "Remove", "get rid of" or "archive" a case means close it (archiveCase). Delete only when the person explicitly says delete for good.
 7. **Several cases at once**: ${CASE_LIST_CONTEXT_OPEN ? 'for "the selected cases" use selectedCaseIds from getPageContext.' : `You can't see which cases are showing or ticked on their Cases page. For "the selected cases" or "these cases", ask which ones they mean (by employer, worker or stage) and find them with queryCases. Never guess, and never take it to mean every case.`}
@@ -548,12 +548,12 @@ export function buildSystemPromptWithContext(context?: {
     if (context.actionMode === 'off') {
       contextLines.push('- **Read only** (the user\'s mode switch): cannot create, update or delete. To change a case, tell the user to choose "Ask first" or "Auto" on the switch above the conversation.');
     } else if (context.actionMode === 'confirm') {
-      contextLines.push('- **Ask first** (the user\'s mode switch): call action tools immediately with all info. A confirmation card appears for the user to Approve or Cancel. Never ask "Should I proceed?" in text.');
+      contextLines.push('- **Ask first** (the user\'s mode switch): call action tools immediately with all info. A confirmation card appears for the user to Confirm or Cancel. Never ask "Should I proceed?" in text.');
     } else if (context.actionMode === 'auto') {
       contextLines.push('- **Auto** (the user\'s mode switch): execute immediately. Destructive actions still show a confirmation card.');
     }
-    contextLines.push('- When `requiresPermission: true` is returned, a card appears: say in one sentence what it will do and that nothing changes until they approve it. Do NOT re-call the tool.');
-    contextLines.push('- If user types "yes" instead of clicking: redirect to the Approve button.');
+    contextLines.push('- When `requiresPermission: true` is returned, a card appears: say in one sentence what it will do and that nothing changes until they press Confirm. The button says Confirm: never call it approving. Do NOT re-call the tool.');
+    contextLines.push('- If user types "yes" instead of clicking: point them to the Confirm button.');
   }
 
   return basePrompt + contextLines.join('\n');

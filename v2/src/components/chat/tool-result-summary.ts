@@ -11,6 +11,7 @@
  * - Detect permission requests and show appropriate status
  */
 
+import { longDate } from '@convex/lib/months';
 import { isPermissionRequest } from '@/lib/ai/tool-confirmation-types';
 
 /**
@@ -63,7 +64,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
         // A list that stopped at its cap says so ("Showing 100 of 340").
         if (typeof parsed.note === 'string') return parsed.note;
         const count = parsed.count ?? parsed.cases?.length ?? 0;
-        return `${count} case${count !== 1 ? 's' : ''} found`;
+        return count === 0 ? 'none found' : `${count} found`;
       }
 
       case 'searchKnowledge': {
@@ -104,7 +105,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
         if (typeof parsed.error === 'string') return truncate(parsed.error, 60);
         if (parsed.found === false) return truncate(String(parsed.message).split('. ')[0]!, 60);
         if (Array.isArray(parsed.choices)) return `${parsed.choices.length} places by that name`;
-        return parsed.asOf ? `From ${parsed.source ? String(parsed.source).split(',')[0] : 'the record'}, ${parsed.asOf}` : 'Read';
+        return parsed.asOf ? `From ${parsed.source ? String(parsed.source).split(',')[0] : 'the record'}, ${longDate(parsed.asOf) ?? parsed.asOf}` : 'Read';
       }
 
       case 'sharedCases':
@@ -163,13 +164,12 @@ export function summarizeToolResult(tool: string, result?: string): string {
         return truncate(String(parsed.message ?? parsed.error ?? 'Done'), 90);
 
       case 'updateCase': {
+        // Some of it saved: the hook marks a card's result so, and an automatic change carries its own lists.
+        if (parsed.partial === true) return 'Partly saved';
         if (parsed.error) return 'Not saved';
         if (parsed.success === false) return Array.isArray(parsed.notSaved) && parsed.notSaved.length ? 'Partly saved' : 'Not saved';
         return parsed.stage ? `Saved, stage ${parsed.stage}` : 'Saved';
       }
-
-      case 'openCaseForm':
-        return 'Ready';
 
       case 'archiveCase':
         return parsed.success ? 'Case closed' : 'Not closed';
@@ -227,9 +227,8 @@ export function summarizeToolResult(tool: string, result?: string): string {
         return `Updated ${count} setting${count !== 1 ? 's' : ''}`;
       }
       case 'getSettings':
-        return parsed.category
-          ? `Retrieved ${parsed.category} settings`
-          : 'Retrieved settings';
+      case 'getPageContext':
+        return '';
 
       // Bulk operation tools
       case 'bulkUpdateStatus': {
@@ -284,6 +283,8 @@ export function summarizeToolArgs(
     const parsed = JSON.parse(args);
     const entries: Array<{ key: string; value: string }> = [];
 
+    for (const key of Object.keys(parsed)) if (isIdKey(key)) delete parsed[key];
+
     // Tool-specific argument prioritization
     const priorityKeys = getToolPriorityKeys(tool);
 
@@ -316,6 +317,9 @@ export function summarizeToolArgs(
   }
 }
 
+/** A record's own id means nothing to a reader: no card or row shows it. */
+export const isIdKey = (key: string): boolean => /^ids?$|Ids?$/.test(key);
+
 /**
  * Get priority keys for each tool type
  * These are the most important args to show first
@@ -331,9 +335,9 @@ function getToolPriorityKeys(tool: string): string[] {
     case 'createCase':
       return ['employerName', 'positionTitle', 'foreignWorkerId'];
     case 'updateCase':
-      return ['caseId', 'updates'];
+      return ['updates'];
     case 'archiveCase':
-      return ['caseId', 'reason'];
+      return ['reason'];
     case 'setRoadGoal':
       return ['goal'];
     case 'labelDocument':
@@ -358,32 +362,20 @@ function getToolPriorityKeys(tool: string): string[] {
     case 'changeClientLink':
       return ['change', 'email'];
     case 'reopenCase':
-      return ['caseId', 'reason'];
-    case 'deleteCase':
-      return ['caseId'];
-    case 'syncCalendar':
-      return ['caseIds'];
+      return ['reason'];
     // Navigation tools
     case 'navigate':
       return ['path', 'reason'];
     case 'viewCase':
-      return ['caseId', 'section'];
+      return ['section'];
     case 'scrollTo':
       return ['target'];
     case 'refreshPage':
       return ['reason'];
     // Calendar sync tools
-    case 'syncToCalendar':
-      return ['caseId'];
-    case 'unsyncFromCalendar':
-      return ['caseId'];
     // Notification tools
-    case 'markNotificationRead':
-      return ['notificationId'];
     case 'markAllNotificationsRead':
       return ['confirm'];
-    case 'deleteNotification':
-      return ['notificationId'];
     case 'clearAllNotifications':
       return ['confirm'];
     // Settings tools
@@ -393,13 +385,9 @@ function getToolPriorityKeys(tool: string): string[] {
       return ['category'];
     // Bulk operation tools
     case 'bulkUpdateStatus':
-      return ['caseIds', 'status'];
-    case 'bulkArchiveCases':
-      return ['caseIds'];
-    case 'bulkDeleteCases':
-      return ['caseIds'];
+      return ['status'];
     case 'bulkCalendarSync':
-      return ['caseIds', 'enabled'];
+      return ['enabled'];
     case 'bulkMarkCases':
       return ['bookmarked', 'onTimeline'];
     default:

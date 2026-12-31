@@ -19,6 +19,16 @@ export interface Answer {
   response: Record<string, unknown>;
 }
 
+/** One line of a change. A field's old and new values travel apart, so the card can draw them apart; anything else is a sentence. */
+export type ChangeLine = string | { label: string; was: string | null; now: string | null };
+
+/** A change line in words: "Job order start: Dec 1, 2026 (none before)", "Wage: $90,000 to $95,000", "Job order end: cleared (was Dec 30, 2026)". */
+export function changeText(c: ChangeLine): string {
+  if (typeof c === 'string') return c;
+  if (c.now === null) return `${c.label}: cleared (was ${c.was})`;
+  return c.was === null ? `${c.label}: ${c.now} (none before)` : `${c.label}: ${c.was} to ${c.now}`;
+}
+
 /** A change ready to run, or to show as a card first. */
 export interface Plan {
   kind: 'plan';
@@ -27,7 +37,7 @@ export interface Plan {
   /** One line: what the card does. */
   description: string;
   /** A line per field or item that changes, in plain words. */
-  changes: string[];
+  changes: ChangeLine[];
   warning?: string;
   permissionType?: PermissionLevel;
   /** Single-case plans: the case and its updatedAt when the plan was made. */
