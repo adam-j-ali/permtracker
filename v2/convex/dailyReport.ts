@@ -26,6 +26,7 @@ import {
   type Facts,
   type ResendDay,
   RESEND_SEND_ONLY,
+  STATUS_RANK,
   convexSections,
   readReport,
   reportSubject,
@@ -64,6 +65,8 @@ const REFUSALS_READ = 200;
 /** Expired reports deleted per store. */
 const PRUNE_BATCH = 50;
 /** Verdicts the admin page lists: two weeks. */
+/** Lines of a red part kept with its day on the two-week strip. */
+const RED_LINES = 8;
 const HISTORY_DAYS = 14;
 
 interface Sub {
@@ -416,19 +419,34 @@ export const latest = query({
   args: {},
   returns: v.object({
     report: v.union(v.any(), v.null()),
-    history: v.array(v.object({ day: v.string(), overall: v.string(), failing: v.array(v.string()) })),
+    history: v.array(
+      v.object({
+        day: v.string(),
+        overall: v.string(),
+        failing: v.array(v.string()),
+        red: v.array(v.object({ title: v.string(), status: v.string(), summary: v.string(), lines: v.array(v.string()) })),
+      }),
+    ),
   }),
   handler: async (ctx) => {
     await requireAdmin(ctx);
     const rows = await ctx.db.query("dailyReports").withIndex("by_day").order("desc").take(HISTORY_DAYS);
     return {
       report: rows[0]?.report ?? null,
-      // Which parts were red that day: "Failing" on its own gave the reader a row of red days and no reasons.
-      history: rows.map((r) => ({
-        day: r.day,
-        overall: r.overall,
-        failing: (readReport(r.report)?.sections ?? []).filter((s) => s.status === "fail").map((s) => s.title).slice(0, 6),
-      })),
+      // What was red that day and why: "Failing" on its own gave the reader a row of red days and no reasons.
+      // `failing` is what tabs opened before `red` read.
+      history: rows.map((r) => {
+        const sections = readReport(r.report)?.sections ?? [];
+        return {
+          day: r.day,
+          overall: r.overall,
+          failing: sections.filter((s) => s.status === "fail").map((s) => s.title).slice(0, 6),
+          red: sections
+            .filter((s) => s.status === "fail" || s.status === "warn")
+            .sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])
+            .map(({ title, status, summary, lines }) => ({ title, status, summary, lines: lines.slice(0, RED_LINES) })),
+        };
+      }),
     };
   },
 });
