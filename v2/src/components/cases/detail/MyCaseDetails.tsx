@@ -135,7 +135,7 @@ import { RecruitmentGuide } from "./recruitmentGuide/RecruitmentGuide";
 import { RecruitmentRows, RecruitmentStepAnswer } from "./recruitmentGuide/RecruitmentRows";
 import { useGuideAddress } from "./recruitmentGuide/useGuideAddress";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
-import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
+import { roadDeadlines } from "@/lib/greenCard/doNow";
 import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
 import { AsylumTimelineShare } from "@/components/cases/detail/AsylumTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
@@ -154,6 +154,7 @@ import { legFields } from "./CaseStep";
 import { StepRfe } from "./StepRfe";
 import { WorkPermitCounts } from "./WorkPermitCounts";
 import { YourTimeline } from "./YourTimeline";
+import { ToDoNow } from "./ToDoNow";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/ui/fold";
 
@@ -245,18 +246,7 @@ export function MyCaseDetails({
           {`${whose} case, step by step`}
         </h2>{" "}
         {milestone ? <MilestoneCard m={milestone} onClose={close} headingAs="h3" /> : null}{" "}
-        {deadlines.length > 0 ? (
-          <div className="object object-todo p-5 sm:p-6">
-            <h3 className="font-heading text-lg font-bold">To do now</h3>{" "}
-            <ul className="mt-2 space-y-1">
-              {deadlines.map((d) => (
-                <li key={`${d.what}-${d.due}`} className="text-base font-semibold">
-                  <KeepWhole>{deadlineLine(d, today)}</KeepWhole>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}{" "}
+        <ToDoNow deadlines={deadlines} today={today} />{" "}
         {answer}{" "}
         {dated && datedStep && datedLine ? (
           <StepAnswerCard

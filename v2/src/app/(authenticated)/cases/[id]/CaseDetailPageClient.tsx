@@ -11,12 +11,10 @@ import Link from "next/link";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, BookmarkSimpleIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, PrinterIcon, TrashIcon } from "@phosphor-icons/react";
-import { Badge, ToneBadge } from "@/components/ui/badge";
-import { keepWhole } from "@/components/ui/keep-whole";
-import { caseRoadView, nowStepLabel } from "@/lib/caseRoadView";
+import { caseRoadView } from "@/lib/caseRoadView";
+import { CaseHeader, caseHeading } from "@/components/cases/detail/CaseHeader";
 import { CaseNameEditor } from "@/components/cases/detail/CaseNameEditor";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { AppBreadcrumb } from "../../components/AppBreadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -25,11 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CaseStageBadge } from "@/components/status/case-stage-badge";
-import { normaliseCaseNumber } from "@/lib/caseNumberShape";
-import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
-import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
-import { CaseDetailTabs, TabPanel, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
+import { CaseDetailTabs, TabPanel, caseHiddenTabs } from "@/components/cases/detail/CaseDetailTabs";
 import { caseTabPath, isTabId, type TabId } from "@/lib/cases/caseTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { PersonCasesCard } from "@/components/cases/detail/PersonCasesCard";
@@ -63,7 +57,7 @@ import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { eta9089Filed } from "@convex/lib/perm/filed";
 import { familyFollowsCase, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
-import { caseBasisOf, caseRoadOf, caseTypeOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { caseBasisOf, caseRoadOf, caseTypeOf, isRecruitmentComplete, petitionFormOf } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
 import { Ac21Card } from "@/components/cases/detail/Ac21Card";
@@ -79,16 +73,16 @@ import {
   DOCUMENT_CAP_MESSAGE,
   type DocumentCategory,
 } from "@/lib/documents";
-import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { WhoHasItMenu } from "@/components/team/WhoHasIt";
 import { CaseGroups } from "@/components/groups/CaseGroups";
-import { caseNameAlone, isOwnCaseMarked, ownTitleAlone } from "@convex/lib/caseWhose";
 import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
 import { usePrintSheet } from "@/components/ui/print-sheet";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { isOwnCaseMarked } from "@convex/lib/caseWhose";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { useFirstQuery } from "@/components/app/FirstReads";
+import { CaseOpening } from "./CaseOpening";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
-import { CaseDetailSkeleton } from "./CaseDetailSkeleton";
 import { useClearanceNow } from "@/hooks/useClearanceFor";
 import { whenIdle } from "@/lib/whenIdle";
 
@@ -474,9 +468,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // Someone waiting on their own green card reads and edits their own case here (MyCaseDetails), titled as theirs;
   // the recruitment and filing tabs are the employer's work and stay with the case manager's side.
   const mine = onboardingSide === "waiting" && caseData.isSample !== true;
-  const hiddenTabs: readonly TabId[] | undefined = mine
-    ? ["recruitment", "eta9089", "i140", "greenCard"]
-    : tabsHiddenFor(road, kind);
+  const hiddenTabs = caseHiddenTabs(road, kind, mine);
   const [activeTab, setActiveTabState] = useState<TabId>(
     isTabId(tabInAddress) && !hiddenTabs?.includes(tabInAddress) ? tabInAddress : "overview",
   );
@@ -502,20 +494,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const isClosed = caseData.caseStatus === "closed";
   // What the calendar switch does next, in the menu's words.
   const calendarWords = checkingCalendar ? "Checking your calendar" : !isGoogleConnected ? "Connect Google Calendar" : caseData.calendarSyncEnabled ? "Stop syncing to Google Calendar" : "Sync to Google Calendar";
-  // A person's own case may carry no employer or job title: its name falls back (convex/lib/caseLabel.ts).
   // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
   const atDol = caseRoadView(caseData as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");
-  // A person's own case is named as its card names it, by whose it is and its kind.
-  const ownName = mine ? caseNameAlone(caseData) : null;
-  const caseTitleText = ownName ? ownName.title : (ownTitleAlone(caseData) ?? caseTitle(caseData));
-  // The heading names a person's own case, so the trail above it doesn't say the kind again.
-  const crumb = ownName && !ownName.named ? "This case" : caseTitleText;
+  const { title: caseTitleText } = caseHeading(caseData, mine);
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
-  const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;
   const printer = usePrintSheet(() => <CasePrintSheet caseData={caseData as unknown as Record<string, unknown>} today={readerToday()} />);
-  // After recruitment, the 30 days before filing read "Waiting period" with the days left, counted from the reader's day.
-  const shownStatus = shownProgress(caseData, readerToday());
   // With auto-close off, an open case whose wage determination expired says it can be closed (ClosureHint).
   const closableReason = caseClosureHint(caseData, userProfile, mine);
   const permNumber = permNumberOf(caseData);
@@ -531,208 +515,149 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         caseName={caseName}
       />
 
-      <header className="space-y-4">
-        <AppBreadcrumb steps={[{ href: casesHref, label: onboardingSide === "waiting" ? "Your cases" : "Cases" }]} current={crumb} currentIsPrivate />
-
-        {/* The name starts at 16rem, so on a phone the buttons wrap below it; at a
-            basis of 0 the name squeezed to a letter a line beside them. */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-[1_1_16rem]">
-            <h1 className={`${APP_PAGE_TITLE} [overflow-wrap:anywhere]`} data-private>
-              {keepWhole(caseTitleText)}
-            </h1>{" "}
-            {mine ? <CaseNameEditor caseId={caseData._id} name={typeof caseData.roadName === "string" ? caseData.roadName : null} /> : null}{" "}
-            <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]" data-private>
-              {caseSubtitle(caseData)}
-            </p>{" "}
-            <CaseEmployerLine employer={employerPage} />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1">
-            {/* On a person's own case these three are named in the menu, so the page's own question keeps the one lime button. */}
-            {mine ? null : (
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleToggleFavorite}
-                  disabled={isTogglingFavorite}
-                  aria-label="Bookmark"
-                  aria-pressed={caseData.isFavorite}
-                  title={caseData.isFavorite ? "Bookmarked" : "Bookmark"}
-                >
-                  <BookmarkSimpleIcon weight={caseData.isFavorite ? "fill" : "regular"} className={cn("size-5", caseData.isFavorite && "text-data-warn-ink")} />
-                </Button>
-                {/* The calendar it syncs to is the account holder's own. */}
-                {caseData.colleague ? null : (
+      <CaseHeader
+        caseData={caseData}
+        roadData={withVisa(caseData)}
+        mine={mine}
+        waiting={onboardingSide === "waiting"}
+        casesHref={casesHref}
+        today={readerToday()}
+        liveChipHidden={mine && road === "perm" && atDol}
+        nameEditor={mine ? <CaseNameEditor caseId={caseData._id} name={typeof caseData.roadName === "string" ? caseData.roadName : null} /> : null}
+        employerLine={<CaseEmployerLine employer={employerPage} />}
+        actions={
+            <div className="flex flex-wrap items-center gap-1">
+              {/* On a person's own case these three are named in the menu, so the page's own question keeps the one lime button. */}
+              {mine ? null : (
+                <>
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={handleToggleCalendarSync}
-                    disabled={isTogglingCalendarSync || checkingCalendar}
-                    title={
-                      checkingCalendar
-                        ? "Checking your Google Calendar connection"
-                        : caseData.calendarSyncEnabled && isGoogleConnected
-                        ? "Synced to Google Calendar"
-                        : caseData.calendarSyncEnabled
-                          ? "Calendar not connected: open settings to connect it"
-                          : "Not synced to Google Calendar"
-                    }
-                    aria-label={
-                      checkingCalendar
-                        ? "Checking your Google Calendar connection"
-                        : caseData.calendarSyncEnabled && !isGoogleConnected
-                        ? "Calendar not connected: open settings"
-                        : caseData.calendarSyncEnabled
-                          ? "Stop syncing to Google Calendar"
-                          : "Sync to Google Calendar"
-                    }
-                    aria-pressed={caseData.calendarSyncEnabled && isGoogleConnected}
+                    onClick={handleToggleFavorite}
+                    disabled={isTogglingFavorite}
+                    aria-label="Bookmark"
+                    aria-pressed={caseData.isFavorite}
+                    title={caseData.isFavorite ? "Bookmarked" : "Bookmark"}
                   >
-                    {checkingCalendar ? (
-                      <CalendarBlankIcon className="size-5 text-muted-foreground" />
-                    ) : caseData.calendarSyncEnabled && isGoogleConnected ? (
-                      <CalendarCheckIcon className="size-5 text-primary-text" />
-                    ) : caseData.calendarSyncEnabled ? (
-                      <CalendarSlashIcon className="size-5 text-data-warn-ink" />
-                    ) : (
-                      <CalendarBlankIcon className="size-5 text-muted-foreground" />
-                    )}
+                    <BookmarkSimpleIcon weight={caseData.isFavorite ? "fill" : "regular"} className={cn("size-5", caseData.isFavorite && "text-data-warn-ink")} />
                   </Button>
-                )}
-                {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
-                <Button variant="outline" className="sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
-                  <ChartBarHorizontalIcon aria-hidden="true" />
-                  {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
+                  {/* The calendar it syncs to is the account holder's own. */}
+                  {caseData.colleague ? null : (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={handleToggleCalendarSync}
+                      disabled={isTogglingCalendarSync || checkingCalendar}
+                      title={
+                        checkingCalendar
+                          ? "Checking your Google Calendar connection"
+                          : caseData.calendarSyncEnabled && isGoogleConnected
+                          ? "Synced to Google Calendar"
+                          : caseData.calendarSyncEnabled
+                            ? "Calendar not connected: open settings to connect it"
+                            : "Not synced to Google Calendar"
+                      }
+                      aria-label={
+                        checkingCalendar
+                          ? "Checking your Google Calendar connection"
+                          : caseData.calendarSyncEnabled && !isGoogleConnected
+                          ? "Calendar not connected: open settings"
+                          : caseData.calendarSyncEnabled
+                            ? "Stop syncing to Google Calendar"
+                            : "Sync to Google Calendar"
+                      }
+                      aria-pressed={caseData.calendarSyncEnabled && isGoogleConnected}
+                    >
+                      {checkingCalendar ? (
+                        <CalendarBlankIcon className="size-5 text-muted-foreground" />
+                      ) : caseData.calendarSyncEnabled && isGoogleConnected ? (
+                        <CalendarCheckIcon className="size-5 text-primary-text" />
+                      ) : caseData.calendarSyncEnabled ? (
+                        <CalendarSlashIcon className="size-5 text-data-warn-ink" />
+                      ) : (
+                        <CalendarBlankIcon className="size-5 text-muted-foreground" />
+                      )}
+                    </Button>
+                  )}
+                  {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
+                  <Button variant="outline" className="sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
+                    <ChartBarHorizontalIcon aria-hidden="true" />
+                    {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
+                  </Button>
+                </>
+              )}
+              {mine ? (
+                <Button variant="outline" className="max-sm:order-first sm:ml-1" onClick={editOwn}>
+                  <PencilSimpleIcon aria-hidden="true" />
+                  Edit case
                 </Button>
-              </>
-            )}
-            {mine ? (
-              <Button variant="outline" className="max-sm:order-first sm:ml-1" onClick={editOwn}>
-                <PencilSimpleIcon aria-hidden="true" />
-                Edit case
-              </Button>
-            ) : (
-              <Link href={editPath} className={buttonVariants({ className: "max-sm:order-first sm:ml-1" })}>
-                <PencilSimpleIcon aria-hidden="true" />
-                Edit case
-              </Link>
-            )}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" disabled={isUpdating} aria-label="More actions">
-                  <DotsThreeVerticalIcon className="size-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" collisionPadding={16} className="w-56 border-2 shadow-hard-sm p-1 border-border" onCloseAutoFocus={(e) => e.preventDefault()}>
-                {mine ? (
-                  <>
-                    <DropdownMenuItem onSelect={() => (isGoogleConnected ? void handleToggleCalendarSync() : pushWithProgress(router, "/settings?tab=calendar-sync"))} disabled={isTogglingCalendarSync || checkingCalendar}>
-                      {caseData.calendarSyncEnabled && isGoogleConnected ? <CalendarCheckIcon className="size-4" /> : <CalendarBlankIcon className="size-4" />}
-                      {calendarWords}
+              ) : (
+                <Link href={editPath} className={buttonVariants({ className: "max-sm:order-first sm:ml-1" })}>
+                  <PencilSimpleIcon aria-hidden="true" />
+                  Edit case
+                </Link>
+              )}
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" disabled={isUpdating} aria-label="More actions">
+                    <DotsThreeVerticalIcon className="size-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" collisionPadding={16} className="w-56 border-2 shadow-hard-sm p-1 border-border" onCloseAutoFocus={(e) => e.preventDefault()}>
+                  {mine ? (
+                    <>
+                      <DropdownMenuItem onSelect={() => (isGoogleConnected ? void handleToggleCalendarSync() : pushWithProgress(router, "/settings?tab=calendar-sync"))} disabled={isTogglingCalendarSync || checkingCalendar}>
+                        {caseData.calendarSyncEnabled && isGoogleConnected ? <CalendarCheckIcon className="size-4" /> : <CalendarBlankIcon className="size-4" />}
+                        {calendarWords}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void handleToggleTimeline()}>
+                        <ChartBarHorizontalIcon className="size-4" />
+                        {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void handleToggleFavorite()} disabled={isTogglingFavorite}>
+                        <BookmarkSimpleIcon className="size-4" weight={caseData.isFavorite ? "fill" : "regular"} />
+                        {caseData.isFavorite ? "Remove bookmark" : "Bookmark"}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  ) : null}
+                  {PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? null : (
+                    <DropdownMenuItem onSelect={printer.print}>
+                      <PrinterIcon className="size-4" />
+                      Print on one page
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void handleToggleTimeline()}>
-                      <ChartBarHorizontalIcon className="size-4" />
-                      {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
+                  )}
+                  {isClosed ? (
+                    <DropdownMenuItem onSelect={handleReopen} disabled={isUpdating}>
+                      <ArrowCounterClockwiseIcon className="size-4" />
+                      Reopen case
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void handleToggleFavorite()} disabled={isTogglingFavorite}>
-                      <BookmarkSimpleIcon className="size-4" weight={caseData.isFavorite ? "fill" : "regular"} />
-                      {caseData.isFavorite ? "Remove bookmark" : "Bookmark"}
+                  ) : (
+                    <DropdownMenuItem onSelect={handleArchive} disabled={isUpdating}>
+                      <ArchiveIcon className="size-4" />
+                      Close case
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                ) : null}
-                {PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? null : (
-                  <DropdownMenuItem onSelect={printer.print}>
-                    <PrinterIcon className="size-4" />
-                    Print on one page
-                  </DropdownMenuItem>
-                )}
-                {isClosed ? (
-                  <DropdownMenuItem onSelect={handleReopen} disabled={isUpdating}>
-                    <ArrowCounterClockwiseIcon className="size-4" />
-                    Reopen case
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem onSelect={handleArchive} disabled={isUpdating}>
-                    <ArchiveIcon className="size-4" />
-                    Close case
-                  </DropdownMenuItem>
-                )}
-                {caseData.colleague ? null : (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onSelect={() => setDeleteDialogOpen(true)}>
-                      <TrashIcon className="size-4" />
-                      Delete case
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {mine || isSample || isOwnCaseMarked(caseData) ? null : <WhoHasItMenu caseId={caseId} assignedTo={caseData.assignedTo} />}
-          {mine || isSample ? null : <CaseGroups caseId={caseId} groups={groupsOf(caseData)} />}
-          {caseData.caseNumber ? (
-            normaliseCaseNumber(caseData.caseNumber) ? (
-              /* A well-formed DOL case number links to its live federal
-                 record on the public lookup page, in a new tab so the
-                 working context stays put. */
-              <a
-                href={`/perm-case-status?case=${encodeURIComponent(normaliseCaseNumber(caseData.caseNumber)!)}`}
-                target="_blank"
-                rel="noopener"
-                title={`${caseData.caseNumber}: check DOL's live status`}
-                className="link inline-block max-w-[220px] truncate font-mono text-sm leading-10 border-2 hover:bg-primary px-3 border-border"
-                data-private
-              >
-                {caseData.caseNumber}
-              </a>
-            ) : (
-              <span className="max-w-[200px] truncate font-mono text-sm" title={caseData.caseNumber} data-private>
-                {caseData.caseNumber}
-              </span>
-            )
-          ) : null}
-          {kind !== "green-card" ? null : mine ? (
-            // The person's own case: the step their road is on, never the case manager's stored stage (nowStepLabel).
-            (() => {
-              const label = nowStepLabel(withVisa(caseData) as never);
-              if (!label) return null;
-              // Lime marks where the person is now; a road at rest takes its outcome's colour (the card received is
-              // good, a TPS denial bad).
-              if (label.startsWith("Now:")) return <Badge variant="now" className="font-normal">{label}</Badge>;
-              return (
-                <ToneBadge tone={/denied/i.test(label) ? "bad" : "good"} className="font-normal">
-                  {label}
-                </ToneBadge>
-              );
-            })()
-          ) : (
-            <>
-              <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} now />
-              {/* A closed case isn't being worked on: its stage says it all, as on its card. */}
-              {isClosed ? null : <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />}
-            </>
-          )}
-          {/* While DOL has a person's own case, its status and the day it was read lead the card just under this. */}
-          {caseData.liveStatus && !(mine && road === "perm" && atDol) ? <LiveStatusChip status={caseData.liveStatus} /> : null}
-          {isProfessionalOccupation && road === "perm" && kind === "green-card" && !mine ? (
-            <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">
-              Professional
-            </Badge>
-          ) : null}
-          {isSample ? (
-            <Badge className="border-dashed font-normal" title="Sample case. Delete it anytime">
-              Sample
-            </Badge>
-          ) : null}
-        </div>
-      </header>
+                  )}
+                  {caseData.colleague ? null : (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onSelect={() => setDeleteDialogOpen(true)}>
+                        <TrashIcon className="size-4" />
+                        Delete case
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+        }
+        staffChips={
+          <>
+            {mine || isSample || isOwnCaseMarked(caseData) ? null : <WhoHasItMenu caseId={caseId} assignedTo={caseData.assignedTo} />}
+            {mine || isSample ? null : <CaseGroups caseId={caseId} groups={groupsOf(caseData)} />}
+          </>
+        }
+      />
 
       {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} own={mine} /> : null}
       {!isClosed && !isSample ? <AppointmentCalendarAsk caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} profile={userProfile} /> : null}
@@ -746,8 +671,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         onTabChange={(tab) => (tab === activeTab ? undefined : leaveTab(() => setActiveTab(tab)))}
         hidden={hiddenTabs}
         petitionForm={petitionFormOf(caseData)}
-        // A person's own road sits on the page, not in the case manager's folder.
-        className={mine ? "[--folder:var(--background)] [&_.section-tab-content]:border-x-0! [&_.section-tab-content]:border-b-0! [&_.section-tab-content]:bg-transparent! [&_.section-tab-content]:px-0! [&_.section-tab-content]:pb-0!" : undefined}
+        mine={mine}
       >
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
@@ -880,6 +804,8 @@ export function CaseDetailPageClient({ params }: CaseDetailPageProps) {
 
   // Fetch case data
   const caseData = useQuery(api.cases.get, { id: caseId });
+  // The server's first read of it (page.tsx), for the opening alone: every part of the page waits for the live case.
+  const opening = useFirstQuery(api.cases.get, { id: caseId });
 
   useClearanceNow();
 
@@ -891,7 +817,7 @@ export function CaseDetailPageClient({ params }: CaseDetailPageProps) {
 
   // Loading state
   if (caseData === undefined) {
-    return <CaseDetailSkeleton />;
+    return <CaseOpening caseId={caseId} caseData={opening} />;
   }
 
   // Not found state
