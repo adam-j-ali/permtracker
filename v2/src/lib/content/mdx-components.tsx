@@ -8,7 +8,7 @@
 import type { MDXComponents } from "mdx/types";
 import { Children, cloneElement, isValidElement } from "react";
 import dynamic from "next/dynamic";
-import { IntentLink } from "@/components/ui/intent-link";
+import Link from "next/link";
 import { SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -397,13 +397,13 @@ export const mdxComponents: MDXComponents = {
       );
     }
     return (
-      <IntentLink
+      <Link
         href={href ?? "#"}
         className="link"
         {...props}
       >
         {children}
-      </IntentLink>
+      </Link>
     );
   },
 

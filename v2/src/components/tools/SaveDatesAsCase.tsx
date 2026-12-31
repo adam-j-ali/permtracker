@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowsClockwiseIcon, BellRingingIcon, CalendarCheckIcon } from "@phosphor-icons/react";
 
@@ -63,9 +64,9 @@ export function SaveDatesAsCase({ dates, headingId, offer = savedCaseReminders(f
           </ul>{" "}
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild>
-              <IntentLink href={carriedHref("/signup", dates)} onClick={() => go("signup")}>
+              <Link href={carriedHref("/signup", dates)} onClick={() => go("signup")}>
                 Save as a case
-              </IntentLink>
+              </Link>
             </Button>{" "}
             <IntentLink
               href={carriedHref("/login", dates)}
