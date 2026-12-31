@@ -9,6 +9,7 @@ import { DateInput } from "@/components/forms/DateInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { AnswerJump } from "@/components/tools/AnswerJump";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { CspaAgeBar } from "@/components/tools/CspaAgeBar";
 import { RequestFailed } from "@/components/tools/RequestFailed";
@@ -357,14 +358,16 @@ export function CspaCalculator({
           </div>
         ) : null}
         {r && v ? (
-          // Not a second live region: the answer above is the one that's announced.
-          <a href={`#${ANSWER_ID}`} className={cn("flex min-h-11 items-center gap-3 border-2 border-border p-3 text-base font-bold text-foreground underline sm:col-span-2 lg:hidden", TONE[v.tone].box)}>
-            {(() => {
+          <AnswerJump
+            to={ANSWER_ID}
+            className={cn("sm:col-span-2 lg:hidden", TONE[v.tone].box)}
+            icon={(() => {
               const Icon = TONE[v.tone].Icon;
               return <Icon size={24} weight="bold" className="shrink-0" aria-hidden="true" />;
-            })()}{" "}
-            <span>{`${v.head}. See how`}</span>
-          </a>
+            })()}
+          >
+            {`${v.head}. See how`}
+          </AnswerJump>
         ) : null}
       </div>{" "}
       </div>{" "}
