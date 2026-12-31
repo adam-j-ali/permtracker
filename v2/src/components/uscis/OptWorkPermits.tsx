@@ -34,16 +34,19 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
     <div>
       <div className="flex flex-wrap items-end gap-3">
         <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} held={held} usual="Every quarter held" label="Pick the quarters shown" />{" "}
-        <ChoiceBox label="Which OPT" value={kind.code} onChange={setKind}>
-          {OPT_KINDS.map((k) => (
-            <option key={k.code} value={k.code}>{`${k.label} `}</option>
-          ))}
-        </ChoiceBox>{" "}
-        <ChoiceBox label="What to count" value={view.key} onChange={setView}>
-          {VIEWS.map((v) => (
-            <option key={v.key} value={v.key}>{`${v.label} `}</option>
-          ))}
-        </ChoiceBox>
+        {/* On a phone each has its own line, so its chosen words are read whole. */}
+        <div className="grid w-full grid-cols-1 gap-3 sm:contents">
+          <ChoiceBox label="Which OPT" value={kind.code} onChange={setKind}>
+            {OPT_KINDS.map((k) => (
+              <option key={k.code} value={k.code}>{`${k.label} `}</option>
+            ))}
+          </ChoiceBox>{" "}
+          <ChoiceBox label="What to count" value={view.key} onChange={setView}>
+            {VIEWS.map((v) => (
+              <option key={v.key} value={v.key}>{`${v.label} `}</option>
+            ))}
+          </ChoiceBox>
+        </div>
       </div>{" "}
       {!last ? (
         <p className="mt-4 text-base">{NO_QUARTER}</p>

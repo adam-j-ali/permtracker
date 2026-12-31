@@ -159,7 +159,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
     cite: { label: "20 CFR 656.27", href: CFR("656.27") },
   },
   "DENIED - BALCA DISMISSED": {
-    kind: "appeal",
+    kind: "decided",
     summary:
       "A denied case whose appeal to BALCA ended without the Board ruling on its merits. DOL publishes no definition of this status. The words dismiss and dismissal don't appear anywhere in the section governing BALCA decisions. That section lists only three outcomes: affirming the denial, directing the officer to grant, or ordering a hearing.",
     action: null,
