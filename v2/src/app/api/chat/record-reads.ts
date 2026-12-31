@@ -5,7 +5,7 @@
  */
 import "server-only";
 
-import { formatInt, formatShare } from "@convex/lib/format";
+import { formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate, monthLabel } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { ANSWER_LIMIT, compact } from "@/lib/api/compact";
@@ -37,9 +37,9 @@ type Read = ReadResult<Data>;
 const ROWS_AS_A_TABLE = 6;
 
 const isPlain = (v: unknown) => v === null || v === undefined || typeof v !== "object";
-/** A share is kept from 0 to 1, and is read as a percent. */
-const said = (key: string, v: unknown): unknown => (/Share$/.test(key) && typeof v === "number" && v >= 0 && v <= 1 ? formatShare(v) : v);
-const cell = (key: string, v: unknown): string => String(said(key, v) ?? "").replaceAll("|", "/");
+/** A share is kept from 0 to 1, and is read as a percent that's never a clean 0% or 100% it isn't: 2,455 of 2,463 is "over 99%". */
+const said = (key: string, v: unknown): unknown => (/Share$/.test(key) && typeof v === "number" && v >= 0 && v <= 1 ? formatShareOf(v, 1) : v);
+const cell = (key: string, v: unknown): string => String(said(key, typeof v === "number" ? rounded(v) : v) ?? "").replaceAll("|", "/");
 
 function tableOf(rows: readonly unknown[]): Data | null {
   if (rows.length < ROWS_AS_A_TABLE || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.values(r).every(isPlain))) return null;
@@ -55,7 +55,11 @@ function tableOf(rows: readonly unknown[]): Data | null {
   };
 }
 
+/** Sixteen decimals say nothing a reply can use, and take the model's allowance. */
+const rounded = (v: number): number => Math.round(v * 10_000) / 10_000;
+
 export function asTables(value: unknown): unknown {
+  if (typeof value === "number") return rounded(value);
   if (Array.isArray(value)) return tableOf(value) ?? value.map(asTables);
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, asTables(v)]));
