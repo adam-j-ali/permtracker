@@ -1504,6 +1504,30 @@ def _after_the_list(v: str, matches: list, order: str, posted: dt.date) -> bool:
                for read in (_from_match(m, order) for m in matches) if read)
 
 
+# A family petition's timeline as one template writes it ("Visa Category: IR1", "PD:", "RFE: Yes (date)",
+# "Approved:"): its bare words are the I-130's.
+_FAMILY_TEMPLATE = re.compile(r"(?im)^\W*visa category\s*[:=]\s*(?:ir|cr|f[1-4])")
+_TEMPLATE_LINES = (
+    (re.compile(r"(?im)^(\W*)(?:pd(?:\s*date)?|priority date)\s*:\s*(.+)$"), r"\1I-130 filed: \2\n\1PD: \2"),
+    (re.compile(r"(?im)^(\W*)(?:approved|approval date)\s*:\s*"), r"\1I-130 approved: "),
+    (re.compile(r"(?im)^(\W*)rfe\s*:\s*yes\s*\(?([^)\n]+)\)?\s*$"), r"\1I-130 RFE issued: \2"),
+)
+# A template with a line for the appointment too: its "scheduled" day is the notice's.
+_BIO_APPOINTMENT_LINE = re.compile(r"(?im)^\W*(?:bio(?:metrics?|s)?)\s*(?:appointment|appt)\b")
+# Figures with no person in them ("26,428 of 38,077 approvals"), never a case's.
+# The writer speaking of themself: stricter than FIRST_PERSON, since a picture's text often holds a stray "I".
+_MINE = re.compile(r"\b(?:my|mine|our|we|i'm|i've)\b|\bi\s+(?:am|was|have|had|got|filed|received|did)\b", re.I)
+_TOTALS = re.compile(r"\b\d{1,3},\d{3}\b[^\n]{0,60}?\b(?:cases|approvals|applications|petitions)\b", re.I)
+
+
+def _template(t: str) -> str:
+    if not _FAMILY_TEMPLATE.search(t) or NAMES_I485.search(t):
+        return t
+    for pattern, words in _TEMPLATE_LINES:
+        t = pattern.sub(words, t)
+    return t
+
+
 def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool = False,
               theirs: bool = False) -> dict | None:
     """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'.
@@ -1512,8 +1536,8 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
     # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
     # owns the step after it, never the one on the line above).
     t = "\n".join(" ".join(line.split()) for line in (text or "").splitlines() if line.strip())
-    t = SUPPLEMENT_J.sub("supplement-j", _history_columns(t))
-    if not t or HEARSAY.search(t):
+    t = SUPPLEMENT_J.sub("supplement-j", _template(_history_columns(t)))
+    if not t or HEARSAY.search(t) or _TOTALS.search(t) and not _MINE.search(t):
         return None
     if SUPPOSING.search(t):
         t = _listed_lines(t)
@@ -1583,6 +1607,11 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
                 return None
             if field in RANKED:
                 rank = _rank(field, t, matches, i, from_after)
+                # The day a biometrics notice was sent is no appointment.
+                if field == "biometrics" and len(v) == 10 and v <= posted.isoformat() and (
+                        rank == 0 and _BIO_APPOINTMENT_LINE.search(t)
+                        or _ACCOUNT_SCHEDULED.search(t[max(0, m.start() - 90):m.start()])):
+                    continue
                 if out.get(field, v) != v and rank != ranks[field]:
                     if rank < ranks[field]:
                         continue  # the closer day stands
@@ -1647,6 +1676,9 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
         if form in ("ap",):
             continue
         word = m.group("word").lower()
+        if form in ("i485", "485") and word == "approved" and BOTH_PETITIONS.search(t[start:m.start()]):
+            out.setdefault("i130_decided", posted.isoformat())
+            out.setdefault("i130_decision", "approved")
         field = {"perm": "perm", "i140": "i140", "140": "i140", "i485": "i485", "485": "i485", "gc": "i485",
                  "greencard": "i485", "ead": "ead"}.get(
             form, "perm" if kind == "perm" and word == "certified" or (kind == "perm" and not form) else None)

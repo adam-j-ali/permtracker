@@ -751,6 +751,23 @@ def main() -> int:
           "a supposing dated line spoils it")
     check(read("Filed 03/02/2023. If approved by 04/04/2023, great", kind="i485") is None, "a short supposing post")
 
+    # A family petition's template: its bare words are the I-130's.
+    r = read("Visa Category: IR1\nPD: April 11, 2023\nRFE: Yes (June 3, 2023)\nApproved: October 2, 2023", kind="mixed")
+    check(r == {"i130_receipt": "2023-04-11", "i130_rfe_issued": "2023-06-03",
+                "i130_decided": "2023-10-02", "i130_decision": "approved"}, f"the family template: {r}")
+    # A notice's day is no biometrics appointment; an appointment still ahead is.
+    r = read("I-485 filed 03/02/2023\nBiometrics scheduled: 03/07/2023\nBiometrics appointment:", kind="i485")
+    check(r is None or "biometrics" not in r, f"the notice day: {r}")
+    r = read("We received your Form I-485 09/02/2023. We scheduled you for a biometrics appointment 09/07/2023",
+             kind="i485")
+    check(r is None or "biometrics" not in r, f"an account's notice line: {r}")
+    # Totals say nothing about a case.
+    check(read("7 in 10 approvals in September 2023 were family based: 26,428 of 38,077 approvals approved",
+               kind="mixed") is None, "statistics")
+    r = read("My I-130 & I-485 approved today", kind="mixed")
+    check(r == {"i485_decided": "2023-10-24", "i485_decision": "approved", "i130_decided": "2023-10-24",
+                "i130_decision": "approved"}, f"both approved today: {r}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
