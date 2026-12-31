@@ -29,7 +29,7 @@ describe("border waits: the crossing's own day and hour", () => {
 
   it("calls an old figure old, gives its hour and keeps it out of any ranking", () => {
     const old: LaneNow = { lane: "car", status: "open", minutes: 30, lanesOpen: 1, readAt: "2026-12-28T20" };
-    expect(laneSays(old, "America/Los_Angeles", now)).toEqual({ words: "Old: 30 minutes", minutes: null, at: "last read 8\u00a0PM PST on Dec 28" });
+    expect(laneSays(old, "America/Los_Angeles", now)).toEqual({ words: "30 minutes (old)", minutes: null, at: "last read 8\u00a0PM PST on Dec 28" });
   });
 
   it("averages the readings at each hour and waits two weeks before drawing them", () => {
