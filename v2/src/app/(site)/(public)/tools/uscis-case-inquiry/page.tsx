@@ -22,7 +22,9 @@ import { withSocialCard } from "@/lib/socialCard";
 import { medianCoversWholeForm, medianLineFor, pickMedian } from "@/lib/uscisInquiry";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
-import { DelaySuitTimes } from "@/components/uscis/DelaySuitTimes";
+import { Card } from "@/components/uscis/OfficeQuestions";
+import { ClockCountdownIcon, ListNumbersIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
+import { DelaySuitTimes, newestSuitYear } from "@/components/uscis/DelaySuitTimes";
 import { ImmigrationSuits } from "@/components/uscis/ImmigrationSuits";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -139,6 +141,23 @@ export default async function UscisCaseInquiryPage() {
     postedFollows: posts.filter((form) => formPage(form.toLowerCase())),
   };
 
+  const suitYear = newestSuitYear();
+  const questions = (
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+      <Card tint="bg-soft-info" icon={<ListNumbersIcon weight="duotone" />} q="What if it runs late?" figure="4 steps" href="#if-it-runs-late" more="The steps in order">
+        <p>Each one opens after the one before.</p>
+      </Card>{" "}
+      {suitYear ? (
+        <Card tint="bg-soft-good" icon={<ScalesIcon weight="duotone" />} q="How long does a lawsuit take?" figure={`${suitYear.halfDays} days`} href="#lawsuit-time" more="How they ended">
+          <p>Half of the delay lawsuits ended within that.</p>
+        </Card>
+      ) : null}{" "}
+      <Card tint="bg-soft-purple" icon={<ClockCountdownIcon weight="duotone" />} q="How are the times moving?" href="/uscis-processing-times" more="USCIS processing times">
+        <p>Every form and office, and how each posted time has changed.</p>
+      </Card>
+    </ul>
+  );
+
   const faqSchema = getFAQPageSchema(FAQS);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -159,7 +178,7 @@ export default async function UscisCaseInquiryPage() {
       <section data-embed="uscis-case-inquiry" className="mt-10">
         {rows.length > 0 && posted ? (
           <SearchParamsBoundary>
-            <UscisCaseTimeline rows={rows} published={posted.published} formNames={formNames} filedWithYou={filedWithYou} extras={extras} />
+            <UscisCaseTimeline rows={rows} published={posted.published} formNames={formNames} filedWithYou={filedWithYou} extras={extras} questions={questions} />
           </SearchParamsBoundary>
         ) : (
           <p className="object p-5 text-base leading-relaxed sm:p-8">

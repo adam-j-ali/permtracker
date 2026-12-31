@@ -1,6 +1,6 @@
 "use client";
 
-import { PhoneFold } from "@/components/ui/phone-fold";
+import { ChoiceRow } from "@/components/ui/choice-row";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
@@ -30,6 +30,7 @@ import type { MonthFollowChoice } from "@/lib/monthFollow";
 import { N400_CIVILIAN } from "@/lib/n400Offices";
 import { n400OfficeHref, officeHref, officeKey } from "@/lib/uscisOffices";
 import { readerToday } from "@/lib/readerToday";
+import { daysBetween } from "@/lib/time";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
@@ -85,6 +86,20 @@ const INPUT =
 
 const long = (iso: string) => longDate(iso) ?? iso;
 
+/** A receipt day later than any posting's cutoff, so the calendar before a date is typed counts months from filing alone. */
+const DAY_ONE = "2100-01-01";
+const DAYS_PER_MONTH = 30.4375;
+const monthsFromDayOne = (iso: string) => Math.round(daysBetween(DAY_ONE, iso) / DAYS_PER_MONTH);
+const sayMonth = (iso: string) => (iso === DAY_ONE ? "Day one" : `Month ${monthsFromDayOne(iso)}`);
+
+const STEPS = [
+  { value: "ask", label: "Ask USCIS" },
+  { value: "congress", label: "Congress" },
+  { value: "ombudsman", label: "Ombudsman" },
+  { value: "court", label: "Court" },
+] as const;
+type StepKey = (typeof STEPS)[number]["value"];
+
 const E_REQUEST = "https://egov.uscis.gov/e-request/ccpt";
 const USCIS_TIMES = "https://egov.uscis.gov/processing-times/";
 const HOUSE = "https://www.house.gov/representatives/find-your-representative";
@@ -97,7 +112,7 @@ const OMBUDSMAN_PAGE = "https://www.dhs.gov/case-assistance";
  * own figures. Then the steps after that day, in order, and a note for a congressional office. Everything typed
  * stays in this browser: the page sends nothing anywhere.
  */
-export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = null, extras = NO_EXTRAS }: { rows: InquiryRow[]; published: string; formNames: Record<string, string>; filedWithYou?: FiledWithYou | null; extras?: CaseExtras }) {
+export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = null, extras = NO_EXTRAS, questions }: { rows: InquiryRow[]; published: string; formNames: Record<string, string>; filedWithYou?: FiledWithYou | null; extras?: CaseExtras; questions?: React.ReactNode }) {
   const ids = { form: useId(), subtype: useId(), office: useId(), receipt: useId(), name: useId(), number: useId(), asked: useId(), ref: useId(), extra: useId() };
   const forms = useMemo(() => [...new Set(rows.map((r) => r.form))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })), [rows]);
   // A link from a form's own page opens on that form (`?form=I-140`). The address is only read: nothing typed here
@@ -116,6 +131,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
   const [receipt, setReceipt] = useState("");
   const [filedWith, setFiledWith] = useState<FiledWith | null>(null);
   const today = useMemo(() => readerToday(), []);
+  const [step, setStep] = useState<StepKey>("ask");
 
   const dated = row !== null && DATE_RE.test(receipt) && receipt <= today;
   const notYet = DATE_RE.test(receipt) && receipt > today;
@@ -135,9 +151,14 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
   const ours = lead && lead.kind !== "posted" ? lead : null;
   const monthFollow = extras.follows[form];
   const formWide = row?.median?.wholeForm ? row.median : null;
-  const marks = row && dated ? caseMarks(receipt, row.median && !formWide ? row.median.months : null, row.posted) : null;
+  const halfMonths = row?.median && !formWide ? row.median.months : null;
+  // Before a date the same calendar counts months from the filing day; with one it counts days.
+  const from = dated ? receipt : DAY_ONE;
+  const marks = row ? caseMarks(from, halfMonths, row.posted) : null;
+  const opens = dated || !row ? null : inquiryAnswer(DAY_ONE, row.requestDate, published, DAY_ONE);
+  const openFrom = opens && (opens.kind === "later" || opens.kind === "default") ? opens.from : null;
   // The day a question opens: the cutoff already behind the case, or the day USCIS's formula gives.
-  const askFrom = answer === null ? null : answer.kind === "later" || answer.kind === "default" ? answer.from : null;
+  const askFrom = answer === null ? openFrom : answer.kind === "later" || answer.kind === "default" ? answer.from : null;
   const rulerEnd = askFrom ?? marks?.eightInTen ?? marks?.half ?? null;
   const rulerMarks: RulerMark[] = [
     ...(marks?.half && marks.half !== rulerEnd ? [{ at: marks.half, label: "Half decided by" } as RulerMark] : []),
@@ -179,7 +200,35 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
   return (
     <div className="space-y-8">
       <div className="object p-5 sm:p-8">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+        <div aria-live="polite">
+          {/* The picture first: the case's own calendar, with USCIS's two figures ticked on it. */}
+          {!dated && row ? (
+            <p className="mb-4 max-w-3xl font-heading text-2xl font-bold leading-snug sm:text-3xl">
+              {halfMonths !== null
+                ? `Half were decided within ${halfMonths} months.`
+                : row.posted !== null
+                  ? `8 in 10 were decided within ${postedInSentence(row.postedText) ?? `${row.posted} months`}.`
+                  : "USCIS posts no time for this one."}{" "}
+              {openFrom ? `Ask USCIS about yours after about ${monthsFromDayOne(openFrom)} months.` : null}
+            </p>
+          ) : null}{" "}
+          <DateRuler
+            from={rulerEnd ? from : null}
+            to={rulerEnd}
+            fromLabel={dated ? "Received" : "You file"}
+            toLabel={askFrom ? (dated ? "You can ask from" : "Ask USCIS from") : marks?.eightInTen ? "8 in 10 decided by" : "Half decided by"}
+            today={dated ? today : undefined}
+            marks={rulerMarks}
+            leftWord="to go"
+            leftFill={dated ? undefined : "var(--chart-blue)"}
+            say={dated ? undefined : sayMonth}
+            emptyHint="Enter your receipt date"
+            // The day a question can be asked is a date to act on, so it can go in a calendar.
+            remind={askFrom && dated ? `${form} question to USCIS` : undefined}
+          />{" "}
+        </div>{" "}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0 mt-6">
           <div>
             <Label htmlFor={ids.form}>Form</Label>{" "}
             <select id={ids.form} value={form} onChange={(e) => { setForm(e.target.value); setSubtype(""); setOffice(""); }} className={SELECT}>
@@ -217,19 +266,6 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
         </div>{" "}
 
         <div className="mt-6" aria-live="polite">
-          {/* The picture first: the case's own calendar, with USCIS's two figures ticked on it. */}
-          <DateRuler
-            from={dated ? receipt : null}
-            to={dated ? rulerEnd : null}
-            fromLabel="Received"
-            toLabel={askFrom ? "You can ask from" : marks?.eightInTen ? "8 in 10 decided by" : "Half decided by"}
-            today={today}
-            marks={rulerMarks}
-            leftWord="to go"
-            emptyHint="Enter your receipt date"
-            // The day a question can be asked is a date to act on, so it can go in a calendar.
-            remind={askFrom ? `${form} question to USCIS` : undefined}
-          />{" "}
           {dated && n400.busy ? (
             <p role="status" className="mt-6 text-base text-muted-foreground">
               Reading this office&apos;s counts.
@@ -284,12 +320,12 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
               USCIS posts no time for this one, so its default applies: a case may be asked about once it has been pending six months.
             </Verdict>
           )}
-          {marks && (marks.half || marks.eightInTen || formWide) ? (
+          {dated && marks && (marks.half || marks.eightInTen || formWide) ? (
             <ul className="mt-5 space-y-2 text-base leading-relaxed">
               {marks.half && row?.median ? (
                 <li>
-                  <b className="font-bold">{decidedByWords("Half of cases like yours", marks.half, today, `its median of ${row.median.months} months`)}</b>{" "}
-                  {marks.half < today ? <>USCIS&apos;s median for this kind of case was {row.median.months} months in</> : <>That median is for this kind of case in</>}{" "}
+                  <b className="font-bold">{decidedByWords("Half of cases like yours", marks.half, today, `that time of ${row.median.months} months`)}</b>{" "}
+                  {marks.half < today ? <>USCIS&apos;s halfway time for this kind of case was {row.median.months} months in</> : <>That halfway time is for this kind of case in</>}{" "}
                   {row.median.quarter}, across every office.
                 </li>
               ) : null}{" "}
@@ -350,9 +386,11 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           intro={`Want one email when USCIS reaches ${monthYear(filedMonth)}? It comes when at least half the ${form}s filed that month in our sample are decided.`}
           className="max-w-3xl border-2 border-border bg-card p-5"
         />
-      ) : dated && extras.postedFollows.includes(form) ? (
+      ) : extras.postedFollows.includes(form) ? (
         <PostedFollowForm key={form} form={form} source="uscis-case-inquiry" className="max-w-3xl border-2 border-border bg-card p-5" />
       ) : null}{" "}
+
+      {questions}{" "}
 
       {form === "I-485" && (pickedSubtype === "131A" || pickedSubtype === "131A-FAM") ? (
         <p className="max-w-3xl border-l-[6px] border-l-data-warn pl-4 text-base leading-relaxed">
@@ -383,13 +421,22 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           Waiting longer than other people at your field office doesn&apos;t open these steps by itself: your case inquiry date does,
           and the boxes above work yours out.
         </p>{" "}
-        <ol className="mt-4 space-y-4">
-          <Step n={1} title="Ask USCIS" now={canAsk}>
+        <ChoiceRow
+          label="The steps"
+          hideLabel
+          options={STEPS.map((x, i) => ({ value: x.value, label: `${i + 1}. ${x.label}` }))}
+          value={step}
+          onChange={setStep}
+          className="mt-4"
+          rowClassName="grid grid-cols-2 sm:grid-cols-4"
+        />{" "}
+        <ol className="mt-4 max-w-3xl">
+          <Step n={1} shown={step === "ask"} title="Ask USCIS" now={canAsk}>
             Once you&apos;re past the date above, send a case inquiry through{" "}
             <a href={E_REQUEST} className="link" target="_blank" rel="noopener noreferrer">USCIS&apos;s e-Request</a>, or call the Contact Center at
             800-375-5283. Keep the reference number USCIS sends: the Ombudsman asks for it later. USCIS gives no time for an answer.
           </Step>{" "}
-          <Step n={2} title="Ask your representative or senators">
+          <Step n={2} shown={step === "congress"} title="Ask your representative or senators">
             <p>
               A congressional office can ask USCIS on your behalf, usually once your case is outside normal processing. You&apos;ll sign the
               office&apos;s privacy release, because USCIS answers an office only with one.
@@ -402,7 +449,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             (digitalprf.house.gov), which you open from your representative&apos;s casework page. The note below drafts the message.
             </p>
           </Step>{" "}
-          <Step n={3} title="Ask the CIS Ombudsman">
+          <Step n={3} shown={step === "ombudsman"} title="Ask the CIS Ombudsman">
             The{" "}
             <a href={OMBUDSMAN_PAGE} className="link" target="_blank" rel="noopener noreferrer">Ombudsman</a>{" "}
             takes a delayed case once you asked USCIS in the last {OMBUDSMAN.contactWithinDays} days and gave it at least {OMBUDSMAN.waitAtLeastDays},
@@ -418,16 +465,15 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             .
             {DATE_RE.test(asked) ? ` If you asked USCIS on ${long(asked)}, that's from ${long(ombudsmanFrom(asked, null))}.` : ""}
           </Step>{" "}
-          <Step n={4} title="Talk to an immigration attorney about mandamus">
+          <Step n={4} shown={step === "court"} title="Talk to an immigration attorney about mandamus">
             A mandamus case asks a federal court to order USCIS to decide. Courts treat it as a last resort, once the steps above are used up.
             Whether a delay is long enough is a question for a lawyer.
           </Step>
         </ol>
       </section>{" "}
 
-      <section aria-labelledby={`${ids.form}-note`} className="object p-5 sm:p-8">
-        {/* A phone keeps the drafting form closed until the reader wants it. */}
-        <PhoneFold title={<h2 id={`${ids.form}-note`} className={SECTION_TITLE}>A note for a congressional office</h2>}>
+      <section aria-labelledby={`${ids.form}-note`}>
+        <SectionFold headingId={`${ids.form}-note`} foldOnWide title="A note for a congressional office" line="Fill in what you have and copy it. It stays in this browser.">
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
           Fill in what you have, then copy the note into the office&apos;s form or email. It stays in this browser, and nothing is sent anywhere.
           Never put a Social Security number in it.
@@ -467,7 +513,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           {copied ? <CheckIcon size={18} weight="bold" aria-hidden="true" /> : <CopyIcon size={18} weight="bold" aria-hidden="true" />}
           {copied ? "Copied" : "Copy the note"}
         </button>
-        </PhoneFold>
+        </SectionFold>
       </section>
     </div>
   );
@@ -484,9 +530,9 @@ function Verdict({ tone, headline, small, children }: { tone: "good" | "warn" | 
   );
 }
 
-function Step({ n, title, now = false, children }: { n: number; title: string; now?: boolean; children: React.ReactNode }) {
+function Step({ n, title, shown, now = false, children }: { n: number; title: string; shown: boolean; now?: boolean; children: React.ReactNode }) {
   return (
-    <li className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-3 [&>*]:min-w-0">
+    <li hidden={!shown} className={shown ? "grid grid-cols-[2.75rem_minmax(0,1fr)] gap-3 [&>*]:min-w-0" : undefined}>
       <span className={`flex size-11 items-center justify-center border-2 border-foreground font-heading text-lg font-bold ${now ? "bg-primary text-primary-foreground" : ""}`} aria-hidden="true">
         {n}
       </span>
