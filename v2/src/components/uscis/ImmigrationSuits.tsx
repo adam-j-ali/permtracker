@@ -2,7 +2,7 @@ import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { formatInt } from "@/lib/format";
 import table from "../../../scripts/data/immigration_suits.json";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { SECTION_TITLE } from "@/lib/pageTitle";
+import { SectionFold } from "@/components/ui/section-fold";
 
 const CODES = "https://www.uscourts.gov/sites/default/files/js_044_code_descriptions.pdf";
 
@@ -17,7 +17,7 @@ export function ImmigrationSuits() {
   const first = rows[rows.length - 1]!;
   return (
     <section className="mt-12" aria-labelledby="lawsuits">
-      <h2 id="lawsuits" className={SECTION_TITLE}>How many people go to court</h2>{" "}
+      <SectionFold headingId="lawsuits" foldOnWide title="How many people go to court" line={`${formatInt(newest.suits)} immigration lawsuits in the year to September ${newest.year}`}>
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         {`People filed ${formatInt(newest.suits)} immigration lawsuits in the federal district courts in the year to September 30, ${newest.year}, against ${formatInt(first.suits)} in the year to September ${first.year}. `}
         {"Lawsuits over a USCIS delay are among them, beside lawsuits over a denial."}
@@ -50,6 +50,7 @@ export function ImmigrationSuits() {
         names complaints that an application to become a permanent resident was never decided. Citizenship applications and
         petitions from people in detention are counted elsewhere and left out here.
       </p>
+      </SectionFold>
     </section>
   );
 }

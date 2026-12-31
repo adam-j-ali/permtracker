@@ -3,7 +3,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { longDate } from "@convex/lib/months";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
-import { SECTION_TITLE } from "@/lib/pageTitle";
+import { SectionFold } from "@/components/ui/section-fold";
 import table from "../../../scripts/data/immigration_suit_times.json";
 
 const LAW = "https://www.law.cornell.edu/uscode/text/28/1361";
@@ -17,9 +17,14 @@ type Row = { year: number; suits: number; halfDays: number | null; ended: Partia
  * as an immigration case under 28 U.S.C. 1361 (scripts/build_immigration_suit_times.py). The newest court year each of
  * whose lawsuits has had a year to end leads. The file doesn't say why a person dropped a case, so neither does this.
  */
+/** The newest year of suits old enough to say how many ended within a year, for this section and the card that leads to it. */
+export function newestSuitYear(): Row | null {
+  return [...(table.years as Row[])].reverse().find((y) => y.ended["365"] !== undefined && y.halfDays !== null) ?? null;
+}
+
 export function DelaySuitTimes() {
   const years = table.years as Row[];
-  const year = [...years].reverse().find((y) => y.ended["365"] !== undefined && y.halfDays !== null);
+  const year = newestSuitYear();
   if (!year) return null;
   const before = years.find((y) => y.year === year.year - 3);
   const over = Object.values(year.endings).reduce<number>((n, v) => n + (v ?? 0), 0);
@@ -27,7 +32,7 @@ export function DelaySuitTimes() {
   const judged = year.endings.judged ?? 0;
   return (
     <section className="mt-12" aria-labelledby="lawsuit-time">
-      <h2 id="lawsuit-time" className={SECTION_TITLE}>How long a delay lawsuit takes</h2>{" "}
+      <SectionFold headingId="lawsuit-time" foldOnWide title="How long a delay lawsuit takes" line={`Half ended within ${year.halfDays} days`}>
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         <KeepWhole>
           {`A lawsuit can ask a federal court to order USCIS or another agency to decide. Half of the ${formatInt(year.suits)} filed in the year to September 30, ${year.year} ended within ${year.halfDays} days.${
@@ -57,6 +62,7 @@ export function DelaySuitTimes() {
         <NewTabLink href={LAW} inline><KeepWhole>28 U.S.C. § 1361</KeepWhole></NewTabLink>
         {". Lawsuits over a delay that cite only another law aren't in it."}
       </p>
+      </SectionFold>
     </section>
   );
 }

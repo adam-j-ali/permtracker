@@ -73,6 +73,8 @@ function offersRecent(text: string, at: number): boolean {
 
 /** The search boxes that don't offer recent searches, each with its reason. */
 const WITHOUT_RECENT: Readonly<Record<string, string>> = {
+  "src/components/uscis/StatusFinder.tsx":
+    "it finds a wording in the page's own list as you type, and nothing typed is sent or kept: a picker, not a search",
   "src/components/search/SiteSearch.tsx": "the header's box opens the palette on focus, and the palette offers them",
   "src/components/tools/UscisReceiptForm.tsx":
     "it takes only USCIS receipt numbers, which are never kept; the saved list under it (SavedReceipts) keeps one when " +

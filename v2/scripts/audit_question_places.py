@@ -19,6 +19,9 @@ import sys
 from audit_headings import fetch  # noqa: E402
 
 QUESTIONS = pathlib.Path(__file__).resolve().parent / "data" / "question_map.json"
+# Parts a page leaves out on purpose while their figures fail their own check against USCIS's published quarters
+# (lib_weekly_waits.py): the question opens the page at its top until they're back.
+HELD_BACK = {"/daca": {"approvals", "filed"}}
 
 
 def places(text: str) -> dict[str, set[str]]:
@@ -47,13 +50,16 @@ def main() -> int:
     json.loads(QUESTIONS.read_text())
     wanted, bad = places(QUESTIONS.read_text()), 0
     for page, ids in sorted(wanted.items()):
-        try:
-            gone = missing(fetch(base + page), ids)
-        except Exception as e:  # noqa: BLE001  a page that can't be read is a finding, never a pass
-            print(f"  {page}: couldn't be read ({type(e).__name__})")
+        html = fetch(base + page)
+        if html is None:  # a page that can't be read is a finding, never a pass
+            print(f"  {page}: couldn't be read")
             bad += 1
             continue
-        for place in gone:
+        gone = missing(html, ids)
+        held = HELD_BACK.get(page, set()) & set(gone)
+        if held:
+            print(f"  note: {page} is holding back {', '.join(sorted(held))}")
+        for place in sorted(set(gone) - held):
             print(f"  {page}: a question opens #{place}, and the page has no such place")
             bad += 1
     print(f"{sum(map(len, wanted.values()))} places on {len(wanted)} pages, {bad} missing")

@@ -13,6 +13,14 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { SOC_CODE_RE, socGroup } from "@/lib/socCode";
 import { withSocialCard } from "@/lib/socialCard";
 import { getWageCodesTotals } from "@/lib/db/wageCodes";
+import { storedWageLevels } from "@/lib/db/reference";
+import { seriesYearFor } from "@/lib/wageLevels";
+import { easternDay } from "@/lib/time";
+import { unstable_cache } from "next/cache";
+import { Card } from "@/components/uscis/OfficeQuestions";
+import { SectionFold } from "@/components/ui/section-fold";
+import { formatShareOf } from "@/lib/format";
+import { CalendarCheckIcon, StairsIcon, SwapIcon } from "@phosphor-icons/react/ssr";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -56,12 +64,26 @@ const FAQS = [
   },
 ];
 
+/** The job and area the page opens on as its example. The wages themselves are read from DOL's wage file, kept a day. */
+const EXAMPLE = { soc: "15-1252", area: "41940", job: "software developers", place: "San Jose" };
+
+const readExampleLevels = unstable_cache((year: number) => storedWageLevels(EXAMPLE.soc, EXAMPLE.area, year), ["wage-levels-example"], { revalidate: 86400 });
+
+async function getExample() {
+  const seriesYear = seriesYearFor(easternDay());
+  const levels = await readExampleLevels(seriesYear);
+  return levels ? { job: EXAMPLE.job, place: EXAMPLE.place, seriesYear, levels } : null;
+}
+
 export default async function WageLevelsPage({ searchParams }: { searchParams: Promise<{ soc?: string; state?: string }> }) {
   const { soc, state } = await searchParams;
   const initialSoc = soc && SOC_CODE_RE.test(soc) ? socGroup(soc) ?? "" : "";
   // A state a link names (a case's job card passes its job state): only a real two-letter code, else none.
   const initialState = typeof state === "string" && /^[A-Za-z]{2}$/.test(state) && US_STATE_NAMES[state.toUpperCase()] ? state.toUpperCase() : "";
-  const codes = await getWageCodesTotals().catch(softFail("wageLevels.codes", null));
+  const [codes, example] = await Promise.all([
+    getWageCodesTotals().catch(softFail("wageLevels.codes", null)),
+    getExample().catch(softFail("wageLevels.example", null)),
+  ]);
   const faqSchema = getFAQPageSchema(FAQS);
   return (
     <div className={WAGE_LEVELS_FRAME}>
@@ -69,16 +91,31 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
       <JsonLdScript schema={faqSchema} />
       <WageLevelsHead />
       <section data-embed="wage-levels" className="mt-10">
-        <WageLevelsTool initialSoc={initialSoc} initialState={initialState} />
+        <WageLevelsTool initialSoc={initialSoc} initialState={initialState} example={example} />
       </section>
       <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground">
         The four figures are DOL&apos;s. The level for your job is our estimate by DOL&apos;s written steps, and only DOL
         sets it, after reading the job&apos;s duties.
       </p>{" "}
+      <h2 className="sr-only">Questions people ask</h2>{" "}
+      <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+        <Card tint="bg-soft-info" icon={<StairsIcon weight="duotone" />} q="Which level will my job get?" figure="Level I" href="/guides/how-dol-sets-a-prevailing-wage" more="How DOL adds levels">
+          <p>Where every job starts. Experience, a higher degree and more can raise it, up to Level IV.</p>
+        </Card>{" "}
+        {codes ? (
+          <Card tint="bg-soft-info" icon={<SwapIcon weight="duotone" />} q="Will DOL keep my job code?" figure={formatShareOf(codes.kept, codes.requests)} href="#codes-dol-set" more="Check your code">
+            <p>Of PERM wage requests kept the code the employer suggested.</p>
+          </Card>
+        ) : null}{" "}
+        <Card tint="bg-soft-info" icon={<CalendarCheckIcon weight="duotone" />} q="How long is a wage good for?" href="/tools/pwd-validity" more="When yours expires">
+          <p>A determination carries its own expiry date. Enter it to count your time.</p>
+        </Card>
+      </ul>{" "}
       {codes ? (
         <section id="codes-dol-set" className="mt-12 scroll-mt-24" aria-labelledby="codes-dol-set-h">
-          <h2 id="codes-dol-set-h" className={SECTION_TITLE}>What DOL set when employers suggested your job code</h2>{" "}
-          <CodesDolSet requests={codes.requests} kept={codes.kept} initialSoc={initialSoc} />
+          <SectionFold headingId="codes-dol-set-h" foldOnWide title="What DOL set when employers suggested your job code" line={`DOL set a different code on ${formatShareOf(codes.requests - codes.kept, codes.requests)} of requests`}>
+            <CodesDolSet requests={codes.requests} kept={codes.kept} initialSoc={initialSoc} />
+          </SectionFold>
         </section>
       ) : null}{" "}
       <SameWageArea className="mt-12" />{" "}

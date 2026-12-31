@@ -64,6 +64,7 @@ export function DateRuler({
   inclusive = false,
   settled = false,
   remind,
+  say = shortDayOf,
   className,
 }: {
   /** The date that starts the clock; null until the reader enters it. */
@@ -87,6 +88,8 @@ export function DateRuler({
   /** A calculator's answer the reader acts on: offer the next date still to come to their calendar. It's what the date
    *  is about ("Citizenship (N-400)"), said before the date's own label, so the event makes sense months later. */
   remind?: string;
+  /** How a day on the ruler is printed, where the ruler counts in something other than the calendar (months since filing). */
+  say?: (iso: string) => string;
   className?: string;
 }) {
   const ready = from !== null && to !== null && to >= from;
@@ -112,12 +115,12 @@ export function DateRuler({
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{fromLabel}{" "}</p>{" "}
-          <p className="mt-0.5 font-heading text-lg font-bold tabular-nums">{ready ? shortDayOf(from) : placeholder}{" "}</p>
+          <p className="mt-0.5 font-heading text-lg font-bold tabular-nums">{ready ? say(from) : placeholder}{" "}</p>
         </div>{" "}
         {/* ml-auto: on a phone the end date wraps under the start, and stays at the ruler's right end. */}
         <div className="ml-auto min-w-0 text-right">
           <p className="text-sm text-muted-foreground">{toLabel}{" "}</p>{" "}
-          <p className="mt-0.5 font-heading text-2xl font-bold tabular-nums sm:text-3xl">{ready ? shortDayOf(to) : placeholder}{" "}</p>
+          <p className="mt-0.5 font-heading text-2xl font-bold tabular-nums sm:text-3xl">{ready ? say(to) : placeholder}{" "}</p>
         </div>
       </div>{" "}
 
@@ -171,7 +174,7 @@ export function DateRuler({
               {" "}
               <li className="text-sm">
                 <span aria-hidden="true" className={cn("mr-1.5 inline-block size-2.5 align-middle", TICK[m.tone ?? "ink"])} />
-                {keepWhole(m.label)} <span className="font-bold tabular-nums">{shortDayOf(m.at)}</span>{" "}
+                {keepWhole(m.label)} <span className="font-bold tabular-nums">{say(m.at)}</span>{" "}
               </li>
             </Fragment>
           ))}

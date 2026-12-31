@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
 import { Label } from "@/components/ui/label";
@@ -80,8 +80,8 @@ function WageLadder({ levels, mark }: { levels: WageLevel[] | null; mark?: WageL
   return (
     <ol className="space-y-2" aria-label={levels ? "DOL's four wage levels" : "The four levels, once looked up"}>
       {rows.map((l, i) => (
+        <Fragment key={l.level}>
         <li
-          key={l.level}
           aria-current={mark === l.level ? "true" : undefined}
           className={cn(
             mark === l.level ? "outline outline-2 outline-offset-4 outline-foreground" : "",
@@ -116,7 +116,8 @@ function WageLadder({ levels, mark }: { levels: WageLevel[] | null; mark?: WageL
               style={{ width: `${GHOST_WIDTHS[i]}%` }}
             />
           )}
-        </li>
+        </li>{" "}
+        </Fragment>
       ))}
     </ol>
   );
@@ -158,6 +159,14 @@ function YearTable({ years, caption }: { years: StoredYear[]; caption: string })
   );
 }
 
+/** DOL's figures for one real job and place, drawn until the reader looks up their own. */
+export interface WageExample {
+  job: string;
+  place: string;
+  seriesYear: number;
+  levels: WageLevel[];
+}
+
 const STATES = Object.entries(US_STATE_NAMES)
   .map(([code, name]) => ({ code, name }))
   .sort((a, b) => a.name.localeCompare(b.name));
@@ -165,7 +174,9 @@ const STATES = Object.entries(US_STATE_NAMES)
 export function WageLevelsTool({
   initialSoc = "",
   initialState = "",
+  example = null,
 }: {
+  example?: WageExample | null;
   initialSoc?: string;
   /** A two-letter state to start on (a case's job state, from its job card's link); "" for none. */
   initialState?: string;
@@ -254,6 +265,19 @@ export function WageLevelsTool({
 
   return (
     <div className="object p-5 sm:p-8">
+      {example && result.kind === "idle" ? (
+        <div className="mb-6 border-b-2 border-border pb-6" data-answer="">
+          <p className="max-w-3xl font-heading text-2xl font-bold leading-snug sm:text-3xl">
+            <KeepWhole>{`For example, ${example.job} in ${example.place} start at ${usd(example.levels[0]!.yearly)} a year.`}</KeepWhole>
+          </p>{" "}
+          <div className="mt-4">
+            <WageLadder levels={example.levels} />
+          </div>{" "}
+          <p className="mt-3 text-sm text-muted-foreground">
+            DOL&apos;s published wage file, July {example.seriesYear} to June {example.seriesYear + 1}. Look up your own job below.
+          </p>
+        </div>
+      ) : null}{" "}
       <form ref={formRef} onSubmit={lookUp} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
         <div>
           <Label htmlFor={socId}>Job title or SOC code</Label>{" "}
@@ -318,7 +342,7 @@ export function WageLevelsTool({
         </p>
       ) : null}
 
-      {result.kind === "idle" || result.kind === "loading" ? (
+      {result.kind === "loading" || (result.kind === "idle" && !example) ? (
         <div className="mt-6 border-t-2 border-border pt-5">
           <WageLadder levels={null} />{" "}
           <p className="mt-3 text-sm text-muted-foreground">
