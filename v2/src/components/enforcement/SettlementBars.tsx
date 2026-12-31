@@ -10,9 +10,9 @@ import { settlementMoney, shortName, type EnforcementAction, type EnforcementPro
  */
 
 export const PROGRAM_LANES: readonly { program: EnforcementProgram; label: string; fill: string; tone: NonNullable<BarRow["tone"]> }[] = [
-  { program: "PERM", label: "PERM recruitment", fill: "bg-chart-green", tone: "green" },
+  { program: "PERM", label: "PERM recruitment", fill: "bg-primary", tone: "primary" },
   { program: "H-1B", label: "H-1B-only job ads", fill: "bg-chart-blue", tone: "blue" },
-  { program: "temporary visas", label: "Other visa-only ads", fill: "bg-chart-purple", tone: "purple" },
+  { program: "temporary visas", label: "Other visa-only ads", fill: "bg-data-info", tone: "info" },
   { program: "H-2A", label: "H-2A job orders", fill: "bg-chart-orange", tone: "orange" },
 ];
 
