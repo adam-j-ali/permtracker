@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
-import { FilesIcon, HourglassMediumIcon, LockKeyIcon, UserIcon } from "@phosphor-icons/react/ssr";
+import { FilesIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
 import { AppealsByQuarter } from "@/components/courts/AppealsByQuarter";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
@@ -120,6 +120,16 @@ function WithinColumns({ groups }: { groups: readonly { key: string; title: stri
   );
 }
 
+/** A group's share decided within a year: the last 12 months' filings, and the 12 months' before them. */
+function yearRows(group: AppealGroup): BarRow[] {
+  const now = group.within["365"];
+  const before = group.year_before?.within_year ?? null;
+  return [
+    { key: "now", label: "Filed in the last 12 months", value: now, text: shareText(now), nullText: "Too few", tone: "green" },
+    { key: "before", label: "Filed the 12 months before", value: before, text: shareText(before), nullText: "Too few", tone: "blue" },
+  ];
+}
+
 /** The same appeals in the master search, or nothing while it's off. */
 const inSearch = (filters: Record<string, string>) => (searchOn() ? searchRows(APPEALS_SET, filters) : undefined);
 
@@ -208,6 +218,44 @@ export default async function ImmigrationAppealsPage() {
           Check your own appeal
         </Link>
       </header>{" "}
+      <section aria-labelledby="within-title" className="mt-10">
+        <h2 id="within-title" className={H2}>
+          How many are decided within a year
+        </h2>{" "}
+        <p className={LEAD}>
+          Appeals of a judge&apos;s decision in a removal case. An appeal still waiting counts as waiting.
+        </p>{" "}
+        <FigurePlate
+          title="Share decided within a year"
+          subject={`Appeals filed in the 12 months to ${asOf}, and in the 12 months before`}
+          source={SOURCE}
+          className="mt-5"
+        >
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+            {[
+              { key: "free", title: "The person isn't detained", group: free },
+              { key: "held", title: "The person is detained", group: detained },
+            ].map(({ key, title, group }) =>
+              group ? (
+                <div key={key}>
+                  <p className="mb-3 font-heading text-lg font-bold">{title}</p>{" "}
+                  <BarRows max={1} rows={yearRows(group)} label={`Share decided within a year: ${title}`} />
+                </div>
+              ) : null,
+            )}
+          </div>
+        </FigurePlate>{" "}
+        {removal ? (
+          <FigurePlate
+            title={`What happened to the appeals decided in ${fy}`}
+            subject="Every removal case appeal, whoever filed it"
+            source={SOURCE}
+            className="mt-6"
+          >
+            <Outcomes group={removal} label="How the appeals ended" of={{ kind: "removal" }} fy={doc.fy} />
+          </FigurePlate>
+        ) : null}
+      </section>{" "}
       <FigureRow className="mt-8">
         <Figure
           kind="measured"
@@ -217,24 +265,6 @@ export default async function ImmigrationAppealsPage() {
           value={formatInt(doc.waiting)}
           note={`of every kind, on ${asOf}`}
         />{" "}
-        {free ? (
-          <Figure
-            kind="measured"
-            label="Decided within a year, not detained"
-            icon={<UserIcon weight="bold" className="text-primary-text" />}
-            value={shareText(free.within["365"])}
-            note="of removal case appeals filed in the last 12 months"
-          />
-        ) : null}{" "}
-        {detained ? (
-          <Figure
-            kind="measured"
-            label="Decided within a year, detained"
-            icon={<LockKeyIcon weight="bold" className="text-primary-text" />}
-            value={shareText(detained.within["365"])}
-            note="of removal case appeals filed in the last 12 months"
-          />
-        ) : null}{" "}
         {newest ? (
           <Figure
             kind="measured"
@@ -250,24 +280,12 @@ export default async function ImmigrationAppealsPage() {
         The Board of Immigration Appeals (BIA) reviews immigration judges&apos; decisions. Either side can appeal: the
         person, or the government.
       </p>{" "}
-      <section aria-labelledby="within-title" className="mt-12">
-        <h2 id="within-title" className={H2}>
-          How many are decided within a year
-        </h2>{" "}
-        <p className={LEAD}>
-          Appeals of a judge&apos;s decision in a removal case, filed in the last 12 months. An appeal still waiting counts
-          as waiting.
-        </p>{" "}
+      <PhonePart title="Decided in 90 days, 180 days, and by who filed" line="The same appeals over shorter spans, and split by who appealed." shutOn="both" className="mt-10">
         <FigurePlate
           title="Share decided within 90 days, 180 days and a year"
           subject={`Appeals filed in the 12 months to ${asOf}`}
-          caption={
-            free?.year_before && detained?.year_before
-              ? `Of the appeals filed in the 12 months before that, ${formatShare(free.year_before.within_year)} were decided within a year when the person wasn't detained, and ${formatShare(detained.year_before.within_year)} when the person was.`
-              : undefined
-          }
           source={SOURCE}
-          className="mt-5"
+          className="mt-4"
         >
           <WithinColumns groups={groups} />
         </FigurePlate>{" "}
@@ -276,8 +294,8 @@ export default async function ImmigrationAppealsPage() {
             {`Half of the appeals decided in ${fy} took ${formatInt(removal.decided_days.median)} days or fewer. That leaves out every appeal still waiting, so it makes the Board look faster than it is.`}
           </p>
         ) : null}
-      </section>{" "}
-            <PhonePart title="How many are decided so far" line={quarterLine} className="mt-12 sm:mt-0">
+      </PhonePart>{" "}
+            <PhonePart title="How many are decided so far" line={quarterLine} row className="sm:mt-0">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
     <section id="by-quarter" aria-labelledby="quarter-title" className="mt-12 scroll-mt-24">
             <h2 id="quarter-title" className={H2}>
