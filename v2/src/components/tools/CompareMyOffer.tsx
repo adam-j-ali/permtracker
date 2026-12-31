@@ -1,16 +1,16 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import type { WageOption } from "@/lib/db/publicData";
-import { OfferStrip } from "@/components/data/OfferStrip";
+import { WageRuler } from "@/components/wages/WageRuler";
+import { formatDollars } from "@/lib/format";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { socGroup } from "@/lib/socCode";
 import { MIN_FOR_MEDIAN, placeOffer, type OfferPayload as Payload, type PlacedOffer as Placed } from "@/lib/wageStats";
-import { ordinal } from "@/lib/firmRanks";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 import { buttonVariants } from "@/components/ui/button";
 import { dataFetch } from "@/lib/net/dataFetch";
@@ -38,9 +38,47 @@ const field =
   `w-full ${FIELD_BOX}`;
 const label = "block text-sm font-bold text-muted-foreground";
 
+/** A place among filings, with the ends of the ruler it's marked on. */
+export type ShownOffer = Placed & { p5: number; p95: number };
+
+export interface OfferExample {
+  occupation: string;
+  offer: number;
+  shown: ShownOffer;
+}
+
 interface Props {
   occupations: readonly WageOption[];
   states: readonly WageOption[];
+  /** A worked example, drawn until the reader places an offer. */
+  example?: OfferExample | null;
+}
+
+/** One offer on the ruler of what others were paid. */
+function OfferAnswer({ shown, offer, noun, who }: { shown: ShownOffer; offer: number; /** What the filings are, plural. */ noun: string; /** The job, and the state if one was picked. */ who: string }) {
+  const [p25, p50, p75] = [shown.p25!, shown.p50!, shown.p75!];
+  return (
+    <>
+      <p className="mt-2 font-heading text-2xl font-bold leading-tight sm:text-3xl">
+        {`${formatDollars(offer)} is above about ${shown.percentile} of every 100`}
+      </p>{" "}
+      <WageRuler
+        low={Math.min(shown.p5, offer)}
+        high={Math.max(shown.p95, offer)}
+        from={p25}
+        to={p75}
+        mark={offer}
+        markClass="w-2 border-x border-foreground bg-primary"
+        label={`${formatDollars(offer)} beside what others were paid: half were between ${formatDollars(p25)} and ${formatDollars(p75)}, the middle one ${formatDollars(p50)}`}
+      />{" "}
+      <p className="mt-2 text-base leading-relaxed">
+        {`Half were between ${formatDollars(p25)} and ${formatDollars(p75)}, shaded. The middle one was ${formatDollars(p50)}.`}
+      </p>{" "}
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        {`Against ${shown.n.toLocaleString("en-US")} ${noun} for ${who}, each as a yearly wage.`}
+      </p>
+    </>
+  );
 }
 
 type Program = "lca" | "perm";
@@ -48,6 +86,10 @@ const PROGRAM: Record<Program, { api: string; name: string; noun: string; explor
   lca: { api: "/api/lca-wages", name: "H-1B LCAs", noun: "certified LCAs", explorer: "/lca-wages" },
   perm: { api: "/api/perm-wages", name: "PERM offers", noun: "certified PERM cases", explorer: "/perm-wages#explore" },
 };
+
+/** The widths where the form and the answer stack (Tailwind's below-lg), and the motion setting. */
+const STACKED = "(max-width: 1023px)";
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 const UNITS = [
   { value: "year", label: "per year" },
@@ -64,7 +106,7 @@ function socFromLink(params: URLSearchParams, occupations: readonly WageOption[]
   return occupations.some((o) => o.value === code) ? code : "";
 }
 
-export function CompareMyOffer({ occupations, states }: Props) {
+export function CompareMyOffer({ occupations, states, example }: Props) {
   const ids = { soc: useId(), state: useId(), offer: useId() };
   const params = useUrlSearchParams();
   const [soc, setSoc] = useState(() => socFromLink(params, occupations));
@@ -73,7 +115,17 @@ export function CompareMyOffer({ occupations, states }: Props) {
   const [unit, setUnit] = useState<"year" | "hour">("year");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [results, setResults] = useState<Record<Program, Placed | null | "thin"> | null>(null);
+  const [results, setResults] = useState<Record<Program, ShownOffer | null | "thin"> | null>(null);
+
+  // Below lg the answer sits above the form, so a new one is brought into view and given focus.
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = answer.current;
+    if (!results || !box || !window.matchMedia?.(STACKED).matches) return;
+    const still = window.matchMedia(REDUCED_MOTION).matches;
+    box.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+    box.focus({ preventScroll: true });
+  }, [results]);
 
   const annual = useMemo(() => {
     const v = Number(offer.replace(/[^0-9.]/g, ""));
@@ -106,14 +158,16 @@ export function CompareMyOffer({ occupations, states }: Props) {
     try {
       const qs = new URLSearchParams({ soc, status: "certified" });
       if (state) qs.set("state", state);
-      const out = {} as Record<Program, Placed | null | "thin">;
+      const out = {} as Record<Program, ShownOffer | null | "thin">;
       await Promise.all(
         (Object.keys(PROGRAM) as Program[]).map(async (p) => {
           const r = await dataFetch(`${PROGRAM[p].api}?${qs.toString()}`);
           if (!r.ok) throw new Error(`${r.status}`);
           const payload = (await r.json()) as Payload;
           const placed = placeOffer(payload, annual);
-          out[p] = placed ?? (payload.stats.n < MIN_FOR_MEDIAN ? "thin" : null);
+          out[p] = placed
+            ? { ...placed, p5: payload.stats.p5!, p95: payload.stats.p95! }
+            : payload.stats.n < MIN_FOR_MEDIAN ? "thin" : null;
         }),
       );
       setResults(out);
@@ -127,8 +181,47 @@ export function CompareMyOffer({ occupations, states }: Props) {
 
   return (
     <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
-      <form onSubmit={run} className="grid grid-cols-1 gap-5 [&>*]:min-w-0 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-8 [&>*]:min-w-0 lg:grid-cols-2">
+      <div ref={answer} tabIndex={-1} data-answer className="lg:col-start-2 lg:row-start-1" aria-live="polite">
+        {results && annual !== null ? (
+          <div className="grid grid-cols-1 gap-5 [&>*]:min-w-0">
+            {(Object.keys(PROGRAM) as Program[]).map((p) => {
+              const r = results[p];
+              const meta = PROGRAM[p];
+              const who = `${occupationLabel}${state ? ` in ${state}` : ""}`;
+              return (
+                <div key={p} className="bg-tint p-5 border-2 border-border">
+                  <p className={label}>{meta.name} </p>{" "}
+                  {r === "thin" || r === null ? (
+                    <p className="mt-3 text-base leading-relaxed">
+                      Too few {meta.noun} for {who} to place an offer against: below {MIN_FOR_MEDIAN} filings a place in the ranking would move with a single case.
+                    </p>
+                  ) : (
+                    <>
+                      <OfferAnswer shown={r} offer={annual} noun={meta.noun} who={who} />{" "}
+                      <IntentLink
+                        href={`${meta.explorer}?soc=${encodeURIComponent(soc)}${state ? `&state=${encodeURIComponent(state)}` : ""}`}
+                        className="link mt-3 inline-block"
+                      >
+                        See every wage for this job
+                      </IntentLink>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : example ? (
+          <div className="bg-tint p-5 border-2 border-border">
+            <p className={label}>{`For example: ${example.occupation}, every state`} </p>{" "}
+            <OfferAnswer shown={example.shown} offer={example.offer} noun={PROGRAM.lca.noun} who={example.occupation} />{" "}
+            <p className="mt-2 text-base text-soft">Enter your offer and this becomes yours.</p>
+          </div>
+        ) : null}
+      </div>{" "}
+
+      <form onSubmit={run} className="grid grid-cols-1 content-start gap-5 [&>*]:min-w-0 sm:grid-cols-2 lg:col-start-1 lg:row-start-1 lg:grid-cols-1">
+        <div className="sm:col-span-2 lg:col-span-1">
           <label htmlFor={ids.soc} className={label}>Occupation </label>{" "}
           {/* Hundreds of occupations: a box you can type a title or a code into, the pick shown whole. */}
           <FilterCombobox
@@ -169,7 +262,7 @@ export function CompareMyOffer({ occupations, states }: Props) {
             <ChoiceRow label="Paid" hideLabel options={UNITS} value={unit} onChange={setUnit} />
           </div>
         </div>{" "}
-        <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
+        <div className="sm:col-span-2 flex flex-wrap items-center gap-4 lg:col-span-1">
           <button
             type="submit"
             disabled={busy}
@@ -178,61 +271,14 @@ export function CompareMyOffer({ occupations, states }: Props) {
             {busy ? "Placing it…" : "Place my offer"}
           </button>{" "}
           <p className="text-sm text-muted-foreground">
-            Your number stays in your browser. The site only fetches the distribution for the occupation and state.
+            Your number stays in your browser. The site only fetches what others were paid for the occupation and state.
           </p>
         </div>
-      </form>{" "}
+      </form>
+      </div>{" "}
 
       {error ? (
         <p role="alert" className="mt-5 border-2 border-data-bad bg-soft-bad p-3 text-sm font-bold">{error}</p>
-      ) : null}{" "}
-
-      {!results ? (
-        <div className="mt-8 grid grid-cols-1 gap-5 [&>*]:min-w-0 md:grid-cols-2" aria-hidden="true">
-          {(Object.keys(PROGRAM) as Program[]).map((p) => (
-            <div key={p} className="border-2 border-dashed border-foreground/30 bg-background p-5">
-              <p className={label}>{PROGRAM[p].name} </p>{" "}
-              <OfferStrip placed={null} offer={null} />{" "}
-              <p className="mt-2 text-sm text-muted-foreground">Where the offer falls among {PROGRAM[p].noun} for the job.</p>
-            </div>
-          ))}
-        </div>
-      ) : null}{" "}
-
-      {results && annual !== null ? (
-        <div className="mt-8 grid grid-cols-1 gap-5 [&>*]:min-w-0 md:grid-cols-2" aria-live="polite">
-          {(Object.keys(PROGRAM) as Program[]).map((p) => {
-            const r = results[p];
-            const meta = PROGRAM[p];
-            return (
-              <div key={p} className="bg-sage p-5 border-2 border-border">
-                <p className={label}>{meta.name} </p>{" "}
-                {r === "thin" || r === null ? (
-                  <p className="mt-3 text-base leading-relaxed">
-                    Too few {meta.noun} for {occupationLabel}{state ? ` in ${state}` : ""} to place an offer against: below {MIN_FOR_MEDIAN} filings a place in the ranking would move with a single case.
-                  </p>
-                ) : (
-                  <>
-                    <p className="mt-3 font-heading text-4xl font-bold tracking-tight">
-                      {ordinal(r.percentile)} <span className="text-lg font-bold text-muted-foreground">percentile</span>
-                    </p>{" "}
-                    <OfferStrip placed={r} offer={annual} />{" "}
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                      Against {r.n.toLocaleString("en-US")} {meta.noun} for {occupationLabel}
-                      {state ? ` in ${state}` : ""}, each as a yearly wage.
-                    </p>{" "}
-                    <IntentLink
-                      href={`${meta.explorer}?soc=${encodeURIComponent(soc)}${state ? `&state=${encodeURIComponent(state)}` : ""}`}
-                      className="link mt-3 inline-block"
-                    >
-                      See the whole distribution
-                    </IntentLink>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
       ) : null}
     </div>
   );

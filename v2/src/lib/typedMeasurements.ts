@@ -343,4 +343,5 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("convex/lib/rateLimit.ts", OUR_WORK, "RATE_LIMITS"),
   ...not("convex/lib/serverWatch.ts", OUR_WORK, "DISK_PCT"),
   ...not("convex/lib/shareToken.ts", "a token's length in characters: encoding, not data", "SHARE_TOKEN_LENGTH"),
+  ...not("src/components/tools/CspaAgeBar.tsx", UNIT, "DAYS_A_YEAR"),
 ];
