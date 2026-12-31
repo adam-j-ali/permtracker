@@ -11,6 +11,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
+import { Fold } from "@/components/ui/fold";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -44,7 +45,7 @@ type Summary = {
 
 function Row({ s, own, current, onUnlink, busy }: { s: Summary; own: boolean; current: boolean; onUnlink?: (pressed: HTMLElement) => void; busy: boolean }) {
   return (
-    <li data-row={s.caseId} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between [&>*]:min-w-0">
+    <li data-row={s.caseId} className="flex items-start justify-between gap-3 py-3 [&>*]:min-w-0">
       <div className="min-w-0">
         <p className="text-base font-bold">
           {current ? (
@@ -68,7 +69,7 @@ function Row({ s, own, current, onUnlink, busy }: { s: Summary; own: boolean; cu
         ) : null}
       </div>{" "}
       {onUnlink ? (
-        <Button data-act="unlink" variant="outline" size="sm" className="min-h-11 shrink-0 md:pointer-fine:min-h-9" onClick={(e) => onUnlink(e.currentTarget)} disabled={busy}>
+        <Button data-act="unlink" variant="ghost" size="sm" className="min-h-11 shrink-0 px-0 underline md:pointer-fine:min-h-9" onClick={(e) => onUnlink(e.currentTarget)} disabled={busy}>
           Unlink
         </Button>
       ) : null}
@@ -300,49 +301,51 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, wo
           </ul>
         ) : null}{" "}
         {view.isMain && view.candidates.length > 0 ? (
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-              <div>
-                <Label htmlFor={`${id}-case`} className="text-sm font-bold">
-                  Link another of your cases
-                </Label>
-                <select
-                  id={`${id}-case`}
-                  data-private
-                  value={pick}
-                  onChange={(e) => setPick(e.target.value)}
-                  className={`mt-2 w-full ${FIELD_BOX}`}
-                >
-                  <option value="">Pick a case</option>
-                  {view.candidates.map((c) => (
-                    <option key={c.caseId} value={c.caseId}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+          <Fold name="link-a-case" summary="Link a case you've already added" filled={view.members.length === 0}>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+                <div>
+                  <Label htmlFor={`${id}-case`} className="text-sm font-bold">
+                    Link another of your cases
+                  </Label>
+                  <select
+                    id={`${id}-case`}
+                    data-private
+                    value={pick}
+                    onChange={(e) => setPick(e.target.value)}
+                    className={`mt-2 w-full ${FIELD_BOX}`}
+                  >
+                    <option value="">Pick a case</option>
+                    {view.candidates.map((c) => (
+                      <option key={c.caseId} value={c.caseId}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>{" "}
+                <fieldset>
+                  <legend className="text-sm font-bold">Whose case is it?</legend>
+                  <div className="mt-2 flex gap-2">
+                    {roles.map((r) => (
+                      <label
+                        key={r}
+                        className={cn(
+                          choiceVariants({ on: linkRole === r }),
+                          "min-h-11 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                        )}
+                      >
+                        <input type="radio" name={`${id}-role`} value={r} checked={linkRole === r} onChange={() => setRole(r)} className="sr-only" />
+                        {ROLE_LABEL[r]}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
               </div>{" "}
-              <fieldset>
-                <legend className="text-sm font-bold">Whose case is it?</legend>
-                <div className="mt-2 flex gap-2">
-                  {roles.map((r) => (
-                    <label
-                      key={r}
-                      className={cn(
-                        choiceVariants({ on: linkRole === r }),
-                        "min-h-11 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                      )}
-                    >
-                      <input type="radio" name={`${id}-role`} value={r} checked={linkRole === r} onChange={() => setRole(r)} className="sr-only" />
-                      {ROLE_LABEL[r]}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </div>{" "}
-            <Button onClick={() => void doLink()} disabled={!pick || busy} loading={busy} loadingText="Linking…" className="min-h-11">
-              Link to this household
-            </Button>
-          </div>
+              <Button onClick={() => void doLink()} disabled={!pick || busy} loading={busy} loadingText="Linking…" className="min-h-11">
+                Link to this household
+              </Button>
+            </div>
+          </Fold>
         ) : null}{" "}
         {!view.isMain ? (
           <p className="text-base text-muted-foreground">
@@ -364,13 +367,14 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, wo
             <>
               <AddFamilyCase own={own} mainCaseId={view.main.caseId} follows={follows} />{" "}
               {own && worker && h4Open ? (
-                <div className="space-y-3 border-t-2 border-border pt-4">
-                  <h3 className="font-heading text-lg font-bold">{keepWhole("On an H-1B?")}</h3>{" "}
-                  <p className="text-base text-muted-foreground">
-                    {keepWhole("Your spouse and children can have H-4 status through it, and your spouse can usually ask for a work permit once your I-140 is approved.")}
-                  </p>{" "}
-                  <AddH4Cases mainCaseId={view.main.caseId} statusOpen={statusOpen} />
-                </div>
+                <Fold name="h4-cases" summary="On an H-1B? Add your family's H-4 cases">
+                  <div className="space-y-3">
+                    <p className="text-base text-muted-foreground">
+                      {keepWhole("Your spouse and children can have H-4 status through it, and your spouse can usually ask for a work permit once your I-140 is approved.")}
+                    </p>{" "}
+                    <AddH4Cases mainCaseId={view.main.caseId} statusOpen={statusOpen} />
+                  </div>
+                </Fold>
               ) : null}
             </>
           )

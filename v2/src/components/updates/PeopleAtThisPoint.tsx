@@ -2,6 +2,7 @@
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { RequestFailed } from "@/components/tools/RequestFailed";
+import { Fold } from "@/components/ui/fold";
 import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
@@ -67,24 +68,6 @@ export function PeopleAtThisPoint({
       {f.perPerson ? (
         <BarRows label="Updates each person noted" className="mt-2" rows={eachRows(mine, f.perPerson, whose)} />
       ) : null}{" "}
-      {f.gap ? (
-        <p className="mt-2 text-base">
-          {`Half of the gaps people noted were ${formatInt(f.gap.p25)} to ${formatInt(f.gap.p75)} days.`}
-          {since !== null && since >= 0 ? ` ${own ? "Your" : "This case's"} last one was ${since === 0 ? "today" : `${formatInt(since)} ${since === 1 ? "day" : "days"} ago`}.` : null}
-        </p>
-      ) : null}{" "}
-      {between.length > 0 ? (
-        <>
-          <p className="mt-3 text-base font-semibold">Between two steps</p>{" "}
-          <ul className="text-base">
-            {between.map((b) => (
-              <li key={b.stage} className="mt-1">
-                {b.words}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}{" "}
       {next.length > 0 ? (
         <>
           <p className="mt-3 text-base font-semibold">What came next after an update</p>{" "}
@@ -101,6 +84,25 @@ export function PeopleAtThisPoint({
             }))}
           />
         </>
+      ) : null}{" "}
+      {f.gap || between.length > 0 ? (
+        <Fold name="updates-apart" summary="How far apart the updates come">
+          {f.gap ? (
+            <p className="text-base">
+              {`Half of the gaps people noted were ${formatInt(f.gap.p25)} to ${formatInt(f.gap.p75)} days.`}
+              {since !== null && since >= 0 ? ` ${own ? "Your" : "This case's"} last one was ${since === 0 ? "today" : `${formatInt(since)} ${since === 1 ? "day" : "days"} ago`}.` : null}
+            </p>
+          ) : null}{" "}
+          {between.length > 0 ? (
+            <ul className="text-base">
+              {between.map((b) => (
+                <li key={b.stage} className="mt-1">
+                  {b.words}{" "}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Fold>
       ) : null}{" "}
       <p className="mt-2 text-sm text-muted-foreground">People post more when they have news, so these lean that way.</p>{" "}
       <IntentLink href={updatesHref(group)} className="link inline-flex min-h-11 items-center text-base font-semibold">
