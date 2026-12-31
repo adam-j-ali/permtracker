@@ -23,6 +23,7 @@ import { STEP_GROUP_NAMES } from "../stepSources";
 import { basisFor, heldFrames, parseStepDays, STEP_BASES, stepTimes, type CountedBy, type HeldFrames, type StepDays, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
 import { timeFrameDays, type TimeFrame } from "../timeFrame";
 import { softFail } from "../softRead";
+import { parseUpdateFigures, updatesKey, type UpdateFigures, type UpdatesGroup } from "../updateFigures";
 import { rows } from "./client";
 
 /**
@@ -111,6 +112,11 @@ export interface AccountCodeTimes {
   p25: number | null;
   p75: number | null;
 }
+
+export { updatesKey, type UpdatesGroup };
+
+/** One group of account updates' figures; null when the build made none (under 5 people, or not built yet). */
+export const readUpdates = async (group: UpdatesGroup): Promise<UpdateFigures | null> => parseUpdateFigures(await read(updatesKey(group)));
 
 /** Silent updates people noted in the community sheets, by day (scripts/lib_reported_summary.py silent_update_view). */
 export interface SilentUpdateDays {
