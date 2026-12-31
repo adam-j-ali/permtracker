@@ -55,18 +55,21 @@ export const MISSING_DOCUMENTS = "221(g)";
 export const INTENT_TO_RETURN = "214(b)";
 export const TRACKED_CODES = [PUBLIC_CHARGE, MISSING_DOCUMENTS, INTENT_TO_RETURN] as const;
 
-/** What the three grounds mean, in plain words, from the sections of the law themselves. */
-export const TRACKED_WORDS: Record<(typeof TRACKED_CODES)[number], { name: string; what: string }> = {
+/** What the three grounds mean, in plain words, from the sections of the law themselves: `short` for a chart's list. */
+export const TRACKED_WORDS: Record<(typeof TRACKED_CODES)[number], { name: string; short: string; what: string }> = {
   "212(a)(4)": {
     name: "Public charge",
+    short: "Likely to need public support",
     what: "the consular officer judged the applicant likely at any time to become a public charge",
   },
   "221(g)": {
     name: "221(g)",
+    short: "Something missing, or still being checked",
     what: "the application didn't yet meet the law or its rules, often for a missing document or more processing",
   },
   "214(b)": {
     name: "214(b)",
+    short: "Didn't show they qualify for the visa",
     what: "the applicant didn't show the officer they qualify for the nonimmigrant visa, such as that they'll return home",
   },
 };
@@ -90,6 +93,40 @@ export function series(rows: readonly RefusalRow[], code: string): RefusalRow[] 
     if (!byYear.has(r.fy)) byYear.set(r.fy, r);
   }
   return [...byYear.values()].sort((a, b) => a.fy - b.fy);
+}
+
+/** The two kinds of visa State counts apart, with the table's columns for each. */
+export const VISA_KINDS = [
+  { key: "temporary", title: "Visitor, student and work visas", found: "nivFound", overcome: "nivOvercome" },
+  { key: "immigrant", title: "Green cards issued abroad", found: "ivFound", overcome: "ivOvercome" },
+] as const;
+
+export interface ReasonPart {
+  /** The section of law, or "rest" for every other ground together. */
+  key: string;
+  label: string;
+  value: number;
+}
+
+/** A ground under this share of a kind's findings is counted with the rest: too thin to read in a ring. */
+const RING_SHARE = 0.1;
+
+/** One kind's findings as parts of a whole: each ground with a tenth or more, then every other ground together. */
+export function reasonParts(rows: readonly RefusalRow[], field: RefusalField): ReasonPart[] {
+  const all = topGrounds(rows, field, rows.length);
+  const total = all.reduce((sum, r) => sum + r[field]!, 0);
+  const named = all.filter((r) => r[field]! >= RING_SHARE * total);
+  const rest = all.slice(named.length);
+  return [
+    ...named.map((r) => ({ key: r.code, label: plainGround(r), value: r[field]! })),
+    ...(rest.length ? [{ key: "rest", label: `${rest.length} other grounds`, value: rest.reduce((sum, r) => sum + r[field]!, 0) }] : []),
+  ];
+}
+
+/** A ground in plain words with its section, where the page has them; otherwise as State printed it. */
+export function plainGround(r: Pick<RefusalRow, "code" | "ground">): string {
+  const words = TRACKED_WORDS[r.code as keyof typeof TRACKED_WORDS]?.short ?? r.ground;
+  return `${words}, ${r.code}`;
 }
 
 /** The grounds with the most findings of one kind, most first, leaving out not-applicable and zero rows. */

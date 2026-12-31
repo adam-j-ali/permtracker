@@ -27,14 +27,27 @@ beforeEach(() => {
 });
 
 describe("/visa-refusals", () => {
-  it("leads with public charge, as State counted it in its newest year", async () => {
+  it("leads with the reasons, a ring for each kind of visa, and what share of each is cleared", async () => {
     const { text } = await html();
     expect(text).toContain("Why visas are refused");
-    // Each count carries its change on the year before as a chip, between the number and its note.
-    expect(text).toMatch(/Public charge, immigrant visas, FY2024 1,008 Up 123% on FY2023 found ineligible, with 846 findings overcome/);
-    expect(text).toMatch(/Public charge, nonimmigrant visas, FY2024 74 Down 14% on FY2023 found ineligible, with 30 overcome/);
-    expect(text).toContain("3,010,544");
+    expect(text).toContain("Most refusals of visitor, student and work visas are 214(b)");
+    expect(text).toMatch(/Didn't show they qualify for the visa, 214\(b\) 77% 3,010,544/);
+    expect(text).toMatch(/Something missing, or still being checked, 221\(g\) 82% 225,278/);
+    // 191,245 cleared of 225,278 found, and 11,910 of 3,010,544.
+    expect(text).toMatch(/85 in 100 Green cards issued abroad: 225,278 refused, 191,245 cleared/);
+    expect(text).toMatch(/fewer than 1 in 100 Visitor, student and work visas: 3,010,544 refused, 11,910 cleared/);
     expect(vi.mocked(refusalsYear)).toHaveBeenCalledWith(2024);
+  });
+
+  it("says nothing of most where no ground holds more than half", async () => {
+    vi.mocked(refusalsYear).mockResolvedValue((REAL.newest as RefusalRow[]).filter((r) => r.code !== "214(b)" && r.code !== "221(g)"));
+    expect((await html()).text).not.toContain("Most refusals");
+  });
+
+  it("counts public charge as State did in its newest year, each count against the year before", async () => {
+    const { text } = await html();
+    expect(text).toMatch(/Immigrant visas, FY2024 1,008 Up 123% on FY2023 found ineligible, with 846 findings overcome/);
+    expect(text).toMatch(/Nonimmigrant visas, FY2024 74 Down 14% on FY2023 found ineligible, with 30 overcome/);
   });
 
   it("draws public charge for every year held, and states its extremes without a cause", async () => {
@@ -49,7 +62,8 @@ describe("/visa-refusals", () => {
 
   it("shows State's dash as N/A, never 0, and State's own total line", async () => {
     const { out } = await html();
-    const row214 = out.slice(out.indexOf(">214(b)<"), out.indexOf("</tr>", out.indexOf(">214(b)<")));
+    const at = out.indexOf(">214(b)<", out.indexOf("<table"));
+    const row214 = out.slice(at, out.indexOf("</tr>", at));
     expect(row214).toContain("N/A");
     expect(row214).not.toMatch(/>0 </);
     expect(out).toContain("State&#x27;s total line");

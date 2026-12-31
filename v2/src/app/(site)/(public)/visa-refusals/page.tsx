@@ -1,8 +1,8 @@
 /**
  * Why visas are refused: State's yearly table of visa ineligibilities by ground, from the Report of
  * the Visa Office (scripts/ingest_visa_refusals.py, every year reconciled against State's own total
- * line). Public charge leads, then the year's grounds, every ground of every year, and 221(g) and
- * 214(b) across the years. Worldwide and yearly: State publishes no figure by consulate or month.
+ * line). The reasons lead, a ring for each kind of visa, then which refusals get cleared, public charge by
+ * year, the year's grounds, every ground of every year, and 221(g) and 214(b) across the years. Worldwide and yearly: State publishes no figure by consulate or month.
  *
  * Expired by /api/revalidate-consular when a year's table is stored.
  */
@@ -10,13 +10,13 @@
 import type { Metadata } from "next";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
-import { AirplaneTiltIcon, HouseIcon, IdentificationCardIcon } from "@phosphor-icons/react/ssr";
+import { AirplaneTiltIcon, IdentificationCardIcon } from "@phosphor-icons/react/ssr";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { Sparkline } from "@/components/data/Sparkline";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { FinePrint } from "@/components/data/FinePrint";
 import type { Column } from "@/components/numbers/ColumnChart";
 import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
@@ -35,24 +35,29 @@ import {
   PUBLIC_CHARGE,
   TRACKED_CODES,
   TRACKED_WORDS,
+  VISA_KINDS,
   extremes,
   fyLabel,
+  plainGround,
+  reasonParts,
   series,
   topGrounds,
   type RefusalField,
   type RefusalRow,
 } from "@/lib/visaRefusals";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { inHundred } from "@/lib/updateFigures";
+import { shareMark } from "@/components/ui/share-mark";
 import { PhonePart } from "@/components/ui/phone-part";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
 
 export const revalidate = 86400;
 
-const TITLE = "Why Visas Are Refused: Refusals by Ground";
+const TITLE = "Why Visas Are Refused, and Which Get Cleared";
 const DESCRIPTION =
-  "Why consular officers refuse visas, from State's own yearly tables: public charge, 221(g), 214(b) and every other ground, found and overcome.";
+  "The reasons US visas are refused, and how many refusals get cleared: 214(b), 221(g), public charge and every other ground, as State counts them.";
 const PATH = "/visa-refusals";
 const STATE_REPORTS = "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-statistics/annual-reports.html";
 
@@ -122,18 +127,43 @@ function trendWords(points: readonly RefusalRow[], field: RefusalField): string 
   return `Most findings: ${formatInt(e.high[field]!)} in ${fyLabel(e.high.fy)}. Fewest: ${formatInt(e.low[field]!)} in ${fyLabel(e.low.fy)}. ${fyLabel(e.newest.fy)}: ${formatInt(e.newest[field]!)}.`;
 }
 
-/** A ground's count by fiscal year as the card's line, or nothing with fewer than two years to join. */
-function yearLine(points: readonly RefusalRow[], field: RefusalField) {
-  const known = points.flatMap((p) => (p[field] === null ? [] : [{ fy: p.fy, n: p[field] }]));
-  return known.length > 1 ? (
-    <Sparkline
-      points={known.map((k) => k.n)}
-      label="Findings by fiscal year"
-      tips={known.map((k) => `${fyLabel(k.fy)}\n${formatInt(k.n)} findings`)}
-      tone="neutral"
-      className="mt-2 h-10"
-    />
-  ) : undefined;
+/** 214(b) is a no and 221(g) a not yet; everything else together takes a colour that means neither. */
+const REASON_COLOR: Record<string, string> = { [INTENT_TO_RETURN]: "var(--chart-blue)", [MISSING_DOCUMENTS]: "var(--chart-yellow)" };
+
+/** The page's answer: the leading reason of each kind of visa, said as "most" only where it is more than half. */
+function reasonAnswer(year: readonly RefusalRow[]): string {
+  const [temporary, immigrant] = VISA_KINDS.map((k) => {
+    const parts = reasonParts(year, k.found);
+    const top = parts[0];
+    return top && top.value * 2 > parts.reduce((sum, p) => sum + p.value, 0) ? top.key : null;
+  });
+  if (temporary === INTENT_TO_RETURN && immigrant === MISSING_DOCUMENTS) {
+    return "Most refusals of visitor, student and work visas are 214(b): not shown to qualify. Most for green cards abroad are for something missing.";
+  }
+  return "State counts every visa refusal by its reason in the law, and how many are cleared.";
+}
+
+/** The reasons with the most findings of either kind, each with how many were cleared for every 100 found. */
+function clearedRows(year: readonly RefusalRow[]): BarRow[] {
+  return VISA_KINDS.flatMap((kind) =>
+    topGrounds(year, kind.found, year.length)
+      .filter((r) => r[kind.overcome] !== null)
+      .slice(0, 3)
+      .map((r) => {
+        const share = r[kind.overcome]! / r[kind.found]!;
+        return {
+          key: `${kind.key}-${r.line}`,
+          label: plainGround(r),
+          sub: `${kind.title}: ${formatInt(r[kind.found]!)} refused, ${formatInt(r[kind.overcome]!)} cleared`,
+          value: Math.min(1, share),
+          text: inHundred(Math.min(1, share)),
+          tone: "green" as const,
+          sort: share,
+        };
+      }),
+  )
+    .sort((a, b) => b.sort - a.sort)
+    .map(({ sort: _sort, ...row }) => row);
 }
 
 export default async function VisaRefusalsPage() {
@@ -161,10 +191,8 @@ export default async function VisaRefusalsPage() {
   const g221 = series(tracked, MISSING_DOCUMENTS);
   const b214 = series(tracked, INTENT_TO_RETURN);
   const pcNow = pc.find((p) => p.fy === newest);
-  const b214Now = b214.find((p) => p.fy === newest);
-  // Each headline count against the fiscal year before it, where State's table for that year has the ground.
+  // Each public charge count against the fiscal year before it, where State's table for that year has the ground.
   const pcBefore = pc.find((p) => p.fy === newest - 1);
-  const b214Before = b214.find((p) => p.fy === newest - 1);
   const against = (now: number | null | undefined, before: number | null | undefined) =>
     now == null || before == null ? undefined : countMoved(now, before, fyLabel(newest - 1));
   const g221Now = g221.find((p) => p.fy === newest);
@@ -179,59 +207,61 @@ export default async function VisaRefusalsPage() {
       <header>
         <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>Why visas are refused</h1>{" "}
-        {totals ? (
-          <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-answer="">
-            {`In ${fyLabel(newest)}, State counted ${formatInt(totals.iv_found)} immigrant and ${formatInt(totals.niv_found)} ` +
-              "nonimmigrant visa ineligibility findings."}
-          </p>
-        ) : null}{" "}
-        <p className="mt-3 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          The State Department&apos;s yearly count of visa applications found ineligible, by the ground in the law, and how
-          many were overcome. Worldwide, {fyLabel(years[0]!)} to {fyLabel(newest)}.
+        <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-answer="">
+          {keepWhole(reasonAnswer(year))}
+        </p>{" "}
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
+          The State Department&apos;s worldwide count for {fyLabel(newest)} (October {newest - 1} to September {newest}), the
+          newest it has published.
         </p>
       </header>
 
-      <FigureRow className="mt-8">
-        <Figure kind="official"
-          label={`Public charge, immigrant visas, ${fyLabel(newest)}`}
-          icon={<IdentificationCardIcon weight="bold" className="text-primary-text" />}
-          value={pcNow?.ivFound === null || !pcNow ? "N/A" : formatInt(pcNow.ivFound)}
-          trend={against(pcNow?.ivFound, pcBefore?.ivFound)}
-          visual={yearLine(pc, "ivFound")}
-          note={pcNow?.ivOvercome !== null && pcNow ? `found ineligible, with ${formatInt(pcNow.ivOvercome)} findings overcome` : "found ineligible"}
-        />{" "}
-        <Figure kind="official"
-          label={`Public charge, nonimmigrant visas, ${fyLabel(newest)}`}
-          icon={<AirplaneTiltIcon weight="bold" className="text-primary-text" />}
-          value={pcNow?.nivFound === null || !pcNow ? "N/A" : formatInt(pcNow.nivFound)}
-          trend={against(pcNow?.nivFound, pcBefore?.nivFound)}
-          visual={yearLine(pc, "nivFound")}
-          note={pcNow?.nivOvercome !== null && pcNow ? `found ineligible, with ${formatInt(pcNow.nivOvercome)} overcome` : "found ineligible"}
-        />{" "}
-        <Figure kind="official"
-          label={`214(b), ${fyLabel(newest)}`}
-          icon={<HouseIcon weight="bold" className="text-primary-text" />}
-          value={b214Now?.nivFound === null || !b214Now ? "N/A" : formatInt(b214Now.nivFound)}
-          trend={against(b214Now?.nivFound, b214Before?.nivFound)}
-          visual={yearLine(b214, "nivFound")}
-          note="nonimmigrant findings, the most common ground of all"
-        />
-      </FigureRow>{" "}
-      <StageClosingBox stage="consular" source="visa-refusals" className="mt-8 max-w-5xl" />{" "}
-
-      <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
-      <p className="mt-6 max-w-3xl text-base leading-relaxed">
-        Refused yourself? Your refusal letter names the section of the law. If it says 221(g), the officer still needs
-        something: see{" "}
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        {VISA_KINDS.map((kind) => {
+          const parts = reasonParts(year, kind.found);
+          const total = parts.reduce((sum, p) => sum + p.value, 0);
+          return (
+            <section key={kind.key} aria-labelledby={`reasons-${kind.key}`} className="border-2 border-foreground bg-card p-5 sm:p-6">
+              <h2 id={`reasons-${kind.key}`} className={CARD_TITLE}>
+                {kind.title}
+              </h2>{" "}
+              <RingChart
+                className="mt-5"
+                label={`${kind.title}: findings by reason, ${fyLabel(newest)}`}
+                shares
+                parts={parts.map((p) => ({ ...p, color: REASON_COLOR[p.key] ?? "var(--chart-orange)" }))}
+              >
+                <RingFigure figure={shareMark(parts[0]!.value, total)} words={parts[0]!.key} />
+              </RingChart>
+            </section>
+          );
+        })}
+      </div>{" "}
+      <p className="mt-6 max-w-3xl text-lg leading-relaxed">
+        <strong>Refused yourself?</strong> Your letter names the section. For 221(g), see{" "}
         <Link href="/221g-administrative-processing" className="link">
-          what happens during 221(g) processing
+          what the officer still needs and how long it takes
         </Link>
-        . For any other ground, find it in{" "}
-        <a href="#every-ground" className="link">
-          every ground, every year
-        </a>
+        . For any other, see{" "}
+        <Link href="/guides/visa-refusal-codes" className="link">
+          what each code lets you do
+        </Link>
         .
-      </p>
+      </p>{" "}
+      <section className="mt-12 max-w-3xl" aria-labelledby="cleared">
+        <h2 id="cleared" className={SECTION_TITLE}>
+          Which refusals get cleared
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+          Cleared in {fyLabel(newest)}, for every 100 refused on that ground that year.
+        </p>{" "}
+        <BarRows className="mt-5" label={`Refusals cleared for every 100, ${fyLabel(newest)}`} max={1} rows={clearedRows(year)} />{" "}
+        <p className="mt-4 text-base leading-relaxed">
+          A 221(g) is cleared when the missing paper arrives or the check ends. After a 214(b), people apply again instead.
+        </p>
+      </section>{" "}
+      <StageClosingBox stage="consular" source="visa-refusals" className="mt-10 max-w-5xl" />{" "}
+      <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
 
       <section className="mt-12" aria-labelledby="public-charge">
         <h2 id="public-charge" className={SECTION_TITLE}>
@@ -240,6 +270,22 @@ export default async function VisaRefusalsPage() {
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
           Section 212(a)(4): {keepWhole(TRACKED_WORDS[PUBLIC_CHARGE].what)}. {trendWords(pc, "ivFound") ?? ""}
         </p>
+        <FigureRow className="mt-5">
+          <Figure kind="official"
+            label={`Immigrant visas, ${fyLabel(newest)}`}
+            icon={<IdentificationCardIcon weight="bold" className="text-primary-text" />}
+            value={pcNow?.ivFound === null || !pcNow ? "N/A" : formatInt(pcNow.ivFound)}
+            trend={against(pcNow?.ivFound, pcBefore?.ivFound)}
+            note={pcNow?.ivOvercome !== null && pcNow ? `found ineligible, with ${formatInt(pcNow.ivOvercome)} findings overcome` : "found ineligible"}
+          />{" "}
+          <Figure kind="official"
+            label={`Nonimmigrant visas, ${fyLabel(newest)}`}
+            icon={<AirplaneTiltIcon weight="bold" className="text-primary-text" />}
+            value={pcNow?.nivFound === null || !pcNow ? "N/A" : formatInt(pcNow.nivFound)}
+            trend={against(pcNow?.nivFound, pcBefore?.nivFound)}
+            note={pcNow?.nivOvercome !== null && pcNow ? `found ineligible, with ${formatInt(pcNow.nivOvercome)} overcome` : "found ineligible"}
+          />
+        </FigureRow>{" "}
         {pc.length ? (
           <FigurePlate
             title="Immigrant visa applications found ineligible as a likely public charge"
