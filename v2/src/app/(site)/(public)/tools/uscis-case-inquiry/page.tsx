@@ -185,6 +185,7 @@ export default async function UscisCaseInquiryPage() {
           { href: "/guides/waited-over-a-year-for-uscis", label: "Waited over a year for USCIS", note: "what to try, in order, and where a lawsuit comes in" },
           { href: "/guides/uscis-congressional-inquiry", label: "Congressional inquiry for a USCIS case", note: "when and how an office asks for you, and what comes after" },
           { href: "/guides/how-to-reach-a-person-at-uscis", label: "How to talk to a live person at USCIS", note: "phone, chat, field office appointments and Tier 2" },
+          { href: "/guides/uscis-expedite-request", label: "Asking USCIS to expedite", note: "the five reasons it accepts and how to ask" },
           { href: "/uscis-processing-times", label: "USCIS processing times", note: "every posted time, and how each has moved" },
           { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "whether your date is current this month" },
         ]}
