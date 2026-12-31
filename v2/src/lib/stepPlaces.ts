@@ -21,6 +21,8 @@ export interface PlaceRow {
   p90: number | null;
   /** The days the figure was counted over; null under the floor. */
   windowDays?: number | null;
+  /** Began the step and report no end; absent under 5. */
+  open?: number;
 }
 
 export interface PlacedStep {
@@ -62,6 +64,8 @@ export interface StepAt {
   median: number | null;
   p90: number | null;
   windowDays: number | null;
+  /** Began the step and report no end; absent under 5. */
+  open?: number;
 }
 
 /**
@@ -72,7 +76,7 @@ export function stepsAt(data: StepPlaces, place: { kind: PlaceRow["kind"]; code:
   return data[place.kind === "post" ? "employment" : basis].flatMap(({ id, label, places }) =>
     places
       .filter((p) => p.kind === place.kind && p.code === place.code)
-      .map((p) => ({ id, label, n: p.n, median: p.median, p90: p.p90, windowDays: p.windowDays ?? null })),
+      .map((p) => ({ id, label, n: p.n, median: p.median, p90: p.p90, windowDays: p.windowDays ?? null, open: p.open })),
   );
 }
 
@@ -108,11 +112,11 @@ export function stepSearchHref(key: string, kind: PlaceRow["kind"]): string {
   return `${SEARCH_PATH}?${q}`;
 }
 
-/** One step's choice: its rows as [place index, people, middle wait, 9 in 10, average]. */
+/** One step's choice: its rows as [place index, people, middle wait, 9 in 10, average, still waiting]. */
 export interface PickedStep {
   key: string;
   label: string;
-  rows: [number, number, number | null, number | null, (number | null)?][];
+  rows: [number, number, number | null, number | null, (number | null)?, (number | null)?][];
   /** The same step in the master search. */
   search: string;
 }
@@ -156,7 +160,7 @@ export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?
           i = places.push(placeName(p.kind, p.code)) - 1;
           at.set(key, i);
         }
-        return [i, p.n, p.median, p.p90, p.mean ?? null];
+        return [i, p.n, p.median, p.p90, p.mean ?? null, p.open ?? null];
       });
       steps.push({ key: `${b}:${s.id}`, label: named(b, s.label), rows, search: stepSearchHref(`${b}:${s.id}`, s.places[0]?.kind ?? "office") });
     }

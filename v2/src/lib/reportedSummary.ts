@@ -60,6 +60,15 @@ export interface StepFigure {
   /** How many of the window's cases took each number of months or less: [months, cases]; null under the floor, absent
    *  before Dec 22 2026. */
   within?: readonly (readonly [number, number])[] | null;
+  /**
+   * Who isn't in the figure: began the step and report no end, over the figure's window plus its long wait
+   * (scripts/lib_reported_summary.py still_waiting). Null under 5, and absent before Dec 31 2026.
+   */
+  open?: number | null;
+  /** Of `open`, how many have already waited longer than `p75`; null with no figure or under 5. */
+  openLonger?: number | null;
+  /** Of the people who began 6 to 18 months ago, how many report the end; null under 10. */
+  doneShare?: { of: number; done: number } | null;
 }
 
 /** People's days in buckets `width` days wide from day 0; the last bucket holds everyone from `top` days on. */
