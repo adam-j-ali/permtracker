@@ -87,7 +87,7 @@ import { EmployerYears } from "@/components/entities/EmployerYears";
 import { spansYears } from "@/lib/employerYears";
 import { LcaYears } from "@/components/entities/LcaYears";
 import { WorkerMix } from "@/components/entities/WorkerMix";
-import { fiscalSpan, getWorkerVisas } from "@/lib/db/workerVisas";
+import { fiscalSpan, getWorkerVisas, workerCases } from "@/lib/db/workerVisas";
 import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { IndustryMix, OccupationMix, PartyMix, PlaceMix, RecruitmentMix } from "@/components/entities/FilingMakeup";
@@ -1570,7 +1570,7 @@ export default async function EmployerPage({
               <HistoryMakeup makeup={makeup} subject="employer" />
             </ChapterFold>
           ) : null}{" "}
-          <WorkerMix facets={workers} recent={visas ? { facets, years: fiscalSpan(visas.recent) } : null} subject="employer" />
+          <WorkerMix facets={workers} recent={visas ? { facets, years: fiscalSpan(visas.recent), cases: neutral ? undefined : workerCases({ employer: canonicalSlug }, visas.recent) } : null} subject="employer" />
         </Chapter>
       ) : null}
 

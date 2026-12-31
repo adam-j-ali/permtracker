@@ -26,7 +26,7 @@ import { dolAsked, LIST_MAX, sortFor, type Program, type SearchQuery, type Sort,
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
-import { changedAsked, receiptFiltersAsked, reportFiltersAsked, sortsFor } from "@/lib/search/plan";
+import { changedAsked, citizenshipHeld, receiptFiltersAsked, reportFiltersAsked, sortsFor } from "@/lib/search/plan";
 import { I140_CENTER_IDS, I140_CENTERS, PLACE_RE, PREMIUM_IDS, PREMIUM_LABEL, REPORT_PLACES_ON, PLACE_TEXT_MAX } from "@/lib/search/reportPlaces";
 import { RECEIPT_PREFIXES, RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
@@ -37,6 +37,7 @@ import { CARD_STEPS, cardStepPicked, withCardStep } from "@/lib/search/cardSteps
 import { statusWordsFor } from "@/lib/search/statusWords";
 import { expiryAsked } from "@/lib/search/wageExpiry";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { dolCountry } from "@/lib/dolCountry";
 import { workerStatus } from "@/lib/workerStatus";
 import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
@@ -56,12 +57,16 @@ export const FILTER_SECTIONS = [
   ["state", "State"],
   ["occupation", "Occupation"],
   ["visa", "Visa"],
+  ["country", "Citizenship"],
   ["changed", "Changed status"],
   ["receipt", "USCIS receipt"],
   ["report", "Reported case"],
   ["source", "Source"],
 ] as const;
 export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection | "records";
+
+/** The worker's citizenship is offered while a PERM case can be listed, and while one is picked. */
+const countryOffered = (q: SearchQuery): boolean => citizenshipHeld(q) || q.countries.length > 0;
 
 /** The programs' section while the courts or a list of records is picked alone. */
 const OTHER_RECORDS = "Search other records";
@@ -76,7 +81,7 @@ export function sectionsFor(q: SearchQuery): readonly (readonly [FilterSection, 
   const own = [...(q.court.on ? courtSections(q.court) : []), ...(set ? [["records", set.label] as const] : [])];
   // Picked alone, the courts or a list lead with their own filters, and the other programs come last.
   if (!dol) return [...own, ["program", OTHER_RECORDS]];
-  return [...FILTER_SECTIONS.filter(([key]) => REPORT_PLACES_ON || key !== "report"), ...own];
+  return [...FILTER_SECTIONS.filter(([key]) => (key === "report" ? REPORT_PLACES_ON : key !== "country" || countryOffered(q))), ...own];
 }
 
 /** Whether a section holds a choice, for the quick buttons' marks. */
@@ -109,6 +114,8 @@ export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
       return q.socs.length > 0;
     case "visa":
       return q.visas.length > 0;
+    case "country":
+      return q.countries.length > 0;
     case "changed":
       return changedAsked(q);
     case "receipt":
@@ -379,6 +386,20 @@ export function FilterPanel({
           onChange={(visas) => set({ visas })}
         />
       </Fold>{" "}
+      {countryOffered(query) ? (
+        <Fold id={sec("country")} title="Worker's citizenship" active={query.countries.length > 0} open={openSection === "country"} onOpen={() => onNeed("country")}>
+          <p className="text-sm text-soft">DOL prints it on PERM cases only.</p>{" "}
+          <PickMany
+            id={`${idPrefix}-country`}
+            legend="Worker's country of citizenship"
+            noun="country"
+            values={query.countries}
+            options={facets.country}
+            name={dolCountry}
+            onChange={(countries) => set({ countries })}
+          />
+        </Fold>
+      ) : null}{" "}
       <Fold
         id={sec("changed")}
         title="Changed status"

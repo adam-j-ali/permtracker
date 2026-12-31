@@ -91,7 +91,7 @@ const reportsCanMatch = (q: SearchQuery, table: IndexTable): boolean =>
 
 /**
  * The search asks something only DOL's cases have: words (an employer's, a job's or a law firm's), an employer, a law
- * firm, a first letter, a worksite, an occupation, a wage, a visa class or a move DOL's live record logged. USCIS
+ * firm, a first letter, a worksite, an occupation, a wage, a visa class, a worker's country or a move DOL's live record logged. USCIS
  * publishes none of them for a receipt.
  */
 const dolFiltersAsked = (q: SearchQuery): boolean =>
@@ -102,12 +102,14 @@ const dolFiltersAsked = (q: SearchQuery): boolean =>
   q.states.length > 0 ||
   q.socs.length > 0 ||
   q.visas.length > 0 ||
+  q.countries.length > 0 ||
   q.wageMin !== null ||
   q.wageMax !== null ||
   changedAsked(q);
 
 const RECEIPT_ONLY_WORDS =
   "A form, a service center, a receipt block, a received month or day and the day a status last moved are a USCIS receipt's, so no DOL case is listed";
+const PERM_ONLY_WORDS = "DOL prints a worker's country of citizenship on PERM cases only, so nothing else is listed";
 const REPORT_ONLY_WORDS =
   "The office or consulate, the I-140's service center and premium processing are known only for cases people reported, so nothing else is listed";
 const DOL_ONLY_WORDS =
@@ -151,7 +153,7 @@ export function tablesFor(q: SearchQuery): IndexTable[] {
   const any = q.programs.length === 0;
   const dol = q.programs.filter((p) => p !== "uscis");
   const receiptsOnly = receiptFiltersAsked(q);
-  if (any && !receiptsOnly && reportFiltersAsked(q) && q.numbers === null) return ["case_search"];
+  if (any && !receiptsOnly && (reportFiltersAsked(q) || q.countries.length > 0) && q.numbers === null) return ["case_search"];
   if (any ? !receiptsOnly : dol.length > 0) {
     if (any || dol.some((p) => p !== "lca")) out.push("case_search");
     if (any || dol.includes("lca")) out.push("lca_search");
@@ -259,7 +261,7 @@ export function planAttributeCount(q: SearchQuery, table: IndexTable): { sql: st
   const byFiling = listedSort(q).startsWith("filed");
   const otherDate = byFiling ? q.decidedFrom || q.decidedTo : q.filedFrom || q.filedTo;
   const narrowed =
-    q.text || q.numbers !== null || q.employers.length || q.firms.length || q.statuses.length || otherDate || q.wageMin !== null || q.wageMax !== null || changedAsked(q);
+    q.text || q.numbers !== null || q.employers.length || q.firms.length || q.statuses.length || q.countries.length || otherDate || q.wageMin !== null || q.wageMax !== null || changedAsked(q);
   if (table === "uscis_receipts" || !hasAttribute(q) || narrowed || !DATE_SORTS.includes(q.sort)) return null;
   const undated: SearchQuery = { ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null };
   const where = whereOf(undated, table, undefined, { datesFirst: false, broadWords: false, byAttribute: true });
@@ -682,6 +684,15 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     if (q.socs.length && omit !== "soc_group") add(`+visa_class IN (${marks(q.visas)})`, ...q.visas);
     else attribute("visa_class", q.visas);
   }
+  if (q.countries.length && omit !== "country") {
+    if (table === "case_search") {
+      // No date's index holds the country, so its own leads even where the dates would: a walk down them opens each case.
+      anyOf("country", q.countries);
+    } else {
+      parts.push("0");
+      refused.push(PERM_ONLY_WORDS);
+    }
+  }
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
     args.push(...q.sources.map((s) => `,${s},`));
@@ -846,7 +857,7 @@ const spansNumbers = (q: SearchQuery): boolean => q.centers.length > 0 || q.bloc
  * Null where the walk meets nothing to skip.
  */
 function walkedValues(q: SearchQuery, column: string, built?: ReadonlySet<string>): { sql: string; args: Arg[] } | null {
-  if (column === "filed" && isBuilt(built, `uscis_receipts_counts.${COUNTED_FIELD.uscis_receipts}`)) {
+  if (column === "filed" && countsHold("form", "uscis_receipts", built)) {
     const { clause, args } = countsWhere(q);
     return { sql: `filed IN (SELECT ${dayOfText("filed_on")} FROM uscis_receipts_counts ${andWhere(clause, "filed_on <> ''")})`, args };
   }
@@ -908,6 +919,7 @@ export function countsOnly(q: SearchQuery): boolean {
     q.wageMin === null &&
     q.wageMax === null &&
     !q.visas.length &&
+    !q.countries.length &&
     !changedAsked(q) &&
     !receiptFiltersAsked(q) &&
     !reportFiltersAsked(q) &&
@@ -918,18 +930,26 @@ export function countsOnly(q: SearchQuery): boolean {
 /** Whether a table's built parts (builtIndexes.ts) hold one; with none given, every part is taken as built. */
 const isBuilt = (built: ReadonlySet<string> | undefined, part: string): boolean => !built || built.has(part);
 
-/** The field `<table>_counts` counts by beside the program and the status group (build_case_index.py COUNTED_BY). */
-const COUNTED_FIELD: Record<IndexTable, "visa_class" | "form"> = { case_search: "visa_class", lca_search: "visa_class", uscis_receipts: "form" };
+/** The fields `<table>_counts` counts by beside the program and the status group (build_case_index.py COUNTED_BY). */
+const COUNTED_FIELDS: Record<IndexTable, readonly FacetField[]> = { case_search: ["visa_class", "country"], lca_search: ["visa_class"], uscis_receipts: ["form"] };
+
+/** Whether `<table>_counts` counts by a field, in the build at hand. */
+function countsHold(field: FacetField, table: IndexTable, built?: ReadonlySet<string>): boolean {
+  return COUNTED_FIELDS[table].includes(field) && isBuilt(built, `${table}_counts.${field}`);
+}
 
 /**
- * Whether `<table>_counts` holds every filter the search has: programs and status groups, and a DOL case's visa or a
- * receipt's form, center and received months. The PERM wage requests are such a search, the most asked after a name (Dec 27
- * 2026: 2,091 times in three and a half days, up to 1.8 s each through the index).
+ * Whether `<table>_counts` holds every filter the search has: programs and status groups, and a DOL case's visa and
+ * country or a receipt's form, center and received months. The PERM wage requests are such a search, the most asked
+ * after a name (Dec 27 2026: 2,091 times in three and a half days, up to 1.8 s each through the index).
  */
 function tallied(q: SearchQuery, table: IndexTable, built?: ReadonlySet<string>): boolean {
   if (countsOnly(q)) return true;
-  const rest = table === "uscis_receipts" ? { ...q, forms: [], centers: [], receivedFrom: null, receivedTo: null } : { ...q, visas: [] };
-  return countsOnly(rest) && isBuilt(built, `${table}_counts.${COUNTED_FIELD[table]}`);
+  if (table === "uscis_receipts") {
+    return countsOnly({ ...q, forms: [], centers: [], receivedFrom: null, receivedTo: null }) && countsHold("form", table, built);
+  }
+  const asked: FacetField[] = [...(q.visas.length ? ["visa_class" as const] : []), ...(q.countries.length ? ["country" as const] : [])];
+  return countsOnly({ ...q, visas: [], countries: [] }) && asked.every((field) => countsHold(field, table, built));
 }
 
 /** Whether a table's daily counts are kept by visa class too (build_case_index.py daily_by). */
@@ -958,6 +978,7 @@ function countsWhere(q: SearchQuery, omit?: FacetField, plus: "" | "+" = ""): { 
   anyOf("program", q.programs);
   anyOf("status_group", q.groups);
   anyOf("visa_class", q.visas);
+  anyOf("country", q.countries);
   anyOf("form", q.forms);
   anyOf("center", q.centers);
   if (q.receivedFrom) {
@@ -973,13 +994,19 @@ function countsWhere(q: SearchQuery, omit?: FacetField, plus: "" | "+" = ""): { 
 
 /** Whether the counts table answers a count by `field`: one it holds, beside filters it holds. */
 const talliedFor = (q: SearchQuery, field: FacetField, table: IndexTable, built?: ReadonlySet<string>): boolean =>
-  tallied(q, table, built) && (field !== COUNTED_FIELD[table] || isBuilt(built, `${table}_counts.${field}`));
+  tallied(q, table, built) && (!COUNTED_FIELDS[table].includes(field) || countsHold(field, table, built));
+
+/** The most values one field's chips are read for: every country in DOL's files, and the busiest of the rest. */
+const mostValues = (field: FacetField): number => (field === "country" ? 250 : 60);
+
+/** Whether the counts table answers how many cases a search has. */
+export const countedByTally = (q: SearchQuery, table: IndexTable, built?: ReadonlySet<string>): boolean => tallied(q, table, built);
 
 /** The counts table's cases by one of its fields, within every other filter. */
 function talliedBy(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[] } {
   const counted = countsWhere(q, field);
   return {
-    sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_counts ${andWhere(counted.clause, `${field} <> ''`)} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
+    sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_counts ${andWhere(counted.clause, `${field} <> ''`)} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT ${mostValues(field)}`,
     args: counted.args,
   };
 }
@@ -1031,6 +1058,7 @@ const SORT_COLUMNS: Record<SortKey, SortColumn> = {
   state: { expr: "state", missing: "state IS NULL", present: "state IS NOT NULL", tables: DOL_TABLES },
   firm: { expr: "firm COLLATE NOCASE", missing: "firm IS NULL", present: "firm IS NOT NULL", tables: DOL_TABLES },
   visa: { expr: "visa_class", missing: "visa_class IS NULL", present: "visa_class IS NOT NULL", tables: DOL_TABLES },
+  country: { expr: "country", missing: "country IS NULL", present: "country IS NOT NULL", tables: ["case_search"] },
   form: { expr: "form", missing: "form IS NULL", present: "form IS NOT NULL", tables: RECEIPT_TABLES },
   received: { expr: "received_on", missing: "received_on IS NULL", present: "received_on IS NOT NULL", tables: RECEIPT_TABLES },
   moved: { expr: "moved_on", missing: "moved_on IS NULL", present: "moved_on IS NOT NULL", tables: RECEIPT_TABLES },
@@ -1096,13 +1124,19 @@ function sortInRange(q: SearchQuery, sort: Sort): boolean {
 /** Whether `table` has the column `sort` orders by. */
 export const sortedHere = (sort: Sort, table: IndexTable): boolean => SORT_COLUMNS[sortKeyOf(sort)].tables.includes(table);
 
+/** Whether a search can list a PERM case, the only record DOL prints a worker's citizenship on. */
+export const citizenshipHeld = (q: SearchQuery): boolean => !q.programs.length || q.programs.includes("perm");
+
+/** Whether a search has any use for a sort: its receipts' received days once they're held, a citizenship on PERM cases. */
+const sortUsed = (q: SearchQuery, key: SortKey): boolean => (key === "received" ? RECEIVED_DAYS_ON : key !== "country" || citizenshipHeld(q));
+
 /**
  * The sorts a search's sort control offers: those a table it reads has a column for (a receipt's form only when it
  * reads receipts, an employer only when it reads DOL's cases), and the one it holds, whatever it is.
  */
 export function sortsFor(q: SearchQuery): Sort[] {
   const tables = tablesFor(q);
-  return SORTS.filter((s) => s === q.sort || ((RECEIVED_DAYS_ON || sortKeyOf(s) !== "received") && tables.some((t) => sortedHere(s, t))));
+  return SORTS.filter((s) => s === q.sort || (sortUsed(q, sortKeyOf(s)) && tables.some((t) => sortedHere(s, t))));
 }
 
 /** The expression `sort` orders `table` by, as its index's first column must be written (scripts/data/search_sort_indexes.json). */
@@ -1315,6 +1349,26 @@ function planByDecisions(q: SearchQuery, table: IndexTable, sort: Sort): { sql: 
   };
 }
 
+/**
+ * One country's cases, newest first by either date, read down the country's own index: it holds the worksite, the
+ * occupation, the visa and the case number too, so a page neither sorts the matches nor opens the ones it passes. Null
+ * for any other list, or while that index isn't built.
+ */
+export function planCountryWalk(q: SearchQuery, table: IndexTable, built?: ReadonlySet<string>): ListPlan | null {
+  const sort = listedSort(q);
+  const own = NEWEST_FIRST.includes(sort) ? (sort === "filed-desc" ? "filed" : "decided") : null;
+  if (!own || table !== "case_search" || q.countries.length !== 1 || q.letters.length || ranged(q, own === "filed" ? "decided" : "filed")) return null;
+  const index = `${table}_country_${own}`;
+  if (!heldByWalk({ ...q, countries: [] }) || !isBuilt(built, index)) return null;
+  const where = whereOf(q, table, undefined, { datesFirst: true, broadWords: false });
+  return {
+    sql: `SELECT * FROM ${table} INDEXED BY ${index} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
+    args: [...where.args, q.per, (q.page - 1) * q.per],
+    ...countOf(q, table, where, where, null, built),
+    refused: refusedOf(q, table),
+  };
+}
+
 const WAITING_UNDECIDED = "Cases still waiting aren't decided yet, so they're listed by filing date instead";
 
 /** A decision's order asked of cases still waiting. */
@@ -1399,8 +1453,9 @@ export type SlimLead = "words" | "names" | "range" | "whole";
 
 /** What gives a slim search its row ids when no word or name does: a date's short range, a status or a wage few cases have, or nothing. */
 type SlimBy = Lens | Opened | null;
-/** The two filters no date's index holds. */
-export type Opened = "status" | "wage";
+/** The filters no date's index holds. */
+const OPENED = ["status", "wage", "country"] as const;
+export type Opened = (typeof OPENED)[number];
 
 /** An employer or a firm picked: each has an index of its own, which gives its cases' row ids. */
 const named = (q: SearchQuery): boolean => q.employers.length > 0 || q.firms.length > 0;
@@ -1412,6 +1467,7 @@ const OWN_FILTER: Partial<Record<FacetField, Partial<SearchQuery>>> = {
   state: { states: [] },
   soc_group: { socs: [] },
   visa_class: { visas: [] },
+  country: { countries: [] },
 };
 const without = (q: SearchQuery, ...fields: FacetField[]): SearchQuery => Object.assign({}, q, ...fields.map((f) => OWN_FILTER[f]));
 
@@ -1430,10 +1486,15 @@ const without = (q: SearchQuery, ...fields: FacetField[]): SearchQuery => Object
 export function slimLed(asked: SearchQuery, table: IndexTable, built?: ReadonlySet<string>, field?: FacetField): SlimLead | null {
   if (table === "uscis_receipts" || idOf(asked.text) || !isBuilt(built, slimOf(table)) || (field && !OWN_FILTER[field])) return null;
   const q = field ? without(asked, field) : asked;
+  const byCountry = field === "country";
+  // Only the cases' own table has a country, and an older build lacks its slim column and its index.
+  const holdsCountry = table === "case_search" && isBuilt(built, `${slimOf(table)}.country`) && isBuilt(built, `${table}_country_filed`);
+  if ((byCountry || q.countries.length) && !holdsCountry) return null;
+  if (byCountry && talliedFor(q, field, table, built)) return null;
   if (q.letters.length || !heldByWalk(withoutOpened({ ...q, text: null, employers: [], firms: [] }))) return null;
   if (q.text) return wordQuery(q.text) ? "words" : null;
   if (named(q)) return !field && nameIndexHolds(q) ? null : "names";
-  if (opensEach(q) || LENSES.every((lens) => ranged(q, lens))) return shortLens(q) ? "range" : "whole";
+  if (byCountry || opensEach(q) || LENSES.every((lens) => ranged(q, lens))) return shortLens(q) ? "range" : "whole";
   // A worksite's or an occupation's chip is counted from no counts table, so it reads a long range here.
   const uncounted = field === "state" || field === "soc_group";
   if (uncounted ? !hasAttribute(q) && !LENSES.some((lens) => ranged(q, lens)) : !hasAttribute(q) || countedByDay(q, table, built)) return null;
@@ -1441,11 +1502,11 @@ export function slimLed(asked: SearchQuery, table: IndexTable, built?: ReadonlyS
 }
 
 /**
- * An exact status or a wage: no date's index holds either, so a list, a count or a chip opened each case to test it
+ * An exact status, a wage or a worker's country: no date's index holds any of them, so a list, a count or a chip opened each case to test it
  * (Dec 27 2026: certified LCAs took 44 s to list, and approved ones over a wage 61 s to count).
  */
-const opensEach = (q: SearchQuery): boolean => q.statuses.length > 0 || q.wageMin !== null || q.wageMax !== null;
-const withoutOpened = (q: SearchQuery): SearchQuery => ({ ...q, statuses: [], wageMin: null, wageMax: null });
+const opensEach = (q: SearchQuery): boolean => q.statuses.length > 0 || q.wageMin !== null || q.wageMax !== null || q.countries.length > 0;
+const withoutOpened = (q: SearchQuery): SearchQuery => ({ ...q, statuses: [], wageMin: null, wageMax: null, countries: [] });
 
 /** One of those filters as a test its own index answers, or null when the search doesn't use it. */
 function openedTest(q: SearchQuery, by: Opened): Test | null {
@@ -1453,6 +1514,7 @@ function openedTest(q: SearchQuery, by: Opened): Test | null {
     const words = spellingsOf(q.statuses);
     return words.length ? { sql: `status IN (${marks(words)})`, args: words } : null;
   }
+  if (by === "country") return q.countries.length ? { sql: `country IN (${marks(q.countries)})`, args: q.countries } : null;
   const bounds = [
     ...(q.wageMin === null ? [] : [{ sql: "wage_yearly >= ?", arg: q.wageMin }]),
     ...(q.wageMax === null ? [] : [{ sql: "wage_yearly <= ?", arg: q.wageMax }]),
@@ -1461,11 +1523,13 @@ function openedTest(q: SearchQuery, by: Opened): Test | null {
 }
 
 /**
- * How many cases have the search's status and its wage, each counted through its own index to one past BROAD_ATTRS: the
- * 928 LCAs over $1.5 million a year are read by their ids, never by reading the slim table whole. Null with neither.
+ * How many cases have the search's status, its wage and its country, each counted through its own index to one past
+ * BROAD_ATTRS: the 928 LCAs over $1.5 million a year are read by their ids, never by reading the slim table whole. Null
+ * with none of them, a panel's own `field` left out as its counts leave it out.
  */
-export function planOpenedCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
-  const tests = (["status", "wage"] as const).flatMap((by) => {
+export function planOpenedCount(asked: SearchQuery, table: IndexTable, field?: FacetField): { sql: string; args: Arg[] } | null {
+  const q = field ? without(asked, field) : asked;
+  const tests = OPENED.flatMap((by) => {
     const test = openedTest(q, by);
     return test ? [{ by, test }] : [];
   });
@@ -1474,9 +1538,9 @@ export function planOpenedCount(q: SearchQuery, table: IndexTable): { sql: strin
   return { sql: `SELECT ${counts.join(", ")}`, args: tests.flatMap(({ test }) => test.args) };
 }
 
-/** The filter few enough cases have to lead, by those counts: the rarer of the two. */
+/** The filter few enough cases have to lead, by those counts: the rarest of them. */
 export function openedLead(counts: Record<string, unknown> | undefined): Opened | null {
-  const few = (["status", "wage"] as const).filter((by) => counts?.[by] !== undefined && Number(counts[by]) <= BROAD_ATTRS);
+  const few = OPENED.filter((by) => counts?.[by] !== undefined && Number(counts[by]) <= BROAD_ATTRS);
   return few.sort((a, b) => Number(counts![a]) - Number(counts![b]))[0] ?? null;
 }
 
@@ -1525,15 +1589,15 @@ function slimSource(q: SearchQuery, table: IndexTable, by: SlimBy): { ids: Test 
   if (q.firms.length) found.push({ sql: `SELECT rowid AS id FROM ${table} WHERE firm_slug IN (${marks(q.firms)})`, args: q.firms });
   if (found.length) return { ids: { sql: found.map((f) => f.sql).join(" INTERSECT "), args: found.flatMap((f) => f.args) }, rest: q };
   if (!by) return { ids: null, rest: q };
-  if (by === "status" || by === "wage") {
+  if (by === "status" || by === "wage" || by === "country") {
     const { sql, args } = openedTest(q, by)!;
     return { ids: { sql: `SELECT rowid AS id FROM ${table} WHERE ${sql}`, args }, rest: q };
   }
-  // The range's index holds every filter but the other date, an exact status and a wage.
+  // The range's index holds every filter but the other date, an exact status, a wage and a country.
   const other: Lens = by === "filed" ? "decided" : "filed";
   const where = whereOf(withoutOpened(withoutRange(q, other)), table, undefined, { datesFirst: true, broadWords: false });
-  const { statuses, wageMin, wageMax } = q;
-  return { ids: { sql: `SELECT rowid AS id FROM ${table} ${where.clause}`, args: where.args }, rest: { ...EMPTY_QUERY, ...datesOf(q, other), statuses, wageMin, wageMax } };
+  const { statuses, wageMin, wageMax, countries } = q;
+  return { ids: { sql: `SELECT rowid AS id FROM ${table} ${where.clause}`, args: where.args }, rest: { ...EMPTY_QUERY, ...datesOf(q, other), statuses, wageMin, wageMax, countries } };
 }
 
 /** A search's range on one date, alone. */
@@ -1611,7 +1675,7 @@ export function planSlimFacets(q: SearchQuery, field: FacetField, table: IndexTa
     return { sql: countSql, args: countArgs, cells };
   }
   const { sql, args } = slimMatches(without(q, field), table, by, null, [`${held.column} IS NOT NULL`]);
-  return { sql: `SELECT ${held.value} AS value, COUNT(*) AS n ${sql} GROUP BY ${held.column} ORDER BY n DESC, value LIMIT 60`, args };
+  return { sql: `SELECT ${held.value} AS value, COUNT(*) AS n ${sql} GROUP BY ${held.column} ORDER BY n DESC, value LIMIT ${mostValues(field)}`, args };
 }
 
 /** A slim row's date as a number a page is cut by, a missing one after every other in the sort's direction. */
@@ -1816,6 +1880,7 @@ export const FACET_FIELDS = [
   "state",
   "soc_group",
   "visa_class",
+  "country",
   "changed_from",
   "changed_to",
   "form",
@@ -1826,14 +1891,14 @@ export type FacetField = (typeof FACET_FIELDS)[number];
 
 /** The facets each kind of table counts: a receipt's form, center and USCIS words; a DOL case's worksite and the rest. */
 const RECEIPT_FACETS: readonly FacetField[] = ["program", "status_group", "form", "center", "status"];
-const DOL_FACETS: readonly FacetField[] = ["program", "status_group", "state", "soc_group", "visa_class", "changed_from", "changed_to"];
+const DOL_FACETS: readonly FacetField[] = ["program", "status_group", "state", "soc_group", "visa_class", "country", "changed_from", "changed_to"];
 /** A count of nothing: a field this table's cases don't have. */
 const NO_VALUES = { sql: "SELECT NULL AS value, 0 AS n WHERE 0", args: [] as Arg[] };
 
 
 /** Whether `table`'s cases have `field` at all: a receipt has no worksite, a DOL case no receipt form. */
 export const facetHere = (field: FacetField, table: IndexTable): boolean =>
-  (table === "uscis_receipts" ? RECEIPT_FACETS : DOL_FACETS).includes(field);
+  (table === "uscis_receipts" ? RECEIPT_FACETS : DOL_FACETS).includes(field) && (field !== "country" || table === "case_search");
 
 /** How many cases each value of `field` holds within every other filter, the field's own choice left out. */
 export function planFacets(
@@ -1854,7 +1919,7 @@ export function planFacets(
     const counted = planList({ ...q, programs: [] }, table);
     return { sql: `SELECT ? AS value, n FROM (${counted.countSql}) WHERE n > 0`, args: [only, ...counted.countArgs] };
   }
-  if ((field === "program" || field === "status_group" || field === COUNTED_FIELD[table]) && talliedFor(q, field, table, built)) return talliedBy(q, field, table);
+  if ((field === "program" || field === "status_group" || COUNTED_FIELDS[table].includes(field)) && talliedFor(q, field, table, built)) return talliedBy(q, field, table);
   const byDay = field === "program" || field === "status_group" || (field === "visa_class" && dailyHoldsVisa(table, built));
   const lens = byDay ? countedByDay(without(q, field), table, built) : null;
   if (lens) {
@@ -1882,7 +1947,7 @@ export function planFacets(
   const present = `${key} IS NOT NULL`;
   const clause = where.clause ? `${where.clause} AND ${present}` : `WHERE ${present}`;
   return {
-    sql: `SELECT ${key} AS value, COUNT(*) AS n FROM ${table} ${clause} GROUP BY ${key} ORDER BY n DESC, value LIMIT 60`,
+    sql: `SELECT ${key} AS value, COUNT(*) AS n FROM ${table} ${clause} GROUP BY ${key} ORDER BY n DESC, value LIMIT ${mostValues(field)}`,
     args: where.args,
   };
 }

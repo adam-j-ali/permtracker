@@ -11,6 +11,7 @@
 import { groupLabel } from "./words";
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { searchStageFromSlug } from "@/lib/searchStages";
+import { dolCountry } from "@/lib/dolCountry";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { workerStatus } from "@/lib/workerStatus";
 import { formatDollars } from "@/lib/format";
@@ -129,6 +130,8 @@ export const SORT_LABEL: Record<Sort, string> = {
   "state-desc": "Worksite state, Z to A",
   "firm-asc": "Law firm, A to Z",
   "firm-desc": "Law firm, Z to A",
+  "country-asc": "Country of citizenship, A to Z",
+  "country-desc": "Country of citizenship, Z to A",
   "visa-asc": "Visa class, A to Z",
   "visa-desc": "Visa class, Z to A",
   "form-asc": "USCIS form, A to Z",
@@ -185,7 +188,6 @@ const LIST_OUTCOME: Record<string, StatusGroup> = { certified: "approved", denie
 const RETIRED: Record<string, string> = {
   naics: "An industry",
   city: "A city",
-  cit: "The worker's citizenship",
   bcountry: "The worker's country of birth",
   edu: "The worker's education",
   jobedu: "The job's education",
@@ -216,6 +218,7 @@ export function fromOldAddress(params: URLSearchParams): { params: URLSearchPara
   move("dto", "decided_to");
   move("wmin", "wage_min");
   move("wmax", "wage_max");
+  move("cit", "country");
   const filed = out.get("filed");
   out.delete("filed");
   if (filed && !has("filed_from") && !has("filed_to")) {
@@ -329,7 +332,7 @@ export function addressOf(query: SearchQuery, view: SearchView): string {
 export const SEARCH_KEYS: ReadonlySet<string> = new Set([
   // The search (query.ts parseSearch).
   "q", "text", "numbers", "programs", "groups", "outcome", "status", "filed", "filed_from", "filed_to", "decided",
-  "decided_from", "decided_to", "expires", "expires_from", "expires_to", "fy", "state", "soc", "letter", "employer", "firm_slug", "wage_min", "wage_max", "visa",
+  "decided_from", "decided_to", "expires", "expires_from", "expires_to", "fy", "state", "soc", "letter", "employer", "firm_slug", "wage_min", "wage_max", "visa", "country",
   "changed_from", "changed_to", "changed_start", "changed_end", "sources", "sort", "order", "page", "per",
   // A USCIS receipt's own filters (Dec 9 2026).
   "form", "center", "block", "received", "received_from", "received_to", "received_day", "received_day_from", "received_day_to", "moved", "moved_from", "moved_to",
@@ -446,6 +449,7 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
     add("wage", `Wage ${words} a year`, { wageMin: null, wageMax: null });
   }
   for (const v of q.visas) add(`visa:${v}`, `Visa: ${workerStatus(v)}`, drop("visas", v));
+  for (const c of q.countries) add(`country:${c}`, `Citizen of ${dolCountry(c)}`, drop("countries", c));
   for (const st of q.changedFrom) add(`changed_from:${st}`, `Changed from ${prettyStatus(st)}`, drop("changedFrom", st));
   for (const st of q.changedTo) add(`changed_to:${st}`, `Changed to ${prettyStatus(st)}`, drop("changedTo", st));
   if (q.changedStart || q.changedEnd) {

@@ -70,6 +70,7 @@ export function caseOf(r: SearchRow, at = 0): SearchCase {
     sources: r.sources ? r.sources.split(",") : [],
     soc: r.soc_group || null,
     visa: r.visa_class || null,
+    country: r.country || null,
     wage: finiteNumberOrNull(r.wage),
     wageUnit: r.wage_unit || null,
     ...(typeof r.moved === "string" ? { moved: movedOf(r.moved) } : {}),

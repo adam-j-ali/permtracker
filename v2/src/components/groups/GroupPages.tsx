@@ -38,7 +38,9 @@ import { scrubWithheldText } from "@/lib/privacy/withheld";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { industryFrames, industryTitle, industryTitleName } from "@/lib/industryTitle";
 import { BAND_TITLE, CARD_TITLE, PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
+import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatWholeShare } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -398,6 +400,13 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
       />
       <EntityAnswers name={`NAICS code ${g.key}`} answers={answers} headingId="industry-answers-h" className="mt-8" />{" "}
       <GroupView kind={kind} group={g} yearsOverride={series} />
+      {kind === "country" && searchOn() ? (
+        <p className="mt-6">
+          <IntentLink href={`/case-search?${new URLSearchParams({ programs: "perm", country: g.key })}`} className="link inline-flex min-h-11 items-center font-bold">
+            {`Search every PERM case for citizens of ${g.label}`}
+          </IntentLink>
+        </p>
+      ) : null}
       {kind === "city" ? (
         <CityReference
           cityKey={g.key}

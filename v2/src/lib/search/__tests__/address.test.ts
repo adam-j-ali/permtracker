@@ -107,7 +107,8 @@ describe("readAddress", () => {
   it("leaves an occupation's page for the server to read, and names the filters this search doesn't have", () => {
     const { carried, refused } = readAddress(p("occupation=software-developers&naics=54&city=Austin&cit=India&wsrc=OEWS"));
     expect(carried.get("occupation")).toBe("software-developers");
-    expect(refused).toHaveLength(4);
+    expect(refused).toHaveLength(3);
+    expect(readAddress(p("cit=India")).query.countries).toEqual(["INDIA"]);
     expect(readAddress(p("occupation=15-1252")).query.socs).toEqual(["15-1252"]);
   });
 });

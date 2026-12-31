@@ -71,7 +71,7 @@ import { WorkerMix } from "@/components/entities/WorkerMix";
 import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
 import { historyYears } from "@/lib/entityMakeup";
 import { historyMakeup, workerFacets } from "@/lib/db/employerHistory";
-import { fiscalSpan, getWorkerVisas } from "@/lib/db/workerVisas";
+import { fiscalSpan, getWorkerVisas, workerCases } from "@/lib/db/workerVisas";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { aliasTarget, entityFacets, stateFacetCoverage, type FacetRow, type StateFacetCoverage } from "@/lib/db/entityDetail";
 import { canDrawStateMap, mapStates, type MapEra } from "@/lib/stateMap";
@@ -637,7 +637,7 @@ export default async function OccupationPage({
       />{" "}
       <WorkerMix
         facets={workers}
-        recent={visas ? { facets, years: fiscalSpan(visas.recent) } : null}
+        recent={visas ? { facets, years: fiscalSpan(visas.recent), cases: workerCases({ soc: socGroup(row.code) }, visas.recent) } : null}
         subject="occupation"
       />
       </ChapterFold>

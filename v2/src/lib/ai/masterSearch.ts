@@ -82,6 +82,7 @@ const DOL_FILTERS = {
   changed_end: DAYS,
 };
 const DOL_COUNTS = ["status_group", "state", "soc_group", "visa_class", "changed_from", "changed_to"] as const;
+const PERM_COUNTS = [...DOL_COUNTS, "country"] as const;
 const DOL_ALSO = "case cases dol employer law firm job title worksite state wage denied certified filed decided";
 
 const CASES: readonly Described[] = [
@@ -89,8 +90,8 @@ const CASES: readonly Described[] = [
     key,
     name: PROGRAM_LABEL[key],
     also: DOL_ALSO,
-    filters: key === "pwd" ? { ...DOL_FILTERS, visa: "visa class", expires_from: DAYS, expires_to: DAYS } : { ...DOL_FILTERS, visa: "visa class held when filed (NOT IN USA is a worker still abroad, EWI one who entered without inspection)" },
-    countBy: DOL_COUNTS,
+    filters: key === "pwd" ? { ...DOL_FILTERS, visa: "visa class", expires_from: DAYS, expires_to: DAYS } : { ...DOL_FILTERS, visa: "visa class held when filed (NOT IN USA is a worker still abroad, EWI one who entered without inspection)", ...(key === "perm" ? { country: "the worker's country of citizenship, by name" } : {}) },
+    countBy: key === "perm" ? PERM_COUNTS : DOL_COUNTS,
   })),
   {
     key: "uscis",

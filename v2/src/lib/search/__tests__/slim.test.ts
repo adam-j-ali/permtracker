@@ -37,6 +37,7 @@ const rowsOf = (): Row[] =>
       state: i % 7 === 0 ? null : (["CA", "TX", "NOT IN USA"] as const)[i % 3]!,
       soc_group: i % 11 === 0 ? null : (["15-1252", "45-2092", "11-1021"] as const)[i % 3]!,
       visa_class: i % 13 === 0 ? null : (["PERM", "H-1B"] as const)[i % 2]!,
+      country: i % 5 === 0 ? null : i % 97 === 1 ? "ESWATINI" : (["INDIA", "CHINA", "COTE D'IVOIRE"] as const)[i % 3]!,
       // One word spelled both ways DOL's files do.
       status: i % 19 === 0 ? null : i % 10 < 8 ? "CERTIFIED" : i % 10 === 8 ? "CERTIFIED - EXPIRED" : "CERTIFIED-EXPIRED",
       wage_yearly: i % 14 === 0 ? null : 40_000 + ((i * 7919) % 200_000) + 0.25,
@@ -100,9 +101,19 @@ const SEARCHES: [Partial<SearchQuery>, SlimLead | null][] = [
   [{ text: "engineer", statuses: ["CERTIFIED"], wageMin: 100_000 }, "words"],
   [{ employers: ["acme-corp"], wageMax: 150_000, withheld: WITHHELD }, "names"],
   [{ wageMin: 235_000, withheld: WITHHELD }, "whole"],
+  [{ countries: ["INDIA"] }, "whole"],
+  [{ countries: ["INDIA", "CHINA"], programs: ["perm"], groups: ["approved", "waiting"] }, "whole"],
+  [{ countries: ["ESWATINI"], visas: ["H-1B"] }, "whole"],
+  [{ countries: ["COTE D'IVOIRE"], states: ["CA", "TX"], socs: ["15-1252"], filedFrom: "2024-02-01" }, "whole"],
+  [{ countries: ["INDIA"], decidedFrom: "2025-01-01", decidedTo: "2025-12-31", groups: ["denied"] }, "range"],
+  [{ countries: ["CHINA"], filedFrom: "2025-01-01", decidedFrom: "2025-02-01", withheld: WITHHELD }, "whole"],
+  [{ countries: ["CHINA"], statuses: ["CERTIFIED"], wageMin: 100_000 }, "whole"],
+  [{ countries: ["INDIA"], text: "engineer" }, "words"],
+  [{ countries: ["INDIA"], employers: ["acme-corp"], visas: ["PERM"] }, "names"],
+  [{ countries: ["CHINA"], firms: ["fragrant-llp"], decidedTo: "2026-01-01" }, "names"],
 ];
-const SORTS: Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc", "employer-asc", "wage-desc"];
-const CHIPS: FacetField[] = ["program", "status_group", "state", "soc_group", "visa_class"];
+const SORTS: Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc", "employer-asc", "wage-desc", "country-asc"];
+const CHIPS: FacetField[] = ["program", "status_group", "state", "soc_group", "visa_class", "country"];
 
 describe("the slim table's numbers", () => {
   it("has one for every program DOL's cases have and every status group", () => {
@@ -164,6 +175,19 @@ describe("a search read through the slim, counts and daily tables", () => {
       const seen = await statements((r) => searchCases(q({ socs: ["11-1021"], ...beside }), r));
       expect(seen.some((s) => s.sql.includes("case_search_slim")), JSON.stringify(beside)).toBe(false);
     }
+  });
+});
+
+describe("a worker's country", () => {
+  it("is walked down its own index newest first, counted from the counts table, and said to be on PERM cases only elsewhere", async () => {
+    const seen = await statements((r) => searchCases(q({ countries: ["INDIA"], visas: ["H-1B"] }), r));
+    expect(seen.some((s) => /INDEXED BY case_search_country_filed/.test(s.sql))).toBe(true);
+    expect(seen.some((s) => /FROM case_search_counts/.test(s.sql))).toBe(true);
+    // A build from before the country: neither its indexes nor its columns are named.
+    const older = new Set(["case_search_slim", "case_search_slim.visa_class", "case_search_counts.visa_class"]);
+    const before = await statements((r) => searchCases(q({ countries: ["INDIA"] }), r, { case_search: older }));
+    expect(before.some((s) => /_country_|_counts|_slim/.test(s.sql))).toBe(false);
+    expect(planList(q({ countries: ["INDIA"] }), "lca_search").refused.join()).toMatch(/PERM cases only/);
   });
 });
 

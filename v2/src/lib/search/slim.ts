@@ -28,6 +28,7 @@ export const SLIM_FIELDS: Partial<Record<FacetField, { column: string; value: st
   state: { column: "g.state", value: "g.state" },
   soc_group: { column: "g.soc", value: "printf('%02d-%04d', g.soc / 10000, g.soc % 10000)" },
   visa_class: { column: "g.visa_class", value: "g.visa_class" },
+  country: { column: "g.country", value: "g.country" },
 };
 
 /** One program's and status group's matches, as a search of words is counted. */
@@ -80,6 +81,7 @@ export function slimTerms(q: SearchQuery, table: IndexTable): { terms: string[];
   anyOf("state", q.states);
   anyOf("soc", q.socs.map((s) => Number(s.replace("-", ""))));
   anyOf("visa_class", q.visas);
+  anyOf("country", q.countries);
   bound("filed", ">=", day(q.filedFrom));
   bound("filed", "<=", day(q.filedTo));
   bound("decided", ">=", day(q.decidedFrom));

@@ -2,6 +2,10 @@ import "server-only";
 
 import { cache } from "react";
 
+import { fiscalYearSpan } from "@convex/lib/months";
+
+import { searchOn } from "@/lib/search/switch";
+
 import { doc } from "./publicData";
 
 /**
@@ -38,6 +42,16 @@ export const getWorkerVisas = cache(async (): Promise<WorkerVisas | null> => {
   const years = [...before, ...now.years].sort((a, b) => a.fiscalYear.localeCompare(b.fiscalYear));
   return { years, newest: now.newest, recent: [now.years[0]!.fiscalYear, now.years.at(-1)!.fiscalYear] };
 });
+
+/**
+ * The case search holding the cases a page's worker figures count, for a row to add its own country or visa to:
+ * one employer's (its page slug) or one occupation's (its job code) PERM decisions in those fiscal years.
+ */
+export function workerCases(of: { employer: string } | { soc: string | null }, [from, to]: readonly [string, string]): string | undefined {
+  if (!searchOn() || ("soc" in of && !of.soc)) return undefined;
+  const days = { decided_from: fiscalYearSpan(Number(from)).from, decided_to: fiscalYearSpan(Number(to)).to };
+  return `/case-search?${new URLSearchParams({ programs: "perm", ...(of as Record<string, string>), ...days })}`;
+}
 
 /** "FY2024 to FY2026", or the one year. */
 export function fiscalSpan([from, to]: readonly [string, string]): string {

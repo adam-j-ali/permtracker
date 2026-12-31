@@ -39,6 +39,7 @@ export function useFacets(
   const state = usePublicQuery<FacetsAnswer>(url("state", needed.includes("state")));
   const soc = usePublicQuery<FacetsAnswer>(url("soc_group", needed.includes("soc_group")));
   const visa = usePublicQuery<FacetsAnswer>(url("visa_class", needed.includes("visa_class")));
+  const country = usePublicQuery<FacetsAnswer>(url("country", needed.includes("country")));
   const changedFrom = usePublicQuery<FacetsAnswer>(url("changed_from", needed.includes("changed_from")));
   const changedTo = usePublicQuery<FacetsAnswer>(url("changed_to", needed.includes("changed_to")));
   // A receipt's form and service center (Dec 9 2026), once the receipt filters are opened.
@@ -51,6 +52,7 @@ export function useFacets(
     ...(needed.includes("state") ? { state: state.data?.values || undefined } : {}),
     ...(needed.includes("soc_group") ? { soc_group: soc.data?.values || undefined } : {}),
     ...(needed.includes("visa_class") ? { visa_class: visa.data?.values || undefined } : {}),
+    ...(needed.includes("country") ? { country: country.data?.values || undefined } : {}),
     ...(needed.includes("changed_from") ? { changed_from: changedFrom.data?.values || undefined } : {}),
     ...(needed.includes("changed_to") ? { changed_to: changedTo.data?.values || undefined } : {}),
     ...(needed.includes("form") ? { form: form.data?.values || undefined } : {}),

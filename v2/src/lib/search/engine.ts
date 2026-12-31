@@ -27,7 +27,9 @@ import {
   attributesOf,
   countedInSlim,
   onlyProgram,
+  countedByTally,
   planAttributeCount,
+  planCountryWalk,
   planFacets,
   planLetterList,
   planList,
@@ -95,6 +97,8 @@ export interface SearchRow {
   /** The occupation's job code, the visa class, and the wage in DOL's own unit, where DOL's file or a posting has them. */
   soc_group?: string | null;
   visa_class?: string | null;
+  /** The worker's country of citizenship, on a PERM case. */
+  country?: string | null;
   wage?: number | string | null;
   wage_unit?: string | null;
   /** On a search about moves: the newest move that matched, as "from|to|day" (plan.ts planList). */
@@ -168,6 +172,8 @@ export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
         return nocase(r.firm);
       case "visa":
         return textOf(r.visa_class);
+      case "country":
+        return textOf(r.country);
       case "form":
         return textOf(r.form);
       case "received":
@@ -238,7 +244,7 @@ async function slimLead(q: SearchQuery, table: IndexTable, read: Reader, built?:
   const lead = slimLed(q, table, built?.[table], field);
   if (!lead) return null;
   if (lead === "words" || lead === "names") return { lead, by: null };
-  const opened = planOpenedCount(q, table);
+  const opened = planOpenedCount(q, table, field);
   const by = opened ? openedLead((await read(opened.sql, opened.args, table, { kept: true }))[0]) : null;
   if (by || lead === "range") return { lead, by };
   const attributes = attributesOf(q, field);
@@ -316,6 +322,8 @@ export async function listFor(
   const slim = await slimLead(q, table, read, built);
   const lead = slim?.lead ?? null;
   const counted = (plan: ListPlan): ListPlan => (slim ? countedInSlim(plan, q, table) : plan);
+  const byCountry = planCountryWalk(q, table, names);
+  if (byCountry) return { plan: slim && !countedByTally(q, table, names) ? countedInSlim(byCountry, q, table) : byCountry, total: null };
   if (slim?.by) return { plan: planSlimSorted(q, table, slim.by), total: null };
   if (bySortIndex(q, table)) {
     // Counted first, through the slim table or the filters' own indexes: the count says whether the matches are few

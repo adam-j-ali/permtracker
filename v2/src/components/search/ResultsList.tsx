@@ -24,6 +24,7 @@ import { worksitePhrase } from "@/lib/seasonalDetails";
 import { seasonalForm } from "@/lib/seasonalForms";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { formatWage } from "@/lib/wageFormat";
+import { dolCountry } from "@/lib/dolCountry";
 import { workerStatus } from "@/lib/workerStatus";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
 
@@ -56,6 +57,7 @@ type Column =
   | "state"
   | "firm"
   | "visa"
+  | "country"
   | "filed"
   | "decided"
   | "days"
@@ -74,6 +76,7 @@ const COLUMN_SORTS: Record<Column, [Sort, Sort]> = {
   state: ["state-asc", "state-desc"],
   firm: ["firm-asc", "firm-desc"],
   visa: ["visa-asc", "visa-desc"],
+  country: ["country-asc", "country-desc"],
   filed: ["filed-desc", "filed-asc"],
   decided: ["decided-desc", "decided-asc"],
   days: ["days-asc", "days-desc"],
@@ -160,7 +163,8 @@ function Details({ c, socNames }: { c: SearchCase; socNames: Record<string, stri
       {occupation ? <span className="block text-sm">{keepWhole(`Occupation: ${occupation}`)}</span> : null}{" "}
       {place ? <span className="block text-sm">{`Worksite: ${place}`}</span> : null}{" "}
       <Firm c={c} />{" "}
-      {c.visa ? <span className="block text-sm text-soft">{keepWhole(`Visa: ${workerStatus(c.visa)}`)}</span> : null}
+      {c.visa ? <span className="block text-sm text-soft">{keepWhole(`Visa: ${workerStatus(c.visa)}`)}</span> : null}{" "}
+      {c.country ? <span className="block text-sm text-soft">{keepWhole(`Citizen of ${dolCountry(c.country)}`)}</span> : null}
     </>
   );
 }
@@ -312,6 +316,8 @@ export function ResultsList({
   /** The rows the page being read will hold: the outline drawn while it loads is that long. */
   per?: number;
 }) {
+  /** Only a PERM case names the worker's citizenship, so its sort is offered once a row has one. */
+  const citizens = dirOf("country", sort) !== null || rows.some((c) => c.country);
   /** One field's sort button: a press sorts by it, a second press the other way. Its state is said, not only drawn. */
   const button = (column: Column, label: string, numeric = false) => {
     const dir = dirOf(column, sort);
@@ -472,6 +478,7 @@ export function ResultsList({
                 ["state", "Worksite"],
                 ["firm", "Law firm"],
                 ["visa", "Visa"],
+                ...(citizens ? [["country", "Citizenship"] as [Column, string]] : []),
               ])}
               {head([["filed", "Filed"]])}
               {head([

@@ -9,6 +9,7 @@
 import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { I140_CENTER_IDS, PLACE_RE, PREMIUM_IDS, REPORT_PLACES_ON, type I140Center, type Premium } from "./reportPlaces";
 import { INITIAL_RE } from "@/lib/employerInitial";
+import { dolCountryKey } from "@/lib/dolCountry";
 import { visaAsPrinted } from "@/lib/lcaProfile";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { CASE_DAYS_PARAM, COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
@@ -56,6 +57,8 @@ export const SORTS = [
   "state-desc",
   "firm-asc",
   "firm-desc",
+  "country-asc",
+  "country-desc",
   "visa-asc",
   "visa-desc",
   "form-asc",
@@ -115,6 +118,8 @@ export interface SearchQuery {
   wageMax: number | null;
   /** Visa classes held when filed ("H-1B"), as the file prints them. Any of them. */
   visas: string[];
+  /** Countries the sponsored worker is a citizen of, as our PERM records hold them (dolCountry.ts). Any of them. */
+  countries: string[];
   /**
    * "Changed from" and "changed to" (Dec 2 2026): cases DOL's live record saw move from any of these statuses, to any
    * of these, within the change's days (Eastern). Either side alone, or both; the days alone find any move in them.
@@ -194,6 +199,7 @@ export const EMPTY_QUERY: SearchQuery = {
   wageMin: null,
   wageMax: null,
   visas: [],
+  countries: [],
   changedFrom: [],
   changedTo: [],
   changedStart: null,
@@ -230,6 +236,8 @@ const LEGACY_OUTCOME: Record<string, StatusGroup> = {
 
 /** The shape of a status DOL or USCIS prints: "ANALYST REVIEW", "DETERMINATION ISSUED - DENIED", "CERTIFIED-EXPIRED". */
 const STATUS_RE = /^[A-Za-z][A-Za-z0-9 .()/'-]{1,79}$/;
+/** The shape of a country's name in DOL's file: "INDIA", "COTE D'IVOIRE", "BURMA (MYANMAR)", "GUINEA-BISSAU". */
+const COUNTRY_RE = /^\p{L}[\p{L} .()'-]{1,59}$/u;
 /** An employer's or a law firm's page slug: lower-case letters and digits, joined by hyphens. */
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 
@@ -491,6 +499,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   }
   const [changedStart, changedEnd] = rangeOf(get("changed_start"), get("changed_end"), "change", refused);
   const visas = values("visa", (v) => (/^[A-Za-z0-9][A-Za-z0-9 .()/'-]{0,39}$/.test(v) ? visaAsPrinted(v) : null), (v) => `"${v}" isn't a visa class`);
+  const countries = values("country", (v) => (COUNTRY_RE.test(v) ? dolCountryKey(v) : null), (v) => `"${v}" isn't a country this search knows`);
   // A receipt's own filters (Dec 9 2026).
   const forms = values("form", (v) => (FORM_RE.test(v.toUpperCase()) ? v.toUpperCase() : null), (v) => `"${v}" isn't a USCIS form (like I-485)`);
   const centers = values(
@@ -558,6 +567,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     wageMin,
     wageMax,
     visas,
+    countries,
     changedFrom,
     changedTo,
     changedStart,
@@ -611,6 +621,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   set("wage_min", q.wageMin);
   set("wage_max", q.wageMax);
   many("visa", q.visas);
+  many("country", q.countries);
   many("changed_from", q.changedFrom);
   many("changed_to", q.changedTo);
   set("changed_start", q.changedStart);

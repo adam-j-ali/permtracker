@@ -133,7 +133,7 @@ describe("the plan a walk reads", () => {
   it("walks the sort's own index, the program and status tested on each case it reads", () => {
     const names: Partial<Record<string, string>> = {
       status: "sort_status", employer: "sort_employer", job: "sort_job", occupation: "sort_soc", state: "sort_state",
-      firm: "sort_firm", visa: "sort_visa", wage: "sort_wage", days: "sort_days", case: "sort_case",
+      firm: "sort_firm", visa: "sort_visa", country: "sort_country", wage: "sort_wage", days: "sort_days", case: "sort_case",
       form: "sort_case", moved: "sort_case", received: "sort_case",
     };
     for (const sort of SORTS) {

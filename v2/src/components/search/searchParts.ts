@@ -81,6 +81,8 @@ export interface SearchCase {
   /** The occupation's job code (its first seven characters), the visa class, and the wage as DOL's file printed it. */
   soc?: string | null;
   visa?: string | null;
+  /** The worker's country of citizenship as DOL prints it, on a PERM case. */
+  country?: string | null;
   wage?: number | null;
   wageUnit?: string | null;
   /** An LCA's place and pay beyond the index's own, where DOL's file holds it. */

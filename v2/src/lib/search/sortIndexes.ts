@@ -38,7 +38,7 @@ function leadOf(columns: string): string {
 export function sortIndexOf(q: SearchQuery, table: IndexTable): string | null {
   const sort = listedSort(q);
   const expr = sortExpression(sortedHere(sort, table) ? sort : "case-asc", table);
-  const shapes = table === "uscis_receipts" ? doc.receipts : doc.dol;
+  const shapes = table === "uscis_receipts" ? doc.receipts : table === "case_search" ? [...doc.dol, ...doc.case_search] : doc.dol;
   const found = shapes.find((s) => leadOf(s.columns) === expr);
   return found ? `${table}_${found.name}` : null;
 }

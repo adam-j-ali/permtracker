@@ -100,6 +100,10 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     db.exec(`CREATE INDEX ${t}_soc_grp_decided ON ${t} (soc_group, status_group, decided_on) WHERE soc_group IS NOT NULL`);
     // The two a date's range is read through (plan.ts throughDate).
     for (const d of ["filed", "decided"]) db.exec(`CREATE INDEX ${t}_walk_${d} ON ${t} (${d}_on, case_number, program, status_group, state, soc_group, visa_class)`);
+    // One country's own dates (plan.ts planCountryWalk): PERM's table alone holds the worker's country.
+    if (t === "case_search") {
+      for (const d of ["filed", "decided"]) db.exec(`CREATE INDEX ${t}_country_${d} ON ${t} (country, ${d}_on, case_number, program, status_group, state, soc_group, visa_class) WHERE country IS NOT NULL`);
+    }
     db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}', detail=none, columnsize=0)`);
   }
   // The receipts, with their counts kept by the builder's own triggers.
@@ -120,8 +124,9 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
   // Each table's cases counted as scripts/build_case_index.py's build_counts fills them (COUNTED_BY).
   for (const t of ["case_search", "lca_search"]) {
     const by = ["program", "status_group", "visa_class"];
-    db.exec(`CREATE TABLE ${t}_counts (${by.map((c) => `${c} TEXT NOT NULL`).join(", ")}, n INTEGER NOT NULL, PRIMARY KEY (${by.join(", ")}))`);
-    db.exec(`INSERT INTO ${t}_counts SELECT ${by.map((c) => `COALESCE(${c}, '')`).join(", ")}, COUNT(*) FROM ${t} GROUP BY ${by.map((_, i) => i + 1).join(", ")}`);
+    const counted = t === "case_search" ? [...by, "country"] : by;
+    db.exec(`CREATE TABLE ${t}_counts (${counted.map((c) => `${c} TEXT NOT NULL`).join(", ")}, n INTEGER NOT NULL, PRIMARY KEY (${counted.join(", ")}))`);
+    db.exec(`INSERT INTO ${t}_counts SELECT ${counted.map((c) => `COALESCE(${c}, '')`).join(", ")}, COUNT(*) FROM ${t} GROUP BY ${counted.map((_, i) => i + 1).join(", ")}`);
     // And each case's own few fields by its row id (build_slim), which a search of words is counted and ordered from.
     const coded = (column: "program" | "status_group") =>
       `CASE ${column} ${Object.entries(codes[column]).map(([word, n]) => `WHEN '${word}' THEN ${n}`).join(" ")} END`;
@@ -129,6 +134,10 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     db.exec(`INSERT INTO ${t}_statuses (status) SELECT DISTINCT status FROM ${t} WHERE status IS NOT NULL`);
     db.exec(`CREATE TABLE ${t}_slim (id INTEGER PRIMARY KEY, program INTEGER, status_group INTEGER, filed INTEGER, decided INTEGER, state TEXT, soc INTEGER, visa_class TEXT, status INTEGER, wage REAL)`);
     db.exec(`INSERT INTO ${t}_slim SELECT rowid, ${coded("program")}, ${coded("status_group")}, unixepoch(filed_on) / 86400, unixepoch(decided_on) / 86400, state, CAST(replace(soc_group, '-', '') AS INTEGER), visa_class, (SELECT id FROM ${t}_statuses AS s WHERE s.status = ${t}.status), wage_yearly FROM ${t}`);
+    if (t === "case_search") {
+      db.exec(`ALTER TABLE ${t}_slim ADD COLUMN country TEXT`);
+      db.exec(`UPDATE ${t}_slim SET country = (SELECT country FROM ${t} AS c WHERE c.rowid = ${t}_slim.id)`);
+    }
     // The daily counts as build_daily fills them: by filing or decision day, and the same columns.
     db.exec(`CREATE TABLE ${t}_daily (lens TEXT NOT NULL, day TEXT NOT NULL, ${by.map((c) => `${c} TEXT NOT NULL`).join(", ")}, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, ${by.slice(1).join(", ")})) WITHOUT ROWID`);
     for (const [lens, col] of [["filed", "filed_on"], ["decided", "decided_on"]] as const) {
