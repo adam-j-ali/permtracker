@@ -98,7 +98,7 @@
       "level": "high",
       "remindHours": 24,
       "section": "server",
-      "what": "The disk is low at two checks in a row: under 25 GB free, or full within a day at the last two hours' rate. The page-cache cap is started at the first.",
+      "what": "The disk is low at four checks in a row (15 minutes): under 25 GB free, or full within a day at the last two hours' rate. The page-cache cap is started at the first.",
       "repeat": "Once when it starts and once when it clears. The email comes again once a day while it lasts."
     },
     {

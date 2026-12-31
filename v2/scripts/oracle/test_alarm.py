@@ -398,8 +398,14 @@ _sent: list[str] = []
 alarm.send = lambda subject, text: _sent.append(subject) or True
 _os.remove(alarm.STATE)
 alarm.snapshot = lambda now: healthy(disk_free_gb=24.0)
-alarm.main()
-alarm.main()
+def until_low_disk_shows() -> None:
+    """The checks in a row a low disk is read at before it's told."""
+    for _ in range(alarm.CONFIRM_CHECKS["disk"]):
+        alarm.main()
+
+
+
+until_low_disk_shows()
 alarm.snapshot = lambda now: healthy(disk_free_gb=27.0)
 alarm.main()
 check("a run at 27 GB keeps the disk alarm started at 24 GB, without a clear",
@@ -407,7 +413,7 @@ check("a run at 27 GB keeps the disk alarm started at 24 GB, without a clear",
 
 # Dec 3 to 13 2026: free space sat at the 25 GB line, and one 5-minute reading under it (23.9 GB, then 26.6 GB five
 # minutes on) emailed and pushed a start and, at 30 GB, a clear: 16 pushed starts in ten days, eight of them over in
-# 20 minutes or less. A disk or memory reading starts its alarm only when the next check reads it too.
+# 20 minutes or less. A disk or memory reading starts its alarm only when the checks after it read it too.
 _sent.clear()
 _os.remove(alarm.STATE)
 _pushed: list[str] = []
@@ -422,10 +428,10 @@ check("Dec 3: one reading under 25 GB, then 26.6 GB, emails and pushes nothing",
 check("...and leaves no event for the morning report",
       not any(e["key"] == "disk" for e in alarm.json.loads(alarm.STATE.read_text()).get("events", [])),
       str(alarm.json.loads(alarm.STATE.read_text()).get("events")))
-for _free in (24.6, 23.2):
+for _free in (24.6, 23.2, 23.4, 23.1):
     alarm.snapshot = lambda now, f=_free: healthy(disk_free_gb=f)
     alarm.main()
-check("two readings in a row under the line start it, once", len(_sent) == 1 and "disk" in _sent[0].lower(), str(_sent))
+check("four readings in a row under the line start it, once", len(_sent) == 1 and "disk" in _sent[0].lower(), str(_sent))
 _sent.clear()
 _os.remove(alarm.STATE)
 alarm.snapshot = lambda now: healthy(disk_free_gb=8.0)
@@ -441,8 +447,17 @@ check("Dec 4: memory short for one reading (a 5-minute start and clear) sends no
 _pure_on, _pure_held = alarm.confirmed({"disk": "24 GB free", "backup": "x"}, {})
 check("the hold is the disk's and memory's alone: a backup alarm goes at once",
       "backup" in _pure_on and "disk" not in _pure_on and _pure_held == ["disk"], str((_pure_on, _pure_held)))
-_pure_on, _pure_held = alarm.confirmed({"disk": "24 GB free"}, {"pending": ["disk"]})
-check("...and a reading held last check goes on the second", "disk" in _pure_on and _pure_held == [], str(_pure_on))
+_held, _went = {}, []
+for _ in range(4):
+    _pure_on, _held["pending"] = alarm.confirmed({"disk": "24 GB free"}, _held)
+    _went.append("disk" in _pure_on)
+check("...and a low disk goes out on the fourth reading in a row", _went == [False, False, False, True] and _held["pending"] == [], str(_went))
+_, _pure_held = alarm.confirmed({}, {"pending": ["disk", "disk"]})
+check("...so a dip two readings long, given back by the third, tells nobody", _pure_held == [])
+_pure_on, _ = alarm.confirmed({"disk": "9 GB free", "disk-crit": "x"}, {})
+check("...while under 10 GB goes at once", {"disk", "disk-crit"} <= set(_pure_on))
+_pure_on, _ = alarm.confirmed({"memory": "x"}, {"pending": ["memory"]})
+check("...and the memory still goes on the second", "memory" in _pure_on)
 _pure_on, _ = alarm.confirmed({"disk": "27 GB free"}, {"alarms": {"disk": {"since": T0}}})
 check("...and an alarm already on is never held back", "disk" in _pure_on)
 if alarm.phone_push and _real_push:
@@ -457,14 +472,12 @@ alarm.KEEP = _keep_dir / "alarm.json"
 _os.remove(alarm.STATE)
 alarm.boot_id = lambda: "boot-1"
 alarm.snapshot = lambda now: healthy(disk_free_gb=22.0)
-alarm.main()
-alarm.main()
+until_low_disk_shows()
 check("the disk alarm starts once before the restart", len(_sent) == 1, str(_sent))
 check("...and a copy of the state is kept on disk", alarm.KEEP.exists())
 _os.remove(alarm.STATE)  # the restart empties /run
 alarm.boot_id = lambda: "boot-2"
-alarm.main()
-alarm.main()
+until_low_disk_shows()
 check("after a restart, an alarm still on sends nothing new, at the first reading or the second", len(_sent) == 1,
       str(_sent))
 alarm.snapshot = lambda now: healthy(disk_free_gb=40.0)
@@ -472,20 +485,17 @@ alarm.main()
 check("...and its clear still goes, once", len(_sent) == 2 and "back to normal" in _sent[1], str(_sent))
 _sent.clear()
 alarm.snapshot = lambda now: healthy(disk_free_gb=22.0)
-alarm.main()
-alarm.main()
+until_low_disk_shows()
 _old = alarm.json.loads(alarm.KEEP.read_text())
 _old["kept_at"] = _old["kept_at"] - alarm.KEEP_MAX_S - 60
 alarm.KEEP.write_text(alarm.json.dumps(_old))
 _os.remove(alarm.STATE)
 alarm.boot_id = lambda: "boot-3"
-alarm.main()
-alarm.main()
+until_low_disk_shows()
 check("a copy older than its limit is ignored: the alarm starts again", len(_sent) == 2, str(_sent))
 _sent.clear()
 _os.remove(alarm.STATE)
-alarm.main()
-alarm.main()
+until_low_disk_shows()
 check("in the same boot, an emptied /run starts fresh (the copy isn't read)", len(_sent) == 1, str(_sent))
 _restored = alarm.load_state(T0, "boot-x", run_text=None, kept_text="not json")
 check("an unreadable copy starts fresh", _restored == {}, str(_restored))

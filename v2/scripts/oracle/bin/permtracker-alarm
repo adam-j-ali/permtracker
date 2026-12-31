@@ -26,7 +26,8 @@ subscriber's mail); over the cap, what's due waits for the first run after
 midnight Eastern and the journal says "not sent".
 
   disk        under 25 GB free, or full within 24 hours at the last two
-              hours' rate (with at least an hour of readings), unless the
+              hours' rate (with at least an hour of readings), at four checks
+              in a row, unless the
               page-cache cap would stop that fall with 20 GB still free. Once
               on, it clears only 5 GB (or 6 hours) past its line, so a reading
               sitting on the line can't switch it on and off every check
@@ -411,22 +412,24 @@ def route_of(key: str, info: dict[str, dict], runs: dict[str, dict], now: float 
 
 # Alarms read from one reading, which a build or a backup writing for a few minutes, or one visitor's burst, can cross
 # and leave. They start only when the next check reads them too.
-CONFIRM_TWICE = ("disk", "memory", "pages")
+CONFIRM_CHECKS = {"disk": 4, "memory": 2, "pages": 2}
 
 
 def confirmed(on: dict[str, str], state: dict) -> tuple[dict[str, str], list[str]]:
-    """The alarms that may go out now, and the ones held for the next check's second look. An alarm of these that
-    isn't already on waits one check: Dec 3 to 13 2026, free space sat on the 25 GB line and single 5-minute
-    readings under it sent 16 pushed starts in ten days, eight over within 20 minutes. Under 10 GB free never waits,
-    and the low-disk alarm goes with it."""
+    """The alarms that may go out now, and the ones still held, named once for each check that read them. One that isn't
+    already on goes out once CONFIRM_CHECKS checks in a row read it: Dec 3 to 13 2026, free space sat on the 25 GB line and
+    single 5-minute readings under it sent 16 pushed starts in ten days, eight over within 20 minutes. The disk waits 15
+    minutes: on Dec 31 2026 the nightly work took 3 GB for two readings and gave it back, and the phone had been told the
+    disk would be full in 14 hours. Under 10 GB free never waits, and the low-disk alarm goes with it."""
     shown = set(state.get("alarms") or {}) | set(state.get("phone") or {})
-    held = set(state.get("pending") or [])
+    held = state.get("pending") or []
     out, pending = dict(on), []
-    for key in CONFIRM_TWICE:
-        if key not in on or key in shown or key in held or (key == "disk" and "disk-crit" in on):
+    for key, checks in CONFIRM_CHECKS.items():
+        read = held.count(key) + 1
+        if key not in on or key in shown or read >= checks or (key == "disk" and "disk-crit" in on):
             continue
         del out[key]
-        pending.append(key)
+        pending += [key] * read
     return out, pending
 
 
@@ -1165,7 +1168,7 @@ def main() -> int:
         state["swap"] = [now, snap["swap_pages"]]
     on = evaluate(snap, rate, state.get("alarms", {}))
     # The fixes act on the first reading (starting the page-cache cap costs nothing); the email and the push wait
-    # for a second reading of the disk or the memory.
+    # until enough readings in a row agree on the disk, the memory or the pages.
     actions = heal(on)
     on, state["pending"] = confirmed(on, state)
     info = snap.get("unit_info") or {}
@@ -1216,7 +1219,7 @@ def main() -> int:
           + (", an email was due and could NOT be sent" if undelivered else "")
           + (f", pushed {pushed}" if pushed else "")
           + (f", started again {again}" if again else "")
-          + (f", held for a second reading: {state['pending']}" if state.get("pending") else "")
+          + (f", read but not told yet: {state['pending']}" if state.get("pending") else "")
           + (f", {kept}" if kept else ""))
     return 1 if undelivered else 0
 
