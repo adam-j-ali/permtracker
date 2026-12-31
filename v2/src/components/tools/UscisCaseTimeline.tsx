@@ -384,7 +384,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           <Step n={1} title="Ask USCIS" now={canAsk}>
             Once you&apos;re past the date above, send a case inquiry through{" "}
             <a href={E_REQUEST} className="link" target="_blank" rel="noopener noreferrer">USCIS&apos;s e-Request</a>, or call the Contact Center at
-            800-375-5283. Keep the reference number USCIS sends: the Ombudsman asks for it later. USCIS aims to answer within 15 business days.
+            800-375-5283. Keep the reference number USCIS sends: the Ombudsman asks for it later. USCIS gives no time for an answer.
           </Step>{" "}
           <Step n={2} title="Ask your representative or senators">
             <p>
