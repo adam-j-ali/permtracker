@@ -2799,5 +2799,10 @@
     "drawing": "cap",
     "credit": "Drawing: PERM Tracker",
     "alt": "A graduation cap"
+  },
+  "changelog/what-comes-after-a-silent-update": {
+    "drawing": "fingerprint",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A fingerprint scanner"
   }
 }
