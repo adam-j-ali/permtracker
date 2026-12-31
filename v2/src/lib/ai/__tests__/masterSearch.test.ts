@@ -1,0 +1,48 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const asked: Request[] = [];
+let answer: Record<string, unknown> = {};
+vi.mock("@/app/api/search/route", () => ({
+  GET: async (request: Request) => {
+    asked.push(request);
+    return Response.json(answer);
+  },
+}));
+
+import { addressFor, listsFor, masterSearch, MasterSearchInputSchema } from "../masterSearch";
+
+beforeEach(() => {
+  asked.length = 0;
+  answer = { total: 1, rows: [] };
+});
+
+describe("the assistant's search of every record", () => {
+  it("finds a list from plain words", () => {
+    expect(listsFor("wage requests").some((l) => l === "pwd")).toBe(true);
+    expect(listsFor("zzqx").length).toBe(0);
+  });
+
+  it("answers USCIS receipts in counts alone, whatever rows the search sends", async () => {
+    answer = { total: 2, rows: [{ receipt: "LIN3590000001", form: "I-140" }, { receipt: "LIN3590000002", form: "I-140" }] };
+    const said = JSON.stringify(await masterSearch({ list: "uscis", filters: "form=I-140" }, null));
+    expect(said).not.toContain("LIN35");
+  });
+
+  it("lets no filter set the view, the file format or the page's size", () => {
+    const { params } = addressFor({ list: "uscis", filters: "form=I-140&view=records&format=csv&per=500&page=9999" });
+    expect(params.get("format")).toBeNull();
+    expect(params.get("view")).toBe("list");
+    expect(params.get("page")).toBeNull();
+    expect(Number(params.get("per"))).toBeLessThanOrEqual(10);
+    expect(params.get("form")).toBe("I-140");
+  });
+
+  it("counts each search against the visitor's own address", async () => {
+    await masterSearch({ list: "perm", filters: "state=TX" }, "203.0.113.7");
+    expect(asked[0]!.headers.get("x-real-ip")).toBe("203.0.113.7");
+  });
+
+  it("stops at the 1,000th row", () => {
+    expect(MasterSearchInputSchema.safeParse({ list: "perm", page: 101 }).success).toBe(false);
+  });
+});

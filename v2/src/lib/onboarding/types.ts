@@ -91,6 +91,8 @@ export interface OnboardingCaseInfo {
 export interface OnboardingContextValue {
   /** Which side of the app the account is on (sideOf), null until its profile is read */
   side: Side | null;
+  /** Whether the account has the assistant (convex/lib/assistant.ts); null until its profile is read. */
+  hasAssistant: boolean | null;
   /** That side's tour (tourPhasesFor), null until the side is known */
   tourPhases: TourPhaseConfig[] | null;
   /** Current onboarding step from DB */

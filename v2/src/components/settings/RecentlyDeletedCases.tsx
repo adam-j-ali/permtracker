@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { DELETED_CASE_DAYS } from "@convex/lib/deletedCases";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { Button } from "@/components/ui/button";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -91,9 +92,12 @@ export default function RecentlyDeletedCases() {
       description={`Cases you deleted in the last ${DELETED_CASE_DAYS} days. Restore one to put it back in your cases.`}
     >
       {cases.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Nothing to restore. A case you delete stays here for {DELETED_CASE_DAYS} days, so you can restore it.
-        </p>
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+          <BoldPicture name="crate" framed className="w-32 shrink-0" />{" "}
+          <p className="text-base text-muted-foreground">
+            Nothing to restore. A case you delete stays here for {DELETED_CASE_DAYS} days, so you can restore it.
+          </p>
+        </div>
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">

@@ -28,6 +28,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getAirportWaits: { js: "airportWaits", py: "airport_waits" },
   getImmigrationPrograms: { js: "programs", py: "programs" },
   getAccountNextCodes: { js: "accountNextCodes", py: "account_next_codes" },
+  getAccountUpdates: { js: "accountUpdates", py: "account_updates" },
   getBorderWaits: { js: "borderWaits", py: "border_waits" },
   searchEmployers: { js: "employers", py: "employers" },
   getEmployer: { js: "employer", py: "employer" },

@@ -34,7 +34,7 @@ const noticesOf = (t: T, userId: Id<"users">) =>
   t.run((ctx) =>
     ctx.db
       .query("notifications")
-      .withIndex("by_user_and_unread", (q) => q.eq("userId", userId).eq("isRead", false))
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .collect(),
   );
 
@@ -134,6 +134,8 @@ describe("notices for a person's own case changes: in the app, never by email", 
         expect(deleted[0]!.caseId).toBeUndefined();
         expect(deleted[0]!.message).toContain("Notice Co");
         expect(deleted[0]!.emailSent).toBe(false);
+        // Their own act never rings the bell.
+        expect((await noticesOf(t, userId)).filter((n) => !n.isRead)).toEqual([]);
       });
 
       it("deleting cases in bulk leaves one notice for the lot", async () => {

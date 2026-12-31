@@ -7,6 +7,7 @@
  */
 
 import { USCIS_UPDATE_FILTERS } from "@convex/lib/caseListTypes";
+import { DATE_CALCULATION_NAMES } from '@/lib/api/dateCalculations';
 import { QUARTERLY_FAMILIES } from '@/lib/api/quarterlyFamilies';
 import { tool } from 'ai';
 import { z } from 'zod';
@@ -1244,6 +1245,11 @@ export const UpdateOwnCaseInputSchema = UpdateCaseInputSchema.omit(
   Object.fromEntries(EMPLOYER_KEPT_FIELDS.map((field) => [field, true])) as Record<(typeof EMPLOYER_KEPT_FIELDS)[number], true>,
 );
 
+/** Opens the form for a new case or a change to one (src/app/api/chat/asked-tools.ts toolsForStep). */
+export const OpenCaseFormInputSchema = z.object({ to: z.enum(['add', 'change']).describe('add a new case, or change one they have') });
+export type OpenCaseFormInput = z.infer<typeof OpenCaseFormInputSchema>;
+export const OPEN_CASE_FORM_DESCRIPTION = `Call this first when the person wants a case added or anything on a case changed (a date, a stage, a number, a note), or agrees to a change you offered. createCase or updateCase is there right after it. It changes nothing by itself.`;
+
 /**
  * Schema for archiveCase tool input (soft delete)
  */
@@ -1517,10 +1523,10 @@ export type DeleteJobDescriptionTemplateInput = z.infer<typeof DeleteJobDescript
 // PUBLIC RECORDS (read-only): the same reads as the /v1 API and the MCP server
 // =============================================================================
 
-const SPONSOR_KINDS = ['employer', 'law firm', 'occupation'] as const;
+const SPONSOR_KINDS = ['employer', 'law firm', 'occupation', 'city', 'industry', 'country', 'state'] as const;
 
 export const LookupDolCaseInputSchema = z.object({
-  caseNumber: z.string().max(40).describe('A DOL case number as printed: G-100-26045-123456 (PERM), P-100-... (wage request), I-200-... (H-1B LCA), H-300-... (H-2A).'),
+  caseNumber: z.string().max(1200).describe('A DOL case number as printed: G-100-26045-123456 (PERM), P-100-... (wage request), I-200-... (H-1B LCA), H-300-... (H-2A). Several, up to 25, comma-joined.'),
 });
 export const FindDolCaseInputSchema = z.object({
   employer: z.string().min(2).max(120).optional().describe("The employer's name."),
@@ -1550,11 +1556,11 @@ export const VisaBulletinInputSchema = z.object({
   month: z.string().max(7).optional().describe('YYYY-MM; leave out for the newest bulletin.'),
 });
 export const SearchSponsorsInputSchema = z.object({
-  kind: z.enum(SPONSOR_KINDS).describe('employer, law firm or occupation'),
-  name: z.string().min(2).max(120).describe('Part of the name.'),
+  kind: z.enum(SPONSOR_KINDS).describe('What the name belongs to. country is the workers’ citizenship.'),
+  name: z.string().max(120).optional().describe('Part of the name. Left out for a city, industry, country or state: the biggest first.'),
 });
 export const SponsorProfileInputSchema = z.object({
-  kind: z.enum(SPONSOR_KINDS).describe('employer, law firm or occupation'),
+  kind: z.enum(SPONSOR_KINDS).describe('What the slug belongs to.'),
   slug: z.string().max(120).describe('The slug searchSponsors returned.'),
   time: z.string().max(22).optional().describe('Employers only: PERM cases filed, certified, denied and median days over whole months: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-07-01..2026-09-30) or all.'),
 });
@@ -1665,6 +1671,21 @@ export const AccountNextCodesInputSchema = z.object({
   form: z.string().max(12).optional().describe('I-485, I-765 or I-140.'),
   code: z.string().max(8).optional().describe('The account code the person saw, like FTA0.'),
 });
+export const AccountUpdatesInputSchema = z.object({
+  form: z.string().max(12).optional().describe('I-485, I-765 or I-140.'),
+  office: z.string().max(60).optional().describe("A USCIS office's three-letter code. May go with category."),
+  center: z.string().max(3).optional().describe('NSC or TSC.'),
+  category: z.string().max(40).optional().describe('A green card category, like eb2 or eb2-niw.'),
+  country: z.string().max(60).optional().describe('A country of birth.'),
+  code: z.string().max(8).optional().describe('silent, or an account code like FTA0.'),
+});
 export const EstimateAccuracyInputSchema = z.object({});
+export const CalculateDateInputSchema = z.object({
+  calculation: z.enum(DATE_CALCULATION_NAMES as [string, ...string[]]).describe('Which date.'),
+  values: z.string().max(600).describe('The dates and answers it reads, as a query string: letterDate=2026-12-01.'),
+});
+export const WhichUscisFormInputSchema = z.object({
+  step: z.string().max(40).optional().describe("Left out to start; then the step of the option they picked."),
+});
 export const MyRoadInputSchema = z.object({});
 export const MY_ROAD_DESCRIPTION = "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, their priority date against the newest visa bulletin, when their PERM can be filed, every deadline still ahead with its day, how others like them did, and what to do now. Call it first for any question about their own case.";

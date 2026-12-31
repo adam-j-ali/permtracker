@@ -8,6 +8,7 @@ import { api } from "@convex/_generated/api";
 import { INVITE_DAYS } from "@convex/lib/clientCaseLinks";
 import { longDate } from "@convex/lib/months";
 import { COLLEAGUE_CAN, COLLEAGUE_CANT } from "@convex/lib/team";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { InvitePeople } from "@/components/invites/InvitePeople";
 import { Button } from "@/components/ui/button";
 import { easternDay } from "@/lib/time";
@@ -109,6 +110,7 @@ export default function TeamSection() {
           title="Your team"
           description={`Invite colleagues to work on your cases with their own sign-in. They can ${COLLEAGUE_CAN}. ${COLLEAGUE_CANT}`}
         >
+          {rows.length === 0 ? <BoldPicture name="practice" framed className="mb-4 w-40" /> : null}{" "}
           <InvitePeople
             rows={rows}
             line={(row) => colleagueLine(row.was, now)}

@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
  * something (green for a step done, lime for "you", yellow for waiting, blue for an alert, red for a deadline past).
  */
 
-const INK = "#141414";
-const CARD = "border-2 border-[#141414] bg-white text-[#141414] shadow-[5px_5px_0_0_#141414]";
-const MUTED = "text-[#5E5E5E]";
+export const INK = "#141414";
+export const CARD = "border-2 border-[#141414] bg-white text-[#141414] shadow-[5px_5px_0_0_#141414]";
+export const MUTED = "text-[#5E5E5E]";
 
 /** The road (the sample's own, caseRoadView) as squares: done in green with a tick, the sample's own in lime under a "You're here" flag. */
 function Road({ names, at }: { names: readonly string[]; at: number }): ReactNode {
@@ -74,7 +74,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
   const at = Math.max(0, PERM_WAITING.road.findIndex((r) => r.state === "now"));
   const { email, likely, between, next, decided, ahead } = WAITING;
   return (
-    <figure className={cn("m-0", className)}>
+    <figure className={cn("@container m-0", className)}>
       <div
         role="img"
         aria-label={`A sample case on PERM Tracker. An email says ${email}. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${likely}, ${between}. ${next}. In this made-up case, ${decided}% of the cases filed in its month are decided and ${ahead} are ahead of it.`}
@@ -109,12 +109,12 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
             </p>
           </div>
 
-          {/* People like you, and the line ahead. */}
+          {/* People like you, and the line ahead: sized by the picture's own width, so no word or number breaks. */}
           <div className="relative z-20 -mt-5 ml-3 flex flex-col gap-3 min-[360px]:flex-row sm:ml-6">
-            <div className={cn(CARD, "min-w-0 flex-1 p-4")}>
+            <div className={cn(CARD, "min-w-0 flex-1 p-3 @md:p-4")}>
               <span className="block text-sm font-semibold">Your filing month</span>{" "}
-              <div className="mt-3 flex items-center gap-4">
-                <svg viewBox="0 0 200 200" className="size-20 shrink-0 sm:size-24">
+              <div className="mt-3 flex items-center gap-2.5 @md:gap-4">
+                <svg viewBox="0 0 200 200" className="size-14 shrink-0 @md:size-24">
                   <path d={slice(0, decided / 100)} fill="#8FD694" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />
                   <path d={slice(decided / 100, 1)} fill="#F5D76E" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />
                 </svg>{" "}
@@ -124,8 +124,8 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
                 </div>
               </div>
             </div>{" "}
-            <div className="flex shrink-0 flex-col justify-center min-[360px]:w-[34%] border-2 border-[#141414] bg-[#141414] p-4 text-white shadow-[5px_5px_0_0_#141414]">
-              <span className="font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl">{ahead}</span>{" "}
+            <div className="flex shrink-0 flex-col justify-center min-[360px]:w-[34%] min-w-min border-2 border-[#141414] bg-[#141414] p-3 @md:p-4 text-white shadow-[5px_5px_0_0_#141414]">
+              <span className="whitespace-nowrap font-heading text-xl font-bold leading-none tabular-nums @md:text-3xl">{ahead}</span>{" "}
               <span className="mt-1.5 text-sm leading-snug text-white/80">cases ahead of yours</span>
             </div>
           </div>
@@ -161,7 +161,7 @@ export function DeadlinesCollage({ className }: { className?: string }): ReactNo
               <span className="block text-base font-bold leading-snug">RFI response due in 5 days, Sample case C</span>
             </span>
           </div>{" "}
-          <div className={cn(CARD, "relative z-10 -mt-4 p-5 pt-8 sm:p-6 sm:pt-9")}>
+          <div className={cn(CARD, "relative z-10 -mt-4 p-3 pt-8 sm:p-6 sm:pt-9")}>
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-heading text-lg font-bold">Deadlines</span>{" "}
               <span className={cn("border border-[#141414]/30 px-1.5 text-sm", MUTED)}>Sample cases</span>
@@ -170,7 +170,7 @@ export function DeadlinesCollage({ className }: { className?: string }): ReactNo
               {DOCKET.map((d) => (
                 <li key={d.what} className="flex items-stretch border-2 border-[#141414]">
                   <span className={cn("w-2.5 shrink-0 border-r-2 border-[#141414]", d.tone)} />{" "}
-                  <span className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2">
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 px-2 py-2 sm:px-3">
                     <span className="min-w-0">
                       <span className={cn("block text-sm", MUTED)}>{`${d.when} · ${d.who}`}</span>{" "}
                       <span className="block text-base font-bold leading-snug">{d.what}</span>

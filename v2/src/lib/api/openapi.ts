@@ -63,6 +63,7 @@ import {
   BorderWaitsSchema,
   AirportWaitsSchema,
   NextCodesSchema,
+  AccountUpdatesSchema,
   ImmigrationProgramsSchema,
   N400OfficesSchema,
   UscisAsylumSchema,
@@ -679,7 +680,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/next-codes",
     summary: "Get what usually comes after a USCIS account code",
     description:
-      "After a code in a USCIS online account (FTA0 and the like), what usually came next in other people's accounts on the same form, how many people, and typical days between, counted from updates people shared. Only forms and codes with enough people have rows.",
+      "After a code in a USCIS online account (FTA0 and the like), what usually came next in other people's accounts on the same form, how many people, and typical days between, counted from updates people shared. Only forms and codes with enough people have rows. For how often updates come, silent ones included, and what follows one, use /uscis/account-updates.",
     example: "/uscis/next-codes?form=I-485",
     params: [
       { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765 or I-140. Every form when left out.", example: "I-485", minLength: 4, maxLength: 12 },
@@ -688,6 +689,26 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     counted: true,
     response: { schema: NextCodesSchema, schemaName: "NextCodes", ...sample("/uscis/next-codes?form=I-485") },
     tool: { title: "Get what usually comes after an account code" },
+  },
+  {
+    id: "getAccountUpdates",
+    tag: "USCIS",
+    path: "/uscis/account-updates",
+    summary: "Get how often USCIS account updates come and what came next",
+    description:
+      "How often updates come in a USCIS online account, silent updates and codes: updates a person, days to the first and between two, what came next, updates before an approval, and the share an approval came after, counted from updates people shared, for everyone or one form, office, center, category, country or code. The one pair is office with category. A group under 5 people answers with figures null. It predicts no day for any case, and an update doesn't mean an approval is near. For which code usually follows a code, use /uscis/next-codes. The single updates, one row each, are the list reported-updates at /records/reported-updates (form, update_kind, code, day, office by its name, center, category, country, stage, next_step, to_approval).",
+    example: "/uscis/account-updates?form=I-485",
+    params: [
+      { name: "form", in: "query", required: false, description: "A USCIS form, like I-485 or I-140.", example: "I-485", minLength: 4, maxLength: 12 },
+      { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, like SFV. May be sent with category.", example: "SFV", maxLength: 60 },
+      { name: "center", in: "query", required: false, description: "A service center, NSC or TSC (Texas).", example: "NSC", maxLength: 3 },
+      { name: "category", in: "query", required: false, description: "A green card category, like eb2, eb2-niw, eb3 or family-f4.", example: "eb2", maxLength: 40 },
+      { name: "country", in: "query", required: false, description: "A country of birth, like India.", example: "India", maxLength: 60 },
+      { name: "code", in: "query", required: false, description: "silent for updates with no code, or an account code like FTA0.", example: "silent", maxLength: 8 },
+    ],
+    counted: true,
+    response: { schema: AccountUpdatesSchema, schemaName: "AccountUpdates", ...sample("/uscis/account-updates?form=I-485") },
+    tool: { title: "Get how often account updates come" },
   },
   {
     id: "getUscisFilingCharts",

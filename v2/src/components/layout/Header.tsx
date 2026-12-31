@@ -24,7 +24,6 @@ import { AppSearch } from "@/components/search/AppSearch";
 import { useNotificationToasts } from "@/hooks/useNotificationToasts";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -37,11 +36,12 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 interface UserMenuProps {
   userName: string;
+  userEmail: string | null;
   /** Opens the feedback form, which outlives this menu. */
   onFeedback: () => void;
 }
 
-function UserMenu({ userName, onFeedback }: UserMenuProps) {
+function UserMenu({ userName, userEmail, onFeedback }: UserMenuProps) {
   const pathname = usePathname();
   const leave = useLeave();
   const { isNavigating: isNavigatingToSettings, navigateTo } = useNavigationLoading();
@@ -71,21 +71,29 @@ function UserMenu({ userName, onFeedback }: UserMenuProps) {
   return (
     <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
       <DropdownMenuTrigger
-        className="group flex min-h-11 cursor-pointer items-center gap-2 px-3 text-base text-soft transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="group flex min-h-11 cursor-pointer items-center gap-1.5 pl-1 text-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="max-w-[100px] truncate" data-private>{userName}</span>
+        <span aria-hidden="true" className="grid size-9 place-items-center bg-foreground font-heading text-lg font-bold leading-none text-background">
+          {userName.trim().charAt(0).toUpperCase()}
+        </span>
+        <span className="sr-only" data-private>{`Your account, ${userName}`}</span>
         <CaretDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
-        className="min-w-[180px] border-2 border-black bg-popover p-0 text-popover-foreground shadow-hard"
+        className="min-w-[180px] max-w-72 border-2 border-black bg-popover p-0 text-popover-foreground shadow-hard"
       >
+        {/* The whole name, however long: the header has room for its first letter. */}
+        <p className="break-words border-b border-border px-4 py-3 text-base font-semibold" data-private>
+          {userName}
+          {userEmail && userEmail !== userName ? <span className="block text-sm font-normal text-muted-foreground">{userEmail}</span> : null}
+        </p>
         <DropdownMenuItem
           onSelect={handleSettingsClick}
           disabled={isNavigatingToSettings || isOnSettingsPage}
           className={cn(
-            "flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm",
+            "flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm md:px-4",
             "border-b border-border",
             isOnSettingsPage
               ? "cursor-default bg-muted text-muted-foreground"
@@ -101,18 +109,21 @@ function UserMenu({ userName, onFeedback }: UserMenuProps) {
         </DropdownMenuItem>
 
         {/* The privacy mask for screen sharing (src/lib/privacyMask.ts), one tap from any page. */}
-        <DropdownMenuCheckboxItem
-          checked={privacy.on}
-          onCheckedChange={(checked) => void privacy.turn(checked === true)}
+        <DropdownMenuItem
+          role="menuitemcheckbox"
+          aria-checked={privacy.on}
+          onSelect={() => void privacy.toggle()}
           aria-keyshortcuts={PRIVACY_MASK_SHORTCUT}
-          className="min-h-11 border-b border-border text-sm hover:bg-muted md:py-3"
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted md:px-4"
         >
+          <EyeSlashIcon className="size-4" />
           {maskLabel}
-        </DropdownMenuCheckboxItem>
+          {privacy.on ? <span className="ml-auto font-semibold">On</span> : null}
+        </DropdownMenuItem>
 
         <DropdownMenuItem
           onSelect={onFeedback}
-          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted"
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted md:px-4"
         >
           <ChatTextIcon className="size-4" />
           Give feedback
@@ -120,7 +131,7 @@ function UserMenu({ userName, onFeedback }: UserMenuProps) {
 
         <DropdownMenuItem
           onSelect={() => afterUnsavedWork(() => void leave("chosen"))}
-          className="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted"
+          className="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted md:px-4"
         >
           <SignOutIcon className="size-4" />
           Sign out
@@ -265,10 +276,10 @@ export default function Header(): React.ReactElement {
             <NotificationDropdown />
           </NotificationBell>
 
-          {/* A fixed-width slot: the name arrives from a query after the first
-              paint, and a growing trigger would shove the links left. */}
-          <div className="hidden w-[148px] shrink-0 justify-end lg:flex">
-            {user && <UserMenu userName={displayName} onFeedback={() => setFeedbackOpen(true)} />}
+          {/* A slot its square and arrow fill: the person arrives from a query after the first paint, and a name's
+              own width would either shove the links left or hold a gap beside a short one. */}
+          <div className="hidden w-[62px] shrink-0 justify-end lg:flex">
+            {user && <UserMenu userName={displayName} userEmail={user.email ?? null} onFeedback={() => setFeedbackOpen(true)} />}
           </div>
 
           <button

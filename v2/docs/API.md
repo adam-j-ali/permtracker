@@ -95,6 +95,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > connected without a key (`apiRecords`, `openRecords` in `lib/net/deepPaging.ts`; 429 `rows_used`). At /mcp:
 > `search_records`.
 >
+> **Account updates (1.41.0).** `/v1/uscis/account-updates` answers the hourly build's `updates:*` summaries through
+> `readAccountUpdates`: one of `form`, `office`, `center`, `category`, `country` or `code` (`silent` or a code), where
+> `office` may add `category` (any other pair is a 400). A group under 5 people is 200 with `figures: null` and `why`.
+> The single updates are `/v1/records/reported-updates`. At /mcp: `get_uscis_figures` with `about: account_updates`.
+>
 > **The policy feed (1.21.0).** `/v1/records/policy-notices` is the feed the policy changes page lists: filter by
 > `source` (`federal-register`, `balca`, `congress` and the rest, named by `/v1/records`), `agencies`, `type`, and
 > `published` (a day, a month, or a range like `2026-10-01..2026-12-31`); newest first unless `sort` says otherwise; `by=source` counts it. Each row's

@@ -70,6 +70,10 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   airportWaits: 'autonomous',
   immigrationPrograms: 'autonomous',
   accountNextCodes: 'autonomous',
+  accountUpdates: 'autonomous',
+  masterSearch: 'autonomous',
+  calculateDate: 'autonomous',
+  whichUscisForm: 'autonomous',
   n400Offices: 'autonomous',
   consulates: 'autonomous',
   immigrationCourts: 'autonomous',
@@ -92,6 +96,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   // ==========================================================================
 
   // Case CRUD operations (reversible)
+  openCaseForm: 'autonomous',
   createCase: 'confirm',
   updateCase: 'confirm',
   archiveCase: 'confirm', // Closes case

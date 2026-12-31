@@ -38,6 +38,7 @@ const figures = {
   readAirportWaits: vi.fn(),
   readImmigrationPrograms: vi.fn(),
   readNextCodes: vi.fn(),
+  readAccountUpdates: vi.fn(),
   readAccuracy: vi.fn(),
   readUscisRfeRates: vi.fn(),
   readUscisQuarterlyFigures: vi.fn(),
@@ -69,11 +70,20 @@ const say = (text: string) => ({
   warnings: [],
 });
 
+describe("what the chat is told about account updates", () => {
+  it("says an update is no sign of an approval and gives no day for theirs", async () => {
+    const { SYSTEM_PROMPT } = await import("@/lib/ai/system-prompt");
+    expect(chatRecordWords.accountUpdates).toContain("gives no day for anyone's next update or decision");
+    expect(chatRecordWords.accountUpdates).toContain("doesn't mean an approval is near");
+    expect(SYSTEM_PROMPT).toContain("never say an update means an approval is near");
+  });
+});
+
 describe("the names a tool's count is filed under", () => {
   it("are the chat's own tools, every one", () => {
     // A case page and words that ask for everything bring every tool there is.
     const page = { path: "/cases/x", pageType: "case-detail", timestamp: 1 } as never;
-    const said = "all my cases, notifications, settings, templates, calendar, refresh, documents, my road, by number, follow, export, remind, invite, undo, bulletin, spouse, recruitment, suggested";
+    const said = "all my cases, notifications, settings, templates, calendar, refresh, documents, my road, by number, follow, export, remind, invite, undo, bulletin, spouse, recruitment, suggested, which form, by what deadline";
     // Each side has a tool of its own: the waiting side's home, the managing side's cases from DOL numbers.
     const names = (["waiting", "managing"] as const).flatMap((side) => Object.keys(createTools("token", null, undefined, "confirm", page, side, said)));
     expect([...CHAT_TOOL_NAMES].sort()).toEqual([...new Set(names)].sort());
@@ -87,12 +97,10 @@ describe("the chat's public-record tools", () => {
 
   it("covers every MCP tool, read-only, under the chat's own name", () => {
     // lookup_answer needs no tool here: the route reads the same list of questions before every reply (siteAnswer).
-    // The record lists, the date calculations, the grouped PERM records and many cases at once are the API's and /mcp's
-    // alone: the chat answers from the tools it has, one case at a time. The form finder asks one question at a time,
-    // which is its page's work (/tools/which-uscis-form).
-    const elsewhere = ["lookup_answer", "list_record_lists", "search_records", "calculate_date", "search_groups", "get_group", "get_cases", "lookup_uscis_form"];
+    const elsewhere = ["lookup_answer"];
     expect([...Object.keys(PUBLIC_RECORD_TOOLS), ...elsewhere].sort()).toEqual(TOOL_ENDPOINTS.map((e) => toolName(e.id)).sort());
-    const tools = createTools("token");
+    // Two of them come only with the words that ask for them (asked-tools.ts BROUGHT_BY_WORDS).
+    const tools = createTools("token", null, undefined, "confirm", undefined, undefined, "which form, and by what deadline");
     for (const name of Object.values(PUBLIC_RECORD_TOOLS)) {
       expect(tools[name], name).toBeDefined();
       expect(getToolPermission(name), name).toBe("autonomous");

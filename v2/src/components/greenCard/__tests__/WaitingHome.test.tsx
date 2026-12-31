@@ -178,7 +178,7 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     state.cases = [];
     render(<WaitingHome />);
     expect(screen.getByRole("heading", { level: 1, name: "Your journey" })).toBeInTheDocument();
-    expect(screen.getByText("Add a case number. Your road fills in, and we'll email you when your case moves.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "One number fills in your whole road" })).toBeInTheDocument();
   });
 
   it("shows the H-1B under Your journey with only an H-1B: its steps, its numbers and the six-year limit", () => {

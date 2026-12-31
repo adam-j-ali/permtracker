@@ -45,7 +45,12 @@ import { handleOperationError } from '@/lib/errors';
 // The history drawer is fetched and mounted on its first opening, and stays for its closing slide.
 const ChatHistory = dynamic(() => import('./ChatHistory').then((m) => m.ChatHistory), { ssr: false });
 
+/** The assistant, for an account that has it (convex/lib/assistant.ts). Nothing shows until that's read, so it never flashes. */
 export function ChatWidgetConnected() {
+  return useOnboardingOptional()?.hasAssistant ? <ConnectedWidget /> : null;
+}
+
+function ConnectedWidget() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [historyUsed, setHistoryUsed] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);

@@ -25,7 +25,7 @@ export async function readHomeFigures(): Promise<HomeFigures> {
     getEmployerStages().catch(softFail("homeFigures.getEmployerStages", null)),
     getFamilyLinePace().catch(softFail("homeFigures.getFamilyLinePace", null)),
   ]);
-  const plan = reading ? { figures: reading.figures, asOf: reading.asOf ?? null, check, family } : null;
+  const plan = reading ? { figures: reading.figures, asOf: reading.asOf ?? null, check, family, standing: reading.standing } : null;
   // The last 8 days' employer moves only (the home shows this week's): page weight, every account the same.
   const since = format(subDays(new Date(), 8), "yyyy-MM-dd");
   return { corpus, plan, employerMoves: stages ? employerMoves(stages).filter((m) => m.date >= since) : null };

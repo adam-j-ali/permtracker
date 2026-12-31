@@ -59,7 +59,7 @@ describe("Header", () => {
   it("renders the user name when authenticated (the theme switch lives in the footer)", () => {
     mockUseQuery.mockReturnValue(createMockUser({ name: "Jane Attorney" }));
     renderWithProviders(<Header />);
-    expect(screen.getByText("Jane Attorney")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Your account, Jane Attorney/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /switch to .* mode/i })).not.toBeInTheDocument();
   });
 

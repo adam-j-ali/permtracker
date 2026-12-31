@@ -367,7 +367,8 @@ export function readRecordValue(f: RecordField, raw: string): string | null {
   }
 }
 
-const HINT: Record<FieldKind, string> = {
+/** What a filter of each kind takes, in words. */
+export const HINT: Record<FieldKind, string> = {
   text: "a few letters or words",
   number: "a number or a range (like 10..500)",
   date: "a day, a month or a year, or a range of them (like 2024-01..2024-06)",

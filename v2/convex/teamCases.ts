@@ -106,6 +106,7 @@ export const assign = mutation({
       const one = given.length === 1;
       await noticeOwnChange(ctx, {
         userId: to,
+        self: false,
         ...(one ? { caseId: given[0] } : {}),
         type: "system",
         title: one ? "A case was given to you" : `${given.length} cases were given to you`,
@@ -140,7 +141,7 @@ export const giveTodo = mutation({
     await logUpdate(ctx, "cases", caseId, c!, { ...c!, ...given });
     if (to !== null && to !== actorId) {
       const from = inviterAtStart(await nameOf(ctx, { id: actorId }));
-      await noticeOwnChange(ctx, { userId: to, caseId, type: "system", title: "A to-do was given to you", message: `${from} gave you a to-do.`, priority: "normal" });
+      await noticeOwnChange(ctx, { userId: to, self: false, caseId, type: "system", title: "A to-do was given to you", message: `${from} gave you a to-do.`, priority: "normal" });
     }
     return null;
   },

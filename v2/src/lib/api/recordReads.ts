@@ -31,7 +31,7 @@ export async function readRecordLists(): Promise<ReadResult<ReturnType<typeof re
 }
 
 /** The call's arguments as the site's search address for one list; what names nothing is said in `refused`. */
-function searchAddress(set: RecordSet, given: URLSearchParams, refused: string[]): URLSearchParams {
+export function searchAddress(set: RecordSet, given: URLSearchParams, refused: string[]): URLSearchParams {
   // `filters` holds more arguments, written as a query string (the assistant tool's way of sending them).
   // They're filters alone: the page and its size are the call's own.
   const pairs = [...given].flatMap(([k, v]) =>

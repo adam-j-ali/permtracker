@@ -42,6 +42,7 @@ export function NewUserEmptyState({ onAddCase, isAddingCase, onImport, onAddByNu
         onAddByNumber={onAddByNumber}
         besideShared={shared.length > 0}
         colleague={colleague}
+        waiting={waiting}
       />
     </div>
   );

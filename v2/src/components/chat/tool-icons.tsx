@@ -46,14 +46,19 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   airportWaits: GlobeHemisphereWestIcon,
   immigrationPrograms: GlobeIcon,
   accountNextCodes: ListNumbersIcon,
+  accountUpdates: ListNumbersIcon,
   n400Offices: BuildingsIcon,
   consulates: GlobeHemisphereWestIcon,
   reportedTimelines: UsersThreeIcon,
   timesAtPlace: BuildingsIcon,
   estimateAccuracy: TargetIcon,
+  masterSearch: Search,
+  calculateDate: CalendarIcon,
+  whichUscisForm: BookOpenIcon,
   myRoad: PathIcon,
 
   // Case CRUD tools
+  openCaseForm: PencilIcon,
   createCase: PlusIcon,
   updateCase: PencilIcon,
   archiveCase: ArchiveIcon,
@@ -126,6 +131,7 @@ export const TOOL_COLORS: Record<string, string> = {
   searchWeb: 'text-primary ',
 
   // Case CRUD tools
+  openCaseForm: 'text-muted-foreground ',
   createCase: 'text-primary ',
   updateCase: 'text-data-warn-ink ',
   archiveCase: 'text-muted-foreground ',
@@ -211,14 +217,19 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   airportWaits: "Reading CBP's airport waits...",
   immigrationPrograms: "Reading where the program stands...",
   accountNextCodes: "Looking up what came next...",
+  accountUpdates: "Counting account updates...",
   n400Offices: "Reading USCIS's N-400 counts...",
   consulates: "Reading State's consulate figures...",
   reportedTimelines: 'Reading the reported timelines...',
   timesAtPlace: 'Reading the times there...',
   estimateAccuracy: "Reading the estimates' record...",
+  masterSearch: 'Searching every record...',
+  calculateDate: 'Working out the date...',
+  whichUscisForm: 'Finding the form...',
   myRoad: 'Reading your home page...',
 
   // Case CRUD tools
+  openCaseForm: 'Opening the case form...',
   createCase: 'Creating case...',
   updateCase: 'Updating case...',
   archiveCase: 'Closing case...',

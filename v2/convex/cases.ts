@@ -1205,6 +1205,7 @@ export const create = mutation({
           userId,
           caseId,
           by: colleague,
+          self: !colleague,
           type: "status_change",
           title: "New case created",
           message: `A case for ${caseInSentence(args, "you")} was added at ${formatCaseStatus(effectiveCaseStatus, petitionFormOf(args))}.`,
@@ -1873,7 +1874,7 @@ export const update = mutation({
     try {
       const newDoc = oldDoc!.isSample === true ? null : await ctx.db.get(args.id);
       const changed = newDoc ? changedCaseFields(oldDoc!, newDoc) : [];
-      const notice = { userId: oldDoc!.userId, caseId: args.id, by: account.colleague };
+      const notice = { userId: oldDoc!.userId, caseId: args.id, by: account.colleague, self: !account.colleague };
       if (changed.length === 0) {
         // Nothing to tell.
       } else if (caseStatusChanged) {
@@ -2217,6 +2218,7 @@ export const remove = mutation({
     if (!caseDoc!.isSample) {
       await noticeOwnChange(ctx, {
         userId,
+        self: true,
         type: "system",
         title: "Case deleted",
         message: `${caseGoneWords(caseDoc!)} was deleted. ${DELETED_KEPT_LINE}`,
@@ -2336,6 +2338,7 @@ export const bulkRemove = mutation({
       const one = deletedLabels.length === 1;
       await noticeOwnChange(ctx, {
         userId,
+        self: true,
         type: "system",
         title: one ? "Case deleted" : `${deletedLabels.length} cases deleted`,
         message: `${sentenceStart(namedCases(deletedLabels))} ${one ? "was" : "were"} deleted. ${DELETED_KEPT_LINE}`,
@@ -2478,6 +2481,7 @@ export const bulkUpdateStatus = mutation({
             await noticeOwnChange(ctx, {
               userId: oldDoc.userId,
               caseId: id,
+              self: true,
               type: "status_change",
               title: "Stage updated",
               message: `${caseInSentence(oldDoc, "Your case")} moved from ${formatCaseStatus(oldDoc.caseStatus, petitionFormOf(oldDoc))} to ${formatCaseStatus(newStatus.caseStatus, petitionFormOf(oldDoc))}.`,

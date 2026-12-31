@@ -28,6 +28,8 @@ import {
   UpdateCaseInputSchema,
   UpdateOwnCaseInputSchema,
   ArchiveCaseInputSchema,
+  OPEN_CASE_FORM_DESCRIPTION,
+  OpenCaseFormInputSchema,
   ReopenCaseInputSchema,
   DeleteCaseInputSchema,
   SyncToCalendarInputSchema,
@@ -65,6 +67,7 @@ import {
   type SearchKnowledgeInput,
   type SearchWebInput,
   type NavigateInput,
+  type OpenCaseFormInput,
   type ViewCaseInput,
   type ScrollToInput,
   type RefreshPageInput,
@@ -100,13 +103,19 @@ import {
   AirportWaitsInputSchema,
   ImmigrationProgramsInputSchema,
   AccountNextCodesInputSchema,
+  AccountUpdatesInputSchema,
   N400OfficesInputSchema,
   EstimateAccuracyInputSchema,
+  CalculateDateInputSchema,
+  WhichUscisFormInputSchema,
   MyRoadInputSchema,
   MY_ROAD_DESCRIPTION,
 } from '@/lib/ai/tools';
 import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
-import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
+import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
+import { readDateCalculation } from '@/lib/api/dateReads';
+import { readUscisForm } from '@/lib/api/formReads';
+import { findCases, findGroups, readBulletin, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
 import {
   readAccuracy,
@@ -126,6 +135,7 @@ import {
   readAirportWaits,
   readImmigrationPrograms,
   readNextCodes,
+  readAccountUpdates,
   readN400Offices,
   readUscisAsylum,
   readUscisI130,
@@ -146,7 +156,8 @@ import { chatRecordWords } from '@/lib/api/readWords';
 import { getToolPermission, type ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
-import { toolsAskedFor } from './asked-tools';
+import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
+import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
@@ -266,6 +277,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_airport_waits: 'airportWaits',
   get_immigration_programs: 'immigrationPrograms',
   get_account_next_codes: 'accountNextCodes',
+  get_account_updates: 'accountUpdates',
   get_citizenship_waits: 'n400Offices',
   get_lca_wages: 'lcaWages',
   get_wage_levels: 'lcaWages',
@@ -277,9 +289,19 @@ export const PUBLIC_RECORD_TOOLS = {
   get_judge: 'immigrationCourts',
   get_timelines: 'reportedTimelines',
   get_accuracy: 'estimateAccuracy',
+  list_record_lists: 'masterSearch',
+  search_records: 'masterSearch',
+  calculate_date: 'calculateDate',
+  lookup_uscis_form: 'whichUscisForm',
+  search_groups: 'searchSponsors',
+  get_group: 'sponsorProfile',
+  get_cases: 'lookupDolCase',
 } as const;
 
 const SPONSOR_KIND = { employer: 'employer', 'law firm': 'attorney', occupation: 'occupation' } as const;
+type GroupWord = 'city' | 'industry' | 'country' | 'state';
+type PermKind = keyof typeof SPONSOR_KIND | GroupWord;
+const isGroupWord = (kind: PermKind): kind is GroupWord => !Object.hasOwn(SPONSOR_KIND, kind);
 
 /**
  * The knowledge search's answer with our own guides' sections beside it. They're read from the site's files, so they
@@ -485,6 +507,8 @@ export function createTools(
   side?: 'waiting' | 'managing',
   /** The person's latest words (asked-tools.ts latestWords): what they ask for brings its tools on any page. */
   said = '',
+  /** The visitor's address: the chat's searches count against the same allowance as the ones made on the site. */
+  clientIp: string | null = null,
 ): Record<string, Tool> {
   const pageContext = pageForAssistant(sentPage);
   chatDebug(`[Chat API] Creating tools with actionMode: ${actionMode}`);
@@ -798,7 +822,8 @@ AUTONOMOUS: No confirmation needed.`,
     lookupDolCase: {
       description: chatRecordWords.lookupDolCase,
       inputSchema: LookupDolCaseInputSchema,
-      execute: async ({ caseNumber }: { caseNumber: string }) => publicRecord(() => readCase(caseNumber)),
+      execute: async ({ caseNumber }: { caseNumber: string }) =>
+        publicRecord((): Promise<ReadResult<unknown>> => (caseNumbersIn(caseNumber).length > 1 ? readCaseList(caseNumber) : readCase(caseNumber))),
     },
 
     findDolCase: {
@@ -851,15 +876,15 @@ AUTONOMOUS: No confirmation needed.`,
     searchSponsors: {
       description: chatRecordWords.searchSponsors,
       inputSchema: SearchSponsorsInputSchema,
-      execute: async ({ kind, name }: { kind: keyof typeof SPONSOR_KIND; name: string }) =>
-        publicRecord(() => searchEntities(SPONSOR_KIND[kind], name, 10)),
+      execute: async ({ kind, name = '' }: { kind: PermKind; name?: string }) =>
+        publicRecord((): Promise<ReadResult<unknown>> => (isGroupWord(kind) ? findGroups(kind, name, 10) : searchEntities(SPONSOR_KIND[kind], name, 10))),
     },
 
     sponsorProfile: {
       description: chatRecordWords.sponsorProfile,
       inputSchema: SponsorProfileInputSchema,
-      execute: async ({ kind, slug, time }: { kind: keyof typeof SPONSOR_KIND; slug: string; time?: string }) =>
-        publicRecord(() => readEntity(SPONSOR_KIND[kind], slug, time)),
+      execute: async ({ kind, slug, time }: { kind: PermKind; slug: string; time?: string }) =>
+        publicRecord(() => (isGroupWord(kind) ? readGroup(kind, slug) : readEntity(SPONSOR_KIND[kind], slug, time))),
     },
 
     findSocCode: {
@@ -966,6 +991,12 @@ AUTONOMOUS: No confirmation needed.`,
       execute: async ({ form, code }: { form?: string; code?: string }) => publicRecord(() => readNextCodes(form, code)),
     },
 
+    accountUpdates: {
+      description: chatRecordWords.accountUpdates,
+      inputSchema: AccountUpdatesInputSchema,
+      execute: async (ask: z.infer<typeof AccountUpdatesInputSchema>) => publicRecord(() => readAccountUpdates(ask)),
+    },
+
     consulates: {
       description: chatRecordWords.consulates,
       inputSchema: ConsulatesInputSchema,
@@ -997,6 +1028,34 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.estimateAccuracy,
       inputSchema: EstimateAccuracyInputSchema,
       execute: async () => publicRecord(() => readAccuracy()),
+    },
+
+    masterSearch: {
+      description: chatRecordWords.masterSearch,
+      inputSchema: MasterSearchInputSchema,
+      execute: async (ask: MasterSearchInput): Promise<Record<string, unknown>> => {
+        try {
+          return await masterSearch(ask, clientIp);
+        } catch (error) {
+          captureError(error);
+          return { error: "The search couldn't be read just now.", suggestion: 'Tell the person and try again in a moment.' };
+        }
+      },
+    },
+
+    calculateDate: {
+      description: chatRecordWords.calculateDate,
+      inputSchema: CalculateDateInputSchema,
+      execute: async ({ calculation, values }: z.infer<typeof CalculateDateInputSchema>) => {
+        const sent = new URLSearchParams(values);
+        return publicRecord(() => readDateCalculation(calculation, (name) => sent.get(name) ?? ''));
+      },
+    },
+
+    whichUscisForm: {
+      description: chatRecordWords.whichUscisForm,
+      inputSchema: WhichUscisFormInputSchema,
+      execute: async ({ step }: { step?: string }) => publicRecord(() => readUscisForm(step ?? '')),
     },
 
     ...(side === 'waiting'
@@ -1092,6 +1151,12 @@ AUTONOMOUS: No confirmation needed.`,
     // CASE CRUD TOOLS (CONFIRM tier)
     // =========================================================================
 
+    // Stands in for the two forms below until the words ask for a change (asked-tools.ts toolsForStep).
+    openCaseForm: {
+      description: OPEN_CASE_FORM_DESCRIPTION,
+      inputSchema: OpenCaseFormInputSchema,
+      execute: async ({ to }: OpenCaseFormInput) => ({ ready: to === 'add' ? 'createCase' : 'updateCase', next: 'It can be called now. Nothing has changed yet.' }),
+    },
     createCase: actionTool('createCase', text(createCaseTool.description), CreateCaseInputSchema),
     updateCase: actionTool('updateCase', text(updateCaseTool.description), side === 'waiting' ? UpdateOwnCaseInputSchema : UpdateCaseInputSchema),
     archiveCase: actionTool('archiveCase', text(archiveCaseTool.description), ArchiveCaseInputSchema),
@@ -1274,12 +1339,12 @@ function selectRelevantTools(
   const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', 'timesAtPlace', ...Object.values(PUBLIC_RECORD_TOOLS)];
 
   // CRUD tools — included when actions are enabled
-  const crudNames = ['createCase', 'updateCase', 'archiveCase', 'reopenCase', 'deleteCase'];
+  const crudNames = ['openCaseForm', 'createCase', 'updateCase', 'archiveCase', 'reopenCase', 'deleteCase'];
 
   // Start with core tools
   const selected: Record<string, Tool> = {};
   for (const name of coreNames) {
-    if (allTools[name]) selected[name] = allTools[name];
+    if (allTools[name] && !BROUGHT_BY_WORDS.has(name)) selected[name] = allTools[name];
   }
 
   // Add CRUD tools if actions are enabled

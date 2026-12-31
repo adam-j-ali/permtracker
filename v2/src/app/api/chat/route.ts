@@ -43,7 +43,7 @@ import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { createCacheStats } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
 import { getPostHogClient, mayCapture } from '@/lib/posthog-server';
-import { latestWords } from './asked-tools';
+import { latestWords, toolsForStep } from './asked-tools';
 import { chatDebug, createTools, truncateForLog } from './create-tools';
 import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MAX_STEPS, chatIpLimitBody, chatUserLimitBody, cutShortFrom } from '@/lib/ai/limits';
 import { CHAT_LIMITS, CONVERSATION_FULL_MESSAGE } from '@convex/lib/chatLimits';
@@ -267,6 +267,16 @@ export async function POST(req: Request) {
       convertedMessages = compactAt(4, compactionInput);
     }
 
+    // An account without the assistant (convex/lib/assistant.ts) is told so, a tab opened before included, and nothing it
+    // holds is sent to a model. A profile that couldn't be read counts as the managing side, as it always has here.
+    const userProfile = await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(softFail("api/chat/route.fetchQuery", null));
+    if (userProfile && !userProfile.hasAssistant) {
+      return new Response(
+        JSON.stringify({ error: 'assistant_not_offered', message: 'The assistant is for accounts that manage cases. Your case, its dates and its alerts are on your journey page.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     // The chat's one-time "I agree" (Privacy Policy section 6: Gemini's free tier may use what it's sent). Nothing
     // goes to a model before it, and a failed read refuses with a 503 rather than reading as either answer.
     const consent = await fetchQuery(api.users.getAiChatConsent, {}, { token }).catch((error: unknown) => {
@@ -289,10 +299,8 @@ export async function POST(req: Request) {
     // Create cache stats tracker for this request
     const cacheStats = createCacheStats();
 
-    // Fetch action mode + user profile in parallel (profile needed for PostHog attribution)
     let actionMode: ActionMode = 'confirm'; // Default to safest mode
     const actionModePromise = fetchQuery(api.users.getActionMode, {}, { token });
-    const profilePromise = fetchQuery(api.users.currentUserProfile, {}, { token }).catch(softFail("api/chat/route.fetchQuery", null));
     try {
       const userActionMode = await actionModePromise;
       actionMode = userActionMode as ActionMode;
@@ -301,7 +309,6 @@ export async function POST(req: Request) {
       console.warn(`[Chat API] [${sessionId}] Failed to get action mode, using default (confirm):`, error);
       captureError(error);
     }
-    const userProfile = await profilePromise;
     const posthogUserId = userProfile?._id || "anonymous";
     // The server's own events obey the account's analytics switch and the browser's privacy signal.
     const captureAllowed = mayCapture(userProfile, req.headers);
@@ -332,7 +339,8 @@ export async function POST(req: Request) {
     });
 
     // Create tools for this request (pass pageContext for context-aware tools)
-    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, latestWords(messages));
+    const said = latestWords(messages);
+    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, said, getClientIp(req) ?? null);
 
     const readOwnCase = 'myRoad' in tools && asksOwnCase(lastMessage);
 
@@ -361,9 +369,14 @@ export async function POST(req: Request) {
         // words only: a second call of the same tool had put two cards for one
         // change in front of the person, and both ran.
         // A question their own case answers starts by reading it (the waiting side's myRoad).
+        // The two case forms go only with the steps that need them (asked-tools.ts): sent with every one, a
+        // question that took a few reads used up a model's allowance for the minute.
         prepareStep: ({ steps }) => {
           if (steps.some(stepShowedCard)) return { toolChoice: 'none' as const };
-          return steps.length === 0 && readOwnCase ? { toolChoice: { type: 'tool' as const, toolName: 'myRoad' } } : undefined;
+          return {
+            activeTools: toolsForStep(Object.keys(tools), said, steps),
+            ...(steps.length === 0 && readOwnCase ? { toolChoice: { type: 'tool' as const, toolName: 'myRoad' } } : {}),
+          };
         },
         maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
         maxRetries: 0, // Disable per-model retries; FallbackModel handles model-to-model fallback

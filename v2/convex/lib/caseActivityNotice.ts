@@ -1,8 +1,9 @@
 /**
- * A person's own change to a case (making it, changing it, deleting it), told to them in the app and never by email
- * (perm_flow.md, Notifications: "notifies whenever make a case, update a case, delete a case"; owner, Dec 1 2026:
- * in-app only). The sample case is demo data and never notifies. A change DOL or USCIS makes is caseChangeNotice.ts's,
- * which may still email.
+ * A change to a case told in the app and never by email: making, changing or deleting it (perm_flow.md, Notifications:
+ * "notifies whenever make a case, update a case, delete a case"), or something a colleague gave the person. The
+ * person's own act arrives read, so it's kept in the bell's list without ringing it; anyone else's still rings.
+ * The sample case is demo data and never notifies. A change DOL or USCIS makes is caseChangeNotice.ts's, which may
+ * still email.
  */
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -17,6 +18,8 @@ export interface OwnChangeNotice {
   caseId?: Id<"cases">;
   /** The colleague who made it (convex/team.ts), named to the account holder; null when they made it themselves. */
   by?: { email: string } | null;
+  /** The recipient did this themselves, so there's nothing to tell them about: the notice arrives read. */
+  self: boolean;
   type: "status_change" | "system";
   title: string;
   message: string;
@@ -27,8 +30,8 @@ export interface OwnChangeNotice {
 export const OWN_CHANGE_FOLD_MS = 10 * 60_000;
 
 /**
- * Raise the notice, in the app only. A save to a case that still has an unread notice of the same kind from the last
- * few minutes updates that notice instead of adding another, so a run of answers reads as one change.
+ * Raise the notice, in the app only. A save to a case that already has a notice of the same kind and the same read
+ * state from the last few minutes updates that notice instead of adding another, so a run of answers reads as one change.
  */
 export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Promise<Id<"notifications">> {
   const now = Date.now();
@@ -39,7 +42,7 @@ export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Pro
       .withIndex("by_case_id", (q) => q.eq("caseId", n.caseId))
       .order("desc")
       .take(5);
-    const same = recent.find((r) => r.userId === n.userId && !r.isRead && r.title === n.title && now - r.createdAt < OWN_CHANGE_FOLD_MS);
+    const same = recent.find((r) => r.userId === n.userId && r.isRead === n.self && r.title === n.title && now - r.createdAt < OWN_CHANGE_FOLD_MS);
     if (same) {
       await ctx.db.patch(same._id, { message, priority: n.priority, updatedAt: now });
       return same._id;
@@ -52,7 +55,8 @@ export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Pro
     title: n.title,
     message,
     priority: n.priority,
-    isRead: false,
+    isRead: n.self,
+    ...(n.self ? { readAt: now } : {}),
     own: true,
     emailSent: false,
     createdAt: now,
