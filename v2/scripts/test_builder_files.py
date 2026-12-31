@@ -40,7 +40,7 @@ def test_follows_imports_and_lists() -> None:
 
 def test_the_sweeps_builders() -> None:
     held = bf.closure(ROOTS)
-    assert len(ROOTS) == 10, ROOTS
+    assert len(ROOTS) == 11, ROOTS
     for name in (*ROOTS, "lib_db.py", "lib_slugs.py", "lib_withheld.py", "data/status_groups.json"):
         assert name in held, name
     for name in ("data/page_routes.json", "data/question_map.json", "data/data_routes.json", "ingest_uscis_sample.py"):
