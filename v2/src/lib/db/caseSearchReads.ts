@@ -37,6 +37,7 @@ import { easternDay } from "@convex/lib/time";
 import { LIKE_ESCAPE, likeContains } from "./like";
 import { softFail } from "@/lib/softRead";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
+import { dolCountryKey } from "@/lib/dolCountry";
 
 /**
  * Every read the unified case search makes, and the index each one rides.
@@ -620,12 +621,12 @@ export function extraNarrowing(
   if (narrow.citizenship) {
     need("citizenship");
     conds.push("citizenship = ?");
-    params.push(foldText(narrow.citizenship));
+    params.push(dolCountryKey(narrow.citizenship));
   }
   if (narrow.birthCountry) {
     need("birth_country");
     conds.push("birth_country = ?");
-    params.push(foldText(narrow.birthCountry));
+    params.push(dolCountryKey(narrow.birthCountry));
   }
   if (narrow.visaClass) {
     need("visa_class");

@@ -462,13 +462,13 @@ def check_words_and_indexes() -> None:
     code, out = run(db, "--indexes")
     m, ix = db.main.conn, db.search.conn
     idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search'")}
-    check("--indexes builds the contract's nineteen and the ten sorts' own",
-          (code, len([i for i in idx if not i.startswith("sqlite_")])), (0, 29))
+    check("--indexes builds the contract's twenty-one and the eleven sorts' own",
+          (code, len([i for i in idx if not i.startswith("sqlite_")])), (0, 32))
     check("each sort's index by its name in search_sort_indexes.json",
-          {f"case_search_{s['name']}" for s in bci.SORT_INDEXES["dol"]} <= idx, True)
+          {f"case_search_{s['name']}" for s in (*bci.SORT_INDEXES["dol"], *bci.SORT_INDEXES["case_search"])} <= idx, True)
     lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
                                   "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
-    check("and on the LCAs' half all but the eight that start with or stand for a program", lca_idx, 21)
+    check("and on the LCAs' half all but the eight that start with or stand for a program and the country's three", lca_idx, 21)
     receipt_idx = {r[0] for r in ix.execute(f"SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = '{packed.PACKED}'")}
     check("and the receipts' seven on theirs", receipt_idx, {f"uscis_receipts_{s['name']}" for s in bci.SORT_INDEXES["receipts"]})
     check("with their counts and daily counts, and no words table (a receipt has none)",
@@ -541,7 +541,7 @@ def check_words_and_indexes() -> None:
     check("a partial index still serves a query naming its field", "case_search_emp_filed" in plan, True)
     partial = ix.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search' "
                         "AND sql LIKE '% WHERE % IS NOT NULL'").fetchone()[0]
-    check("the twelve indexes on a field a case can lack are partial, and nine of the sorts'", partial, 21)
+    check("the fourteen indexes on a field a case can lack are partial, and ten of the sorts'", partial, 24)
     # Dec 23 2026: approved PERM in one state, newest filing first, walked every newer case (over 0.7 s live).
     one = "case_search_prog_grp_state_filed"
     by_state = ("EXPLAIN QUERY PLAN SELECT * FROM case_search INDEXED BY " + one + " WHERE program IN ('perm') AND "
@@ -602,6 +602,12 @@ def check_words_and_indexes() -> None:
         "ORDER BY filed_on DESC, case_number DESC LIMIT 25"))
     check("a walk in filing order reads the walk index, sorted by it alone",
           ("case_search_walk_filed" in plan, "TEMP B-TREE" in plan), (True, False))
+    for day in ("filed", "decided"):
+        plan = " ".join(str(r[-1]) for r in ix.execute(
+            "EXPLAIN QUERY PLAN SELECT * FROM case_search WHERE country = 'NEPAL' AND +program IN ('perm') "
+            f"ORDER BY {day}_on DESC, case_number DESC LIMIT 25"))
+        check(f"one country's cases by the day {day} are read in its own index's order",
+              (f"case_search_country_{day}" in plan, "TEMP B-TREE" in plan), (True, False))
     plan = " ".join(str(r[-1]) for r in ix.execute(
         "EXPLAIN QUERY PLAN SELECT state, COUNT(*) FROM case_search WHERE program IN ('perm') AND state IS NOT NULL "
         "GROUP BY state"))
@@ -647,14 +653,16 @@ def check_counts_table() -> None:
     codes = bci.SEARCH_CODES
 
     def slim(table: str) -> tuple[list, list]:
-        held = ix.execute(f"SELECT g.id, g.program, g.status_group, g.filed, g.decided, g.state, g.soc, g.visa_class, s.status, g.wage "
+        # Only the cases' own table has a worker's country: no LCA does.
+        country = "g.country" if table == "case_search" else "NULL"
+        held = ix.execute(f"SELECT g.id, g.program, g.status_group, g.filed, g.decided, g.state, g.soc, g.visa_class, s.status, g.wage, {country} "
                           f"FROM {table}_slim AS g LEFT JOIN {table}_statuses AS s ON s.id = g.status ORDER BY g.id").fetchall()
-        rows = ix.execute("SELECT rowid, program, status_group, filed_on, decided_on, state, soc_group, visa_class, status, wage_yearly "
+        rows = ix.execute("SELECT rowid, program, status_group, filed_on, decided_on, state, soc_group, visa_class, status, wage_yearly, country "
                           f"FROM {table} ORDER BY rowid").fetchall()
         day = lambda d: None if d is None else (dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days  # noqa: E731
         return ([tuple(r) for r in held],
-                [(i, codes["program"][p], codes["status_group"][g], day(f), day(d), st, None if soc is None else int(soc.replace("-", "")), v, s, w)
-                 for i, p, g, f, d, st, soc, v, s, w in rows])
+                [(i, codes["program"][p], codes["status_group"][g], day(f), day(d), st, None if soc is None else int(soc.replace("-", "")), v, s, w, c)
+                 for i, p, g, f, d, st, soc, v, s, w, c in rows])
     for table in ("case_search", "lca_search"):
         held, rows = slim(table)
         check(f"and holds each case's own few fields by its row id ({table})", (len(held) > 0, held), (True, rows))
@@ -674,9 +682,9 @@ def check_counts_table() -> None:
           counted(ix, "case_search"), truth(ix, "case_search"))
     check("and each case's own few fields", *slim("case_search"))
     with ix:
-        ix.execute("UPDATE case_search SET visa_class = 'L-1', soc_group = '11-1021', wage_yearly = 91234.56, status = 'A NEW STATUS WORD' "
+        ix.execute("UPDATE case_search SET visa_class = 'L-1', soc_group = '11-1021', wage_yearly = 91234.56, status = 'A NEW STATUS WORD', country = 'NEPAL' "
                    "WHERE case_number = 'G-100-26001-000004'")
-    check("a visa, an occupation, a wage and a status word no case had before keep both exact",
+    check("a visa, an occupation, a wage, a country and a status word no case had before keep both exact",
           (counted(ix, "case_search"), slim("case_search")[0]), (truth(ix, "case_search"), slim("case_search")[1]))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))

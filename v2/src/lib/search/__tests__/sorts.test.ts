@@ -52,7 +52,7 @@ describe("the index each sort walks", () => {
   it("is one the builder makes, its first column the sort's own expression", () => {
     // DOL's filing and decision dates walk their own indexes (walk_filed, walk_decided), made before these.
     for (const sort of SORTS) {
-      for (const [table, shapes] of [["case_search", doc.dol], ["uscis_receipts", doc.receipts]] as const) {
+      for (const [table, shapes] of [["case_search", [...doc.dol, ...doc.case_search]], ["uscis_receipts", doc.receipts]] as const) {
         if (!sortedHere(sort, table) || !walked(table, sort) || sortKeyOf(sort) === "case") continue;
         const first = (cols: string) => cols.replace(/^\((.*)\), case_number.*$/, "$1").replace(/, (?:case_)?number.*$/, "");
         const has = shapes.some((s) => first(s.columns) === sortExpression(sort, table));

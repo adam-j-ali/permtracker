@@ -6,7 +6,8 @@
  */
 import { buttonVariants } from "@/components/ui/button";
 import { COURTS_PATH } from "@/lib/eoirCourts";
-import { COURT_PARAM, GROUP_PARAM, countryTitle, type CourtName } from "@/lib/search/courts";
+import { countryTitle } from "@/lib/dolCountry";
+import { COURT_PARAM, GROUP_PARAM, type CourtName } from "@/lib/search/courts";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 const FIELD =

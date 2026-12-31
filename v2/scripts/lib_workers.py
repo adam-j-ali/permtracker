@@ -16,6 +16,7 @@ H1B = "H-1B"
 NOT_STATED = "Not stated"
 #: DOL's codes for a worker's status that aren't a visa's own name, in words.
 STATUS_WORDS = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "worker_statuses.json").read_text())["words"]
+_COUNTRIES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "dol_countries.json").read_text())
 #: The worker fields a filer typed, which DOL's older files print in capitals.
 TYPED_FIELDS = ("institution", "major")
 #: What a filer writes in a typed field to say it has no answer: never counted as a school or a field of study.
@@ -39,13 +40,23 @@ def _in_title_case(value: str) -> str:
     return re.sub(r"[^\W\d_][^\W_]*(?:[&'.][^\W_]+)*", word, value)
 
 
+def one_country(name: str) -> str:
+    """The one spelling our records hold for a country DOL's files print two ways."""
+    return _COUNTRIES["same"].get(name, name)
+
+
+def country_label(name: str) -> str:
+    """A country in DOL's capitals as a page reads it: TRINIDAD AND TOBAGO is Trinidad and Tobago."""
+    return _COUNTRIES["labels"].get(name) or _in_title_case(name)
+
+
 def display(facet: str, value: str) -> str:
     """The value as a page reads it. DOL's file prints countries in upper case and a status as a code; a blank is
     said, never dropped, so a share over every case stays true."""
     if not value:
         return NOT_STATED
     if facet == "citizenship":
-        return " ".join(w.capitalize() if w.isalpha() else w for w in value.lower().split())
+        return country_label(value)
     if facet == "visa_class":
         return STATUS_WORDS.get(value, value)
     if facet in TYPED_FIELDS:

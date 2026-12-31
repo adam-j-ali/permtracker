@@ -50,6 +50,7 @@ from xml.etree.ElementTree import iterparse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_shares import denial_rate_pct
+from lib_workers import one_country
 from lib_wage import ANNUALIZE, PERM_BAND  # noqa: E402
 from lib_recruitment import COLUMNS as RECRUITMENT_COLUMNS, recruitment_fields  # noqa: E402
 
@@ -157,8 +158,8 @@ def worker_fields(rec: dict) -> dict:
     """The old form's worker fields from a parsed record, normalised once for
     both parsers (this one and ingest_perm_history.py)."""
     return {
-        "citizenship": _upper(rec.get("citizenship"), 60) or None,
-        "birthCountry": _upper(rec.get("birth_country"), 60) or None,
+        "citizenship": one_country(_upper(rec.get("citizenship"), 60)) or None,
+        "birthCountry": one_country(_upper(rec.get("birth_country"), 60)) or None,
         "visaClass": _upper(rec.get("visa_class"), 40) or None,
         "education": _clean(rec.get("education"), 60) or None,
         "major": _clean(rec.get("major"), 80) or None,

@@ -17,6 +17,8 @@ import type { DecidedCase } from "@/lib/db/decidedDays";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
 import { CaseStatusChip } from "@/components/ui/badge";
 import { entityHref } from "@/lib/entityPayload";
+import { dolCountry } from "@/lib/dolCountry";
+import { workerStatus } from "@/lib/workerStatus";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
@@ -148,8 +150,8 @@ export function DecidedTable({
                     { key: "city", label: "City", value: c.worksiteCity },
                     { key: "wage", label: "Wage", value: c.wage === null ? null : <>{wageText(c)} <YearlyPayNote wage={c.wage} unit={c.wageUnit} short /></> },
                     { key: "firm", label: "Law firm", value: c.attorneySlug ? <IntentLink href={entityHref("attorney", c.attorneySlug)} className="link">{c.attorneyName}</IntentLink> : c.attorneyName },
-                    { key: "citizenship", label: "Citizenship", value: c.citizenship },
-                    { key: "visa", label: "Visa", value: c.visaClass },
+                    { key: "citizenship", label: "Citizenship", value: c.citizenship && dolCountry(c.citizenship) },
+                    { key: "visa", label: "Visa", value: c.visaClass && workerStatus(c.visaClass) },
                     { key: "education", label: "Education", value: c.education },
                   ]}
                 />
@@ -198,8 +200,8 @@ export function DecidedTable({
                   (c.attorneyName ?? "")
                 )}{" "}
               </td>
-              <td className="px-3 py-3 text-sm text-soft max-sm:hidden">{c.citizenship ?? ""}{" "}</td>
-              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">{c.visaClass ?? ""}{" "}</td>
+              <td className="px-3 py-3 text-sm text-soft max-sm:hidden">{c.citizenship ? dolCountry(c.citizenship) : ""}{" "}</td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-sm max-sm:hidden">{c.visaClass ? workerStatus(c.visaClass) : ""}{" "}</td>
               <td className="px-3 py-3 text-sm text-soft max-sm:hidden">{c.education ?? ""}{" "}</td>
               <td className="whitespace-nowrap px-3 py-3">
                 <CaseStatusChip status={c.status} />{" "}

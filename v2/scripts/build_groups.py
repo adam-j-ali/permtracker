@@ -45,6 +45,7 @@ from lib_db import (  # noqa: E402
     Database, insert_stmts, nothing_read, record_run, rows_of, run_stmts, stmt, write_doc,
 )
 from lib_slugs import slugify  # noqa: E402
+from lib_workers import country_label  # noqa: E402
 from lib_soc import pages_by_group  # noqa: E402
 
 FLOOR = 20                # decided cases a group needs for a row (and a page)
@@ -138,10 +139,6 @@ def read_table(db, table: str, since: str | None = None):
         if len(rs) < PAGE:
             return
         after = int(rs[-1][0])
-
-
-def country_label(key: str) -> str:
-    return " ".join(w.capitalize() if w.isalpha() else w for w in key.lower().split())
 
 
 class Group:

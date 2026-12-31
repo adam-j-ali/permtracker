@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 import { type SentryBuildOptions, withSentryConfig } from "@sentry/nextjs/config";
 import withSerwistInit from "@serwist/next";
 import bundleAnalyzer from "@next/bundle-analyzer";
+import dolCountries from "./scripts/data/dol_countries.json";
 import { convexHttpOrigin } from "./src/lib/convexSite";
+import { slugify } from "./src/lib/entitySlug";
 
 /** The languages the site published pages in until Oct 31 2026, and the data pages each had a copy of. */
 const RETIRED_LANGUAGES = ["es", "zh", "pt-br", "ko", "vi"] as const;
@@ -35,6 +37,8 @@ const ASKED_FOR: readonly [source: string, destination: string][] = [
   ["/docs/mcp", "/developers/mcp"],
   ["/docs/mcp-server", "/developers/mcp"],
   ["/docs/:section/mcp", "/developers/mcp"],
+  // Countries DOL's files spelled two ways, each with one page (scripts/data/dol_countries.json).
+  ...Object.entries(dolCountries.same).map(([from, to]) => [`/perm-countries/${slugify(from)}`, `/perm-countries/${slugify(to)}`] as [string, string]),
   // The API is at /v1, and the MCP server at /mcp. A 308 keeps the method, headers and body.
   ["/api/v1", "/v1"],
   ["/api/v1/:path*", "/v1/:path*"],

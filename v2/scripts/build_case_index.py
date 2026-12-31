@@ -123,9 +123,10 @@ def sources_of(table: str, columns: tuple[str, ...]) -> list[str]:
 
 
 def sort_index_ddl(table: str, kind: str) -> list[str]:
-    """Each sort's own index (scripts/data/search_sort_indexes.json): `kind` is "dol" or "receipts"."""
+    """Each sort's own index (scripts/data/search_sort_indexes.json): `kind` is "dol" or "receipts", and a table's own
+    list holds the sorts it alone has."""
     return [f"CREATE INDEX IF NOT EXISTS {table}_{s['name']} ON {stored_in(table)} ({s['columns']})"
-            + (f" WHERE {s['where']}" if s["where"] else "") for s in SORT_INDEXES[kind]]
+            + (f" WHERE {s['where']}" if s["where"] else "") for s in (*SORT_INDEXES[kind], *SORT_INDEXES.get(table, ()))]
 
 
 def receipts_schema() -> dict[str, list[str]]:
@@ -189,6 +190,10 @@ def index_ddl(table: str) -> list[str]:
         # One program, status and state in filing order (Dec 23 2026: the approved PERM cases of California, newest
         # filing first, took over 0.7 s, walking every newer case). An LCA is decided in a week, so its walk is short.
         shapes.append(("prog_grp_state_filed", "program, status_group, state, filed_on", "state IS NOT NULL"))
+        # The worker's country, which DOL prints on PERM cases alone: one country's cases in either date's order, each
+        # carrying what a walk tests, so a page neither sorts them nor opens the ones it passes.
+        shapes += [(f"country_{lens}", f"country, {day}, case_number, program, status_group, state, soc_group, visa_class",
+                    "country IS NOT NULL") for lens, day in (("filed", "filed_on"), ("decided", "decided_on"))]
     # Then a sort on every column (Dec 9 2026): each walks its own index past a few thousand matches.
     return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" + (f" WHERE {where}" if where else "")
             for name, cols, where in shapes] + sort_index_ddl(table, "dol")
@@ -864,7 +869,7 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
 # and a half days, up to 1.8 s each); a receipt's form and received month answer the receipts' filters. A few thousand
 # rows each, so any sum over them is a few milliseconds.
 COUNTED_BY: dict[str, tuple[str, ...]] = {
-    MAIN_TABLE: ("program", "status_group", "visa_class"),
+    MAIN_TABLE: ("program", "status_group", "visa_class", "country"),
     LCA_TABLE: ("program", "status_group", "visa_class"),
     RECEIPT_TABLE: ("program", "status_group", "form", "filed_on", "center"),
 }
@@ -928,7 +933,8 @@ def build_counts(db, table: str, log=print) -> None:
 def slim_values(table: str, row: str) -> dict[str, str]:
     """Each slim column and what fills it from a case's row (`row`: its table's name, or a trigger's new): the program
     and status group as SEARCH_CODES' numbers, each date as its day number, the occupation's digits as one number, the
-    agency's own status as its number in `<table>_statuses`, and the yearly wage as the case holds it."""
+    agency's own status as its number in `<table>_statuses`, the yearly wage as the case holds it, and the worker's
+    country, which no LCA has."""
     def coded(column: str) -> str:
         return f"CASE {row}.{column} " + " ".join(f"WHEN '{w}' THEN {n}" for w, n in SEARCH_CODES[column].items()) + " END"
     return {
@@ -941,13 +947,14 @@ def slim_values(table: str, row: str) -> dict[str, str]:
         "visa_class": f"{row}.visa_class",
         "status": f"(SELECT id FROM {table}_statuses WHERE status = {row}.status)",
         "wage": f"{row}.wage_yearly",
+        **({"country": f"{row}.country"} if table == MAIN_TABLE else {}),
     }
 
 
 # The slim columns that aren't whole numbers.
-SLIM_TYPES = {"state": "TEXT", "visa_class": "TEXT", "wage": "REAL"}
+SLIM_TYPES = {"state": "TEXT", "visa_class": "TEXT", "country": "TEXT", "wage": "REAL"}
 # The case columns the slim table is made from: a write that changes none of them leaves it alone.
-SLIM_SOURCES = ("program", "status_group", "filed_on", "decided_on", "state", "soc_group", "visa_class", "status", "wage_yearly")
+SLIM_SOURCES = ("program", "status_group", "filed_on", "decided_on", "state", "soc_group", "visa_class", "country", "status", "wage_yearly")
 SLIM_TRIGGERS = ("slim_ai", "slim_ad", "slim_au")
 
 

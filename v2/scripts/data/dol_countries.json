@@ -1,0 +1,19 @@
+{
+  "about": "One spelling for each country DOL's PERM files print two ways (its old form and its new one, and a rename): the file's spelling on the left, ours on the right. `labels` holds the names a title case gets wrong. scripts/lib_workers.py reads it as the files are loaded, src/lib/dolCountry.ts as an address or a filter is read. States that ended (Yugoslavia, the Soviet Union) and names DOL uses side by side (Palestine and the Palestinian territories) are left as printed.",
+  "same": {
+    "CZECHIA": "CZECH REPUBLIC",
+    "CÔTE D'IVOIRE": "COTE D'IVOIRE",
+    "DEMOCRATIC REPUBLIC OF CONGO": "DEMOCRATIC REPUBLIC OF THE CONGO",
+    "MACEDONIA": "NORTH MACEDONIA",
+    "ST HELENA": "SAINT HELENA",
+    "ST KITTS AND NEVIS": "SAINT KITTS AND NEVIS",
+    "ST LUCIA": "SAINT LUCIA",
+    "ST VINCENT": "SAINT VINCENT AND THE GRENADINES",
+    "SWAZILAND": "ESWATINI",
+    "THE BAHAMAS": "BAHAMAS"
+  },
+  "labels": {
+    "COTE D'IVOIRE": "Côte d'Ivoire",
+    "REPUBLIC OF CONGO": "Republic of the Congo"
+  }
+}

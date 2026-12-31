@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { workerStatus } from "@/lib/workerStatus";
 
 const CONTROL =
   `mt-1 w-full ${FIELD_BOX}`;
@@ -108,7 +109,7 @@ export function DecidedFilters({
                   </option>
                   {opts.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {`${o.value} (${o.n.toLocaleString("en-US")})`}
+                      {`${f.key === "visaClass" ? workerStatus(o.value) : o.value} (${o.n.toLocaleString("en-US")})`}
                     </option>
                   ))}
                 </select>

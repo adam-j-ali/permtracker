@@ -147,7 +147,7 @@ export function makeSortIndexes(db: DatabaseSync, table: "case_search" | "lca_se
     for (const sql of receiptsSchema.indexes) db.exec(sql);
     return;
   }
-  for (const s of doc.dol) {
+  for (const s of [...doc.dol, ...(table === "case_search" ? doc.case_search : [])]) {
     db.exec(`CREATE INDEX ${table}_${s.name} ON ${table} (${s.columns})${s.where ? ` WHERE ${s.where}` : ""}`);
   }
 }

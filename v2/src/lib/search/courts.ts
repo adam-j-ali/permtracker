@@ -17,6 +17,7 @@
  */
 
 import { hasEveryWord } from "@/lib/fuzzy";
+import { countryTitle } from "@/lib/dolCountry";
 import { OUTCOMES, courtTitle, type OutcomeKey } from "@/lib/eoirCourts";
 import { judgeName, MIN_SHARE_DECISIONS } from "@/lib/eoirJudges";
 import { numberOrZero } from "@convex/lib/readValues";
@@ -304,17 +305,6 @@ export interface CourtName {
   shared?: boolean;
   /** The value's own page, where it has one (a court's, a judge's). */
   href?: string;
-}
-
-const SMALL_WORDS = new Set(["and", "of", "the", "de", "del", "da", "y"]);
-
-/** EOIR's capitals as a country's name: "BOSNIA-HERZEGOVINA" to "Bosnia-Herzegovina", "ISLE OF MAN" to "Isle of Man". */
-export function countryTitle(name: string): string {
-  return name
-    .toLowerCase()
-    .split(/(\s+|-|\/|\()/)
-    .map((w, i) => (i > 0 && SMALL_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join("");
 }
 
 /** EOIR's entries that stand for no country, which read as words, never as a country's name. */
