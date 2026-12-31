@@ -30,7 +30,7 @@ import { k1Months } from "@/lib/consular/niv";
 import { workPostHeading } from "@/lib/consular/describe";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { countriesOf } from "@/lib/consular/postNamed";
-import { postStatusOf } from "@/lib/consular/postStatus";
+import { postStatusOf, postStatusWords } from "@/lib/consular/postStatus";
 import { changeWords, yearOnYear, type SeventyFiveMonth } from "@/lib/consular/seventyFive";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
 import { formMonthPage, isReached } from "@convex/lib/monthAlerts";
@@ -550,11 +550,8 @@ export function consulateAnswer(
   }
   const status = postStatusOf(p.slug);
   if (status) {
-    const headline =
-      status.state === "limited"
-        ? `The US embassy or consulate in ${status.name} has only limited visa processing now.`
-        : `The US embassy or consulate in ${status.name} isn't holding immigrant visa interviews now.`;
-    lines.push(status.goTo ? `${headline} State sends immigrant visa cases from there to ${status.goTo}.` : headline);
+    const { headline, goTo } = postStatusWords(status);
+    lines.push(goTo ? `${headline} ${goTo}` : headline);
   } else if (pauseActive(pause)) {
     lines.push(`Consulate interviews are paused at most posts: State postponed immigrant visa interviews worldwide from ${pause.sinceLabel} and has named no end date.`);
   }

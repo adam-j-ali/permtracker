@@ -8,6 +8,7 @@ import "server-only";
 
 import { SITE_URL } from "@/lib/constants/site";
 import { postNameFromSlug } from "@/lib/consular/postName";
+import { postStatusOut } from "@/lib/consular/postStatus";
 import { postsNamed } from "@/lib/consular/postNamed";
 import { getOfficeFamilySummary, getOfficeSummary, getStepPlaces } from "@/lib/db/reportedSummary";
 import { FAMILY_FORMS, placeStepsOf } from "@/lib/formSteps";
@@ -152,10 +153,13 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
   const parts = { reported, uscisPosted: posted, receiptSample: sample };
   if (!reported && !posted && !sample && unreadable.length) throw new Error(`times at a place: nothing could be read (${unreadable.join(", ")})`);
   const name = office ? theOffice(office) : consulateIn((found as { post: string }).post);
+  // A consulate holding no interviews says so first; its reports stay as history.
+  const status = office ? null : postStatusOut((found as { post: string }).post);
   return {
     ok: true,
     data: {
       place: name,
+      ...(status ? { status } : {}),
       form,
       ...parts,
       ...(went ? { greenCardInterviews: { source: REPORTS, over: `${basis}-based green cards approved in the last 12 months`, people: went.answered, withoutInterview: went.waived } } : {}),

@@ -115,6 +115,22 @@ describe("the one email", () => {
     expect(await t.run(async (ctx) => ctx.db.query("monthAlerts").collect())).toHaveLength(0);
   });
 
+  it("is never offered at a consulate holding no interviews, and tells nobody who already follows one", async () => {
+    const t = createTestContext();
+    const sends = stub();
+    const kabul = consulateKey("family", "kabul");
+    await post(t, "/consulate-update", { asOf: "2026-12-08", rows: [["kabul", "family", "2026-08"]] }, SERVER);
+    const res = await signUp(t, "a@example.com", kabul);
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { message: string }).message).toContain("Kabul isn't holding immigrant visa interviews now.");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("monthAlerts", { email: "b@example.com", form: kabul, month: "2026-10", createdAt: Date.now(), confirmedAt: Date.now() });
+    });
+    await post(t, "/consulate-update", { asOf: "2026-12-10", rows: [["kabul", "family", "2026-10"]] }, SERVER);
+    await finishScheduledNow(t);
+    expect(sends).toHaveLength(0);
+  });
+
   it("takes State's table only from the server", async () => {
     const t = createTestContext();
     expect((await post(t, "/consulate-update", { asOf: "2026-12-08", rows: [["accra", "family", "2026-10"]] })).status).toBe(401);

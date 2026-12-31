@@ -44,3 +44,11 @@ describe("a refused visa on the consulate's card", () => {
     expect(show({ visaRefusalDate: "2026-01-05", consularAdminProcessingDate: "2026-08-01" }).container).not.toHaveTextContent("Refused");
   });
 });
+
+describe("a consulate holding no interviews", () => {
+  it("gives no wait", () => {
+    const at = (consularPost: string) => show({ consularPost, nvcDocumentarilyCompleteDate: "2026-06-01", consularInterviewDate: undefined }).container;
+    expect(at("kabul")).toBeEmptyDOMElement();
+    expect(at("mumbai")).toHaveTextContent("Reading the consulate");
+  });
+});

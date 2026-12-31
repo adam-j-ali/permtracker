@@ -3,7 +3,7 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { NVC_INQUIRY_URL, POST_STATUS_READ_ON, postStatusOf } from "@/lib/consular/postStatus";
+import { NVC_INQUIRY_URL, POST_STATUS_READ_ON, postStatusOf, postStatusWords } from "@/lib/consular/postStatus";
 import { lastChangeOf, type PostStateChange } from "@/lib/consular/postStatusHistory";
 import { longDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
@@ -25,11 +25,7 @@ export function PostStatusNote({ slug, forCase = false, className, changes }: { 
       </p>
     ) : null;
   }
-  const headline =
-    s.state === "limited"
-      ? `The US embassy or consulate in ${s.name} has only limited visa processing now.`
-      : `The US embassy or consulate in ${s.name} isn't holding immigrant visa interviews now.`;
-  const goTo = s.goTo ? `State sends immigrant visa cases from there to ${s.goTo}.` : s.state === "closed" ? "State names no other post for these cases yet." : null;
+  const { headline, goTo } = postStatusWords(s);
   const transfer =
     s.transfer === "automatic" && s.goTo
       ? `NVC moves a case still waiting there to ${s.goTo} on its own.`

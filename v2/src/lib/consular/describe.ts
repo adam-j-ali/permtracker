@@ -6,7 +6,12 @@
 
 import { firstThatFits } from "@/lib/describe";
 
-export function consularDescription(name: string): string {
+export function consularDescription(name: string, shut = false): string {
+  if (shut)
+    return firstThatFits([
+      `${name} isn't holding immigrant visa interviews now. Where State sends those cases, and the months NVC showed scheduling there.`,
+      `${name} isn't holding immigrant visa interviews now. Where State sends those cases.`,
+    ]);
   return firstThatFits([
     `When NVC is scheduling ${name} interviews for employment, family and immediate relative cases, and where the interview pause stands.`,
     `When NVC is scheduling ${name} interviews for employment and family cases, and where the interview pause stands.`,

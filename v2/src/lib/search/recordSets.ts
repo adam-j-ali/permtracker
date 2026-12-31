@@ -1159,7 +1159,7 @@ const ASYLUM_OFFICES_SET: RecordSet = {
   sort: { key: "as_of", dir: "desc" },
   lead: ["as_of", "waiting", "filed", "granted"],
   source:
-    "From USCIS's Asylum Division workbooks: the I-589s waiting at each asylum office on the last day of FY2022, of FY2023 and of December 2024, the last day USCIS has published by office, and what each office did in the quarter ending that December. It's history: an office's count today may be very different. Since January 1, 2024, USCIS counts a case as waiting until its decision is served.",
+    "From USCIS's Asylum Division workbooks: the I-589s waiting at each asylum office on the last day of FY2022, of FY2023 and of December 2024, the last day USCIS has published by office, and what each office did in the quarter ending that December. It's history: an office's count today may be very different. Since January 1, 2024, USCIS counts a case as waiting until its decision is served. San Antonio opened in May 2026 and has no counts.",
 };
 
 /** Each asylum office's I-589 work, month by month, as far as USCIS published it: it ends in December 2024. */
