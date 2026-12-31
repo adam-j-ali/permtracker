@@ -43,6 +43,25 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
 /** Public reads whose own words are long, or that few questions need: they come with the words that ask for them alone. */
 export const BROUGHT_BY_WORDS: ReadonlySet<string> = new Set(["calculateDate", "whichUscisForm"]);
 
+/**
+ * The two forms that hold every date and number a case has: as large as all the other tools together. They come with
+ * words that make or change a case, or a date to put on one. Until then openCaseForm stands in for them, and calling it
+ * brings them from the reply's next step, so a change asked for in any other words still goes through.
+ */
+const CASE_FORMS: ReadonlySet<string> = new Set(["createCase", "updateCase"]);
+const FORM_OPENER = "openCaseForm";
+const CHANGES_A_CASE =
+  /\b(add\w*|creat\w*|new case|set|chang\w*|updat\w*|edit\w*|fix\w*|correct\w*|mark\w*|mov(?:e|ed|ing)|record it|sav(?:e|ed|ing)|notes?|put|enter\w*|clear\w*|remov\w*|renam\w*|bookmark\w*|favou?rite\w*|(?:un)?star|(?:un)?pin|off my timeline|priority to|start(?:ed)? a)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i;
+
+type Step = { toolCalls: readonly { toolName: string }[] };
+
+/** The tools a reply's next step is sent, or undefined when there's nothing to hold back (actions are off). */
+export function toolsForStep(tools: readonly string[], words: string, steps: readonly Step[]): string[] | undefined {
+  if (!tools.includes(FORM_OPENER)) return undefined;
+  const open = CHANGES_A_CASE.test(words) || steps.some((s) => s.toolCalls.some((c) => c.toolName === FORM_OPENER));
+  return tools.filter((name) => (open ? name !== FORM_OPENER : !CASE_FORMS.has(name)));
+}
+
 /** How many of the person's latest messages are read: "yes, do that" follows the message that named the change. */
 const MESSAGES_READ = 3;
 

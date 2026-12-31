@@ -6,7 +6,7 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 
 const { createTools } = await import("../create-tools");
 const { requiresConfirmation } = await import("@/lib/ai/tool-permissions");
-const { latestWords, toolsAskedFor } = await import("../asked-tools");
+const { latestWords, toolsAskedFor, toolsForStep } = await import("../asked-tools");
 
 const onDashboard = (said: string, mode: "confirm" | "off" = "confirm") =>
   Object.keys(createTools("token", null, undefined, mode, { path: "/dashboard", pageType: "dashboard", timestamp: 1 } as never, undefined, said));
@@ -76,5 +76,22 @@ describe("the tools a message brings", () => {
     const tools = (side: "waiting" | "managing") => Object.keys(createTools("token", null, undefined, "confirm", undefined, side, "Add G-100-25324-425560"));
     expect(tools("managing")).toContain("addCasesByNumber");
     expect(tools("waiting")).not.toContain("addCasesByNumber");
+  });
+
+  it("sends the two large case forms only with a step that needs them, and never leaves a change without a way in", () => {
+    const forms = ["createCase", "updateCase"];
+    const sent = (words: string, called: string[] = []) => toolsForStep(onDashboard(words), words, called.length ? [{ toolCalls: called.map((toolName) => ({ toolName })) }] : [])!;
+    for (const words of ["How long is an I-130 taking?", "Which office is faster for an I-485?", "yes"]) {
+      expect(sent(words), words).toContain("openCaseForm");
+      for (const form of forms) expect(sent(words), words).not.toContain(form);
+    }
+    for (const words of ["Add a case for Acme", "Mark the I-140 approved", "the audit letter came 12/3/2026", "change its priority"]) {
+      expect(sent(words), words).toEqual(expect.arrayContaining(forms));
+      expect(sent(words), words).not.toContain("openCaseForm");
+    }
+    expect(sent("yes", ["openCaseForm"])).toEqual(expect.arrayContaining(forms));
+    const off = onDashboard("Add a case for Acme", "off");
+    for (const form of ["openCaseForm", ...forms]) expect(off).not.toContain(form);
+    expect(toolsForStep(off, "Add a case for Acme", [])).toBeUndefined();
   });
 });

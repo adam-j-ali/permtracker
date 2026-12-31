@@ -43,7 +43,7 @@ import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { createCacheStats } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
 import { getPostHogClient, mayCapture } from '@/lib/posthog-server';
-import { latestWords } from './asked-tools';
+import { latestWords, toolsForStep } from './asked-tools';
 import { chatDebug, createTools, truncateForLog } from './create-tools';
 import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MAX_STEPS, chatIpLimitBody, chatUserLimitBody, cutShortFrom } from '@/lib/ai/limits';
 import { CHAT_LIMITS, CONVERSATION_FULL_MESSAGE } from '@convex/lib/chatLimits';
@@ -339,7 +339,8 @@ export async function POST(req: Request) {
     });
 
     // Create tools for this request (pass pageContext for context-aware tools)
-    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, latestWords(messages), getClientIp(req) ?? null);
+    const said = latestWords(messages);
+    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, said, getClientIp(req) ?? null);
 
     const readOwnCase = 'myRoad' in tools && asksOwnCase(lastMessage);
 
@@ -368,9 +369,14 @@ export async function POST(req: Request) {
         // words only: a second call of the same tool had put two cards for one
         // change in front of the person, and both ran.
         // A question their own case answers starts by reading it (the waiting side's myRoad).
+        // The two case forms go only with the steps that need them (asked-tools.ts): sent with every one, a
+        // question that took a few reads used up a model's allowance for the minute.
         prepareStep: ({ steps }) => {
           if (steps.some(stepShowedCard)) return { toolChoice: 'none' as const };
-          return steps.length === 0 && readOwnCase ? { toolChoice: { type: 'tool' as const, toolName: 'myRoad' } } : undefined;
+          return {
+            activeTools: toolsForStep(Object.keys(tools), said, steps),
+            ...(steps.length === 0 && readOwnCase ? { toolChoice: { type: 'tool' as const, toolName: 'myRoad' } } : {}),
+          };
         },
         maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
         maxRetries: 0, // Disable per-model retries; FallbackModel handles model-to-model fallback

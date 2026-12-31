@@ -43,6 +43,7 @@ export const CHAT_TOOL_NAMES = [
   "viewCase",
   "scrollTo",
   "refreshPage",
+  "openCaseForm",
   "createCase",
   "updateCase",
   "archiveCase",

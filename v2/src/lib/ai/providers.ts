@@ -256,16 +256,21 @@ async function withinLimit<T>(ms: number, outer: AbortSignal | undefined, run: (
   }
 }
 
-/** Parts a provider sends before the model has said anything. */
-const PREAMBLE = new Set(['stream-start', 'response-metadata', 'raw']);
+/** Parts that carry nothing to show yet, and the text itself until there's enough of it. */
+const BEFORE_THE_ANSWER = new Set(['stream-start', 'response-metadata', 'raw', 'text-start', 'text-delta']);
+
+/** How much of a reply's text is read before any of it is shown: a busy model can stop after one word. */
+const FIRST_TEXT = 60;
 
 /**
- * The stream once its model has begun: read up to the first real part, then handed on whole. A connection that opens
- * and stays silent isn't an answer, and an error in place of the first word is a failure the next model can cover.
+ * The stream once its model has begun: read up to its first sentence or any other real part, then handed on whole. A
+ * connection that opens and stays silent isn't an answer, and an error before then is a failure the next model can
+ * cover, because nobody has read anything yet.
  */
 async function firstPartRead(result: LanguageModelV4StreamResult): Promise<LanguageModelV4StreamResult> {
   const reader = result.stream.getReader();
   const held: LanguageModelV4StreamPart[] = [];
+  let text = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -274,7 +279,8 @@ async function firstPartRead(result: LanguageModelV4StreamResult): Promise<Langu
       throw value.error;
     }
     held.push(value);
-    if (!PREAMBLE.has(value.type)) break;
+    if (value.type === 'text-delta') text += value.delta.length;
+    if (text >= FIRST_TEXT || !BEFORE_THE_ANSWER.has(value.type)) break;
   }
   const stream = new ReadableStream<LanguageModelV4StreamPart>({
     async pull(controller) {
@@ -301,7 +307,7 @@ async function firstPartRead(result: LanguageModelV4StreamResult): Promise<Langu
  * - Each model has a time limit to begin (MODEL_START_LIMIT_MS); past it the next is tried
  *
  * Trade-off: no mid-stream recovery. A stream counts as begun at its first
- * word, thought or tool call; an error after that is outside the fallback
+ * sentence, thought or tool call; an error after that is outside the fallback
  * loop, because the person may already be reading.
  */
 export class FallbackModel implements LanguageModelV4 {

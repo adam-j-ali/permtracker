@@ -28,6 +28,8 @@ import {
   UpdateCaseInputSchema,
   UpdateOwnCaseInputSchema,
   ArchiveCaseInputSchema,
+  OPEN_CASE_FORM_DESCRIPTION,
+  OpenCaseFormInputSchema,
   ReopenCaseInputSchema,
   DeleteCaseInputSchema,
   SyncToCalendarInputSchema,
@@ -65,6 +67,7 @@ import {
   type SearchKnowledgeInput,
   type SearchWebInput,
   type NavigateInput,
+  type OpenCaseFormInput,
   type ViewCaseInput,
   type ScrollToInput,
   type RefreshPageInput,
@@ -873,7 +876,7 @@ AUTONOMOUS: No confirmation needed.`,
     searchSponsors: {
       description: chatRecordWords.searchSponsors,
       inputSchema: SearchSponsorsInputSchema,
-      execute: async ({ kind, name }: { kind: PermKind; name: string }) =>
+      execute: async ({ kind, name = '' }: { kind: PermKind; name?: string }) =>
         publicRecord((): Promise<ReadResult<unknown>> => (isGroupWord(kind) ? findGroups(kind, name, 10) : searchEntities(SPONSOR_KIND[kind], name, 10))),
     },
 
@@ -1148,6 +1151,12 @@ AUTONOMOUS: No confirmation needed.`,
     // CASE CRUD TOOLS (CONFIRM tier)
     // =========================================================================
 
+    // Stands in for the two forms below until the words ask for a change (asked-tools.ts toolsForStep).
+    openCaseForm: {
+      description: OPEN_CASE_FORM_DESCRIPTION,
+      inputSchema: OpenCaseFormInputSchema,
+      execute: async ({ to }: OpenCaseFormInput) => ({ ready: to === 'add' ? 'createCase' : 'updateCase', next: 'It can be called now. Nothing has changed yet.' }),
+    },
     createCase: actionTool('createCase', text(createCaseTool.description), CreateCaseInputSchema),
     updateCase: actionTool('updateCase', text(updateCaseTool.description), side === 'waiting' ? UpdateOwnCaseInputSchema : UpdateCaseInputSchema),
     archiveCase: actionTool('archiveCase', text(archiveCaseTool.description), ArchiveCaseInputSchema),
@@ -1330,7 +1339,7 @@ function selectRelevantTools(
   const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', 'timesAtPlace', ...Object.values(PUBLIC_RECORD_TOOLS)];
 
   // CRUD tools — included when actions are enabled
-  const crudNames = ['createCase', 'updateCase', 'archiveCase', 'reopenCase', 'deleteCase'];
+  const crudNames = ['openCaseForm', 'createCase', 'updateCase', 'archiveCase', 'reopenCase', 'deleteCase'];
 
   // Start with core tools
   const selected: Record<string, Tool> = {};

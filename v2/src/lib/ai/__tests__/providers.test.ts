@@ -398,6 +398,20 @@ describe('FallbackModel', () => {
     });
   });
 
+  it('takes the next model when the first stops after a word, and never shows that word', async () => {
+    const { FallbackModel } = await import('../providers');
+    const stops = vi.fn(async () => ({
+      stream: new ReadableStream({
+        start(c) {
+          for (const part of [{ type: 'text-start', id: '1' }, { type: 'text-delta', id: '1', delta: 'According' }, { type: 'error', error: new Error('high demand') }]) c.enqueue(part);
+        },
+      }),
+    }));
+    const entry = (doStream: any, name: string) => ({ name, model: { specificationVersion: 'v4' as const, provider: 'test', modelId: 'm', supportedUrls: {}, doGenerate: vi.fn(), doStream } as any });
+    const chain = new FallbackModel([entry(stops, 'Stops'), entry(vi.fn(async () => says('The whole answer.')), 'Next')]);
+    expect(await heard(await chain.doStream({ prompt: [] } as any))).toBe('The whole answer.');
+  });
+
   it('throws if constructed with empty configs', async () => {
     const { FallbackModel } = await import('../providers');
     expect(() => new FallbackModel([])).toThrow('No models configured');

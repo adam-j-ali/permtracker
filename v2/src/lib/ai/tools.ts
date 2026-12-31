@@ -1243,6 +1243,11 @@ export const UpdateOwnCaseInputSchema = UpdateCaseInputSchema.omit(
   Object.fromEntries(EMPLOYER_KEPT_FIELDS.map((field) => [field, true])) as Record<(typeof EMPLOYER_KEPT_FIELDS)[number], true>,
 );
 
+/** Opens the form for a new case or a change to one (src/app/api/chat/asked-tools.ts toolsForStep). */
+export const OpenCaseFormInputSchema = z.object({ to: z.enum(['add', 'change']).describe('add a new case, or change one they have') });
+export type OpenCaseFormInput = z.infer<typeof OpenCaseFormInputSchema>;
+export const OPEN_CASE_FORM_DESCRIPTION = `Call this first when the person wants a case added or anything on a case changed (a date, a stage, a number, a note), or agrees to a change you offered. createCase or updateCase is there right after it. It changes nothing by itself.`;
+
 /**
  * Schema for archiveCase tool input (soft delete)
  */
@@ -1550,7 +1555,7 @@ export const VisaBulletinInputSchema = z.object({
 });
 export const SearchSponsorsInputSchema = z.object({
   kind: z.enum(SPONSOR_KINDS).describe('What the name belongs to. country is the workers’ citizenship.'),
-  name: z.string().min(2).max(120).describe('Part of the name.'),
+  name: z.string().max(120).optional().describe('Part of the name. Left out for a city, industry, country or state: the biggest first.'),
 });
 export const SponsorProfileInputSchema = z.object({
   kind: z.enum(SPONSOR_KINDS).describe('What the slug belongs to.'),

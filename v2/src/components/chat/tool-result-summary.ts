@@ -159,6 +159,9 @@ export function summarizeToolResult(tool: string, result?: string): string {
         return parsed.stage ? `Saved, stage ${parsed.stage}` : 'Saved';
       }
 
+      case 'openCaseForm':
+        return 'Ready';
+
       case 'archiveCase':
         return parsed.success ? 'Case closed' : 'Not closed';
 

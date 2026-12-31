@@ -58,6 +58,7 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   myRoad: PathIcon,
 
   // Case CRUD tools
+  openCaseForm: PencilIcon,
   createCase: PlusIcon,
   updateCase: PencilIcon,
   archiveCase: ArchiveIcon,
@@ -130,6 +131,7 @@ export const TOOL_COLORS: Record<string, string> = {
   searchWeb: 'text-primary ',
 
   // Case CRUD tools
+  openCaseForm: 'text-muted-foreground ',
   createCase: 'text-primary ',
   updateCase: 'text-data-warn-ink ',
   archiveCase: 'text-muted-foreground ',
@@ -227,6 +229,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   myRoad: 'Reading your home page...',
 
   // Case CRUD tools
+  openCaseForm: 'Opening the case form...',
   createCase: 'Creating case...',
   updateCase: 'Updating case...',
   archiveCase: 'Closing case...',

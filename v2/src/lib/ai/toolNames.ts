@@ -46,6 +46,7 @@ export const TOOL_DISPLAY_NAMES: Record<(typeof CHAT_TOOL_NAMES)[number], string
   getPageContext: 'This page',
 
   // Case CRUD tools
+  openCaseForm: 'Case form',
   createCase: 'Create case',
   updateCase: 'Update case',
   archiveCase: 'Close case',

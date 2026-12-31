@@ -96,6 +96,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   // ==========================================================================
 
   // Case CRUD operations (reversible)
+  openCaseForm: 'autonomous',
   createCase: 'confirm',
   updateCase: 'confirm',
   archiveCase: 'confirm', // Closes case

@@ -14,18 +14,19 @@ import { SITE_URL } from "@/lib/constants/site";
 import { searchAddress } from "@/lib/api/recordReads";
 import { PROGRAM_LABEL } from "@/lib/search/address";
 import { PRESETS } from "@/lib/search/compare";
-import { COURT_DIMS, COURT_PARAM } from "@/lib/search/courts";
+import { COURT_DIMS, COURT_PARAM, courtValueLabel, NAME_DIMS } from "@/lib/search/courts";
 import { GRAINS } from "@/lib/search/periods";
 import { PROGRAMS, STATUS_GROUPS } from "@/lib/search/query";
-import { groupable, recordSet, type RecordSet } from "@/lib/search/records";
+import { groupable, HINT, recordSet, type RecordSet } from "@/lib/search/records";
 import { RECORD_SETS } from "@/lib/search/recordSets";
 
 /** Rows one answer hands the model: enough to name the first few, small enough to leave it room for the reply. */
 const ROWS = 10;
 /** Lists named for one question. */
 const LISTS = 6;
-/** Choices written out for a filter; a longer one is counted. */
+/** Choices written out for a filter, and once a value was wrong; a longer list is counted. */
 const CHOICES = 14;
+const CHOICES_AFTER_A_MISS = 60;
 /** The newest periods of a count by period. */
 const PERIODS = 36;
 /** Values of a count by one field. */
@@ -35,7 +36,7 @@ export const MasterSearchInputSchema = z.object({
   about: z.string().max(200).optional().describe('To find the list: what they want to know, in a few plain words, like "I-130s waiting by field office". The answer is the lists that fit, with their fields.'),
   list: z.string().max(60).optional().describe(`The list to read: ${PROGRAMS.join(", ")}, courts, or a key an earlier answer gave.`),
   words: z.string().max(80).optional().describe("Names to match: an employer, a law firm, a job title, a court."),
-  filters: z.string().max(600).optional().describe("Filters as a query string, from the list's own fields: state=CA&fy=2026."),
+  filters: z.string().max(600).optional().describe("Filters as a query string, from the list's own fields: state=CA&fy=2026. A range of days or numbers is 2026-01..2026-06 or 10.."),
   by: z.string().max(120).optional().describe("Count by these fields instead of listing rows, comma-joined."),
   period: z.enum(GRAINS).optional().describe("Count by period instead of listing rows."),
   compare: z.enum(PRESETS).optional().describe("Compare two periods instead."),
@@ -141,6 +142,7 @@ const MEANS: Readonly<Record<string, string>> = {
   spouse: "relatives family",
   community: "report people",
   silent: "account updates",
+  petition: "petition i140 i130 i129",
   fta0: "account updates code",
   detention: "ice detention",
 };
@@ -193,7 +195,7 @@ export function listsFor(about: string): string[] {
     .map((l) => l.key);
 }
 
-function describe(key: string): Record<string, unknown> {
+function describe(key: string, choices = CHOICES): Record<string, unknown> {
   const c = CASES.find((x) => x.key === key);
   if (c) return { list: c.key, name: c.name, filters: c.filters, countBy: c.countBy.join(",") };
   const set = recordSet(key)!;
@@ -205,12 +207,19 @@ function describe(key: string): Record<string, unknown> {
     fields: Object.fromEntries(
       fields.map((f) => {
         const all = Object.entries(f.choices ?? {});
-        const says = all.length && all.length <= CHOICES ? all.map(([v, l]) => (v === l ? v : `${v} (${l})`)).join(", ") : all.length ? "one of many codes" : f.kind;
+        const says = all.length && all.length <= choices ? all.map(([v, l]) => (v === l ? v : `${v} (${l})`)).join(", ") : all.length ? `one of ${all.length} codes, like ${all[0]![0]}` : HINT[f.kind];
         return [f.key, `${f.label}: ${says}`];
       }),
     ),
     countBy: fields.filter(groupable).map((f) => f.key).join(","),
+    sort: "a field with -asc or -desc",
   };
+}
+
+/** The filters that name nothing in a DOL, USCIS, shared or court list: the search passes over a name it doesn't know. */
+function unknownFilters(key: string, typed: URLSearchParams): string[] {
+  const known = CASES.find((c) => c.key === key)?.filters ?? {};
+  return [...new Set(typed.keys())].filter((k) => !Object.hasOwn(known, k)).map((k) => `"${k.slice(0, 40)}" isn't a filter of this list, so it was left out`);
 }
 
 // ── Asking the site's search ─────────────────────────────────────────────────
@@ -220,10 +229,25 @@ const NOT_FILTERS = ["view", "format", "page", "per", "programs", "field", "grai
 
 const isBlank = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 const slim = (row: unknown) => (row && typeof row === "object" && !Array.isArray(row) ? Object.fromEntries(Object.entries(row).filter(([, v]) => !isBlank(v))) : row);
+/** A share or an average to three places: the rest of its digits say nothing to a reader. */
+const rounded = <T>(value: T): T => JSON.parse(JSON.stringify(value), (_, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)) as T;
+
+/** Court rows with each court, judge, nationality and case type by name: the search answers its own codes. */
+async function namedCourtRows(rows: unknown[]): Promise<unknown[]> {
+  const { courtNames } = await import("@/lib/db/eoirDecisions");
+  const { names } = await courtNames();
+  const nameOf = new Map(names.map((n) => [`${n.dim} ${n.code}`, n.name]));
+  return rows.map((row) => {
+    const key = (row as { key?: Record<string, string> }).key;
+    if (!key) return row;
+    const said = Object.entries(key).map(([dim, code]) => [dim, (NAME_DIMS as readonly string[]).includes(dim) ? courtValueLabel(dim as (typeof NAME_DIMS)[number], code, nameOf.get(`${dim} ${code}`)) : code]);
+    return { ...(row as object), key: Object.fromEntries(said) };
+  });
+}
 
 /** What the search route answered, cut to what a reply needs. */
 function answerOf(body: Record<string, unknown>, counted: boolean): Record<string, unknown> {
-  const { rows, points, values, query, names, ...rest } = body as { rows?: unknown[]; points?: unknown[]; values?: unknown[]; query?: string; names?: unknown[] };
+  const { rows, points, values, query, names, refused: _said, ...rest } = body as { rows?: unknown[]; points?: unknown[]; values?: unknown[]; query?: string; names?: unknown[]; refused?: unknown };
   return {
     ...(slim(rest) as Record<string, unknown>),
     ...(rows && !counted ? { rows: rows.slice(0, ROWS).map(slim) } : {}),
@@ -256,6 +280,7 @@ export function addressFor(ask: MasterSearchInput & { list: string }): { params:
     if (ask.sort) typed.set("sort", ask.sort);
     return view(ask.compare ? "record-compare" : ask.period ? "record-series" : "records", searchAddress(set, typed, refused));
   }
+  refused.push(...unknownFilters(ask.list, typed));
   typed.set("programs", ask.list);
   if (ask.list === "courts") {
     if (ask.sort) typed.set("court_sort", ask.sort);
@@ -283,8 +308,11 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
   const res = await GET(new Request(`${SITE_URL}/api/search?${params}`, { headers: ip ? { "x-real-ip": ip } : {} }));
   const body = (await res.json()) as Record<string, unknown>;
   if (!res.ok) return { error: String(body.error ?? "The search couldn't be read just now."), fields: describe(known), suggestion: "Fix what it names and ask again, or tell the person." };
-  const answer = answerOf(body, counted);
   const said = [...refused, ...((body.refused as string[] | undefined) ?? [])];
+  // A filter that wasn't used would leave a figure for more than was asked, so none is given: the ask is made again.
+  if (said.some((s) => s.includes("left out")))
+    return { error: "Not answered: a filter wasn't understood, and without it the figure would cover more than was asked.", why: said, fields: describe(known, CHOICES_AFTER_A_MISS), suggestion: "Correct the filter and ask again." };
+  const answer = rounded(answerOf(known === "courts" && Array.isArray(body.rows) ? { ...body, rows: await namedCourtRows(body.rows) } : body, counted));
   return {
     source: recordSet(known)?.source ?? "PERM Tracker's search",
     ...answer,
