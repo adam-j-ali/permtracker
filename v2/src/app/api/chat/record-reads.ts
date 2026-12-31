@@ -19,6 +19,7 @@ import {
   readCourts,
   readJudge,
   readJudges,
+  readN400Offices,
   readStepTimes,
   readTimelines,
   readUscisAsylum,
@@ -159,6 +160,12 @@ export async function stepTimesNamed(question: string): Promise<Data[] | null> {
   const read = await Promise.all(forms.map((form) => stepTimesOf(form, FAMILY_FORMS.has(form) || FAMILY_WORDS.test(question))));
   const held = read.filter((r) => r !== null);
   return held.length ? held : null;
+}
+
+/** An office's N-400 line, with how long each step took across the country: the office's figure is for the decision alone. */
+export async function citizenshipWaits(ask: { office?: string; filed?: string }): Promise<Read> {
+  const [office, howLongEachStepTook] = await Promise.all([readN400Offices(ask), stepTimesOf("N-400", false)]);
+  return office.ok && howLongEachStepTook ? { ...office, data: { ...office.data, howLongEachStepTook: { covers: "The whole country, no one office.", ...howLongEachStepTook } } } : office;
 }
 
 async function stepTimesOf(form: string, family: boolean): Promise<Data | null> {

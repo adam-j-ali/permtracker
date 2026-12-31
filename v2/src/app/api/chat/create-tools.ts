@@ -119,6 +119,7 @@ import { settingsInWords } from '@/lib/ai/settingWords';
 import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
+import { abroadNow } from '@/lib/consular/abroadNow';
 import { readUscisForm } from '@/lib/api/formReads';
 import { findCases, findGroups, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
@@ -134,7 +135,6 @@ import {
   readAirportWaits,
   readImmigrationPrograms,
   readNextCodes,
-  readN400Offices,
   readH1bLimit,
   readLcaWages,
   readWageLevels,
@@ -145,7 +145,7 @@ import { executeWithCache, createCacheStats, type CacheableToolName } from '@/li
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
-import { accountUpdates, asTables, bulletin, consulates, courts, forModel, processingTimes, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
+import { accountUpdates, asTables, bulletin, citizenshipWaits, consulates, courts, forModel, processingTimes, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { caseForAssistant } from '@convex/lib/caseForAssistant';
@@ -686,7 +686,9 @@ export function createTools(
         chatDebug(`[Chat API] searchKnowledge result (${duration}ms):`, preview);
         chatDebug(`[Chat API] searchKnowledge context preview:`, truncateForLog(typedResult?.context || ''));
         const [guided, howLongEachStepTook] = await Promise.all([withGuides(result, params.query), stepTimesNamed(params.query)]);
-        return howLongEachStepTook && guided && typeof guided === 'object' ? { ...guided, howLongEachStepTook: asTables(howLongEachStepTook) } : guided;
+        const sayFirst = abroadNow(params.query);
+        if ((!howLongEachStepTook && !sayFirst) || !guided || typeof guided !== 'object') return guided;
+        return { ...(sayFirst ? { sayFirst } : {}), ...guided, ...(howLongEachStepTook ? { howLongEachStepTook: asTables(howLongEachStepTook) } : {}) };
       },
     },
 
@@ -963,7 +965,7 @@ AUTONOMOUS: No confirmation needed.`,
     n400Offices: {
       description: chatRecordWords.n400Offices,
       inputSchema: N400OfficesInputSchema,
-      execute: async ({ office, filed }: { office?: string; filed?: string }) => publicRecord(() => readN400Offices({ office, filed })),
+      execute: async ({ office, filed }: { office?: string; filed?: string }) => publicRecord(() => citizenshipWaits({ office, filed })),
     },
 
     borderWaits: {

@@ -10,6 +10,7 @@ const reads = {
   readCourts: vi.fn(),
   readJudge: vi.fn(),
   readJudges: vi.fn(),
+  readN400Offices: vi.fn(),
   readStepTimes: vi.fn(),
   readTimelines: vi.fn(),
   readUscisProcessingTimes: vi.fn(),
@@ -27,7 +28,7 @@ const getVisaWaits = vi.fn();
 vi.mock("@/lib/db/visaWaits", () => ({ getVisaWaits: () => getVisaWaits() }));
 
 const ok = (data: object) => ({ ok: true as const, data, meta: { source: "S", asOf: "2026-12-30", url: "https://permtracker.app/x" } });
-const { accountUpdates, asTables, bulletin, bulletinRow, consulates, courts, forModel, processingTimes, sampleStepWords, stepTimesNamed, uscisFigures } = await import("../record-reads");
+const { accountUpdates, asTables, bulletin, bulletinRow, citizenshipWaits, consulates, courts, forModel, processingTimes, sampleStepWords, stepTimesNamed, uscisFigures } = await import("../record-reads");
 
 beforeEach(() => Object.values(reads).forEach((f) => f.mockReset()));
 
@@ -114,6 +115,14 @@ describe("figures that come with an answer so none is made up", () => {
     // A step with no middle yet is left out, never given as a time.
     expect((found!.ourReceiptSample as { says: string[] }).says).toHaveLength(1);
     expect(await stepTimesNamed("can I travel")).toBeNull();
+  });
+
+  it("sends each N-400 step's time with an office's answer, named as the whole country's", async () => {
+    reads.readN400Offices.mockResolvedValue(ok({ office: "Houston" }));
+    reads.readStepTimes.mockResolvedValue(ok({ watchingDays: 35, steps: [{ ...step, to: "interview", toLabel: "Interview", medianDays: 21 }] }));
+    reads.readTimelines.mockResolvedValue(ok({ steps: [] }));
+    const r = await citizenshipWaits({ office: "Houston" });
+    expect(r.ok && r.data).toMatchObject({ office: "Houston", howLongEachStepTook: { covers: "The whole country, no one office.", form: "N-400" } });
   });
 
   it("gives the I-140's denied share, and people's evidence requests only where enough were asked", async () => {
