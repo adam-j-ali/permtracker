@@ -107,8 +107,6 @@ export default async function VisaWaitTimesPage() {
   const longest = longestWait(work);
   const groups = FEATURED.map((g) => ({ country: g.country, cells: countryWaits(work, g.country) })).filter((g) => g.cells.length > 0);
   const india = groups.find((g) => g.country === "India")?.cells ?? [];
-  const indiaShown = india.filter((c) => waitBarDays(c) !== null);
-  const indiaLong = [...indiaShown].sort((a, b) => (waitBarDays(b) ?? 0) - (waitBarDays(a) ?? 0))[0] ?? null;
   const quick = work.filter(isQuickWork).length;
   const noFigure = work.filter((c) => waitBarDays(c) === null).length;
   const slots = monthSlots(data.readings);
@@ -136,6 +134,7 @@ export default async function VisaWaitTimesPage() {
       return { post, country: entry.country, href: countryWaitHref(entry.country), waits: { work: wait("work"), student: wait("student"), visitor: wait("visitor") } };
     }),
   );
+  const trend = quickMoved(data.history, quick, reading);
   const cards = CARD_COUNTRIES.flatMap((country) => {
     const cells = countryWaits(work, country).filter((c) => waitBarDays(c) !== null);
     const ordered = [...cells].sort((a, b) => (waitBarDays(a) ?? 0) - (waitBarDays(b) ?? 0));
@@ -153,25 +152,17 @@ export default async function VisaWaitTimesPage() {
           How long until the next visa interview at every U.S. embassy and consulate, from the State Department&apos;s
           own table, as it updated it on {readingDate}.
         </p>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          These waits are for visitor, student and work visas. State&apos;s table has no immigrant visa column. For a
-          green card through a consulate,{" "}
-          <Link href="/consular-posts" className="link">
-            see where each consulate stands
-          </Link>
-          .
-        </p>{" "}
       </header>{" "}
       <section id="waits" aria-label="Months to the next interview" className="mt-8">
         <h2 className={SECTION_TITLE}>How long is the wait where you are?</h2>{" "}
         <div className="mt-5">
-          <WaitExplorer posts={explorerPosts} />
+          <WaitExplorer posts={explorerPosts} quickTrend={trend ? <TrendChip trend={trend} /> : null} />
         </div>{" "}
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-soft">
-          {`${quick} of ${work.length} have a work-visa interview within 15 days.`}{" "}
-          {quickMoved(data.history, quick, reading) ? <TrendChip trend={quickMoved(data.history, quick, reading)!} /> : null}
-        </p>
       </section>{" "}
+      <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
+        These waits are for visitor, student and work visas. State&apos;s table has no immigrant visa column, so
+        green card interviews are on their own page.
+      </p>{" "}
       <NextTool href="/consular-posts">Green card interviews by consulate</NextTool>{" "}
       {cards.length > 0 ? (
         <ul className="mt-10 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
@@ -186,7 +177,7 @@ export default async function VisaWaitTimesPage() {
                 <Link href={countryWaitHref(c.country)} className="link mt-2 inline-flex min-h-11 items-center">
                   {`Every wait in ${c.country}`}
                 </Link>
-              </li>
+              </li>{" "}
             </Fragment>
           ))}
         </ul>
@@ -241,7 +232,7 @@ export default async function VisaWaitTimesPage() {
         <PageSection
           id="india"
           title="How India's consulates moved" foldOnPhone foldOnWide
-          foldLine={indiaLong ? `${indiaLong.post} has India's longest wait: ${waitWords(indiaLong)}.` : "Each consulate's wait, month by month."}
+          foldLine={`Each consulate's wait, month by month from ${monthYear(slots[0]!.month) ?? slots[0]!.month}.`}
           lede={`The next work-visa interview at each, month by month from ${monthYear(slots[0]!.month) ?? slots[0]!.month}.`}
         >
           <SearchParamsBoundary>

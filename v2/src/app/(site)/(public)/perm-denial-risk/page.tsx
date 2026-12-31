@@ -537,6 +537,7 @@ export default async function PermDenialRiskPage() {
                     label="Cases denied out of every 100, by fiscal year"
                     unit="denied in 100"
                     nameEach
+                    showMax={false}
                     format={(v) => inHundred(v / 100)}
                     columns={byYear.map((r) => ({
                       key: r.bucket,

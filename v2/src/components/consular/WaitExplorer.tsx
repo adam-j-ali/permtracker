@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { ChartTips } from "@/components/data/ChartTips";
@@ -31,7 +31,11 @@ const LONGEST = 10;
  * The next interview, by consulate: the world's longest and the ones that can see you within 15 days, until a country
  * is picked; then that country's consulates, shortest first. One row of visa kinds moves both.
  */
-export function WaitExplorer({ posts }: { posts: readonly WaitPost[] }) {
+export function WaitExplorer({ posts, quickTrend }: {
+  posts: readonly WaitPost[];
+  /** How the count of quick work-visa consulates moved, under their marks. */
+  quickTrend: ReactNode;
+}) {
   const [country, setCountry] = useState("");
   const [kind, setKind] = useState<WaitExplorerKind>("work");
   const countries = [...new Set(posts.map((p) => p.country))].sort((a, b) => a.localeCompare(b));
@@ -98,7 +102,8 @@ export function WaitExplorer({ posts }: { posts: readonly WaitPost[] }) {
                 ))}
               </ul>
             </ChartTips>{" "}
-            <p className="mt-3 text-base text-muted-foreground">{`Each mark is one consulate of ${posts.length}. Tap one for its name.`}</p>
+            <p className="mt-3 text-base text-muted-foreground">{`Each mark is one consulate of ${posts.length}. Tap one for its name.`}</p>{" "}
+            {kind === "work" ? <div className="mt-2">{quickTrend}</div> : null}
           </div>
         </div>
       )}
