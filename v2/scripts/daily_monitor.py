@@ -558,7 +558,7 @@ def audit_lines(audit: dict, shipped: dict[str, dict], warns: list[str], lines: 
     return ", and pnpm audit finds only accepted advisories in what the site ships"
 
 
-def advisory_verdicts(found: dict[str, dict], now: dt.datetime, published, fails: list[str], warns: list[str],
+def advisory_verdicts(found: dict[tuple[str, str], dict], now: dt.datetime, published, fails: list[str], warns: list[str],
                       lines: list[str]) -> None:
     """Each open advisory by what can be done about it today: an accepted one is a note until its date passes; a fix
     still inside the wait for new releases (release_wait) warns and names the day it can go in; one that could have
@@ -566,7 +566,7 @@ def advisory_verdicts(found: dict[str, dict], now: dt.datetime, published, fails
     time, or None. Advisories one version fixes share a line."""
     today = now.date().isoformat()
     by_fix: dict[tuple[str, str | None], list[str]] = {}
-    for gid, a in sorted(found.items()):
+    for (gid, _), a in sorted(found.items()):
         accepted = ACCEPTED_ADVISORIES.get(gid)
         if not accepted:
             by_fix.setdefault((a["module"], a.get("fixed")), []).append(f"{a['severity']} {gid}")
@@ -577,6 +577,8 @@ def advisory_verdicts(found: dict[str, dict], now: dt.datetime, published, fails
         else:
             lines.append(f"{a['module']} ({gid}) accepted until {until}: {why}")
     wait = release_wait() if any(fixed for _, fixed in by_fix) else dt.timedelta()
+    # One line a package for what can go in today and one for what can't yet: the newest of its fixes covers the rest.
+    due: dict[tuple[str, bool], list[tuple[tuple[int, ...], str, dt.datetime, list[str]]]] = {}
     for (module, fixed), ids in by_fix.items():
         what = f"{plural(len(ids))}: {', '.join(ids)}"
         if not fixed:
@@ -587,9 +589,14 @@ def advisory_verdicts(found: dict[str, dict], now: dt.datetime, published, fails
         if out is None:
             warns.append(f"{module} {fixed} fixes {what}, and the registry didn't say when it was published.")
             continue
-        ready = out + wait
+        order = tuple(int(n) for n in re.findall(r"\d+", fixed)[:3])
+        due.setdefault((module, out + wait > now), []).append((order, fixed, out + wait, ids))
+    for (module, waits), fixes in due.items():
+        _, fixed, ready, _ = max(fixes)
+        ids = [i for f in fixes for i in f[3]]
+        what = f"{plural(len(ids))}: {', '.join(ids)}"
         day = ready.astimezone(ET).strftime("%a %b %-d")
-        if ready > now:
+        if waits:
             warns.append(f"{module} {fixed} can go in {day}, when its {wait.days}-day wait ends: update it then "
                          f"({what}).")
         else:
@@ -629,7 +636,8 @@ def security_verdict(scanning, dependabot, prs, now: dt.datetime, audit: dict | 
             loc = ((a.get("most_recent_instance") or {}).get("location") or {})
             lines.append(f"#{a.get('number')} {(a.get('rule') or {}).get('id', '?')} at "
                          f"{loc.get('path', '?')}:{loc.get('start_line', '?')}")
-    found: dict[str, dict] = {}
+    # By advisory and package: one advisory can name two packages, each with its own fix.
+    found: dict[tuple[str, str], dict] = {}
     if isinstance(dependabot, str):
         warns.append(f"Dependabot alerts couldn't be read ({dependabot}).")
     else:
@@ -637,9 +645,9 @@ def security_verdict(scanning, dependabot, prs, now: dt.datetime, audit: dict | 
             advisory = a.get("security_advisory") or {}
             fix = (a.get("security_vulnerability") or {}).get("first_patched_version") or {}
             gid = str(advisory.get("ghsa_id") or f"alert #{a.get('number')}")
-            found[gid] = {"severity": str(advisory.get("severity") or "unknown").lower(),
-                          "module": str(((a.get("dependency") or {}).get("package") or {}).get("name", "?")),
-                          "fixed": fix.get("identifier")}
+            module = str(((a.get("dependency") or {}).get("package") or {}).get("name", "?"))
+            found[gid, module] = {"severity": str(advisory.get("severity") or "unknown").lower(), "module": module,
+                                  "fixed": fix.get("identifier")}
     if isinstance(prs, str):
         lines.append(f"Dependabot's update pull requests couldn't be read ({prs}).")
     elif prs:
@@ -652,7 +660,8 @@ def security_verdict(scanning, dependabot, prs, now: dt.datetime, audit: dict | 
                      + "; ".join(f"#{pr.get('number')} {pr.get('title', '')[:70]}" for pr in prs[:4]))
     shipped: dict[str, dict] = {}
     audit_tail = audit_lines(audit, shipped, warns, lines) if audit is not None else ""
-    advisory_verdicts({**found, **shipped}, now, published, fails, warns, lines)
+    found.update({(gid, a["module"]): a for gid, a in shipped.items()})
+    advisory_verdicts(found, now, published, fails, warns, lines)
     fine = "no open code-scanning or Dependabot alerts" + audit_tail
     if isinstance(prs, list) and prs:
         fine += f", {len(prs)} update pull request{'s' if len(prs) != 1 else ''} waiting"
