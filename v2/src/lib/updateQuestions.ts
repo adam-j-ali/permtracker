@@ -19,7 +19,7 @@ export function numberQuestions({ i485, silent, fta0 }: { i485: UpdateFigures | 
     out.push({
       id: "before-approval",
       q: "How many silent updates before an I-485 approval?",
-      a: `The middle was ${formatInt(until.median)} account updates, silent ones and codes together, and half noted ${formatInt(until.p25)} to ${formatInt(until.p75)}: ${formatInt(until.n)} people approved, counted ${longDate(i485.asOf)}. It isn't a target, and an update doesn't mean an approval is near.`,
+      a: `The middle was ${formatInt(until.median)} account ${until.median === 1 ? "update" : "updates"}, silent ones and codes together, and half noted ${formatInt(until.p25)} to ${formatInt(until.p75)}: ${formatInt(until.n)} people approved, counted ${longDate(i485.asOf)}. People note only some of theirs, and an update doesn't mean an approval is near.`,
     });
   }
   if (silent?.gap) {
