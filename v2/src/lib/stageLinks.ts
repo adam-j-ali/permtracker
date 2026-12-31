@@ -111,7 +111,7 @@ const ENTRIES: Record<Stage, Entry> = {
   family: { name: "Family petition", box: "receipt", before: null, next: ["/visa-bulletin/family"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   // A family line waits after its I-130, never an I-140; the page carries its own alert form, so its closing box is the receipt's.
   familyVisa: { name: "Visa availability", box: "receipt", before: "/uscis-processing-times/i-130", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/cspa-age-calculator", alert: ALERT.familyBulletin, also: ["/nvc-waiting-list", "/green-card-timelines"] },
-  nonimmigrant: { name: "Work visa at USCIS", box: "receipt", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.receipt, also: ["/uscis-case-status"] },
+  nonimmigrant: { name: "Visa at USCIS", box: "receipt", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   dol: { name: "Other DOL filings", box: "dol", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.perm, also: ["/lca-wages", "/pwd-cases"] },
   students: { name: "Students and OPT", box: "receipt", before: null, next: ["/h1b-lottery-odds"], tool: "/tools/cap-gap-calculator", alert: ALERT.receipt },
   asylum: { name: "Asylum", box: "receipt", before: null, next: ["/uscis-processing-times/i-485"], tool: "/tools/asylum-clock", alert: ALERT.receipt, also: ["/uscis-processing-times/i-589", "/immigration-courts", "/tools/annual-asylum-fee"] },
@@ -171,6 +171,8 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-(processing-times|case-status|decisions)\/(i-129|i-129cw|i-539|i-102)$/, "nonimmigrant"],
   // H-4 is filed at USCIS too, for the same reason.
   [/^\/h-4-visa$/, "nonimmigrant"],
+  // A re-entry permit is a green card holder's.
+  [/^\/reentry-permit-processing-time$/, "after"],
   // Coming back through an airport or a land crossing is a visa holder's step, not one of DOL's filings their menu
   // group reads as.
   [/^\/(airport|border)-wait-times(\/|$)/, "nonimmigrant"],
@@ -219,10 +221,17 @@ const VISA_TIME_ADDRESSES: ReadonlySet<string> = new Set([VISA_TIMES_PAGE, ...Ob
 export function stageForPath(pathname: string): Stage | null {
   const path = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
   if (path === OVERVIEW.href) return "road";
-  if (VISA_TIME_ADDRESSES.has(path)) return "nonimmigrant";
   for (const [re, stage] of BY_ADDRESS) if (re.test(path)) return stage;
+  if (VISA_TIME_ADDRESSES.has(path)) return "nonimmigrant";
   const section = sectionForPath(path);
   return section ? BY_GROUP[section.group] : null;
+}
+
+/** A trip's pages (the line at an airport or a land crossing) sit beside a visa but are no step of it, so none draws "You're here". */
+const TRIP_PAGES = /^\/(airport|border)-wait-times(\/|$)/;
+
+export function drawsStageRoad(pathname: string): boolean {
+  return !TRIP_PAGES.test(pathname);
 }
 
 /** The box a page ends with: its step's, or the PERM case box off the data pages. */
