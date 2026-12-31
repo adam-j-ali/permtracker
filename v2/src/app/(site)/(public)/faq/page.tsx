@@ -23,7 +23,7 @@ import { getPermBoard } from "@/lib/db/board";
 import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { softFail } from "@/lib/softRead";
-import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -180,6 +180,13 @@ const faqData = [
   },
 ];
 
+/** The three asked most: open under the search box, and left out of their groups below so no answer prints twice. */
+const MOST_ASKED = [
+  "How long does the PERM process take?",
+  "Is there any way to check my PERM status myself?",
+  "How long do I have to file the I-140 after PERM certification?",
+];
+
 const LEARN_MORE = [
   { href: "/blog/what-is-perm-labor-certification", label: "What's PERM?", note: "the whole process, start to finish" },
   { href: "/blog/perm-processing-times-2026", label: "Processing times in 2026", note: "where DOL's queue stands" },
@@ -212,7 +219,12 @@ export default async function FAQPage() {
   }));
   // Flatten all FAQ items for structured data
   const allFAQs = faq.flatMap((section) => section.items);
-  const groups = faq.map((section) => ({ ...section, id: groupId(section.category) }));
+  const mostAsked = MOST_ASKED.flatMap((q) => allFAQs.filter((i) => i.question === q));
+  const groups = faq.map((section) => ({
+    ...section,
+    id: groupId(section.category),
+    items: section.items.filter((i) => !MOST_ASKED.includes(i.question)),
+  }));
   const { '@context': _1, ...faqSchema } = getFAQPageSchema(allFAQs);
   const schemas = { '@context': 'https://schema.org', '@graph': [faqSchema] };
 
@@ -238,7 +250,23 @@ export default async function FAQPage() {
                 and the data (PostHog, 30 days to Oct 6 2026). */}
             <UniversalCaseBox className="mt-8 max-w-2xl" source="faq" />
           </div>{" "}
-          <nav aria-label="Main tools" className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
+          <section aria-labelledby="most-asked" className="lg:col-span-2 lg:row-start-2">
+            <h2 id="most-asked" className={SECTION_TITLE}>
+              Most asked questions
+            </h2>{" "}
+            <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
+              {mostAsked.map((i) => (
+                <Fragment key={i.question}>
+                  {" "}
+                  <div className="border-2 border-border bg-tint p-4">
+                    <h3 className="font-heading text-lg font-bold leading-snug">{keepWhole(i.question)}</h3>{" "}
+                    <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(i.answer)}</p>
+                  </div>
+                </Fragment>
+              ))}
+            </div>
+          </section>{" "}
+          <nav aria-label="Main tools" className="grid grid-cols-2 gap-3 lg:col-start-2 lg:row-start-1 [&>*]:min-w-0">
             {START_LINKS.map((l) => (
               <Fragment key={l.href}>
                 {" "}

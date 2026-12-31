@@ -7,11 +7,9 @@ import type { Metadata } from "next";
 import { CourtNextStep } from "@/components/courts/CourtNextStep";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
-import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { BarRows } from "@/components/data/BarRows";
+import { BarRows, StackedBar } from "@/components/data/BarRows";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { JudgesExplorer } from "@/components/courts/JudgesExplorer";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
@@ -24,9 +22,9 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { courtNames } from "@/lib/db/eoirDecisions";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { APPEALS_PATH } from "@/lib/eoirAppeals";
-import { COURTS_PATH, fiscalYears, outcomeRows, shownCourts } from "@/lib/eoirCourts";
+import { COURTS_PATH, fiscalYears, outcomeRows, RELIEF_OR_PROTECTION, shownCourts } from "@/lib/eoirCourts";
 import { JUDGES_PATH, judgeHref, MIN_SHARE_DECISIONS, packJudges, shownJudges } from "@/lib/eoirJudges";
-import { formatInt, formatShare } from "@/lib/format";
+import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -35,7 +33,6 @@ import { longDate } from "@convex/lib/months";
 import { PhonePart } from "@/components/ui/phone-part";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
-import { SplitBar } from "@/components/data/FigureVisual";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
@@ -85,7 +82,14 @@ export default async function ImmigrationJudgesPage() {
   const decisions = judges.reduce((a, j) => a + j.decisions, 0);
   const sorted = judges.map((j) => j.decisions).sort((a, b) => a - b);
   const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : 0;
-  const removedNational = outcomeRows(courtsDoc.national.outcomes)[0]?.share ?? null;
+  // Every decision at every court, three ways: something granted, ordered removed, or ended another way.
+  const ended = outcomeRows(courtsDoc.national.outcomes);
+  const endedCount = (keep: (key: (typeof ended)[number]["key"]) => boolean) => ended.filter((o) => keep(o.key)).reduce((a, o) => a + o.n, 0);
+  const endings = [
+    { key: "granted", label: "Relief or protection granted", value: endedCount((k) => RELIEF_OR_PROTECTION.has(k)) },
+    { key: "removed", label: "Ordered removed", value: endedCount((k) => k === "removal") },
+    { key: "other", label: "Another ending", value: endedCount((k) => k !== "removal" && !RELIEF_OR_PROTECTION.has(k)) },
+  ];
   // Every judge and every year they decided in, packed for the table (packJudges).
   const packed = packJudges(judges, courtOf, doc.fy);
 
@@ -113,55 +117,34 @@ export default async function ImmigrationJudgesPage() {
         <AnswerShare line={answer} path="/immigration-judges" />
       </header>{" "}
       <CourtNextStep first="judge" revalidate={revalidate} className="mt-6 max-w-3xl" />{" "}
-      <FigureRow className="mt-10">
-        <Figure
-          kind="measured"
-          tone="ink"
-          label={`Judges deciding cases in FY${fy}`}
-          icon={<UserListIcon weight="bold" />}
-          value={formatInt(judges.length)}
-          note={`in EOIR's file dated ${asOf}`}
+      <section aria-labelledby="endings-title" className="mt-10 max-w-3xl">
+        <h2 id="endings-title" className={SECTION_TITLE}>{`How cases ended at every court, FY${courtsDoc.fy}`}</h2>{" "}
+        <StackedBar
+          className="mt-4"
+          label={`How FY${courtsDoc.fy} removal cases ended at every court`}
+          segments={endings}
+          tones={["bg-chart-green", "bg-chart-red", "bg-chart-purple"]}
         />{" "}
-        <Figure
-          kind="measured"
-          label={`Decisions in FY${fy}`}
-          icon={<GavelIcon weight="bold" className="text-primary-text" />}
-          value={formatInt(decisions)}
-          note="in removal cases, by the judges listed here"
-        />{" "}
-        <Figure
-          kind="measured"
-          label="Decisions by the middle judge"
-          icon={<ScalesIcon weight="bold" className="text-primary-text" />}
-          value={formatInt(median)}
-          note={`half the judges decided more in FY${fy}, half fewer`}
-        />{" "}
-        {removedNational !== null ? (
-          <Figure
-            kind="measured"
-            label="Ordered removed"
-            icon={<GavelIcon weight="bold" className="text-primary-text" />}
-            value={formatShare(removedNational)}
-            visual={
-              <SplitBar
-                parts={[
-                  { value: removedNational, tone: "info" },
-                  { value: 1 - removedNational, tone: "none" },
-                ]}
-                label={`${formatShare(removedNational)} of FY${fy} decisions ordered the person removed`}
-              />
-            }
-            note={`of every FY${fy} decision, at every court`}
-          />
-        ) : null}
-      </FigureRow>{" "}
+        <p className="mt-1 text-sm text-muted-foreground">{`From EOIR's case file dated ${asOf}.`}</p>
+      </section>{" "}
+      <section aria-labelledby="judges-title" className="mt-12">
+        <h2 id="judges-title" className={SECTION_TITLE}>
+          Every judge: search, filter, sort and download
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          {`Each judge's decisions in removal cases and how they ended, with the court where they decided the most. Sort any column, filter by court, and download the rows you see. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
+        </p>{" "}
+        <div className="mt-5">
+          <JudgesExplorer data={packed} newestFy={doc.fy} />
+        </div>
+      </section>{" "}
       <section aria-labelledby="busiest-title" className="mt-12">
         <h2 id="busiest-title" className={SECTION_TITLE}>
           {`The ${busiest.length} judges with the most decisions`}
         </h2>{" "}
         {busiest[0] ? (
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-            {`${busiest[0].display} decided the most removal cases in FY${fy}: ${formatInt(busiest[0].decisions)}.`}
+            {`${busiest[0].display} decided the most removal cases in FY${fy}: ${formatInt(busiest[0].decisions)}. Half the judges listed here decided more than ${formatInt(median)}, half fewer.`}
           </p>
         ) : null}{" "}
         <BarRows
@@ -183,17 +166,6 @@ export default async function ImmigrationJudgesPage() {
           }))}
         />{" "}
         <ListPages listId="busiest-judges" total={busiest.length} perPage={busiest.length} phonePerPage={5} paramKey="busiest" noun="judges" />
-      </section>{" "}
-      <section aria-labelledby="judges-title" className="mt-12">
-        <h2 id="judges-title" className={SECTION_TITLE}>
-          Every judge: search, filter, sort and download
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          {`Each judge's decisions in removal cases and how they ended, with the court where they decided the most. Sort any column, filter by court, and download the rows you see. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
-        </p>{" "}
-        <div className="mt-5">
-          <JudgesExplorer data={packed} newestFy={doc.fy} />
-        </div>
       </section>{" "}
             <PhonePart title="Judges by nationality and representation" line={nationalities.length > 0 ? `${formatInt(nationalities.length)} countries, with or without a representative.` : "With or without a representative."} className="mt-12 sm:mt-0">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">

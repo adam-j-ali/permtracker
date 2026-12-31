@@ -1,4 +1,4 @@
-import { isComplete, widestStep, RUNG_LABEL, type Ladder, type Rung } from "@/lib/wageLadder";
+import { isComplete, widestStep, type Ladder, type Rung } from "@/lib/wageLadder";
 import { formatDollars } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MoreText } from "@/components/data/MoreText";
@@ -27,8 +27,16 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * naming whichever states happened to qualify when it was written.
  */
 
-/** "the median", "the 25th percentile". */
-const rungWords = (r: Rung) => (r === "p50" ? "the median" : `the ${RUNG_LABEL[r]} percentile`);
+/** A rung in everyday words, as the sentence says it: "between the middle wage and the wage 1 in 4 is over". */
+const RUNG_WORDS: Record<Rung, string> = {
+  p5: "the wage 1 in 20 is under",
+  p10: "the wage 1 in 10 is under",
+  p25: "the wage 1 in 4 is under",
+  p50: "the middle wage",
+  p75: "the wage 1 in 4 is over",
+  p90: "the wage 1 in 10 is over",
+  p95: "the wage 1 in 20 is over",
+};
 
 /** Below this the rungs climb evenly enough that a median describes the set. */
 export const SPLIT_RATIO = 2.5;
@@ -60,8 +68,8 @@ export function SplitLadderNote({
       <p className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
         In a few rows the pay jumps instead of climbing, which is what two groups of jobs
         sharing one row looks like. {keepWhole(first.ladder.label)} rises{" "}
-        {first.step.ratio.toFixed(1)} times between {rungWords(first.step.from)} and{" "}
-        {rungWords(first.step.to)}, from{" "}
+        {first.step.ratio.toFixed(1)} times between {RUNG_WORDS[first.step.from]} and{" "}
+        {RUNG_WORDS[first.step.to]}, from{" "}
         {formatDollars(first.ladder[first.step.from] as number)} to{" "}
         {formatDollars(first.ladder[first.step.to] as number)}
         {split.length > 1 ? (

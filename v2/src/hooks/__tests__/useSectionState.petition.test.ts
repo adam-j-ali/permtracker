@@ -39,3 +39,33 @@ describe("useSectionState: a case with no PERM", () => {
     expect(result.current.sectionStates.pwd.isOpen).toBe(true);
   });
 });
+
+describe("useSectionState: where a saved case opens", () => {
+  const opened = (c: Partial<CaseFormData>, saved: Record<string, unknown> | undefined = {}) => {
+    const { sectionStates } = renderHook(() => useSectionState(base(c), saved)).result.current;
+    return Object.entries(sectionStates).filter(([, s]) => s.isOpen).map(([name]) => name);
+  };
+
+  it("opens the section it has reached, and only that one", () => {
+    expect(opened({ ebCategory: "EB-3-skilled" })).toEqual(["pwd"]);
+    expect(opened({ ebCategory: "EB-3-skilled", pwdFilingDate: "2026-01-05" })).toEqual(["pwd"]);
+    expect(opened({ ebCategory: "EB-3-skilled", eta9089FilingDate: "2026-01-05" })).toEqual(["eta9089"]);
+    expect(opened({ ebCategory: "EB-3-skilled", i140FilingDate: "2026-06-05" })).toEqual(["i140"]);
+  });
+
+  it("opens the next section once the one it has reached is complete", () => {
+    expect(opened({ ebCategory: "EB-3-skilled", eta9089FilingDate: "2025-01-05", eta9089CertificationDate: "2026-01-05" })).toEqual(["i140"]);
+    expect(opened({ ebCategory: "EB-2-NIW", i140FilingDate: "2025-01-05", i140ApprovalDate: "2026-01-05" })).toEqual(["greenCard"]);
+  });
+
+  it("still opens the next section for a date typed into it", () => {
+    const { result, rerender } = renderHook((c: Partial<CaseFormData>) => useSectionState(base({ ebCategory: "EB-3-skilled", pwdFilingDate: "2026-01-05", ...c }), {}), { initialProps: {} });
+    expect(result.current.sectionStates.recruitment.isOpen).toBe(false);
+    rerender({ pwdDeterminationDate: "2026-06-05" });
+    expect(result.current.sectionStates.recruitment.isOpen).toBe(true);
+  });
+
+  it("opens a new case at its road's first section, whatever was typed ahead", () => {
+    expect(renderHook(() => useSectionState(base({ ebCategory: "EB-3-skilled", i140FilingDate: "2026-06-05" }))).result.current.sectionStates.pwd.isOpen).toBe(true);
+  });
+});

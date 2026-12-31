@@ -32,6 +32,7 @@ import {
   hasGreenCardDates,
   isFamilyBased,
   caseRoadOf,
+  type CaseRoad,
   needsLaborCertification,
 } from "@/lib/perm";
 
@@ -274,148 +275,196 @@ function getGreenCardSummary(values: Partial<CaseFormData>): string | undefined 
   return parts.length > 0 ? parts.join(", ") : undefined;
 }
 
+/** Every section's state from the form's own values: what's open is the caller's. */
+function sectionStatesOf(
+  values: Partial<CaseFormData>,
+  expanded: Record<SectionName, boolean>,
+  dolCertified: boolean,
+): Record<SectionName, SectionState> {
+  const eta9089Window = getETA9089WindowStatus(values);
+
+  // PWD Section - Always enabled
+  const pwdComplete = isPWDComplete(values);
+  const pwdState = createSectionState({ isOpen: expanded.pwd, isEnabled: true, isComplete: pwdComplete, summary: getPWDSummary(values) });
+
+  // Recruitment Section - Needs PWD determination date
+  const recruitmentEnabled = !!values.pwdDeterminationDate;
+  const recruitmentComplete = isBasicRecruitmentComplete(values) && isProfessionalRecruitmentComplete(values);
+  const recruitmentState = createSectionState({
+    isOpen: expanded.recruitment,
+    isEnabled: recruitmentEnabled,
+    disabledReason: !recruitmentEnabled ? 'Enter PWD determination date first' : undefined,
+    isComplete: recruitmentComplete,
+    summary: getRecruitmentSummary(values),
+  });
+
+  // Professional Section - Enabled when recruitment is enabled
+  const professionalState = createSectionState({
+    isOpen: expanded.professional,
+    isEnabled: recruitmentEnabled,
+    disabledReason: !recruitmentEnabled ? 'Complete PWD section first' : undefined,
+  });
+
+  // ETA 9089 Section - Needs complete recruitment + 30-day window open, or a
+  // filing already made, by its day or its number: a filed case's window closing behind it, or a denial,
+  // doesn't lock the section that records what DOL did with it.
+  const etaFiled = eta9089Filed(values as FiledInput);
+  const eta9089Enabled = etaFiled || (recruitmentComplete && eta9089Window.isOpen);
+
+  let eta9089DisabledReason: string | undefined;
+  let eta9089StatusInfo: string | undefined;
+
+  const reviewDue = denialReviewDeadline(values);
+  const cantFile = cantFileLine(values);
+  if (etaFiled) {
+    if (reviewDue) {
+      eta9089StatusInfo = `${reviewDue.kind === "review" ? "Reconsideration or BALCA review" : "BALCA review"} due ${fmtDate(reviewDue.date)}`;
+    }
+  } else if (cantFile) {
+    eta9089DisabledReason = cantFile;
+  } else if (!recruitmentComplete) {
+    eta9089DisabledReason = 'Complete all recruitment activities first';
+  } else if (!eta9089Window.isOpen && eta9089Window.daysUntilOpen && eta9089Window.daysUntilOpen > 0) {
+    eta9089DisabledReason = `30-day waiting period: ${eta9089Window.daysUntilOpen} days remaining`;
+    eta9089StatusInfo = `Opens ${fmtDate(eta9089Window.opensOn)}, ${eta9089Window.daysUntilOpen}d remaining`;
+  } else if (eta9089Window.isOpen) {
+    // The window's last day is still open: 0 days left means it closes today, never that it has closed.
+    eta9089StatusInfo =
+      (eta9089Window.daysRemaining ?? 0) > 0 ? `Window closes in ${eta9089Window.daysRemaining}d` : "Window closes today";
+  }
+
+  const eta9089Complete = isETA9089Complete(values);
+  const eta9089State = createSectionState({
+    isOpen: expanded.eta9089,
+    isEnabled: eta9089Enabled,
+    disabledReason: eta9089DisabledReason,
+    statusInfo: eta9089StatusInfo,
+    isComplete: eta9089Complete,
+    summary: getETA9089Summary(values),
+  });
+
+  // I-140 Section - Needs the certification: its day, or DOL's own answer while the day is still blank. A category
+  // that needs no labor certification opens with neither.
+  const i140Enabled = !needsLaborCertification(values) || !!values.eta9089CertificationDate || dolCertified || i140Filed(values as FiledInput);
+  const i140Complete = isI140Complete(values);
+  const i140State = createSectionState({
+    isOpen: expanded.i140,
+    isEnabled: i140Enabled,
+    disabledReason: !i140Enabled ? 'Enter ETA 9089 certification date first' : undefined,
+    statusInfo:
+      dolCertified && needsLaborCertification(values) && !values.eta9089CertificationDate && !i140Filed(values as FiledInput)
+        ? 'Certified, says DOL. Add the certification date for the last day to file.'
+        : undefined,
+    isComplete: i140Complete,
+    summary: getI140Summary(values),
+  });
+
+  // I-130 Section - a family case's petition: its first section, always there for it.
+  const i130State = createSectionState({
+    isOpen: expanded.i130,
+    isEnabled: true,
+    isComplete: isI130Complete(values),
+    summary: getI130Summary(values),
+  });
+
+  // Green card Section - past the petition: open once the I-140 (or a family case's I-130) is filed, since the
+  // I-485 can go in beside it, or once any of its own fields is there. Complete when the card arrived.
+  const familyCase = isFamilyBased(values);
+  const petitionFiled = familyCase ? i130Filed(values as FiledInput) : i140Filed(values as FiledInput);
+  const greenCardEnabled = petitionFiled || !!values.greenCardPath || hasGreenCardDates(values);
+  const greenCardState = createSectionState({
+    isOpen: expanded.greenCard,
+    isEnabled: greenCardEnabled,
+    disabledReason: !greenCardEnabled
+      ? familyCase ? 'Enter the I-130 filing date first' : 'Enter the I-140 filing date first'
+      : undefined,
+    isComplete: !!values.cardReceivedDate,
+    summary: getGreenCardSummary(values),
+  });
+
+  // Notes Section - Always enabled, never "completes"
+  const notesState = createSectionState({ isOpen: expanded.notes, isEnabled: true });
+
+  return {
+    pwd: pwdState,
+    recruitment: recruitmentState,
+    professional: professionalState,
+    eta9089: eta9089State,
+    i140: i140State,
+    i130: i130State,
+    greenCard: greenCardState,
+    notes: notesState,
+  };
+}
+
+const ALL_SHUT: Record<SectionName, boolean> = {
+  pwd: false, recruitment: false, professional: false, eta9089: false, i140: false, i130: false, greenCard: false, notes: false,
+};
+
+/**
+ * The stages a case moves through, in order: the form's progress counts these. The green card counts once its
+ * section opens, so a case tracked to its I-140 isn't shown one section short forever.
+ */
+const PERM_FORM_STAGES = ["pwd", "recruitment", "eta9089", "i140"] as const;
+
+/** A family-based case's stages: the relative's I-130, then the green card once its section opens. */
+const FAMILY_FORM_STAGES = ["i130"] as const;
+
+/** Each road's stages (convex/lib/perm/greenCard.ts): a case whose category needs no labor certification starts at its I-140. */
+export const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
+  perm: PERM_FORM_STAGES,
+  petition: ["i140"],
+  family: FAMILY_FORM_STAGES,
+  // Asylum is the person's own road (the case page), never a form a case manager makes; its green card steps follow.
+  asylum: ["greenCard"],
+  // So are TPS, DACA, naturalization, the person's own O-1 and OPT, and the I-751 (convex/lib/tps.ts, daca.ts,
+  // naturalization.ts, o1Road.ts, optRoad.ts, i751Road.ts): their steps are edited on the person's own case page alone.
+  tps: ["greenCard"],
+  daca: ["greenCard"],
+  n400: ["greenCard"],
+  o1: ["greenCard"],
+  opt: ["greenCard"],
+  i751: ["greenCard"],
+  h4: ["greenCard"],
+  k1: ["greenCard"],
+  // So is a case on any other form.
+  other: ["greenCard"],
+};
+
+/**
+ * The section a saved case is at: the furthest one holding something, or the next one it can fill once that's complete.
+ * A case with its I-140 filed opened at its wage request, four sections above the dates somebody came to change.
+ */
+function sectionReached(states: Record<SectionName, SectionState>, road: CaseRoad): SectionName {
+  const stages = FORM_STAGES_BY_ROAD[road];
+  // The green card follows every petition, and is listed only once it can be filled.
+  const sections = stages.includes("greenCard") ? stages : [...stages, "greenCard" as const];
+  const furthest = Math.max(0, sections.findLastIndex((s) => states[s].summary !== undefined));
+  const next = sections[furthest + 1];
+  return states[sections[furthest]!].isComplete && next && states[next].isEnabled ? next : sections[furthest]!;
+}
+
 /**
  * Hook to manage section states. `saved` is the case as it's stored: DOL's own answer sits on it (`liveStatus`) and
  * isn't part of the form, so it's read only while the form still holds the number that answer is about.
  */
 export function useSectionState(values: Partial<CaseFormData>, saved?: { caseNumber?: unknown; liveStatus?: unknown }) {
   const dolCertified = !!saved && certifiedByDol(saved) && dolNumberKey(values.caseNumber) === dolNumberKey(saved.caseNumber);
-  // Each road opens at its first section: a PERM's PWD, a no-PERM case's I-140, a family case's I-130.
+  // A new case opens at its road's first section (a PERM's PWD, a no-PERM case's I-140, a family case's I-130), a saved
+  // one at the section it has reached.
   const road = caseRoadOf(values);
-  const [expanded, setExpanded, toggleExpanded] = useToggleMap<SectionName>({
-    pwd: road === "perm",
-    recruitment: false,
-    professional: false,
-    eta9089: false,
-    i140: road === "petition",
-    i130: road === "family",
-    greenCard: false,
-    notes: false,
-  });
+  const [start] = useState(() => (saved ? sectionReached(sectionStatesOf(values, ALL_SHUT, dolCertified), road) : FORM_STAGES_BY_ROAD[road][0]!));
+  const [expanded, setExpanded, toggleExpanded] = useToggleMap<SectionName>({ ...ALL_SHUT, [start]: true });
 
-  const sectionStates = useMemo((): Record<SectionName, SectionState> => {
-    const eta9089Window = getETA9089WindowStatus(values);
-
-    // PWD Section - Always enabled
-    const pwdComplete = isPWDComplete(values);
-    const pwdState = createSectionState({ isOpen: expanded.pwd, isEnabled: true, isComplete: pwdComplete, summary: getPWDSummary(values) });
-
-    // Recruitment Section - Needs PWD determination date
-    const recruitmentEnabled = !!values.pwdDeterminationDate;
-    const recruitmentComplete = isBasicRecruitmentComplete(values) && isProfessionalRecruitmentComplete(values);
-    const recruitmentState = createSectionState({
-      isOpen: expanded.recruitment,
-      isEnabled: recruitmentEnabled,
-      disabledReason: !recruitmentEnabled ? 'Enter PWD determination date first' : undefined,
-      isComplete: recruitmentComplete,
-      summary: getRecruitmentSummary(values),
-    });
-
-    // Professional Section - Enabled when recruitment is enabled
-    const professionalState = createSectionState({
-      isOpen: expanded.professional,
-      isEnabled: recruitmentEnabled,
-      disabledReason: !recruitmentEnabled ? 'Complete PWD section first' : undefined,
-    });
-
-    // ETA 9089 Section - Needs complete recruitment + 30-day window open, or a
-    // filing already made, by its day or its number: a filed case's window closing behind it, or a denial,
-    // doesn't lock the section that records what DOL did with it.
-    const etaFiled = eta9089Filed(values as FiledInput);
-    const eta9089Enabled = etaFiled || (recruitmentComplete && eta9089Window.isOpen);
-
-    let eta9089DisabledReason: string | undefined;
-    let eta9089StatusInfo: string | undefined;
-
-    const reviewDue = denialReviewDeadline(values);
-    const cantFile = cantFileLine(values);
-    if (etaFiled) {
-      if (reviewDue) {
-        eta9089StatusInfo = `${reviewDue.kind === "review" ? "Reconsideration or BALCA review" : "BALCA review"} due ${fmtDate(reviewDue.date)}`;
-      }
-    } else if (cantFile) {
-      eta9089DisabledReason = cantFile;
-    } else if (!recruitmentComplete) {
-      eta9089DisabledReason = 'Complete all recruitment activities first';
-    } else if (!eta9089Window.isOpen && eta9089Window.daysUntilOpen && eta9089Window.daysUntilOpen > 0) {
-      eta9089DisabledReason = `30-day waiting period: ${eta9089Window.daysUntilOpen} days remaining`;
-      eta9089StatusInfo = `Opens ${fmtDate(eta9089Window.opensOn)}, ${eta9089Window.daysUntilOpen}d remaining`;
-    } else if (eta9089Window.isOpen) {
-      // The window's last day is still open: 0 days left means it closes today, never that it has closed.
-      eta9089StatusInfo =
-        (eta9089Window.daysRemaining ?? 0) > 0 ? `Window closes in ${eta9089Window.daysRemaining}d` : "Window closes today";
-    }
-
-    const eta9089Complete = isETA9089Complete(values);
-    const eta9089State = createSectionState({
-      isOpen: expanded.eta9089,
-      isEnabled: eta9089Enabled,
-      disabledReason: eta9089DisabledReason,
-      statusInfo: eta9089StatusInfo,
-      isComplete: eta9089Complete,
-      summary: getETA9089Summary(values),
-    });
-
-    // I-140 Section - Needs the certification: its day, or DOL's own answer while the day is still blank. A category
-    // that needs no labor certification opens with neither.
-    const i140Enabled = !needsLaborCertification(values) || !!values.eta9089CertificationDate || dolCertified || i140Filed(values as FiledInput);
-    const i140Complete = isI140Complete(values);
-    const i140State = createSectionState({
-      isOpen: expanded.i140,
-      isEnabled: i140Enabled,
-      disabledReason: !i140Enabled ? 'Enter ETA 9089 certification date first' : undefined,
-      statusInfo:
-        dolCertified && needsLaborCertification(values) && !values.eta9089CertificationDate && !i140Filed(values as FiledInput)
-          ? 'Certified, says DOL. Add the certification date for the last day to file.'
-          : undefined,
-      isComplete: i140Complete,
-      summary: getI140Summary(values),
-    });
-
-    // I-130 Section - a family case's petition: its first section, always there for it.
-    const i130State = createSectionState({
-      isOpen: expanded.i130,
-      isEnabled: true,
-      isComplete: isI130Complete(values),
-      summary: getI130Summary(values),
-    });
-
-    // Green card Section - past the petition: open once the I-140 (or a family case's I-130) is filed, since the
-    // I-485 can go in beside it, or once any of its own fields is there. Complete when the card arrived.
-    const familyCase = isFamilyBased(values);
-    const petitionFiled = familyCase ? i130Filed(values as FiledInput) : i140Filed(values as FiledInput);
-    const greenCardEnabled = petitionFiled || !!values.greenCardPath || hasGreenCardDates(values);
-    const greenCardState = createSectionState({
-      isOpen: expanded.greenCard,
-      isEnabled: greenCardEnabled,
-      disabledReason: !greenCardEnabled
-        ? familyCase ? 'Enter the I-130 filing date first' : 'Enter the I-140 filing date first'
-        : undefined,
-      isComplete: !!values.cardReceivedDate,
-      summary: getGreenCardSummary(values),
-    });
-
-    // Notes Section - Always enabled, never "completes"
-    const notesState = createSectionState({ isOpen: expanded.notes, isEnabled: true });
-
-    return {
-      pwd: pwdState,
-      recruitment: recruitmentState,
-      professional: professionalState,
-      eta9089: eta9089State,
-      i140: i140State,
-      i130: i130State,
-      greenCard: greenCardState,
-      notes: notesState,
-    };
-  }, [values, expanded, dolCertified]);
+  const sectionStates = useMemo(() => sectionStatesOf(values, expanded, dolCertified), [values, expanded, dolCertified]);
 
   // ============================================================================
   // Auto-open/collapse on prerequisite changes
   // ============================================================================
 
-  const prevValues = useRef<Partial<CaseFormData>>({});
-  const prevEta9089Enabled = useRef(false);
+  // A saved case's own dates aren't news: only a date typed now opens the section after it.
+  const prevValues = useRef<Partial<CaseFormData>>(saved ? values : {});
+  const prevEta9089Enabled = useRef(!!saved && sectionStates.eta9089.isEnabled);
   // Track which sections have been acknowledged as complete (to prevent re-collapse)
   // Initialized to `null` — set to actual state after first render to skip initial mount
   const prevCompletionState = useRef<Record<string, boolean> | null>(null);

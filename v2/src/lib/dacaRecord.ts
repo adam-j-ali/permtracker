@@ -27,6 +27,16 @@ export interface FilingRecord {
   filed_months: FiledWeek[];
   /** {the approval week's Monday: [every approval with a filing month, its months with enough to print]} */
   months: Record<string, [number, FilingMonth[]]>;
+  /** [fiscal year, quarter, our approvals, USCIS's, our typical months, USCIS's], newest first; absent before Dec 31 2026. */
+  quarters?: [number, number, number, number, number, number | null][];
+}
+
+/** How far our typical wait has been from USCIS's own over the newest year, or null when nothing compares. */
+export function besideUscis(r: FilingRecord): string | null {
+  const apart = (r.quarters ?? []).slice(0, 4).flatMap(([, , , , ours, theirs]) => (theirs === null ? [] : [Math.abs(ours - theirs)]));
+  if (apart.length < 4) return null;
+  const most = Math.round(Math.max(...apart) * 10) / 10;
+  return `In each of the last four quarters USCIS has reported, our typical wait was ${most === 0 ? "the same as" : `within ${most} months of`} USCIS's own.`;
 }
 
 const day = (iso: string) => longDate(iso) ?? iso;

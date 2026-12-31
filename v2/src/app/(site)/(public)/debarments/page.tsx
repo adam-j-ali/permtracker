@@ -63,40 +63,27 @@ const ORDER: DebarmentProgram[] = ["perm", "h1b", "h2a", "h2b"];
 /** "2026-09-11" to "Sep 11, 2026"; anything else prints as given. */
 const day = (iso: string) => shortDate(iso) ?? iso;
 
-/** The bars in force today, drawn: by program, and by the year each ends. A permanent one has no end year. */
+/** Who is barred today: one bar for each program. The end dates are drawn under the list, bar by bar. */
 function InForce({ all, today }: { all: readonly Debarment[]; today: string }) {
   const inForce = all.filter((d) => isActive(d, today));
-  const years = new Map<string, number>();
-  for (const d of inForce) {
-    const year = isPermanent(d.endDate) ? "Permanent" : d.endDate.slice(0, 4);
-    years.set(year, (years.get(year) ?? 0) + 1);
-  }
   if (inForce.length === 0) return null;
-  const programs = ORDER.map((program) => ({
-    program,
-    name: PROGRAM_LABEL[program].split(" (")[0]!,
-    n: inForce.filter((d) => d.program === program).length,
-    listed: all.filter((d) => d.program === program).length,
-  }));
   return (
-    <div className="mt-6 grid max-w-3xl grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0" data-answer="">
-      <div>
-        <h2 className="text-base font-bold">In force today, by program</h2>{" "}
-        <BarRows
-          className="mt-2"
-          label="Debarments in force today, by program"
-          rows={programs.map((r) => ({ key: r.program, label: keepWhole(r.name), value: r.n, text: `${formatInt(r.n)} of ${formatInt(r.listed)}`, tone: "blue" }))}
-        />
-      </div>{" "}
-      <div>
-        <h2 className="text-base font-bold">The year each ends</h2>{" "}
-        <BarRows
-          className="mt-2"
-          label="Debarments in force today, by the year the bar ends"
-          // A letter sorts after a digit, so "Permanent" comes last.
-          rows={[...years.keys()].sort().map((y) => ({ key: y, label: y, value: years.get(y)!, text: formatInt(years.get(y)!), tone: "blue" }))}
-        />
-      </div>
+    <div className="mt-4 max-w-2xl" data-answer="">
+      <BarRows
+        inline
+        label="Debarments in force today, by program"
+        rows={ORDER.map((program) => {
+          const n = inForce.filter((d) => d.program === program).length;
+          const listed = all.filter((d) => d.program === program).length;
+          return {
+            key: program,
+            label: keepWhole(PROGRAM_LABEL[program].split(" (")[0]!),
+            value: n,
+            text: `${formatInt(n)} of ${formatInt(listed)}`,
+            tone: "blue" as const,
+          };
+        })}
+      />
     </div>
   );
 }
@@ -152,14 +139,13 @@ export default async function DebarmentsPage() {
         </p>
       ) : (
         <>
-          <InForce all={all} today={today} />{" "}
-          <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
+          <p className="mt-8 font-heading text-xl font-bold sm:text-2xl" data-answer="">
             {formatInt(active)} debarments in force today of {formatInt(all.length)} on the lists
             {upcoming > 0
               ? `, and ${formatInt(upcoming)} ${upcoming === 1 ? "that has" : "that have"} been ordered but ${upcoming === 1 ? "has" : "have"} not begun`
               : ""}
-            .
           </p>{" "}
+          <InForce all={all} today={today} />{" "}
           <MoreText gist="As DOL publishes them, with each list's date." className="mt-1">
             <p className="text-base leading-relaxed text-soft">
               {"Each is listed as DOL publishes it, with the violation in DOL's words."}
@@ -177,18 +163,6 @@ export default async function DebarmentsPage() {
             event="answer_line_shared"
           />
           </PhoneFold>{" "}
-          <IntentLink
-            href="/debarments/settlements"
-            className="mt-6 flex max-w-3xl items-start gap-3 border-2 border-border bg-tint p-4 hover:bg-sage focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <ScalesIcon className="mt-0.5 size-6 shrink-0" aria-hidden="true" />
-            <span>
-              <span className="block font-heading text-lg font-bold">Settlements and suspensions these lists don&apos;t show</span>{" "}
-              <span className="block text-base text-soft">
-                {`${totals.settlements} Justice Department settlements with visa sponsors since ${shortDate(totals.first)}, and the Cloudera agreement to file no PERM for 24 months, each beside DOL's record for the company.`}
-              </span>
-            </span>
-          </IntentLink>{" "}
           <DebarmentBrowser
             rows={all.map((d) => ({ ...d, phase: phase(d, today) }))}
             sections={ORDER.map((program) => ({
@@ -205,6 +179,18 @@ export default async function DebarmentsPage() {
                   : "No entries on DOL's list.",
             }))}
           />{" "}
+          <IntentLink
+            href="/debarments/settlements"
+            className="mt-10 flex max-w-3xl items-start gap-3 border-2 border-border bg-tint p-4 hover:bg-sage focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <ScalesIcon className="mt-0.5 size-6 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block font-heading text-lg font-bold">Settlements and suspensions these lists don&apos;t show</span>{" "}
+              <span className="block text-base text-soft">
+                {`${totals.settlements} Justice Department settlements with visa sponsors since ${shortDate(totals.first)}, and the Cloudera agreement to file no PERM for 24 months, each beside DOL's record for the company.`}
+              </span>
+            </span>
+          </IntentLink>{" "}
           {bars.length > 0 ? (
             <section className="mt-12" aria-labelledby="bars-title">
               <SectionFold headingId="bars-title" headingClass="" foldOnWide title="Bars in force, start to end" line={`${formatInt(bars.length)} bars with a last day, the soonest ${shortDate(bars[0]!.to)}.`}>

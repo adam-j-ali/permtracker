@@ -82,7 +82,7 @@ export function FormWait({
           {choices.map((c) => (
             <option key={c.key} value={c.key}>{`${c.label} `}</option>
           ))}
-          {premiumDays !== null ? <option value={PREMIUM}>Filed with premium processing </option> : null}
+          {premiumDays !== null ? <option value={PREMIUM}>With premium processing </option> : null}
         </ChoiceBox>
         </div>
       ) : null}{" "}

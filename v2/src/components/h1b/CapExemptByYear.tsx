@@ -19,6 +19,7 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { MONTH_ABBR, MONTH_NAMES, longDate } from "@convex/lib/months";
 
 const SHOWN = 25;
+const STATES_FIRST = 10;
 
 function monthWord(ym: string): string {
   return MONTH_NAMES[Number(ym.slice(5, 7)) - 1] ?? ym;
@@ -137,6 +138,40 @@ export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemp
           </ChoiceBox>
         </div>
       ) : null}{" "}
+      {doc.states.length > 0 ? (
+        <PageSection
+          id="states"
+          title="By state"
+          lede={`The ${Math.min(STATES_FIRST, doc.states.length)} states with the most certified H-1B LCAs from these employers, of ${doc.statesTotal} with any.${search && !picked ? " Each opens that state's list." : ""}`}
+        >
+          <BarRows
+            id="cap-states"
+            label="Cap-exempt employers' certified H-1B LCAs by state"
+            inline
+            rows={doc.states.map((s, i) => {
+              // The list holds the newest year's employers, so an earlier year's bar opens nothing.
+              const href = search && !picked ? searchRows("cap-exempt", { state: s.state }) : undefined;
+              const name = US_STATE_NAMES[s.state] ?? s.state;
+              return {
+                key: s.state,
+                label: href ? (
+                  <IntentLink href={href} className="link py-3 sm:py-0">
+                    {name}
+                  </IntentLink>
+                ) : (
+                  name
+                ),
+                sub: `${formatInt(s.employers)} employer${s.employers === 1 ? "" : "s"}`,
+                value: s.lcas,
+                text: formatInt(s.lcas),
+                tone: i === 0 ? "primary" : "blue",
+                href,
+              };
+            })}
+          />{" "}
+          <ListPages listId="cap-states" total={doc.states.length} perPage={STATES_FIRST} phonePerPage={STATES_FIRST} paramKey="states" noun="states" />
+        </PageSection>
+      ) : null}{" "}
       {unfinished ? (
         <p className="mt-10 max-w-2xl text-base leading-relaxed">
           {`FY ${fy} is unfinished: DOL's files run through ${longDate(picked!.through) ?? picked!.through}, so these figures are the year so far and aren't shared out by month.`}
@@ -212,31 +247,7 @@ export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemp
             />
           </FinePrint>
         ) : null}
-      </PageSection>{" "}
-      {doc.states.length > 0 ? (
-        <PageSection
-          id="states"
-          title="By state"
-          lede={`The ${doc.states.length} states with the most of these employers' LCAs, of ${doc.statesTotal} with any.`}
-        >
-          <BarRows
-            id="cap-states"
-            label="Cap-exempt employers' certified H-1B LCAs by state"
-            inline
-            rows={doc.states.map((s, i) => ({
-              key: s.state,
-              label: US_STATE_NAMES[s.state] ?? s.state,
-              sub: `${formatInt(s.employers)} employer${s.employers === 1 ? "" : "s"}`,
-              value: s.lcas,
-              text: formatInt(s.lcas),
-              tone: i === 0 ? "primary" : "blue",
-              // The list holds the newest year's employers, so an earlier year's bar opens nothing.
-              href: search && !picked ? searchRows("cap-exempt", { state: s.state }) : undefined,
-            }))}
-          />{" "}
-          <ListPages listId="cap-states" total={doc.states.length} perPage={doc.states.length} phonePerPage={6} paramKey="states" noun="states" />
-        </PageSection>
-      ) : null}
+      </PageSection>
     </>
   );
 }
