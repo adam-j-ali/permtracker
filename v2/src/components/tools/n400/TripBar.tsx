@@ -2,6 +2,8 @@
  * The years USCIS counts as one bar: days in the US in green, each trip over it where it fell, dark when it's six
  * months or less, yellow over that, red at a year or more. The rows under it say each trip in words.
  */
+import { Fragment } from "react";
+
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { TripsCheck } from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
@@ -41,9 +43,12 @@ export function TripBar({ check, filingOn }: { check: TripsCheck; filingOn: stri
       </div>{" "}
       <div aria-hidden="true" className="relative h-6 text-sm text-muted-foreground">
         {years.map((y) => (
-          <span key={y} className="absolute -translate-x-1/2 border-l-2 border-border pl-1 tabular-nums" style={{ left: `${at(y)}%` }}>
-            {y.slice(0, 4)}
-          </span>
+          <Fragment key={y}>
+            {" "}
+            <span className="absolute -translate-x-1/2 border-l-2 border-border pl-1 tabular-nums" style={{ left: `${at(y)}%` }}>
+              {y.slice(0, 4)}
+            </span>
+          </Fragment>
         ))}
       </div>{" "}
       <figcaption className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
