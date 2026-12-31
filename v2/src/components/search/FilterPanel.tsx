@@ -37,6 +37,7 @@ import { CARD_STEPS, cardStepPicked, withCardStep } from "@/lib/search/cardSteps
 import { statusWordsFor } from "@/lib/search/statusWords";
 import { expiryAsked } from "@/lib/search/wageExpiry";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { workerStatus } from "@/lib/workerStatus";
 import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
@@ -374,7 +375,7 @@ export function FilterPanel({
           noun="visa"
           values={query.visas}
           options={facets.visa_class}
-          name={(v) => v}
+          name={workerStatus}
           onChange={(visas) => set({ visas })}
         />
       </Fold>{" "}

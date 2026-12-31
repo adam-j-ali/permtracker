@@ -12,6 +12,7 @@ import { groupLabel } from "./words";
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { searchStageFromSlug } from "@/lib/searchStages";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
+import { workerStatus } from "@/lib/workerStatus";
 import { formatDollars } from "@/lib/format";
 import { prettyStatus } from "@/lib/statusTone";
 import { shortDate, MONTH_ABBR } from "@convex/lib/months";
@@ -444,7 +445,7 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
           : `up to ${formatDollars(q.wageMax!)}`;
     add("wage", `Wage ${words} a year`, { wageMin: null, wageMax: null });
   }
-  for (const v of q.visas) add(`visa:${v}`, `Visa: ${v}`, drop("visas", v));
+  for (const v of q.visas) add(`visa:${v}`, `Visa: ${workerStatus(v)}`, drop("visas", v));
   for (const st of q.changedFrom) add(`changed_from:${st}`, `Changed from ${prettyStatus(st)}`, drop("changedFrom", st));
   for (const st of q.changedTo) add(`changed_to:${st}`, `Changed to ${prettyStatus(st)}`, drop("changedTo", st));
   if (q.changedStart || q.changedEnd) {

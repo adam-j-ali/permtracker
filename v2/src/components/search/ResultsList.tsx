@@ -24,6 +24,7 @@ import { worksitePhrase } from "@/lib/seasonalDetails";
 import { seasonalForm } from "@/lib/seasonalForms";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { formatWage } from "@/lib/wageFormat";
+import { workerStatus } from "@/lib/workerStatus";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
 
 /**
@@ -159,7 +160,7 @@ function Details({ c, socNames }: { c: SearchCase; socNames: Record<string, stri
       {occupation ? <span className="block text-sm">{keepWhole(`Occupation: ${occupation}`)}</span> : null}{" "}
       {place ? <span className="block text-sm">{`Worksite: ${place}`}</span> : null}{" "}
       <Firm c={c} />{" "}
-      {c.visa ? <span className="block text-sm text-soft">{keepWhole(`Visa: ${c.visa}`)}</span> : null}
+      {c.visa ? <span className="block text-sm text-soft">{keepWhole(`Visa: ${workerStatus(c.visa)}`)}</span> : null}
     </>
   );
 }

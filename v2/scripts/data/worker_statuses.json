@@ -1,0 +1,12 @@
+{
+  "about": "DOL's codes for the status a sponsored worker held when the case was filed, where the code isn't a visa's own name. scripts/lib_workers.py and src/lib/workerStatus.ts read it.",
+  "words": {
+    "NOT IN USA": "Living abroad",
+    "PAROLEE": "Paroled into the U.S.",
+    "EWI": "Entered without inspection",
+    "VWT": "Visa waiver, visitor",
+    "VWB": "Visa waiver, business",
+    "I": "I (press)",
+    "A1/A2": "A-1 or A-2"
+  }
+}

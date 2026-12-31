@@ -89,7 +89,7 @@ const CASES: readonly Described[] = [
     key,
     name: PROGRAM_LABEL[key],
     also: DOL_ALSO,
-    filters: key === "pwd" ? { ...DOL_FILTERS, visa: "visa class", expires_from: DAYS, expires_to: DAYS } : { ...DOL_FILTERS, visa: "visa class held when filed" },
+    filters: key === "pwd" ? { ...DOL_FILTERS, visa: "visa class", expires_from: DAYS, expires_to: DAYS } : { ...DOL_FILTERS, visa: "visa class held when filed (NOT IN USA is a worker still abroad, EWI one who entered without inspection)" },
     countBy: DOL_COUNTS,
   })),
   {
