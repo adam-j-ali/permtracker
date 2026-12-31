@@ -4,7 +4,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { articleFor } from "@/components/uscis/BlockStatusCard";
 import { RoadTimeline } from "@/components/uscis/RoadTimeline";
 import { CARD_TITLE } from "@/lib/pageTitle";
-import { roadStops } from "@/lib/receiptStages";
+import { roadStops, takesFingerprints } from "@/lib/receiptStages";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { receiptRoad } from "@/lib/uscisSteps";
@@ -19,19 +19,17 @@ const FINGERPRINTS = "Case Was Updated To Show Fingerprints Were Taken";
 const REVIEWED = "Case Is Being Actively Reviewed By USCIS";
 
 /** What a receipt number brings, drawn as the answer itself: a made-up case of `form` on the timeline every real receipt
- *  gets. `statuses` are the form's usual ones, so a form without fingerprints shows a review instead. */
+ *  gets. A form with no fingerprint appointment shows a review instead. */
 export function ExampleReceipt({
   today,
   form = "I-485",
-  statuses,
   className,
 }: {
   today: string;
   form?: string;
-  statuses?: readonly string[];
   className?: string;
 }) {
-  const second = !statuses || statuses.includes(FINGERPRINTS) ? FINGERPRINTS : REVIEWED;
+  const second = takesFingerprints(form) ? FINGERPRINTS : REVIEWED;
   const received = addDaysToISO(today, -RECEIVED_AGO);
   const taken = addDaysToISO(today, -FINGERPRINTS_AGO);
   const road = receiptRoad([

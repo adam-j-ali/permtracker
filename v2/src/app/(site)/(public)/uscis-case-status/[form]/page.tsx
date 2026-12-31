@@ -149,7 +149,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
         <div className="border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
           <UscisReceiptForm defaultValue="" live={uscisPublic()} />
         </div>{" "}
-        <ExampleReceipt today={easternDay()} form={form} statuses={road.map((s) => s.status)} />
+        <ExampleReceipt today={easternDay()} form={form} />
       </div>{" "}
       <UscisStatusAlso live={uscisPublic()} />{" "}
       <p className="mt-4 max-w-2xl text-base leading-relaxed">
