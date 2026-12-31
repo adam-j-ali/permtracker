@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""check_quotes.py finds a quotation beside its government link, knows one that's gone, and never calls an unread page gone.
+
+    python3 scripts/test_check_quotes.py
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import pathlib
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_quotes as cq
+
+FAILED: list[str] = []
+
+
+def check(ok: bool, what: str) -> None:
+    print(("ok    " if ok else "FAILED  ") + what)
+    if not ok:
+        FAILED.append(what)
+
+
+ARTICLE = '''---
+title: "A quoted title that's long enough to pass for one"
+---
+USCIS says its "goal for resolution … is 15 business days" ([Policy Manual](https://www.uscis.gov/pm)).
+
+<Fork ask="Are you past your case inquiry date yet?" then={[{ note: "USCIS won't look into the case until then" }]} />
+
+A rival's page says "we have the best tracker of them all" ([theirs](https://example.com/x)).
+
+Press "Get it" and read ([20 CFR 656.17](https://www.ecfr.gov/current/title-20/part-656/section-656.17#p-656.17(e))) "the employer must place two print advertisements".
+'''
+
+with tempfile.TemporaryDirectory() as folder:
+    path = pathlib.Path(folder) / "a-guide.mdx"
+    path.write_text(ARTICLE)
+    found = cq.quotes_in_article(path)
+check([q.words for q in found] == ["goal for resolution … is 15 business days", "the employer must place two print advertisements"],
+      "only quotations beside a government link: no title, attribute, button or other site's words")
+check(found[1].pages == ("https://www.law.cornell.edu/cfr/text/20/656.17",), "a section of the eCFR is read at Cornell")
+
+page = cq.words_of("<p>The goal for <b>resolution</b> of service requests is 15&nbsp;business days.</p><script>goal</script>".encode())
+check(cq.holds(page, found[0].words), "a quotation stands through markup, capitals and what its dots leave out")
+check(not cq.holds(page, "goal for resolution is 30 business days"), "a changed number is a quotation that's gone")
+check(all(cq.quotes_in_module(cq.ROOT / m) for m in cq.MODULES), "every module named still holds a quote")
+check(len(cq.every_quote()) > 60, "the articles' quotations are found")
+
+
+def run(answers: dict[str, bytes | Exception]) -> tuple[int, str]:
+    def fetch(url: str, **_: object) -> bytes:
+        got = answers[url]
+        if isinstance(got, Exception):
+            raise got
+        return got
+
+    cq.fetch, cq.every_quote, cq.time.sleep, sys.argv = fetch, lambda: found, lambda _s: None, ["check_quotes.py"]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        return cq.main(), out.getvalue()
+
+
+stands = {"https://www.uscis.gov/pm": b"goal for resolution of a request is 15 business days", found[1].pages[0]: b"The employer must place two print advertisements."}
+check(run(stands)[0] == 0, "every quote standing is a pass")
+code, said = run({**stands, "https://www.uscis.gov/pm": b"requests are answered first in, first out"})
+check(code == 1 and "GONE  a-guide" in said, "a rewritten page is named with the article that quotes it")
+code, said = run({**stands, "https://www.uscis.gov/pm": OSError("403")})
+check(code == 0 and "1 couldn't be checked" in said and "GONE" not in said, "a page that refuses is unread, never gone")
+
+print(f"\n{len(FAILED)} failed" if FAILED else "\nall passed")
+sys.exit(1 if FAILED else 0)

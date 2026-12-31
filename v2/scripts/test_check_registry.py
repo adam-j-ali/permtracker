@@ -45,6 +45,8 @@ HAND_ONLY = {
     "has no pass or fail, sends nothing and nothing schedules it",
     "scripts/audit_visible_text.py": "a measurement for design work (words a reader faces against the DOM, prose "
     "against data); it has no pass or fail",
+    "scripts/check_quotes.py": "asks uscis.gov, dol.gov and Cornell whether each sentence we quote still stands; uscis.gov "
+    "refuses datacenters, so it runs each Monday from a home connection, with the read of USCIS's posted times",
     "scripts/oracle/bin/permtracker-db-compact": "the database's offline compaction, run once by hand in the night "
     "window when the data file has shrunk (Oct 21 2026); never on a timer",
     "scripts/oracle/bin/permtracker-quiet-disk": "a wrapper the receipt sample's upload calls over ssh for its rsync and "
