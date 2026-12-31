@@ -26,11 +26,11 @@ const w = waitsOf(DOC, "I-140")!;
 describe("how long a week's approvals had waited", () => {
   it("says the newest week, the week before and the same week a year earlier", () => {
     const got = weekWait(w, null);
-    expect(waitSentence(w, got.week)).toBe("I-140s approved in the week of December 14, 2026 had waited a median of 46 days, give or take 5, since USCIS received them.");
+    expect(waitSentence(w, got.week)).toBe("I-140s approved in the week of December 14, 2026 had typically waited 46 days, give or take 5, since USCIS received them.");
     expect(weekBeforeSentence(w, got)).toBe("The week before, it was 50 days, give or take 7.");
     expect(got.yearBefore?.[0]).toBe("2025-12-15");
     expect(soonSentence(w, got.week)).toBe("43% were approved within 21 days.");
-    expect(quarterSentence(w)).toBe("For quarter 4 of fiscal year 2026, our median is 1.3 months and USCIS's own is 3.3. USCIS's covers denials too.");
+    expect(quarterSentence(w)).toBe("For quarter 4 of fiscal year 2026, our typical time is 1.3 months and USCIS's own is 3.3. USCIS's covers denials too.");
   });
 
   it("answers for a past week, and for the newest when the address names one that isn't held", () => {
@@ -41,7 +41,7 @@ describe("how long a week's approvals had waited", () => {
 
   it("puts USCIS's own premium split beside the I-140 only", () => {
     const got = premiumSplit("I-140")!;
-    expect(`${got.said} ${got.link} ${got.then}`).toContain('for fiscal year 2026, a median of 1 month for "Premium filed" and 3.6 months for "non Premium filed"');
+    expect(`${got.said} ${got.link} ${got.then}`).toContain('for fiscal year 2026, a typical 1 month for "Premium filed" and 3.6 months for "non Premium filed"');
     expect(premiumSplit("I-360")).toBeNull();
   });
 
@@ -65,8 +65,8 @@ describe("how long a week's approvals had waited", () => {
   it("says a loosely dated form in months, and says when its newest week had too few", () => {
     const waiver = waitsOf(DOC, "I-601A")!;
     expect(waitWords(waiver, 901)).toBe("about 29.6 months");
-    expect(waitSentence(waiver, waiver.weeks[0]!)).toContain("a median of about 29.6 months, give or take 0.4, since");
-    expect(newestWithheld(waiver)).toBe("We counted fewer than 100 I-601A approvals in the week of December 14, 2026, too few for a median.");
+    expect(waitSentence(waiver, waiver.weeks[0]!)).toContain("had typically waited about 29.6 months, give or take 0.4, since");
+    expect(newestWithheld(waiver)).toBe("We counted fewer than 100 I-601A approvals in the week of December 14, 2026, too few for a typical wait.");
     expect(newestWithheld(w)).toBeNull();
   });
 

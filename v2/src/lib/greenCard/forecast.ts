@@ -261,7 +261,7 @@ const CARD_NOTE = {
 /** The card step's note, with people's reported days from the I-485's approval to the card when there are enough. */
 function cardNote(route: "aos" | "cp", figures: StepFiguresPayload | null): string {
   const mail = route === "aos" ? figures?.cardMail : null;
-  return mail && mail.median !== null ? `${CARD_NOTE.aos}, a median of ${mail.median} days after approval for the people who shared their dates` : CARD_NOTE[route];
+  return mail && mail.median !== null ? `${CARD_NOTE.aos}, half within ${mail.median} days of approval for the people who shared their dates` : CARD_NOTE[route];
 }
 
 const NO_CATEGORY = "Add your preference category to the case to date this step.";
@@ -822,5 +822,5 @@ function apUsual(plan: HomePlanFigures | null | undefined): UsualTime | null {
   const span = plan?.figures.spans.ap;
   const quarter = plan?.asOf.ap;
   if (!span || !quarter) return null;
-  return { kind: "range", low: span.low, high: span.high, of: `USCIS's median for a travel document ran over the four quarters to ${quarter}` };
+  return { kind: "range", low: span.low, high: span.high, of: `USCIS's typical time for a travel document ran over the four quarters to ${quarter}` };
 }

@@ -29,7 +29,7 @@ describe("firmAnswers", () => {
     const a = byId(base).reviews!;
     expect(a.question).toBe("Reviews of ACME IMMIGRATION LAW PLLC: what does its PERM record show?");
     expect(a.answer).toContain("PERM Tracker doesn't collect reviews of law firms");
-    expect(a.answer).toContain("ACME IMMIGRATION LAW PLLC filed 1,234 PERM cases since FY2024. DOL certified 980 and denied 20 of those it decided (98.0% certified), with a median of 412 days from filing to decision.");
+    expect(a.answer).toContain("ACME IMMIGRATION LAW PLLC filed 1,234 PERM cases since FY2024. DOL certified 980 and denied 20 of those it decided (98.0% certified), with half of the decisions within 412 days of filing.");
     expect(a.answer).toContain("Its biggest client is GLOBEX CORPORATION");
     expect(a.answer).toMatch(/references/);
   });

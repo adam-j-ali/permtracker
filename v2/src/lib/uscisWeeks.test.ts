@@ -16,7 +16,7 @@ describe("this week against last", () => {
     expect(got.days[0]).toEqual({ day: "2026-12-15", dayBefore: "2026-12-08", now: 80, before: 100 });
     expect([got.approved, got.denied]).toEqual([{ now: 560, before: 700 }, { now: 35, before: 28 }]);
     expect(weekSentence(got, "December 21, 2026")).toBe(
-      "In the 7 days to December 21, 2026, our sample saw 560 I-485s approved, 20% fewer than the 7 days before (700).",
+      "In the 7 days to December 21, 2026, the receipts we check showed 560 I-485s approved, 20% fewer than the 7 days before (700).",
     );
   });
 

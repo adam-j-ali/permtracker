@@ -64,7 +64,7 @@ describe("premiumLead", () => {
     expect(s).toHaveLength(3);
     expect(s[0]).toMatch(/usually decided in about 6 business days \(likely 5 to 7 business days\)/);
     expect(s[1]).toMatch(/met its 15-business-day premium clock on 97% of the 158 .*approved 80%, asked for evidence on 17%/);
-    expect(s[2]).toMatch(/missed 2\.5% \(4\): 1 showed the refund, 3 decided since, a median of 2 business days past the clock, 1 still waiting/);
+    expect(s[2]).toMatch(/missed 2\.5% \(4\): 1 showed the refund, 3 decided since, half of them 2 business days or less past the clock, 1 still waiting/);
   });
 });
 

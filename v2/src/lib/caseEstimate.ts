@@ -258,7 +258,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
             : `The request for information saved on this case came on ${began}, and it has no answer saved yet. `) +
           `Of the ${clock.watched.toLocaleString("en-US")} requests we've followed from their first day, nearly all moved on by day ${clock.leaveDays.p50} ` +
           `(the employer has 30 days to answer, and DOL's status shows the move a day later), most went back to analyst review, ` +
-          `and DOL decided those a median ${clock.afterLeaveDays.p50} days later.`,
+          `and DOL decided half of those within ${clock.afterLeaveDays.p50} days.`,
         source: "PERM Tracker, from DOL's status for every pending PERM case",
         stage: null,
         caveats,

@@ -237,9 +237,9 @@ function median(key: MedianKey, label: string, slug: string, what: string): Badg
     group: "USCIS",
     label,
     href: `/uscis-processing-times/${slug}`,
-    meaning: `The median months USCIS took to decide ${what} in its newest quarter: half took less.`,
+    meaning: `How many months USCIS took to decide ${what} in its newest quarter: half took less.`,
     styles: ["card", "shield"],
-    alt: (v) => `${label} median time to a decision: ${v}`,
+    alt: (v) => `${label} typical time to a decision: ${v}`,
     resolve: (d) => {
       const m = d.medians?.[key];
       return m ? { value: monthsPhrase(m.months), asOf: m.asOf, source: USCIS } : null;
@@ -268,7 +268,7 @@ function formWait(page: FormPage): BadgeDef {
         meaning:
           w.from === "posted"
             ? `The time USCIS posts for Form ${page.form}, ${page.name}, across its categories and offices: it finished 80% of cases within it.`
-            : `The median months USCIS took to decide Form ${page.form}, ${page.name}, in its newest quarter: half took less.`,
+            : `How many months USCIS took to decide Form ${page.form}, ${page.name}, in its newest quarter: half took less.`,
       };
     },
   };
@@ -486,8 +486,8 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     "People's own green card timelines PERM Tracker has merged from every place it reads, each person counted once. Self-reported.",
     "people's reported timelines, each person once", "PERM Tracker, from people's own reports", "The record"),
   heldCount("uscis-sample-cases", "USCIS sample", "/uscis-receipt-blocks",
-    "USCIS cases in PERM Tracker's large sample of USCIS receipts.",
-    "USCIS cases in the receipt-number sample", "PERM Tracker, from a large sample of USCIS receipts", "USCIS"),
+    "USCIS cases among the receipts PERM Tracker checks.",
+    "USCIS cases in the receipt-number sample", "PERM Tracker, from the USCIS receipts it checks", "USCIS"),
 ];
 
 export const BADGE_KINDS = BADGE_DEFS.map((d) => d.id);

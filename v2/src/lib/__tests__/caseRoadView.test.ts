@@ -417,7 +417,7 @@ describe("roadStepFacts: USCIS's quarterly counts beside a road's pending step",
     const figures = { ...base, dacaQuarter: { fy: 2026, quarter: 3, medianMonths: 4.1 } } as StepFiguresPayload;
     const renewal = { caseBasis: "daca", dacaRequestType: "renewal", i821dFilingDate: "2026-09-01", i821dBiometricsDate: "2026-10-01" };
     expect(roadStepFacts(figures, renewal)).toEqual({
-      dacaDecision: "USCIS's median for the DACA requests (I-821D) it completed in Apr to Jun 2026 was 4.1 months, first requests and renewals together.",
+      dacaDecision: "USCIS's typical time for the DACA requests (I-821D) it completed in Apr to Jun 2026 was 4.1 months, first requests and renewals together.",
     });
     expect(roadStepFacts(figures, { ...renewal, dacaRequestType: "initial" })).toEqual({});
     expect(roadStepFacts(null, renewal)).toEqual({});

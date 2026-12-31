@@ -26,7 +26,7 @@ export const courtFollowKey = (slug: string): string => `${COURT_KEY}${slug}`;
 export const courtOfFollow = (key: string): string | null => (key.startsWith(COURT_KEY) ? key.slice(COURT_KEY.length) : null);
 
 export const COURT_FOLLOW_PROMISE =
-  "We'll email you when the immigration courts' monthly file shows this court's cases waiting or its median wait has moved. That's one email a month at most.";
+  "We'll email you when the immigration courts' monthly file shows this court's cases waiting or its typical wait has moved. That's one email a month at most.";
 
 export const courtFollowFooter = (name: string): string =>
   `You follow the ${name} on PERM Tracker. We write at most once a month, when its figures moved.`;
@@ -74,7 +74,7 @@ export function courtMoveParts(was: CourtFigures, now: CourtFigures): string[] |
     parts.push(`${formatInt(now.pending)} ${now.pending === 1 ? "case" : "cases"} waiting, ${formatInt(Math.abs(by))} ${by > 0 ? "more" : "fewer"} than on ${longDate(was.asOf)}`);
   }
   if (now.median !== null && (now.median !== was.median || now.fy !== was.fy)) {
-    const head = `The median wait for a decision is ${countWords(now.median, "day")} in FY${now.fy}`;
+    const head = `The typical wait for a decision is ${countWords(now.median, "day")} in FY${now.fy}`;
     parts.push(
       was.median === null ? head
       : now.fy !== was.fy ? `${head}. It was ${countWords(was.median, "day")} in FY${was.fy}`
@@ -89,6 +89,6 @@ export function courtMoveParts(was: CourtFigures, now: CourtFigures): string[] |
 /** The email's subject: the change in cases waiting, else the median's. */
 export function courtSubject(name: string, was: CourtFigures, now: CourtFigures): string {
   const by = now.pending - was.pending;
-  const what = by === 0 ? "its median wait moved" : `${formatInt(Math.abs(by))} ${by > 0 ? "more" : "fewer"} ${Math.abs(by) === 1 ? "case" : "cases"} waiting`;
+  const what = by === 0 ? "its typical wait moved" : `${formatInt(Math.abs(by))} ${by > 0 ? "more" : "fewer"} ${Math.abs(by) === 1 ? "case" : "cases"} waiting`;
   return `${name}: ${what}`.slice(0, 78);
 }

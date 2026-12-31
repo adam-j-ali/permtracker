@@ -129,9 +129,9 @@ export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCas
         ? n400QuarterLine(n400)
         : // A first request waits on USCIS's own sentence instead (convex/lib/daca.ts): it isn't deciding them.
           estimate === "i821d" && figures.dacaQuarter && !initialRequestWaiting(c)
-          ? `USCIS's median for the DACA requests (I-821D) it completed in ${quarterMonths(figures.dacaQuarter.fy, figures.dacaQuarter.quarter)} was ${monthsPhrase(figures.dacaQuarter.medianMonths)}, first requests and renewals together.`
+          ? `USCIS's typical time for the DACA requests (I-821D) it completed in ${quarterMonths(figures.dacaQuarter.fy, figures.dacaQuarter.quarter)} was ${monthsPhrase(figures.dacaQuarter.medianMonths)}, first requests and renewals together.`
           : estimate === "dacaEad" && figures.dacaEadQuarter && !initialRequestWaiting(c)
-            ? `USCIS's median for the DACA work permits (I-765) it completed in ${quarterMonths(figures.dacaEadQuarter.fy, figures.dacaEadQuarter.quarter)} was ${monthsPhrase(figures.dacaEadQuarter.medianMonths)}.`
+            ? `USCIS's typical time for the DACA work permits (I-765) it completed in ${quarterMonths(figures.dacaEadQuarter.fy, figures.dacaEadQuarter.quarter)} was ${monthsPhrase(figures.dacaEadQuarter.medianMonths)}.`
             : null;
     if (line) out[step] = line;
   }

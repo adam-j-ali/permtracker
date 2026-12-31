@@ -254,7 +254,7 @@ export function yearChangeSentence(yoy: { now: WaitMonth; then: WaitMonth }): st
   const days = yoy.now.p50 - yoy.then.p50;
   const { tone } = speedVerdict(yoy);
   const change = tone === "flat" ? "about the same as" : `${Math.abs(days).toLocaleString("en-US")} days ${days > 0 ? "longer" : "shorter"} than`;
-  return `Cases DOL decided in ${monthYear(yoy.now.m)} waited a median of ${yoy.now.p50.toLocaleString("en-US")} days, ${change} a year before.`;
+  return `Cases DOL decided in ${monthYear(yoy.now.m)} waited ${yoy.now.p50.toLocaleString("en-US")} days or less, half of them, ${change} a year before.`;
 }
 
 export type SeriesMonth = { m: string; gap: true } | (WaitMonth & { gap?: false });

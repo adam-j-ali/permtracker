@@ -90,7 +90,7 @@ const TIMELINE = { href: "/tools/green-card-timeline", label: "Plan the whole gr
 /** A visa's own processing time page, from the form its petition or application is filed on. */
 const visaTime = (page: { href: string }, label: string) => ({ href: page.href, label });
 
-const HUB = { href: "/uscis-processing-times", label: "Every form's median, side by side" };
+const HUB = { href: "/uscis-processing-times", label: "Every form's typical time, side by side" };
 // The forms a marriage to a citizen runs through: the three roads, their forms in order and their fees.
 const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: K-1, spouse visa or green card in the US" };
 // The form a sponsored spouse fills in for the I-130.
@@ -780,7 +780,7 @@ export const FORM_PAGES: readonly FormPage[] = PAGES.map((p) => {
 export const REVIEW_IS_NO_DECISION = "That review, the bona fide determination, isn't the decision.";
 
 /** Said under a chart of such a line: USCIS changed what its median counts in FY2022. */
-export const REVIEW_SINCE = "Since FY2022 USCIS has counted this median to a first review, the bona fide determination. Earlier medians count to a decision.";
+export const REVIEW_SINCE = "Since FY2022 USCIS has counted this typical time to a first review, the bona fide determination. Earlier ones count to a decision.";
 
 /** What half a line's cases were within its median, said after their name. */
 export const halfSooner = (line: Pick<FormLine, "review">): string => (line.review ? "had a first review sooner" : "were decided sooner");
@@ -790,8 +790,8 @@ export const halfSooner = (line: Pick<FormLine, "review">): string => (line.revi
  * in FY2026 Q3, its median." Built from the line's own phrase, never its label.
  */
 export function medianSentence(line: Pick<FormLine, "inSentence" | "review">, months: string, quarter: string): string {
-  if (line.review) return `USCIS gave half its ${line.inSentence} a first review within ${months} in ${quarter}, its median. ${REVIEW_IS_NO_DECISION}`;
-  return `USCIS decided half its ${line.inSentence} within ${months} in ${quarter}, its median.`;
+  if (line.review) return `USCIS gave half its ${line.inSentence} a first review within ${months} in ${quarter}. ${REVIEW_IS_NO_DECISION}`;
+  return `USCIS decided half its ${line.inSentence} within ${months} in ${quarter}.`;
 }
 
 export function formPage(slug: string): FormPage | null {

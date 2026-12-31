@@ -409,8 +409,8 @@ export function backtestSupport(view: TimingView, check: SeasonalCheck | null): 
   const c = view.group ? check?.groups : check?.[view.visa];
   if (!c) return { ok: false, sentence: `No date: this method has no finished test on ${view.visa} applications yet.` };
   const pct = Math.round(c.share * 100);
-  const tested = `tested on ${c.cases.toLocaleString("en-US")} ${view.visa} applications DOL has finished, the middle half of past decisions held ${pct}% of the later ones`;
+  const tested = `tested on ${c.cases.toLocaleString("en-US")} ${view.visa} applications DOL has finished, ranges drawn this way held ${pct}% of the later ones`;
   return c.share >= SUPPORTED_SHARE
-    ? { ok: true, sentence: `The range is the middle half of past decisions. ${tested[0]!.toUpperCase()}${tested.slice(1)}.` }
+    ? { ok: true, sentence: `Half of past decisions fell in this range. ${tested[0]!.toUpperCase()}${tested.slice(1)}.` }
     : { ok: false, sentence: `No date: ${tested}, too few to rest one on.` };
 }

@@ -646,7 +646,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
     'i140Prep',
     prepSpan,
     prepMeasured
-      ? `People's own reports: the middle half of ${prepMeasured.n} I-140s filed in the last ${prepMeasured.windowDays <= 183 ? 6 : 12} months, inside the 180 days`
+      ? `People's own reports: the range half of ${prepMeasured.n} I-140s filed in the last ${prepMeasured.windowDays <= 183 ? 6 : 12} months fell in, inside the 180 days`
       : "Your attorney's timing, inside the 180 days",
   );
 
@@ -670,7 +670,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
         ? DONE_UNDATED
         : input.premium
           ? `Premium processing, ${PREMIUM_I140_BUSINESS_DAYS} business days`
-          : "USCIS's medians and its 80% figure";
+          : "USCIS's typical times and its 80% figure";
   }
   holdUnderKnown(at, known, route);
 
@@ -720,7 +720,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
       ? `Interviews paused at most consulates since ${paused.sinceLabel}: no date until they resume`
       : route === 'cp'
         ? "NVC's document review this week, then the consulate's interview wait, an assumption"
-        : "USCIS's employment-based medians, the last four quarters";
+        : "USCIS's typical employment-based times, the last four quarters";
   holdUnderKnown(at, known, route);
 
   // Every step, end to end: the ones before the first date the reader gave are done.
@@ -779,7 +779,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
         end,
         known: { start: knownSet.has('i485Filed'), end: false },
         state: state(at.i485Filed, end),
-        basis: `USCIS's ${side.form} medians, the last four quarters`,
+        basis: `USCIS's typical ${side.form} times, the last four quarters`,
         // USCIS's posted time for a work permit can run past the I-485's own: then the card likely comes first.
         afterCard: !!(end && at.greenCard && end.mid > at.greenCard.mid),
       });

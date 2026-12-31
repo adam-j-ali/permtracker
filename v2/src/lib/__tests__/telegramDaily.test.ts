@@ -45,7 +45,7 @@ describe("the day message's parts", () => {
     expect(byPart.perm!.lines).toEqual([
       "DOL decided 37 cases today: 32 certified, 4 denied, 1 withdrawn.",
       "Most certified were filed in April 2026 (21) and March 2026 (9), and 2 from other months.",
-      "The certified cases waited a median of 251 days from filing.",
+      "The certified cases typically waited 251 days from filing.",
       "Also today: 12 RFIs, 3 audit letters, 2 cases put on hold, 1 appeal (reconsideration, review or BALCA).",
       "DOL is now deciding cases filed in April 2026, by our check of December 7, 2026.",
     ]);
@@ -57,7 +57,7 @@ describe("the day message's parts", () => {
     expect(byPart.pwd!.lines).toEqual([
       "DOL issued 410 wage determinations today.",
       "All were for requests filed in August 2026.",
-      "They waited a median of 109 days from the request.",
+      "They typically waited 109 days from the request.",
     ]);
     expect(byPart.lca!.lines).toEqual(["1,242 applications decided today: 1,200 certified, 30 denied, 12 withdrawn."]);
     expect(byPart.uscis!.lines).toEqual([
@@ -84,7 +84,7 @@ describe("the day message's parts", () => {
     // Assert
     expect(byPart.perm).toMatchObject({ empty: true, lines: ["No PERM decisions yet today.", "DOL is now deciding cases filed in April 2026, by our check of December 7, 2026."] });
     expect(byPart.pwd).toMatchObject({ empty: true, lines: ["No wage determinations yet today.", "PERM wage requests take 3 to 4 months at DOL now."] });
-    expect(byPart.uscis).toMatchObject({ empty: true, lines: ["No decisions dated today yet in our sample."] });
+    expect(byPart.uscis).toMatchObject({ empty: true, lines: ["No decisions dated today yet on the receipts we check."] });
     expect(byPart.policy).toMatchObject({ empty: true, lines: ["Nothing new today."] });
     expect(byPart.lca).toBeUndefined();
   });

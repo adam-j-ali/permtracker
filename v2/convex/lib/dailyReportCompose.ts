@@ -311,7 +311,7 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
   if (feeds.receiptGap) {
     const { changes, medianMinutes, longestMinutes } = feeds.receiptGap;
     lines.push(
-      `Receipt changes this week were seen a median of ${minutesOf(medianMinutes)} after the check before, ${minutesOf(longestMinutes)} at the longest: the most each could have waited for us (${formatInt(changes)} change${changes === 1 ? "" : "s"})`,
+      `Receipt changes this week were typically seen ${minutesOf(medianMinutes)} after the check before, ${minutesOf(longestMinutes)} at the longest: the most each could have waited for us (${formatInt(changes)} change${changes === 1 ? "" : "s"})`,
     );
     // The pages and the Privacy Policy say every hour.
     if (medianMinutes > RECEIPTS_STALE_MINUTES) stale.push(`receipts checked ${minutesOf(medianMinutes)} apart, where the site says every hour`);
@@ -320,7 +320,7 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
     const { alerts, medianMs, longestMs } = feeds.receiptLag;
     const minutes = (ms: number) => minutesOf(Math.round(ms / MS_PER_MINUTE));
     lines.push(
-      `Receipt alerts this week went out a median of ${minutes(medianMs)} after we read the change, ${minutes(longestMs)} at the longest (${alerts} alert${alerts === 1 ? "" : "s"})`,
+      `Receipt alerts this week typically went out ${minutes(medianMs)} after we read the change, ${minutes(longestMs)} at the longest (${alerts} alert${alerts === 1 ? "" : "s"})`,
     );
   }
   const late = latePasses(feeds.passes ?? [], now);

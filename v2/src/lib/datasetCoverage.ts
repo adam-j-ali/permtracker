@@ -124,7 +124,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "visa-annual-limits":
     official("The State Department's annual numerical limits and the prior year's usage."),
   "uscis-sample":
-    measured("The share of cases in each status, estimated with a 95% margin from a large sample of USCIS receipts. It isn't a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order. A block whose every number we checked is a count. A number typed into the lookup can join the sample, and it's counted apart."),
+    measured("The share of cases in each status, estimated with a 95% margin from the USCIS receipts we check. It isn't a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order. A block whose every number we checked is a count. A number typed into the lookup can join the sample, and it's counted apart."),
   "uscis-case-status":
     official("USCIS's own case status text and dated history for a receipt number, read when it's looked up and kept twelve months after the last lookup. Nothing is estimated."),
   "i485-inventory":
@@ -291,7 +291,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
 
   // --- USCIS quarterly performance workbooks --------------------------------
   "uscis-form-quarters":
-    official("Every USCIS form's receipts, approvals, denials, pending count and MEDIAN months to a decision, per quarter, as USCIS publishes them. The median isn't the 80th-percentile figure on USCIS's processing-times page."),
+    official("Every USCIS form's receipts, approvals, denials, pending count and typical (median) months to a decision, per quarter, as USCIS publishes them. The median (half took less) isn't the 8 in 10 figure on USCIS's processing-times page."),
   "uscis-i140-places":
     official("I-140 petitions by the beneficiary's state or country of birth and preference category, received and approved, FY2022 and FY2023, each file covering a quarter or the year to date."),
   "uscis-i407-offices":

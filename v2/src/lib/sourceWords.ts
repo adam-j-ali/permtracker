@@ -33,7 +33,7 @@ const SOURCE_WORDS: Readonly<Record<string, string>> = {
   "policy-notices-wh": "White House presidential actions (whitehouse.gov)",
   "policy-notices-embassies": "U.S. embassies' visa news",
   "uscis-i140-times": "USCIS processing times page (egov.uscis.gov)",
-  "uscis-sample": "Our large sample of USCIS receipts",
+  "uscis-sample": "The USCIS receipts we check",
   "sam-exclusions": "SAM.gov exclusions, public extract",
 };
 

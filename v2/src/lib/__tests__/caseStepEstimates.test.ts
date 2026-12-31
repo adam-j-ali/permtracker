@@ -53,7 +53,7 @@ describe("stepEstimates", () => {
     expect(measured!.note).toMatch(/Margin 35% to 45%, from 110 cases checked/);
     expect(community!.value).toBe("410 days");
     expect(community!.note).toMatch(/typically 360 to 470 days\. From 37 cases finished in the last 12 months/);
-    expect(community!.note).toMatch(/At the median, yours would be approved around Aug 29, 2027/);
+    expect(community!.note).toMatch(/At the typical pace, yours would be approved around Aug 29, 2027/);
   });
 
   it("uses the newest month the sample holds when the case's month isn't there, and says nothing about yours", () => {

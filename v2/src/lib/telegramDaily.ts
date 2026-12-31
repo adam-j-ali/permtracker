@@ -119,7 +119,7 @@ function monthsLine(c: DayCounts, most: string, all: string): string | null {
 function waitLine(c: DayCounts, day: string, from: string, who: string): string | null {
   if (!c.certifiedMedian) return null;
   const days = daysBetween(c.certifiedMedian, day);
-  return days >= 0 ? `${who} waited a median of ${plural(days, "day")} from ${from}.` : null;
+  return days >= 0 ? `${who} typically waited ${plural(days, "day")} from ${from}.` : null;
 }
 
 function part(p: DailyPart, lines: string[], links: { label: string; url: string }[], extra: Partial<DailyPartText> = {}): DailyPartText {
@@ -242,7 +242,7 @@ function uscisPart(i: DailyInputs): DailyPartText | null {
       const named = received.slice(0, 2).map(([m, k]) => `${monthYear(m) ?? m} (${n(k)})`);
       lines.push(`Most approvals were received in ${named.join(" and ")}.`);
     }
-  } else lines.push("No decisions dated today yet in our sample.");
+  } else lines.push("No decisions dated today yet on the receipts we check.");
   if (otherDay(i.uscisDay, i.day)) lines.push("Later days are still filling in.");
   return part("uscis", lines, [
     { label: "USCIS decisions by day", url: `${SITE_URL}/uscis-decisions` },

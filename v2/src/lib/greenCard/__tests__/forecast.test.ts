@@ -89,7 +89,7 @@ describe("a window for the step the person is at and every step ahead", () => {
       ["Green card", "June to November 2029"],
     ]);
     expect(h.next[0]!.note).toBe("The cutoff's measured pace");
-    expect(h.next[1]!.note).toBe("USCIS's employment-based medians, the last four quarters");
+    expect(h.next[1]!.note).toBe("USCIS's typical employment-based times, the last four quarters");
   });
 
   it("says a line that's current has no wait", () => {
@@ -117,7 +117,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     // No category yet: both kinds a PERM can end in, and the bulletin's line has no usual time.
     expect(petition).toMatchObject({ figure: expect.stringMatching(/^within [\d.]+ to [\d.]+ months$/), source: expect.stringMatching(/^For 8 in 10 EB-2 and EB-3 I-140s \(USCIS's posted time, \w+ \d+, 20\d\d\)$/) });
     expect(line).toBeNull();
-    expect(green).toMatchObject({ source: "USCIS's employment-based medians, the last four quarters" });
+    expect(green).toMatchObject({ source: "USCIS's typical employment-based times, the last four quarters" });
     // A Schedule A nurse needs no PERM, so that petition's long wait never stretches this road's range.
     const nurse = getI140ProcessingTime("EB-3")!.subtypes.find((k) => k.code === "NUR")!.months80;
     expect(petition!.figure).not.toContain(` ${nurse} `);

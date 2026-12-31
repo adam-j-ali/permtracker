@@ -219,13 +219,13 @@ describe("the days between the listed ones that had no decision", () => {
   it("puts them in one sentence, or none", () => {
     expect(quietDaysSentence([])).toBeNull();
     expect(quietDaysSentence(quietDays(["2026-12-07", "2026-12-04"], TODAY))).toBe(
-      "No decision in the sample was dated the weekend of December 5 and 6.",
+      "No decision on the receipts we check was dated the weekend of December 5 and 6.",
     );
     expect(quietDaysSentence(quietDays(["2026-12-07", "2026-12-04", "2026-12-02"], TODAY))).toBe(
-      "No decision in the sample was dated the weekend of December 5 and 6 or December 3.",
+      "No decision on the receipts we check was dated the weekend of December 5 and 6 or December 3.",
     );
     expect(quietDaysSentence(quietDays(["2026-12-07", "2026-12-04", "2026-12-02", "2026-11-30", "2026-11-27", "2026-11-25"], TODAY))).toBe(
-      "No decision in the sample was dated the weekend of December 5 and 6, December 3, December 1, the weekend of November 28 and 29 or November 26 (Thanksgiving Day).",
+      "No decision on the receipts we check was dated the weekend of December 5 and 6, December 3, December 1, the weekend of November 28 and 29 or November 26 (Thanksgiving Day).",
     );
   });
 });

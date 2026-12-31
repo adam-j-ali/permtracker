@@ -189,7 +189,7 @@ export function decidedOnLine(form: string | undefined): string | null {
   if (!on || !form) return null;
   return (
     `USCIS decides the ${form} together with your ${on}, and this receipt's own page almost never changes: of the ` +
-    `24,493 ${form} receipts our sample had checked by November 27, 2026, none showed an approval. Your ${on} ` +
+    `24,493 ${form} receipts we had checked by November 27, 2026, none showed an approval. Your ${on} ` +
     "receipt is the one that shows the decision."
   );
 }

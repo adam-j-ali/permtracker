@@ -84,7 +84,7 @@ export function hearingClockStart(hearings: readonly HearingDay[] | null | undef
  */
 export function courtClockWords(clock: CourtClock, fy: number | null): { headline: string; detail: string } {
   const { days, median, atLeast } = clock;
-  const headline = `Open ${atLeast ? "at least " : ""}${formatDays(days)}. The court's median is ${formatDays(median)}.`;
+  const headline = `Open ${atLeast ? "at least " : ""}${formatDays(days)}. Half of this court's cases took ${formatDays(median)} or less.`;
   const year = fy ? `in FY${fy}` : "in its newest full year";
   const what = `Half the cases this court decided ${year} took ${formatDays(median)} or less, from the day it received the case to the decision.`;
   const floor = atLeast ? "at least " : "";

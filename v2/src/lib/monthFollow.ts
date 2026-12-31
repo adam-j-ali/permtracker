@@ -43,7 +43,7 @@ export function formFollow(doc: SampleMonthsDoc, form: string, name: string = fo
     name,
     months,
     at,
-    standing: at ? `USCIS has reached ${monthYear(at)}, ${by("our sample", doc.as_of)}.` : null,
+    standing: at ? `USCIS has reached ${monthYear(at)}, ${by("our checks", doc.as_of)}.` : null,
     decided: Object.fromEntries(months.flatMap((m) => (shares.has(m) ? [[m, shares.get(m)!]] : []))),
     monthHref: formMonthPath(form.toLowerCase(), "{month}"),
   };

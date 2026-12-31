@@ -51,7 +51,7 @@ describe("what the bot says USCIS is approving", () => {
 
   it("says how long the newest week's approvals had waited, for the current month alone", async () => {
     const waits: WeeklyWaitsDoc = { as_of: "2026-12-21", min_week: 100, soon_days: 21, forms: { "I-485": { from: "2026-12-07", newest: "2026-12-14", dated_within: 1, quarters: [], weeks: [["2026-12-07", 200, 230, 220, 240, 0], ["2026-12-14", 200, 210, 200, 220, 0]] } } };
-    const said = "I-485s approved in the week of December 14, 2026 had waited a median of 210 days, give or take 10, since USCIS received them. The week before, it was 230 days, give or take 10.";
+    const said = "I-485s approved in the week of December 14, 2026 had typically waited 210 days, give or take 10, since USCIS received them. The week before, it was 230 days, give or take 10.";
     expect((await answer("I-485", { waits })).lines).toContain(said);
     expect((await answer("I-485 October", { waits })).lines).not.toContain(said);
   });
@@ -63,7 +63,7 @@ describe("what the bot says USCIS is approving", () => {
     };
     const now = await answer("I-129F", { filed });
     expect(now.lines[0]).toBe("In the 4 weeks to December 19, 2026, USCIS approved 426 of the I-129Fs we check. The most were filed in December 2025 (100%). Each share is give or take up to 0.9 points.");
-    expect(now.lines[1]).toBe("The I-129Fs approved in December 2026 (to Dec 19) had waited a median of 363 days, over 1,269 approvals.");
+    expect(now.lines[1]).toBe("The I-129Fs approved in December 2026 (to Dec 19) had waited 363 days or less for half of them, over 1,269 approvals.");
     expect(now.link!.path).toBe("/uscis-processing-times/i-129f#your-month");
     expect((await answer("I-129F filed in December 2025", { filed })).lines[0]).toContain("1,794 (64%) were approved");
   });
@@ -73,8 +73,8 @@ describe("what the bot says USCIS is approving", () => {
     const day = kinds.map((k) => (k === "approved" ? 100 : k === "paper" ? 20 : 0));
     const moves: DailyMovesDoc = { from: "2026-12-01", to: "2026-12-21", settled: "2026-12-19", kinds, forms: { "I-485": Array.from({ length: 21 }, () => day) } };
     const paper = "status changes were paperwork only: USCIS moved a file or reworded a status, and nothing happened in the case.";
-    expect((await answer("I-485", { moves })).lines).toContain(`From Dec 13 to Dec 19, 2026, our sample saw 700 steps in I-485 cases: 700 approved. Another 140 ${paper}`);
-    expect((await answer("I-485 December 1 to December 3", { moves })).lines).toContain(`From Dec 1 to Dec 3, 2026, our sample saw 300 steps in I-485 cases: 300 approved. Another 60 ${paper}`);
+    expect((await answer("I-485", { moves })).lines).toContain(`From Dec 13 to Dec 19, 2026, the receipts we check showed 700 steps in I-485 cases: 700 approved. Another 140 ${paper}`);
+    expect((await answer("I-485 December 1 to December 3", { moves })).lines).toContain(`From Dec 1 to Dec 3, 2026, the receipts we check showed 300 steps in I-485 cases: 300 approved. Another 60 ${paper}`);
     expect((await answer("which I-485s are being approved this month?", { moves })).lines.join(" ")).not.toContain("paperwork");
     expect((await answer("I-485 October", { moves })).lines.join(" ")).not.toContain("paperwork");
   });
@@ -100,7 +100,7 @@ describe("what the bot says USCIS is approving", () => {
 
   it("opens on the note when USCIS has stopped on the form, for now alone", async () => {
     const pace: FormPaceDoc = { as_of: "2026-12-21", judged_to: "2026-12-18", forms: { "I-485": { kind: "stopped", since: "2026-12-15", through: "2026-12-18", days: 4, approved: 12, usual: 3_812, again: null } } };
-    const said = "I-485 approvals have almost stopped since December 15, 2026. In the 4 working days from December 15, 2026 to December 18, 2026, our sample saw 12 I-485s approved. Those days usually bring about 3,800. The days since are still being counted.";
+    const said = "I-485 approvals have almost stopped since December 15, 2026. In the 4 working days from December 15, 2026 to December 18, 2026, the receipts we check show 12 I-485s approved. Those days usually bring about 3,800. The days since are still being counted.";
     expect((await answer("I-485", { pace })).lines[0]).toBe(said);
     expect((await answer("I-485 October", { pace })).lines).not.toContain(said);
   });

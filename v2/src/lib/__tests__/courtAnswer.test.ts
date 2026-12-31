@@ -69,7 +69,7 @@ describe("a court's answer", () => {
       lines: [
         "Cases waiting: 2,792 (the most of 7 courts).",
         "Cases decided in FY2026: 4,752.",
-        "Median wait for a decision: 824 days (700 at every court).",
+        "Typical wait for a decision: 824 days (700 at every court).",
         "Asylum granted: 25% (50 of 200 asylum decisions).",
         "Had a representative: 69% (60% at every court).",
         "From the Justice Department's immigration court case file, as of December 1, 2026.",

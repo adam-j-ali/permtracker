@@ -94,7 +94,7 @@ const H1B_EXTENSION = { label: "H-1B extension", posted: i129("137-H1B3") };
 
 const RECEIPT = (word: string) => ({ href: "/uscis-case-status", label: `Track your own ${word} receipt, with an email when it moves` });
 const INQUIRY = (form: string) => ({ href: `/tools/uscis-case-inquiry?form=${form}`, label: `Your own ${form} on the calendar, and the day you can ask USCIS` });
-const FORM_PAGE = (form: string) => ({ href: `/uscis-processing-times/${form.toLowerCase()}`, label: `Every ${form} category's posted time, and USCIS's quarterly median` });
+const FORM_PAGE = (form: string) => ({ href: `/uscis-processing-times/${form.toLowerCase()}`, label: `Every ${form} category's posted time, and USCIS's quarterly typical time` });
 const RFE_PAGE = { href: "/uscis-rfe-rates", label: "How often USCIS asks I-129 petitions for more evidence" };
 const WAITS = { href: "/visa-wait-times", label: "The interview wait at each consulate" };
 const I140_NEXT = { href: "/uscis-processing-times/i-140", label: "The I-140 that a green card from a job goes through" };

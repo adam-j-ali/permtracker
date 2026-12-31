@@ -85,7 +85,7 @@ describe("what the figures say", () => {
   });
 
   it("puts a share as whole in 100 and leaves out one that can't be counted", () => {
-    expect(nextWords({ step: "approved", n: 60, median: 18, in14: 0.116, in30: null })).toBe("Middle wait 18 days · 12 in 100 within 14 days");
+    expect(nextWords({ step: "approved", n: 60, median: 18, in14: 0.116, in30: null })).toBe("Typical wait 18 days · 12 in 100 within 14 days");
     expect(nextWords({ step: "interview", n: 34, median: null, in14: 0.001, in30: 0 })).toBe("fewer than 1 in 100 within 14 days · 0 in 100 within 30 days");
     expect(afterWords({ days: 30, of: 300, share: 0.1719 })).toBe("About 17 in 100 updates were followed by an approval within 30 days, straight away or after another step.");
   });
@@ -128,7 +128,7 @@ describe("between two steps", () => {
       { stage: "rfe" as const, of: 10, had: 5, median: null },
     ];
     expect(betweenWords(between, new Set(["filed", "biometrics"]))).toEqual([
-      { stage: "biometrics", words: "After biometrics and before the next step, 6 in 10 noted an update, 2 each." },
+      { stage: "biometrics", words: "After biometrics and before the next step, 6 in 10 noted an update, typically 2 each." },
     ]);
   });
 });

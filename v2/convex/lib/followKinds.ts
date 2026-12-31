@@ -47,7 +47,7 @@ export function namedFollow(key: string, name: string, picks: FollowPicks = {}):
   if (kind === "search") return searchFollowName(picks.scope ?? "group", jobFilterOf(picks));
   if (kind === "firm") return `${name}, a law firm: DOL's quarterly results`;
   if (kind === "h1b") return `${name}, new H-1B filings`;
-  return kind === "court" ? `${name}, its cases waiting and median wait` : null;
+  return kind === "court" ? `${name}, its cases waiting and typical wait` : null;
 }
 
 export function promiseOf(kind: FollowKind, scope: FollowScope): string {

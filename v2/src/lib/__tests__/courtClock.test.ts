@@ -30,7 +30,7 @@ describe("courtClockWords", () => {
 
   it("says how far past the median a case is", () => {
     const w = courtClockWords(clock("2024-12-14", 600), 2026);
-    expect(w.headline).toBe("Open 730 days. The court's median is 600 days.");
+    expect(w.headline).toBe("Open 730 days. Half of this court's cases took 600 days or less.");
     expect(w.detail).toContain("Half the cases this court decided in FY2026 took 600 days or less");
     expect(w.detail).toContain("open 130 days longer than that");
   });
@@ -45,7 +45,7 @@ describe("courtClockWords", () => {
 
   it("never puts a floor on the short side of the median", () => {
     const w = courtClockWords(clock("2025-12-14", 600, true), 2026);
-    expect(w.headline).toBe("Open at least 365 days. The court's median is 600 days.");
+    expect(w.headline).toBe("Open at least 365 days. Half of this court's cases took 600 days or less.");
     expect(w.detail).not.toContain("short of it");
     expect(w.detail).toContain("may have been open longer");
   });
@@ -55,7 +55,7 @@ describe("courtClockWords", () => {
   });
 
   it("says one day, never one days", () => {
-    expect(courtClockWords(clock("2026-12-13", 1), 2026).headline).toBe("Open 1 day. The court's median is 1 day.");
+    expect(courtClockWords(clock("2026-12-13", 1), 2026).headline).toBe("Open 1 day. Half of this court's cases took 1 day or less.");
   });
 });
 

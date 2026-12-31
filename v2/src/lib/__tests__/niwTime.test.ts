@@ -92,12 +92,12 @@ describe("niwReports", () => {
 describe("reportFigures", () => {
   it("labels each as people's reports, with its median, its count, its window and its move", () => {
     expect(reportFigures([REGULAR, PREMIUM])).toEqual([
-      { id: "i140-regular-niw", label: "People's reports, without premium", value: "180 days", note: "median of 11 approved in the last 12 months", trend: null },
+      { id: "i140-regular-niw", label: "People's reports, without premium", value: "180 days", note: "typical time over 11 approved in the last 12 months", trend: null },
       {
         id: "i140-premium-niw",
         label: "People's reports, with premium",
         value: "63 days",
-        note: "median of 43 approved in the last 6 months, against the 6 months before",
+        note: "typical time over 43 approved in the last 6 months, against the 6 months before",
         trend: { text: "37 days faster", dir: "down", tone: "good" },
       },
     ]);
@@ -117,11 +117,11 @@ describe("niwFaqs", () => {
   it("answers what people report next, labelled as their own, beside USCIS's figure", () => {
     expect(faqs[1]!.q).toBe("How long do people say their NIW took?");
     expect(faqs[1]!.a).toBe(
-      "The NIW petitions people reported took a median of 180 days from filing to approval without premium processing (11 approved in the last 12 months), and 63 days with it (43 approved in the last 6 months, counted from the day premium processing was asked for, when that came after filing). Self-reported, beside USCIS's own figure, never in place of it.",
+      "The typical NIW petition people reported took 180 days from filing to approval without premium processing (11 approved in the last 12 months), and 63 days with it (43 approved in the last 6 months, counted from the day premium processing was asked for, when that came after filing). Self-reported, beside USCIS's own figure, never in place of it.",
     );
     const one = niwFaqs(NOW, [PREMIUM]).find((f) => /people say/.test(f.q))!.a;
     expect(one).toBe(
-      "The NIW petitions people reported took a median of 63 days from filing to approval with premium processing (43 approved in the last 6 months, counted from the day premium processing was asked for, when that came after filing). Self-reported, beside USCIS's own figure, never in place of it.",
+      "The typical NIW petition people reported took 63 days from filing to approval with premium processing (43 approved in the last 6 months, counted from the day premium processing was asked for, when that came after filing). Self-reported, beside USCIS's own figure, never in place of it.",
     );
     expect(niwFaqs(NOW, []).some((f) => /people say/.test(f.q))).toBe(false);
   });

@@ -123,13 +123,13 @@ function formTarget(form: string): MonthTarget {
     reaches: (m) => `USCIS reaches ${what(m)}`,
     hasReached: (m) => `USCIS has reached ${what(m)}`,
     subject: (m) => `USCIS has reached ${what(m)}`,
-    promise: `We'll send one email, when our large sample of USCIS receipts shows at least half that month's ${withIoeNumbers("cases")} decided. It's about the month as a whole. Your own case may be decided sooner or later.`,
+    promise: `We'll send one email, when the USCIS receipts we check show at least half that month's ${withIoeNumbers("cases")} decided. It's about the month as a whole. Your own case may be decided sooner or later.`,
     page: (m) => formMonthPage(form, m),
     news: (m, reached, asOf) => {
       const day = longDate(asOf);
       const later = reached > m ? ` The newest month at least half decided is now ${monthYear(reached)}.` : "";
       return [
-        `USCIS has reached ${what(m)}: our large sample of USCIS receipts shows at least half of that month's ${withIoeNumbers(`${form}s`)} decided${day ? `, as of ${day}` : ""}.${later}`,
+        `USCIS has reached ${what(m)}: the USCIS receipts we check show at least half of that month's ${withIoeNumbers(`${form}s`)} decided${day ? `, as of ${day}` : ""}.${later}`,
         "It's about the month as a whole. Some of its cases are still open, and field offices and service centers each move at their own pace.",
       ];
     },
@@ -274,7 +274,7 @@ export function monthFollowRefusal(
   }
   if (!state || state.newest === null) return `We don't have figures for ${form}s yet.`;
   if (isReached(month, state.reached)) return `USCIS has already reached ${formMonthWords(form, month)}, so there's nothing to wait for.`;
-  if (month > state.newest) return `Our sample doesn't hold ${formMonthWords(form, month)} yet. Pick the month you filed, up to ${monthYear(state.newest)}.`;
+  if (month > state.newest) return `We don't have ${formMonthWords(form, month)} yet. Pick the month you filed, up to ${monthYear(state.newest)}.`;
   return null;
 }
 

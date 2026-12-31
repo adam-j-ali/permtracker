@@ -170,12 +170,12 @@ describe("an office's answer", () => {
     const s = summary(412);
     s.steps.push({ ...s.steps[0]!, id: "i485-interview", median: 219 });
     expect(officeAnswer(office("HAR"), readings({ summary: s })).lines).toContain(
-      "Those who had an interview had it a median of 219 days after filing, in the last 12 months.",
+      "Half of those who had an interview had it within 219 days of filing, in the last 12 months.",
     );
     // With too few green cards for a figure, the interview's own line still says whose cases it counts.
     s.steps = s.steps.filter((x) => x.id === "i485-interview");
     expect(officeAnswer(office("HAR"), readings({ summary: s })).lines).toContain(
-      "People whose I-485 was here and who had an interview had it a median of 219 days after filing, in the last 12 months.",
+      "Half of the people whose I-485 was here and who had an interview had it within 219 days of filing, in the last 12 months.",
     );
   });
 
@@ -194,7 +194,7 @@ describe("an office's answer", () => {
       title: "Hartford, Connecticut",
       lines: [
         "USCIS posts 8 months for employment-based I-485s at every field office and 11.5 months for family-based ones here, as of December 9, 2026.",
-        "People whose I-485 was here report a median of 412 days from filing to the green card, in the last 12 months.",
+        "Half of the people whose I-485 was here report 412 days or less from filing to the green card, in the last 12 months.",
       ],
       link: { label: "I-485s at the Hartford field office", path: "/i485-by-field-office/hartford-connecticut" },
     });
@@ -322,7 +322,7 @@ describe("a form's posted time", () => {
     });
     expect(lately).toEqual([
       "In its November 30, 2026 posting, USCIS raised its I-130 time from 13 to 14.5 months, against the October 30, 2026 posting.",
-      "In the 7 days to December 21, 2026, our sample saw 840 I-130s approved, 20% more than the 7 days before (700).",
+      "In the 7 days to December 21, 2026, the receipts we check showed 840 I-130s approved, 20% more than the 7 days before (700).",
     ]);
     expect(formTimeAnswer(page, doc, "2026-12-22", lately).lines.slice(-2)).toEqual(lately);
     expect(formTimeAnswer(page, doc, "2027-06-01", lately).lines).toHaveLength(1);

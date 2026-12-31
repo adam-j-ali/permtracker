@@ -22,14 +22,14 @@ export function updateSentences(f: UpdateFigures, thing = "update"): Partial<Rec
   const { untilApproval: until, gap, first, after } = f;
   const day = longDate(f.asOf);
   const approval = f.next.find((n) => n.step === "approved");
-  const wait = approval?.median == null ? "" : ` Where an approval came next, the middle wait was ${formatInt(approval.median)} days.`;
+  const wait = approval?.median == null ? "" : ` Where an approval came next, half waited ${formatInt(approval.median)} days or less.`;
   return {
     ...(until
       ? {
-          untilApproval: `The middle was ${formatInt(until.median)} account ${until.median === 1 ? "update" : "updates"}, silent ones and codes together, and half noted ${formatInt(until.p25)} to ${formatInt(until.p75)}: ${formatInt(until.n)} people approved, counted ${day}. People note only some of theirs, and an update doesn't mean an approval is near.`,
+          untilApproval: `The typical count was ${formatInt(until.median)} account ${until.median === 1 ? "update" : "updates"}, silent ones and codes together, and half noted ${formatInt(until.p25)} to ${formatInt(until.p75)}: ${formatInt(until.n)} people approved, counted ${day}. People note only some of theirs, and an update doesn't mean an approval is near.`,
         }
       : {}),
-    ...(gap ? { gap: `The middle gap between two ${thing}s was ${formatInt(gap.median)} days, over ${formatInt(gap.n)} gaps people shared, counted ${day}. USCIS sets no schedule, so yours can differ.` } : {}),
+    ...(gap ? { gap: `Half of the gaps between two ${thing}s were ${formatInt(gap.median)} days or less, over ${formatInt(gap.n)} gaps people shared, counted ${day}. USCIS sets no schedule, so yours can differ.` } : {}),
     ...(first ? { first: `Half of those who noted ${a(thing)} had the first by day ${formatInt(first.median)} after filing: ${formatInt(first.n)} people, counted ${day}. People who post more often have news.` } : {}),
     ...(after
       ? { after: `There's no set time: about ${inHundred(after.share)} ${thing}s were followed by an approval within ${after.days} days (${formatInt(f.people)} people, counted ${day}). That's a share of updates, so it isn't how many cases are approved.${wait}` }

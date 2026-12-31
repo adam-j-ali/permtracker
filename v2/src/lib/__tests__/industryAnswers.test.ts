@@ -76,7 +76,7 @@ describe("industryAnswers", () => {
 
   it("names the jobs and the median certified wage, as a yearly figure", () => {
     expect(byId(base).jobs!.answer).toBe(
-      "The jobs with the most PERM decisions under this code: Medical Scientists, Except Epidemiologists (300), Chemists (120) and Software Developers (1). The median wage on its certified cases is $142,500 a year, as filed.",
+      "The jobs with the most PERM decisions under this code: Medical Scientists, Except Epidemiologists (300), Chemists (120) and Software Developers (1). Half of its certified cases listed $142,500 a year or more, as filed.",
     );
     expect(byId({ ...base, medianWage: null }).jobs!.answer).not.toMatch(/wage/);
   });

@@ -62,7 +62,7 @@ async function chatSays(t: T, text: string, chat = CHAT) {
 }
 
 const PERM = { part: "perm" as const, text: "PERM: DOL decided 37 cases today: 32 certified, 4 denied, 1 withdrawn.", url: "https://permtracker.app/perm-updates/2026-12-07" };
-const USCIS = { part: "uscis" as const, text: "USCIS, in our sample: 3 decisions dated today, 2 approved.", url: "https://permtracker.app/uscis-decisions" };
+const USCIS = { part: "uscis" as const, text: "USCIS, on the receipts we check: 3 decisions dated today, 2 approved.", url: "https://permtracker.app/uscis-decisions" };
 const BULLETIN = { part: "bulletin" as const, text: "Visa bulletin: the December 2026 bulletin is out.", url: "https://permtracker.app/visa-bulletin", key: "2026-12" };
 
 beforeEach(() => {
@@ -231,7 +231,7 @@ describe("/today and /daily now: the figures at once", () => {
     const blocks = plain(msg).split("\n\n");
     // Every default part in the road's order, the ones with nothing yet saying so, and how to pick at the end.
     expect(heads(msg)).toEqual([
-      NOW_HEAD, "<b>Wage requests</b>", "<b>PERM</b>", "<b>USCIS, in our sample</b>", "<b>Visa bulletin</b>",
+      NOW_HEAD, "<b>Wage requests</b>", "<b>PERM</b>", "<b>USCIS, on the receipts we check</b>", "<b>Visa bulletin</b>",
       "<b>Rules, courts and notices</b>", "<b>From people waiting</b>", "<b>Pick what shows</b>",
     ]);
     expect(blocks[1]).toBe("<b>Wage requests</b>\nNothing yet today.");
@@ -343,7 +343,7 @@ describe("/today and /daily now: the figures at once", () => {
     calls = [];
     await chatSays(t, "/today perm uscis");
     expect(sent()[0]).toContain(PERM.text);
-    expect(sent()[0]).toContain("<b>USCIS, in our sample</b>\nCouldn't be read just now. Ask again in a few minutes.");
+    expect(sent()[0]).toContain("<b>USCIS, on the receipts we check</b>\nCouldn't be read just now. Ask again in a few minutes.");
     // A part it couldn't read that wasn't asked for doesn't matter.
     calls = [];
     await chatSays(t, "/today perm");
@@ -458,7 +458,7 @@ describe("one chat's message", () => {
     const blocks = plain(msg).split("\n\n");
     expect(blocks[0]).toBe("<b>PERM Tracker</b>, Monday, December 7, 2026");
     expect(blocks[1]).toBe(`<b>PERM</b>\n${PERM.text}\n<a href="${PERM.url}">Open the page</a>`);
-    expect(blocks[2]).toBe(`<b>USCIS, in our sample</b>\n${USCIS.text}\n<a href="${USCIS.url}">Open the page</a>`);
+    expect(blocks[2]).toBe(`<b>USCIS, on the receipts we check</b>\n${USCIS.text}\n<a href="${USCIS.url}">Open the page</a>`);
     expect(blocks[3]).toBe(DAILY_EVENING_HELP);
   });
 
@@ -467,7 +467,7 @@ describe("one chat's message", () => {
       part: "perm" as const, title: "PERM", lines: ["DOL decided 2 cases today: all certified.", "A & B <Co>: 2"], text: "x", url: "https://permtracker.app/x",
       links: [{ label: "Today's PERM decisions", url: "https://permtracker.app/perm-updates/2026-12-07" }, { label: "Bad", url: "javascript:alert(1)" }],
     };
-    const empty = { part: "uscis" as const, title: "USCIS, in our sample", lines: ["No decisions dated today yet in our sample."], links: [], empty: true, text: "y", url: "https://permtracker.app/y" };
+    const empty = { part: "uscis" as const, title: "USCIS, on the receipts we check", lines: ["No decisions dated today yet in our sample."], links: [], empty: true, text: "y", url: "https://permtracker.app/y" };
     const msg = dailyMessage("2026-12-07", [worded, empty], ["perm", "uscis"], {})!;
     expect(msg.split("\n\n")[1]).toBe(
       '<b>PERM</b>\nDOL decided <u>2</u> cases today: all certified.\nA &amp; B &lt;Co&gt;: <u>2</u>\n<a href="https://permtracker.app/perm-updates/2026-12-07">Today\'s PERM decisions</a>',

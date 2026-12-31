@@ -337,7 +337,7 @@ export function composeSubject(d: DigestData): string {
     );
   }
   if (d.uscisMonth && uscisMonthIsNews(d)) parts.push(`USCIS's ${MONTH_NAMES[Number(d.uscisMonth.month.slice(5)) - 1]} report`);
-  if (uscisIsNews(d)) parts.push(`USCIS ${d.uscisQuarter} medians`);
+  if (uscisIsNews(d)) parts.push(`USCIS ${d.uscisQuarter} typical times`);
   const ruleCount = new Set((d.ruleMoves ?? []).map((m) => m.rin).filter((rin) => !publishedRins.has(rin))).size;
   if (ruleCount > 0) parts.push(`${ruleCount} ${ruleCount === 1 ? "rule" : "rules"} moved`);
   if (d.notices.length > 0) parts.push(`${d.notices.length} new ${d.notices.length === 1 ? "notice" : "notices"}`);
@@ -393,9 +393,9 @@ export function composeText(d: DigestData): string {
     lines.push("");
   }
   if (uscisIsNews(d)) {
-    lines.push(`USCIS'S QUARTERLY MEDIANS, ${d.uscisQuarter}`);
+    lines.push(`USCIS'S QUARTERLY TYPICAL TIMES, ${d.uscisQuarter}`);
     for (const m of d.uscisMedians ?? []) lines.push(`${m.label}: ${monthsLabel(m.medianMonths)} months to a decision`);
-    lines.push("Median months in the quarter, from USCIS's own workbook. The 80% figure on USCIS's processing-times page is a different measure.");
+    lines.push("Typical months in the quarter, from USCIS's own workbook. The 80% figure on USCIS's processing-times page is a different measure.");
     lines.push(`${SITE_URL}/uscis-processing-times`);
     lines.push("");
   }
