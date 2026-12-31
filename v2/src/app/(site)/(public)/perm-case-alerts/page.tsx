@@ -1,15 +1,5 @@
 import type { Metadata } from "next";
 import { MoreText } from "@/components/data/MoreText";
-import {
-  BellRingingIcon,
-  BuildingsIcon,
-  CalendarCheckIcon,
-  CurrencyDollarIcon,
-  EnvelopeSimpleIcon,
-  GridFourIcon,
-  IdentificationCardIcon,
-  NewspaperIcon,
-} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
@@ -22,13 +12,15 @@ import { CaseListAlertForm } from "@/components/tools/CaseListAlertForm";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { DigestSignupForm } from "@/components/tools/DigestSignupForm";
 import { FaqList } from "@/components/tools/FaqList";
+import { AppWindow } from "@/components/marketing/AppWindow";
+import { CASE_EMAIL_ALT, CASE_EMAIL_SAMPLE, CASE_EMAIL_SHOTS } from "@/components/marketing/caseEmailSample";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 
 import { QueueAlert } from "@/components/queue/QueueAlert";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -60,12 +52,6 @@ export const metadata: Metadata = withSocialCard(
   },
   "perm-case-alerts",
 );
-
-const STEPS = [
-  { title: "Enter your case number", body: "The case page shows DOL's record for it, with an alert form under the answer." },
-  { title: "Add your email, and confirm it once", body: "Open the confirmation email and press Confirm. That turns the alert on." },
-  { title: "Hear the moment it moves", body: "When DOL changes your case's status, the email goes out within minutes." },
-] as const;
 
 const FAQS = [
   {
@@ -106,17 +92,6 @@ const FAQS = [
   },
 ];
 
-const KINDS = [
-  { id: "case", icon: BellRingingIcon, title: "Your case", note: "DOL changes its status" },
-  { id: "uscis", icon: IdentificationCardIcon, title: "USCIS receipt", note: "USCIS changes its status" },
-  { id: "block", icon: GridFourIcon, title: "Receipt block", note: "its cases move" },
-  { id: "month", icon: CalendarCheckIcon, title: "Filing month", note: "DOL reaches it" },
-  { id: "wage", icon: CurrencyDollarIcon, title: "Wage request", note: "DOL reaches its month" },
-  { id: "bulletin", icon: EnvelopeSimpleIcon, title: "Visa bulletin", note: "your line's cutoff moves" },
-  { id: "employer", icon: BuildingsIcon, title: "An employer", note: "its cases change status" },
-  { id: "digest", icon: NewspaperIcon, title: "Weekly digest", note: "one email on Tuesdays" },
-] as const;
-
 export default function Page() {
   const faqSchema = getFAQPageSchema(FAQS);
   return (
@@ -127,32 +102,24 @@ export default function Page() {
         <h1 className={PAGE_TITLE}>Email alerts when your PERM case changes</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">Pick what to follow. It&apos;s free, with no account.</p>
       </header>{" "}
-      {/* Two across on a phone, so all eight and the case box under them share the first two screens. */}
-      <nav aria-label="Alerts on this page" className="mt-6" data-answer="">
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 [&>*]:min-w-0">
-          {KINDS.map(({ id, icon: Icon, title, note }) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                className="flex h-full min-h-[44px] items-start gap-2 border-2 border-border bg-card p-3 max-[359px]:gap-1.5 max-[359px]:p-2 hover:bg-sage"
-              >
-                <Icon className="mt-0.5 size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />{" "}
-                <span className="min-w-0">
-                  <span className="block font-heading text-base font-bold leading-tight md:text-lg">{title}</span>{" "}
-                  <span className="hidden text-sm leading-snug text-soft md:block">{note}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>{" "}
-        <p className="mt-4 text-base text-soft">
-          Every email has a link that stops it. Already signed up?{" "}
+      {/* The answer is what arrives: the case alert's own email, drawn from a sample case. */}
+      <section aria-label="The email you get" className="mt-6 max-w-xl" data-answer="">
+        <p className="mb-3 font-heading text-2xl font-bold leading-snug">DOL changes your case, and this arrives.</p>{" "}
+        <AppWindow
+          url={`Your PERM case is now ${CASE_EMAIL_SAMPLE.toStatus}`}
+          shots={CASE_EMAIL_SHOTS}
+          alt={CASE_EMAIL_ALT}
+          caption="A sample case. You confirm by email first, and every email has a link that stops it."
+          priority
+        />{" "}
+        <p className="mt-3 text-base text-soft">
+          Already signed up?{" "}
           <Link href="/email-preferences" className="link">
             See and change everything your address gets
           </Link>
           .
         </p>
-      </nav>{" "}
+      </section>{" "}
       <PageSection id="case" title="Your case" lede="Enter its number. On the next page, add your email under the answer.">
         <div className="max-w-2xl">
           <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />{" "}
@@ -173,29 +140,16 @@ export default function Page() {
           </a>
           .
         </p>{" "}
-        <ol aria-label="How a case alert works" className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4 [&>*]:min-w-0">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-3 border-2 border-border bg-card p-4">
-              <span className="flex size-8 shrink-0 items-center justify-center bg-primary font-mono text-base font-bold text-primary-foreground" aria-hidden="true">
-                {i + 1}
-              </span>{" "}
-              <div className="min-w-0">
-                <p className="font-heading text-lg font-bold leading-snug">{keepWhole(s.title)}</p>{" "}
-                <p className="mt-1 text-base leading-relaxed text-soft">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>{" "}
         <div id="list" className="mt-10 scroll-mt-28">
           <h3 className="font-heading text-xl font-bold leading-snug">Several cases at once</h3>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-            Paste the numbers. One email names them all, each with DOL&apos;s status, and one confirmation turns them all on.
+            Paste the numbers. One email names them all, each with DOL&apos;s status.
           </p>{" "}
           <CaseListAlertForm source="alerts-page" className="mt-5" />
         </div>
       </PageSection>{" "}
       <PageSection
-        id="uscis"
+        id="uscis" foldOnPhone foldOnWide foldLine="USCIS changes its status"
         title="Your USCIS receipt"
         lede="After PERM, the I-140 and the I-485 each have a USCIS receipt number, at the top of the I-797 notice."
       >
@@ -204,7 +158,7 @@ export default function Page() {
         </div>
       </PageSection>{" "}
       <PageSection
-        id="block"
+        id="block" foldOnPhone foldOnWide foldLine="The cases beside your receipt number move"
         title="A receipt block"
         lede="A block is the run of receipt numbers yours sits in."
       >
@@ -219,22 +173,22 @@ export default function Page() {
           .
         </p>
       </PageSection>{" "}
-      <PageSection id="month" title="Your filing month">
+      <PageSection id="month" foldOnPhone foldOnWide foldLine="DOL reaches the month you filed" title="Your filing month">
         <div className="max-w-2xl">
           <QueueAlert source="alerts-page" bare />
         </div>
       </PageSection>{" "}
-      <PageSection id="wage" title="Your wage request">
+      <PageSection id="wage" foldOnPhone foldOnWide foldLine="DOL reaches your wage request's month" title="Your wage request">
         <div className="max-w-2xl">
           <QueueAlert source="alerts-page" queue="pwd-oews" allowPwdChoice bare />
         </div>
       </PageSection>{" "}
-      <PageSection id="bulletin" title="The visa bulletin">
+      <PageSection id="bulletin" foldOnPhone foldOnWide foldLine="Your line's cutoff date moves" title="The visa bulletin">
         <div className="max-w-2xl">
           <BulletinAlertForm source="alerts-page" bare />
         </div>
       </PageSection>{" "}
-      <PageSection id="employer" title="An employer" lede="Hear about every status change of an employer's PERM cases, only the days DOL moves them as a group, or its new jobs.">
+      <PageSection id="employer" foldOnPhone foldOnWide foldLine="An employer's cases change status" title="An employer" lede="Hear about every status change of an employer's PERM cases, only the days DOL moves them as a group, or its new jobs.">
         <p className="max-w-2xl text-base leading-relaxed">
           Each employer&apos;s page has a Follow box.{" "}
           <PendingLink href="/perm-employers" className="link">
@@ -251,7 +205,7 @@ export default function Page() {
         </p>
       </PageSection>{" "}
       <PageSection
-        id="digest"
+        id="digest" foldOnPhone foldOnWide foldLine="One email on Tuesdays"
         title="The weekly digest"
         lede="Every Tuesday: where DOL's queue stands, what the visa bulletin moved, USCIS's processing times and the rules on their way."
       >
