@@ -44,7 +44,7 @@ describe("one closing box a page", () => {
     ["nvc-waiting-list/page.tsx", 'source="nvc-waiting-list" className="mt-8', 'aria-labelledby="totals"', 'aria-labelledby="employment"'],
     ["visa-refusals/page.tsx", "<StageClosingBox", 'aria-labelledby="cleared"', "<ConsularPauseNote"],
     ["uscis-first-in-first-out/page.tsx", 'source="uscis-first-in-first-out" className="mt-8', 'aria-label="Your form and month"', 'id="by-form"'],
-    ["immigration-judges/page.tsx", "<CourtNextStep", "</header>", "<FigureRow"],
+    ["immigration-judges/page.tsx", "<CourtNextStep", "</header>", 'aria-labelledby="judges-title"'],
     ["immigration-courts/page.tsx", "<CourtNextStep", "</header>", "<FigureRow"],
     ["perm-decision-activity/page.tsx", "<StageClosingBox", "<DecisionsSection", "<StepBothSources"],
     ["perm-layoff-disclosures/page.tsx", 'source="perm-layoff-disclosures" className="mt-8', 'aria-label="The year in figures"', "<FinePrint"],
