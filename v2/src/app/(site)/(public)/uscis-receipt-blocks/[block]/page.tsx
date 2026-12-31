@@ -270,6 +270,13 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       <BlockSearch />
     </div>
   );
+  // Which way the block moved: the newest changes seen, then the week's approvals against the week before.
+  const movement = (
+    <>
+      {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
+      <BlockApprovalDays block={block} {...daysView} />
+    </>
+  );
   // The step most people have reported, for the closed line over their days.
   const longestReported = reportedStages
     .flatMap((st) => stepsIn(reported?.steps ?? [], ...st.groups))
@@ -323,6 +330,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             days={daysView.days}
             below={finder}
           />{" "}
+          {movement}{" "}
           {online ? (
             <p className="mt-3 text-base">
               <IntentLink href="/uscis-receipt-blocks#receipt-months" className="link inline-flex min-h-11 items-center">
@@ -358,8 +366,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </div>
       ) : null}
 
-      {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
-      <BlockApprovalDays block={block} {...daysView} />{" "}
+      {mix && mixRows && mix.total > 0 ? null : movement}{" "}
       {lead ? (
         <>
           {/* A block counted in full has said both of these in its status card; an estimate's margin needs its own box. */}
