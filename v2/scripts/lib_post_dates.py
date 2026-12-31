@@ -1514,9 +1514,9 @@ _TEMPLATE_LINES = (
 )
 # A template with a line for the appointment too: its "scheduled" day is the notice's.
 _BIO_APPOINTMENT_LINE = re.compile(r"(?im)^\W*(?:bio(?:metrics?|s)?)\s*(?:appointment|appt)\b")
-# Figures with no person in them ("26,428 of 38,077 approvals"), never a case's.
 # The writer speaking of themself: stricter than FIRST_PERSON, since a picture's text often holds a stray "I".
 _MINE = re.compile(r"\b(?:my|mine|our|we|i'm|i've)\b|\bi\s+(?:am|was|have|had|got|filed|received|did)\b", re.I)
+# Figures with no person in them ("26,428 of 38,077 approvals"), never a case's.
 _TOTALS = re.compile(r"\b\d{1,3},\d{3}\b[^\n]{0,60}?\b(?:cases|approvals|applications|petitions)\b", re.I)
 
 
