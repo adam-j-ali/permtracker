@@ -6,7 +6,7 @@
  * (Dec 14 2026) to read each judge's shares year by year; this is where they compare judges. The page packs every
  * judge's years (packJudges in src/lib/eoirJudges.ts), so changing the year needs no request.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { FilterableStatTable, type StatColumn } from "@/components/tools/FilterableStatTable";
@@ -93,7 +93,8 @@ const CSV: CsvSpec<JudgeTableRow> = {
   row: (r) => [r.name, r.court, r.fy, r.decisions, pct(r.removed), pct(r.reliefOrProtection), pct(r.voluntaryDeparture), pct(r.inAbsentia), r.active ? "yes" : "no"],
 };
 
-export function JudgesExplorer({ data, newestFy }: { data: PackedJudges; newestFy: number }) {
+/** `summary` sits under the search and filters, above the year and the rows. */
+export function JudgesExplorer({ data, newestFy, summary }: { data: PackedJudges; newestFy: number; summary?: ReactNode }) {
   const years = useMemo(() => {
     const all = new Set<number>();
     for (const j of data.judges) for (const y of j[4]) all.add(y[0]);
@@ -117,10 +118,9 @@ export function JudgesExplorer({ data, newestFy }: { data: PackedJudges; newestF
 
   const rows = useMemo(() => unpackJudgeYear(data, fy), [data, fy]);
 
-  return (
-    <div>
-      {years.length > 1 ? (
-        <div className="mb-4 max-w-xs">
+  const yearBox =
+    years.length > 1 ? (
+        <div className="max-w-xs">
           <Label htmlFor="judges-year" className="text-sm font-bold">
             Fiscal year
           </Label>
@@ -143,7 +143,10 @@ export function JudgesExplorer({ data, newestFy }: { data: PackedJudges; newestF
             {`October ${fy - 1} to September ${fy}`}
           </p>
         </div>
-      ) : null}
+    ) : null;
+
+  return (
+    <div>
       <FilterableStatTable<JudgeTableRow>
         key={fy}
         rows={rows}
@@ -161,6 +164,12 @@ export function JudgesExplorer({ data, newestFy }: { data: PackedJudges; newestF
         caption={`Every immigration judge's FY${fy} decisions in removal cases and how they ended`}
         noun="judges"
         pageSize={25}
+        summary={
+          <>
+            {summary}{" "}
+            {yearBox}
+          </>
+        }
       />
     </div>
   );
