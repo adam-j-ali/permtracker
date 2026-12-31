@@ -139,12 +139,12 @@ export default async function DebarmentsPage() {
         </p>
       ) : (
         <>
-          <h2 className="mt-8 font-heading text-xl font-bold sm:text-2xl" data-answer="">
+          <p className="mt-8 font-heading text-xl font-bold sm:text-2xl" data-answer="">
             {formatInt(active)} debarments in force today of {formatInt(all.length)} on the lists
             {upcoming > 0
               ? `, and ${formatInt(upcoming)} ${upcoming === 1 ? "that has" : "that have"} been ordered but ${upcoming === 1 ? "has" : "have"} not begun`
               : ""}
-          </h2>{" "}
+          </p>{" "}
           <InForce all={all} today={today} />{" "}
           <MoreText gist="As DOL publishes them, with each list's date." className="mt-1">
             <p className="text-base leading-relaxed text-soft">

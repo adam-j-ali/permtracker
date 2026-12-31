@@ -188,8 +188,6 @@ export interface FilterableStatTableProps<T> {
    * word for each table when a page holds two, so neither reads the other's. Left out, the view lives in the table.
    */
   address?: string;
-  /** What sits between the search with its filters and the rows: the whole list's answer, drawn. */
-  summary?: ReactNode;
 }
 
 /** `0` means every row on one page: the "show all" a reader asks for when a cohort is a few thousand rows. */
@@ -229,7 +227,6 @@ export function FilterableStatTable<T>({
   wide = false,
   foldUnder,
   address,
-  summary,
 }: FilterableStatTableProps<T>) {
   const phoneColumns = columns.filter((c) => !c.secondary && !c.fold);
   const folded = columns.filter((c) => c.fold);
@@ -745,8 +742,6 @@ export function FilterableStatTable<T>({
         {csvFailure ? (
           <RequestFailed what="The CSV" failure={csvFailure} onRetry={downloadCsv} />
         ) : null}
-
-        {summary}
 
         {/* Status. Never let a filtered count read as the whole corpus, and
             never let a partial dataset read as a complete answer. */}

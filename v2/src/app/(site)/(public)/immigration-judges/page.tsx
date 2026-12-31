@@ -116,7 +116,18 @@ export default async function ImmigrationJudgesPage() {
         </p>{" "}
         <AnswerShare line={answer} path="/immigration-judges" />
       </header>{" "}
-      <section aria-labelledby="judges-title" className="mt-8">
+      <CourtNextStep first="judge" revalidate={revalidate} className="mt-6 max-w-3xl" />{" "}
+      <section aria-labelledby="endings-title" className="mt-10 max-w-3xl">
+        <h2 id="endings-title" className={SECTION_TITLE}>{`How cases ended at every court, FY${courtsDoc.fy}`}</h2>{" "}
+        <StackedBar
+          className="mt-4"
+          label={`How FY${courtsDoc.fy} removal cases ended at every court`}
+          segments={endings}
+          tones={["bg-chart-green", "bg-chart-red", "bg-chart-purple"]}
+        />{" "}
+        <p className="mt-1 text-sm text-muted-foreground">{`From EOIR's case file dated ${asOf}.`}</p>
+      </section>{" "}
+      <section aria-labelledby="judges-title" className="mt-12">
         <h2 id="judges-title" className={SECTION_TITLE}>
           Every judge: search, filter, sort and download
         </h2>{" "}
@@ -124,25 +135,9 @@ export default async function ImmigrationJudgesPage() {
           {`Each judge's decisions in removal cases and how they ended, with the court where they decided the most. Sort any column, filter by court, and download the rows you see. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
         </p>{" "}
         <div className="mt-5">
-          <JudgesExplorer
-            data={packed}
-            newestFy={doc.fy}
-            summary={
-              <div>
-                <h3 className="font-heading text-lg font-bold">{`How cases ended at every court, FY${courtsDoc.fy}`}</h3>{" "}
-                <StackedBar
-                  className="mt-2"
-                  label={`How FY${courtsDoc.fy} removal cases ended at every court`}
-                  segments={endings}
-                  tones={["bg-chart-green", "bg-chart-red", "bg-chart-purple"]}
-                />{" "}
-                <p className="mt-1 text-sm text-muted-foreground">{`From EOIR's case file dated ${asOf}.`}</p>
-              </div>
-            }
-          />
+          <JudgesExplorer data={packed} newestFy={doc.fy} />
         </div>
       </section>{" "}
-      <CourtNextStep first="judge" revalidate={revalidate} className="mt-6 max-w-3xl" />{" "}
       <section aria-labelledby="busiest-title" className="mt-12">
         <h2 id="busiest-title" className={SECTION_TITLE}>
           {`The ${busiest.length} judges with the most decisions`}

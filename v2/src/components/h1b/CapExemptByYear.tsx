@@ -142,7 +142,7 @@ export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemp
         <PageSection
           id="states"
           title="By state"
-          lede={`The ${Math.min(STATES_FIRST, doc.states.length)} states with the most certified H-1B LCAs from these employers, of ${doc.statesTotal} with any. ${search && !picked ? " Each opens that state's list." : ""}`}
+          lede={`The ${Math.min(STATES_FIRST, doc.states.length)} states with the most certified H-1B LCAs from these employers, of ${doc.statesTotal} with any.${search && !picked ? " Each opens that state's list." : ""}`}
         >
           <BarRows
             id="cap-states"
