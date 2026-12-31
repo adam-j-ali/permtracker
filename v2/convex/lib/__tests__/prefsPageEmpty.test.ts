@@ -23,7 +23,7 @@ describe("the preferences page with nothing on", () => {
     const html = await prefsPage(empty, "tok").text();
     expect(html).toContain('<div class="empty">');
     expect(html).toContain("Nothing is on for this address right now");
-    expect(html).toMatch(/Alerts you turn on at PERM Tracker list here, each with its own Turn off button\./);
+    expect(html).toMatch(/Alerts you turn on at PERM Tracker list here, each with its own switch\./);
     expect(html).toMatch(/<div class="empty">[\s\S]*?<a class="btn go" href="[^"]+\/email-preferences">See what you can get<\/a>/);
     // The box is drawn: an ink edge and a hard offset, on the tint.
     expect(html).toMatch(/\.empty\{[^}]*border:2px solid #000[^}]*\}/);
