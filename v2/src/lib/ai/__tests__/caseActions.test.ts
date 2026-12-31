@@ -199,7 +199,7 @@ describe('buildCaseUpdate', () => {
   it("keeps an H-1B case's own dates, asks when the case is another kind, and never takes a day that isn't one", () => {
     const h1b = caseDoc({ caseType: 'h1b' });
     const set = (field: string, value: string, c = h1b) => buildCaseUpdate({ caseId: ID, workVisaDetails: [{ field, value }] } as never, c);
-    expect(set('h1bEndDate', '2027-09-30')).toMatchObject({ args: { h1bEndDate: '2027-09-30' }, changes: ['H-1B end: nothing to Sep 30, 2027'] });
+    expect(set('h1bEndDate', '2027-09-30')).toMatchObject({ args: { h1bEndDate: '2027-09-30' }, changes: ['H-1B end: Sep 30, 2027 (none before)'] });
     expect(set('h1bEndDate', 'next fall')).toMatchObject({ kind: 'answer', response: { changed: false } });
     expect(set('h1bEndDate', '2027-02-30')).toMatchObject({ kind: 'answer' });
     expect(set('h2EndDate', '2027-09-30')).toMatchObject({ kind: 'answer' });
@@ -226,6 +226,26 @@ describe('buildCaseUpdate', () => {
     const plain = buildCaseUpdate(params({ caseStatus: 'eta9089', progressStatus: 'filed' }), caseDoc());
     if ('kind' in plain) throw new Error('expected a change');
     expect(plain.args).not.toHaveProperty('caseStatus');
+  });
+});
+
+describe('prepareUpdateCase: the deadlines that come with a day', () => {
+  it('names each one that moves on the card, never one that was typed or stayed', async () => {
+    fetchQuery.mockImplementation(async (fn: never) => {
+      if (is(fn, api.cases.previewUpdate)) {
+        return {
+          valid: true, errors: [], caseStatus: 'pwd', progressStatus: 'working', stageFollowsDates: true,
+          workedOut: { pwdExpirationDate: '2027-06-30', filingWindowOpens: '2026-02-01', eta9089ExpirationDate: undefined },
+        };
+      }
+      return caseDoc({ filingWindowOpens: '2026-02-01', eta9089ExpirationDate: '2027-01-01' });
+    });
+    const out = await prepareUpdateCase(params({ pwdDeterminationDate: '2026-12-30' }), 't');
+    expect(out).toMatchObject({
+      kind: 'plan',
+      changes: expect.arrayContaining(['Wage determination expires: Jun 30, 2027 (none before)', 'I-140 has to be filed by: cleared (was Jan 1, 2027)']),
+    });
+    expect(JSON.stringify(out)).not.toContain('can be filed from');
   });
 });
 

@@ -54,7 +54,7 @@ describe('while they can be kept', () => {
     const { plan, runAction } = await asked({ petitionRevokedDate: DAY });
     expect(plan).toMatchObject({ kind: 'plan', toolName: 'updateCase', args: { id: ID, petitionRevokedDate: DAY } });
     if (plan.kind !== 'plan') return;
-    expect(plan.changes).toEqual(['Approval revoked: nothing to Dec 1, 2026', expect.stringMatching(/^Stage: .*approved.* to /)]);
+    expect(plan.changes).toEqual(['Approval revoked: Dec 1, 2026 (none before)', expect.stringMatching(/^Stage: .*approved.* to /)]);
     expect(fetchMutation).not.toHaveBeenCalled();
     const done = await runAction('updateCase', plan.args, 't');
     expect(done.ok).toBe(true);
@@ -66,7 +66,7 @@ describe('while they can be kept', () => {
       const h2 = f === 'h2PetitionDenialDate';
       held = { ...held, caseType: h2 ? 'h2b' : 'green-card' };
       const { plan } = await asked({ [f]: DAY });
-      expect(plan.kind === 'plan' && plan.changes[0], f).toBe(`${LATER_DECISION_LABELS[f]}: nothing to Dec 1, 2026`);
+      expect(plan.kind === 'plan' && plan.changes[0], f).toBe(`${LATER_DECISION_LABELS[f]}: Dec 1, 2026 (none before)`);
       if (f === 'petitionRevokedDate') continue;
       held = { ...held, caseType: h2 ? 'green-card' : 'h2b' };
       expect(words((await asked({ [f]: DAY })).plan), f).toContain("doesn't hold that day");

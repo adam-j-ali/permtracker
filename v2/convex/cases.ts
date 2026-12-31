@@ -1612,9 +1612,23 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   };
 }
 
+/** The deadlines a save works out from the case's dates and writes with them. */
+function workedOutDays({ derivedDates, fullCaseData }: Pick<ReturnType<typeof planCaseUpdate>, "derivedDates" | "fullCaseData">) {
+  return {
+    // A certified case always carries its expiration (see the helper).
+    eta9089ExpirationDate: fullCaseData.eta9089ExpirationDate,
+    // So does a determined wage request, where its day adds no refusal (storedPwdExpiration).
+    pwdExpirationDate: storedPwdExpiration(fullCaseData),
+    filingWindowOpens: derivedDates.filingWindowOpens ?? undefined,
+    filingWindowCloses: derivedDates.filingWindowCloses ?? undefined,
+    recruitmentWindowCloses: derivedDates.recruitmentWindowCloses ?? undefined,
+  };
+}
+
 /**
  * What `update` would do with these arguments, without writing: whether the
- * change passes validation, and the stage the case would be at afterwards.
+ * change passes validation, the stage the case would be at afterwards and the
+ * deadlines it would work out.
  * The chat calls it before it shows a confirmation card or makes a change, so
  * a request the dates don't support is answered with what's missing instead of
  * a card that saves something else.
@@ -1627,6 +1641,13 @@ export const previewUpdate = query({
     caseStatus: v.string(),
     progressStatus: v.string(),
     stageFollowsDates: v.boolean(),
+    workedOut: v.object({
+      eta9089ExpirationDate: v.optional(v.string()),
+      pwdExpirationDate: v.optional(v.string()),
+      filingWindowOpens: v.optional(v.string()),
+      filingWindowCloses: v.optional(v.string()),
+      recruitmentWindowCloses: v.optional(v.string()),
+    }),
   }),
   handler: async (ctx, args) => {
     const caseDoc = await ctx.db.get(args.id);
@@ -1639,6 +1660,7 @@ export const previewUpdate = query({
       caseStatus: plan.resolvedCaseStatus,
       progressStatus: plan.resolvedProgressStatus,
       stageFollowsDates: !plan.isOverridden,
+      workedOut: workedOutDays(plan),
     };
   },
 });
@@ -1779,16 +1801,10 @@ export const update = mutation({
                 : ("manual" as const),
           }
         : {}),
-      // A certified case always carries its expiration (see the helper).
-      eta9089ExpirationDate: fullCaseData.eta9089ExpirationDate,
-      // So does a determined wage request, where its day adds no refusal (storedPwdExpiration).
-      pwdExpirationDate: storedPwdExpiration(fullCaseData),
+      ...workedOutDays(plan),
       // Always recalculate derived dates on update
       recruitmentStartDate: derivedDates.recruitmentStartDate ?? undefined,
       recruitmentEndDate: derivedDates.recruitmentEndDate ?? undefined,
-      filingWindowOpens: derivedDates.filingWindowOpens ?? undefined,
-      filingWindowCloses: derivedDates.filingWindowCloses ?? undefined,
-      recruitmentWindowCloses: derivedDates.recruitmentWindowCloses ?? undefined,
       updatedAt: Date.now(),
     });
 

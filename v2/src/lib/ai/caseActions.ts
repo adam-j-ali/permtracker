@@ -143,8 +143,11 @@ export { caseLabel, type Prepared } from './actionBase';
 // Words
 // =============================================================================
 
+/** What a value that isn't there is called. */
+const NOTHING = 'nothing';
+
 export function day(d: unknown): string {
-  if (typeof d !== 'string' || d.length === 0) return 'nothing';
+  if (typeof d !== 'string' || d.length === 0) return NOTHING;
   try {
     return format(parseISO(d), 'MMM d, yyyy');
   } catch {
@@ -153,7 +156,7 @@ export function day(d: unknown): string {
 }
 
 export function dollars(n: unknown): string {
-  if (typeof n !== 'number' || !Number.isFinite(n)) return 'nothing';
+  if (typeof n !== 'number' || !Number.isFinite(n)) return NOTHING;
   return `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
 
@@ -273,7 +276,7 @@ const RECRUITMENT_METHOD_WORDS: Record<string, string> = {
 };
 
 function valueWords(field: string, value: unknown): string {
-  if (value === null || value === undefined || value === '') return 'nothing';
+  if (value === null || value === undefined || value === '') return NOTHING;
   if (value === WORKER_PLACEHOLDER) return shownWorker(value);
   if (field === 'pwdWageAmount') return dollars(value);
   if (field === 'employerFein') return 'a new value';
@@ -287,6 +290,31 @@ function valueWords(field: string, value: unknown): string {
   if ((field === 'countryOfBirth' || field === 'chargeabilityCountry') && typeof value === 'string') return countryName(value);
   if (field === 'progressStatus') return formatProgressStatus(String(value));
   return String(value);
+}
+
+/** One line of a change: "Job order start: Dec 1, 2026 (none before)", "Wage: $90,000 to $95,000", "Job order end: cleared (was Dec 30, 2026)". */
+function changeLine(field: string, was: unknown, now: unknown, label = FIELD_LABELS[field] ?? field): string {
+  const before = valueWords(field, was);
+  const after = valueWords(field, now);
+  if (after === NOTHING) return `${label}: cleared (was ${before})`;
+  return before === NOTHING ? `${label}: ${after} (none before)` : `${label}: ${before} to ${after}`;
+}
+
+/** The deadlines a save works out from the case's dates (convex/cases.ts workedOutDays), in the words a lawyer uses. */
+const WORKED_OUT_LABELS = {
+  pwdExpirationDate: 'Wage determination expires',
+  recruitmentWindowCloses: 'Recruitment has to finish by',
+  filingWindowOpens: 'ETA 9089 can be filed from',
+  filingWindowCloses: 'ETA 9089 has to be filed by',
+  eta9089ExpirationDate: 'I-140 has to be filed by',
+} as const;
+type WorkedOut = { [F in keyof typeof WORKED_OUT_LABELS]?: string | null };
+
+/** The deadlines a change moves that nobody typed, a line each. */
+function workedOutLines(was: WorkedOut, now: WorkedOut, typed: Args): string[] {
+  return (Object.keys(WORKED_OUT_LABELS) as (keyof WorkedOut)[]).flatMap((f) =>
+    typed[f] !== undefined || (was[f] || undefined) === (now[f] || undefined) ? [] : [changeLine(f, was[f], now[f], WORKED_OUT_LABELS[f])],
+  );
 }
 
 function methodWords(m: { method: string; date: string; startDate?: string; endDate?: string; description?: string; subEntries?: { date: string }[] }): string {
@@ -512,11 +540,11 @@ export function buildCaseUpdate(
     if (value === undefined) continue;
     if (value === cur[field]) continue;
     args[field] = value;
-    changes.push(`${FIELD_LABELS[field]}: ${valueWords(field, cur[field])} to ${valueWords(field, value)}`);
+    changes.push(changeLine(field, cur[field], value));
   }
   if (params.foreignWorkerId !== undefined && params.foreignWorkerId !== current.beneficiaryIdentifier) {
     args.beneficiaryIdentifier = params.foreignWorkerId;
-    changes.push(`Foreign worker: ${valueWords('x', current.beneficiaryIdentifier)} to ${valueWords('x', params.foreignWorkerId)}`);
+    changes.push(changeLine('beneficiaryIdentifier', current.beneficiaryIdentifier, params.foreignWorkerId, 'Foreign worker'));
   }
 
   const visa = workVisaArgs(params.workVisaDetails, caseTypeOf(current));
@@ -524,14 +552,14 @@ export function buildCaseUpdate(
   for (const [field, value] of Object.entries(visa)) {
     if (value === cur[field]) continue;
     args[field] = value;
-    changes.push(`${FIELD_LABELS[field]}: ${valueWords(field, cur[field])} to ${valueWords(field, value)}`);
+    changes.push(changeLine(field, cur[field], value));
   }
 
   for (const field of params.clearFields ?? []) {
     if (args[field] !== undefined) return ask(`${FIELD_LABELS[field] ?? field} was both set and cleared. Which did the person mean?`);
     if (cur[field] === undefined || cur[field] === null || cur[field] === '') continue;
     args[field] = null;
-    changes.push(`${FIELD_LABELS[field] ?? field}: ${valueWords(field, cur[field])} to nothing`);
+    changes.push(changeLine(field, cur[field], null));
   }
 
   // Recruitment methods: remove, then add, never replace the list.
@@ -741,7 +769,7 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
     };
   }
 
-  let preview: { valid: boolean; errors: string[]; caseStatus: string; progressStatus: string; stageFollowsDates: boolean };
+  let preview: { valid: boolean; errors: string[]; caseStatus: string; progressStatus: string; stageFollowsDates: boolean; workedOut?: WorkedOut };
   try {
     preview = await fetchQuery(api.cases.previewUpdate, args as Parameters<typeof fetchQuery<typeof api.cases.previewUpdate>>[1], { token });
   } catch (error) {
@@ -806,6 +834,7 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
       `Stage: ${stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current))} to ${stageWords(preview.caseStatus, preview.progressStatus, formAfter)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
     );
   }
+  if (preview.workedOut) changes.push(...workedOutLines(current, preview.workedOut, args));
 
   return {
     kind: 'plan',
@@ -854,9 +883,11 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
   const stage = shownStage(after, petitionFormOf(after));
   const stageMoved = before ? before.caseStatus !== after.caseStatus || before.progressStatus !== after.progressStatus : false;
   const label = caseLabel(after);
+  const workedOut = before ? workedOutLines(before, after, args) : [];
   const message =
     `${notSaved.length === 0 ? 'Saved' : 'Partly saved'} on ${label}. ` +
     (saved.length ? `${saved.join('; ')}. ` : '') +
+    (workedOut.length ? `Worked out from the dates: ${workedOut.join('; ')}. ` : '') +
     (stage ? `Stage ${stageMoved ? 'now' : 'still'}: ${stage}${after.progressStatusOverride ? ' (set by hand)' : ''}.` : '').trim() +
     (notSaved.length ? ` Not saved: ${notSaved.join('; ')}.` : '');
   return {
@@ -867,6 +898,7 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
       action: 'case_updated',
       saved,
       notSaved,
+      ...(workedOut.length ? { workedOut } : {}),
       ...(stage ? { stage } : {}),
       stageSetByHand: Boolean(after.progressStatusOverride),
       message,
@@ -1044,10 +1076,11 @@ async function runCreateCase(args: Args, token: string): Promise<ActionOutcome> 
   const after = await readCaseOrUnreadable(id, token).then((c) => (c === UNREADABLE ? null : c));
   const label = after ? caseLabel(after) : caseLabel({ employerName: typeof args.employerName === 'string' ? args.employerName : '' });
   const stage = after ? shownStage(after, petitionFormOf(after)) : 'unknown';
-  const message = `Created a case: ${label}.${stage ? ` Stage: ${stage}.` : ''}`;
+  const workedOut = after ? workedOutLines({}, after, args) : [];
+  const message = `Created a case: ${label}.${stage ? ` Stage: ${stage}.` : ''}${workedOut.length ? ` Worked out from the dates: ${workedOut.join('; ')}.` : ''}`;
   return {
     ok: true,
-    result: { success: true, caseId: id, action: 'case_created', ...(stage ? { stage } : {}), message },
+    result: { success: true, caseId: id, action: 'case_created', ...(stage ? { stage } : {}), ...(workedOut.length ? { workedOut } : {}), message },
     summary: message,
   };
 }

@@ -124,6 +124,12 @@ describe("previewUpdate and previewCreate", () => {
     const after = await read();
     expect(after.updatedAt).toBe(before.updatedAt);
     expect(after.eta9089FilingDate).toBeUndefined();
+    // The deadlines it names are the ones a save writes.
+    await owner.mutation(api.cases.update, { id: caseId, pwdDeterminationDate: "2026-02-20" });
+    const saved = await read();
+    const planned = await owner.query(api.cases.previewUpdate, { id: caseId, pwdDeterminationDate: "2026-02-20" });
+    expect(saved.pwdExpirationDate).toBeTypeOf("string");
+    expect(planned.workedOut.pwdExpirationDate).toBe(saved.pwdExpirationDate);
   });
 
   it("report a broken rule instead of throwing", async () => {
