@@ -36,6 +36,9 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { getDisclosureStats, getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
 import { getRangeCoverage } from "@/lib/db/rangeCoverage";
 import { formatInt } from "@/lib/format";
+import { getEstimatorBacktest } from "@/lib/db/predictions";
+import { formatShareOf } from "@convex/lib/format";
+import { longDate } from "@convex/lib/months";
 import { MAX_BAND_DAYS, type PassedRange } from "@/lib/perm";
 import { passedRangeText } from "@/lib/rangeCoverage";
 import { PERM_PASSED_AHEAD } from "@convex/lib/expectedStage";
@@ -59,7 +62,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "How PERM Tracker's Estimates Work";
 const DESCRIPTION =
-  "Where every figure on PERM Tracker comes from, why PERM estimates can differ by months on the same case, and what we won't publish.";
+  "How reliable PERM Tracker's data is: where every figure comes from, why estimates differ by months and what we won't publish.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -349,10 +352,11 @@ const REFUSED = [
 
 export default async function MethodologyPage() {
   // The status table and the measured range are parts the page can live without: a failed read leaves them out.
-  const [stats, coverage, freshness] = await Promise.all([
+  const [stats, coverage, freshness, backtest] = await Promise.all([
     getDisclosureStats(),
     getRangeCoverage().catch(softFail("methodology.getRangeCoverage", null)),
     getFreshness().catch(softFail<Record<string, DatasetFreshness>>("methodology.getFreshness", {})),
+    getEstimatorBacktest().catch(softFail("methodology.getEstimatorBacktest", null)),
   ]);
   const corpus = stats?.uniqueCases ?? null;
   const window = stats?.sourceFiles?.length
@@ -378,9 +382,17 @@ export default async function MethodologyPage() {
         <h1 className={PAGE_TITLE}>
           Methodology: how these numbers are computed
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          On one day in August 2026, public PERM tools gave the same figure as anywhere from 335 to 503 days.
-          DOL&apos;s own published average was 372.
+        <h2 id="how-reliable" className={`${CARD_TITLE} mt-4 scroll-mt-24`}>How reliable is this data?</h2>{" "}
+        <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+          An agency&apos;s own count is printed as the agency published it, named with its day. Figures from cases people reported
+          aren&apos;t a sample of everyone, since people with a fast or stuck case post more.
+          {backtest?.current.within7Share != null ? (
+            <>
+              {" "}Our PERM dates are scored against what DOL then did: {formatShareOf(backtest.current.within7Share, 1)} of{" "}
+              {formatInt(backtest.current.decided)} decisions from {longDate(backtest.t0)} to {longDate(backtest.end)} landed
+              within a week (<Link href="/estimate-scorecard" className="link">estimate scorecard</Link>).
+            </>
+          ) : null}
         </p>
       </header>
 
@@ -390,7 +402,7 @@ export default async function MethodologyPage() {
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Readings taken August 24, 2026, all describing average PERM processing
-          time. Most of the spread has a mechanical cause.
+          time, from 335 to 503 days. Most of the spread has a mechanical cause.
         </p>
         {/* Six readings of one figure on one scale, shortest first, DOL's own
             in ink: the spread is the point. */}

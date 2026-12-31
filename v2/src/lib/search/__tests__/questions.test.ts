@@ -112,7 +112,7 @@ describe("questionFor", () => {
     ["how long does the i-485 take in Los Angeles County", "/i485-by-field-office/los-angeles-county-california"],
     ["i485 wait at portland field office", "/uscis-processing-times/i-485"],
     ["i485 wait at portland maine field office", "/i485-by-field-office/portland-maine"],
-    ["my i-485 was transferred to Houston, what does that mean", "/guides/i485-transferred-to-field-office"],
+    ["my i-485 was transferred to Houston, what does that mean", "/guides/i485-transferred-to-field-office#what-happens-next-and-how-long"],
     ["I-130 transferred to field office (NYC-Queens) - how long for next step? April 2025 PD", "/i485-by-field-office/queens-new-york#i130"],
     ["my I-130 was transferred to a field office", "/uscis-processing-times/i-130#moved-to-field-office"],
     ["USCIS agent told me two different offices for my case", "/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers"],
