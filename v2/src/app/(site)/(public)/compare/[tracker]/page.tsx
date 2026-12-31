@@ -9,6 +9,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { AndroidLogoIcon, AppleLogoIcon, BrowserIcon } from "@phosphor-icons/react/ssr";
@@ -149,9 +150,9 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
               <ul className="mt-2 flex flex-wrap gap-x-5 text-base">
                 {t.here.map((p) => (
                   <li key={p.href}>
-                    <Link href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
+                    <IntentLink href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
                       {keepWhole(p.label)}
-                    </Link>{" "}
+                    </IntentLink>{" "}
                   </li>
                 ))}
               </ul>
@@ -197,9 +198,9 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
                 </dl>{" "}
                 <p className="mt-auto flex flex-wrap gap-x-5 pt-3 text-base">
                   {mine ? (
-                    <Link href="/app" className="link inline-flex min-h-11 items-center">
+                    <IntentLink href="/app" className="link inline-flex min-h-11 items-center">
                       Add it to your home screen
-                    </Link>
+                    </IntentLink>
                   ) : (
                     <>
                       <a href={t.url} target="_blank" rel="noopener noreferrer nofollow" className="link inline-flex min-h-11 items-center">
@@ -339,7 +340,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
           {near.map((r) => (
             <li key={r.slug}>
-              <Link href={`/compare/${r.slug}`} prefetch={false} className="object grid h-full grid-cols-[7rem_minmax(0,1fr)] bg-card sm:block">
+              <IntentLink href={`/compare/${r.slug}`} prefetch={false} className="object grid h-full grid-cols-[7rem_minmax(0,1fr)] bg-card sm:block">
                 <span className="block border-r-2 border-foreground sm:aspect-[2/1] sm:border-b-2 sm:border-r-0">
                   <SiteFace src={HOME_SHOTS[r.slug]?.src} sizes="(min-width: 640px) 360px, 112px" />
                 </span>{" "}
@@ -347,15 +348,15 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
                   <span className="block font-heading text-lg font-bold leading-tight">{r.name}</span>{" "}
                   <span className="mt-1 block text-base leading-snug text-soft">{keepWhole(r.bestFor)}</span>
                 </span>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>{" "}
         <p className="mt-5 flex flex-wrap gap-x-6 text-base">
           {homes.map((h) => (
-            <Link key={h.href} href={h.href} className="link inline-flex min-h-11 items-center">
+            <IntentLink key={h.href} href={h.href} className="link inline-flex min-h-11 items-center">
               {keepWhole(h.name)}
-            </Link>
+            </IntentLink>
           ))}
         </p>
       </nav>{" "}

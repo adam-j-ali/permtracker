@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FoldCaret } from "@/components/data/Fold";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -69,9 +69,9 @@ export function BlockStatusKey({ mixes, links }: { mixes: readonly BlockMix[]; l
               <Fragment key={s}>
                 <li className="py-1.5 text-base leading-snug">
                   {links?.[s] ? (
-                    <Link href={links[s]} className="link inline-flex min-h-11 items-center font-bold">
+                    <IntentLink href={links[s]} className="link inline-flex min-h-11 items-center font-bold">
                       {s}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     <b>{s}.</b>
                   )}{" "}
@@ -83,9 +83,9 @@ export function BlockStatusKey({ mixes, links }: { mixes: readonly BlockMix[]; l
         </>
       ) : null}{" "}
       <p className="mt-2 text-base">
-        <Link href="/uscis-case-statuses" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/uscis-case-statuses" className="link inline-flex min-h-11 items-center">
           Every USCIS status, explained
-        </Link>
+        </IntentLink>
       </p>
     </details>
   );

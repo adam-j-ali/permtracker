@@ -5,6 +5,7 @@
  * reconciles every report against itself and against the report before it.
  */
 
+import { twoPlaces } from "@/components/data/linePath";
 import { PhonePart } from "@/components/ui/phone-part";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { Spark as Trend } from "@/components/data/FigureVisual";
@@ -124,8 +125,8 @@ function Spark({ row, max }: { row: CategorySeries; max: number }) {
         const h = max > 0 ? (H * p.n) / max : 0;
         const last = i === row.points.length - 1;
         return (
-          <ChartHit key={p.asOf} tip={`${row.label}\n${p.n.toLocaleString("en-US")} waiting\nAs of ${dateLabel(p.asOf)}`} href={`#${rowId(row.key)}`} opens={`the ${row.label} row`} x={i * bw} width={bw} y={0} height={H}>
-            <rect x={i * bw + 1} y={H - h} width={Math.max(bw - 2, 1)} height={h} className={last ? "fill-data-warn" : "fill-chart-yellow"} />
+          <ChartHit key={p.asOf} tip={`${row.label}\n${p.n.toLocaleString("en-US")} waiting\nAs of ${dateLabel(p.asOf)}`} href={`#${rowId(row.key)}`} opens={`the ${row.label} row`} x={twoPlaces(i * bw)} width={twoPlaces(bw)} y={0} height={H}>
+            <rect x={twoPlaces(i * bw + 1)} y={twoPlaces(H - h)} width={twoPlaces(Math.max(bw - 2, 1))} height={twoPlaces(h)} className={last ? "fill-data-warn" : "fill-chart-yellow"} />
           </ChartHit>
         );
       })}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CrumbData } from "@/components/seo/CrumbData";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -63,12 +63,12 @@ export default async function PermUpdatesDayPage({ params }: { params: Promise<P
           nothing for that date. DOL&apos;s published files cover earlier decisions.
         </p>{" "}
         <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-          <Link href={`/perm-decision-activity?day=${day}#day`} className="link inline-flex min-h-11 items-center">
+          <IntentLink href={`/perm-decision-activity?day=${day}#day`} className="link inline-flex min-h-11 items-center">
             That day in DOL&apos;s published files
-          </Link>{" "}
-          <Link href="/perm-queue#today" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/perm-queue#today" className="link inline-flex min-h-11 items-center">
             The newest day
-          </Link>
+          </IntentLink>
         </p>
       </div>
       </>

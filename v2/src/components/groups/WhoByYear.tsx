@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -45,9 +45,9 @@ export function WhoByYear({ years, showStates, children }: { years: PackedGroupY
                     key: slug ?? `name:${name}`,
                     n,
                     label: slug ? (
-                      <Link href={entityHref("employer", slug)} className={RANKED_LINK}>
+                      <IntentLink href={entityHref("employer", slug)} className={RANKED_LINK}>
                         {name}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       name
                     ),
@@ -62,9 +62,9 @@ export function WhoByYear({ years, showStates, children }: { years: PackedGroupY
                   key: o.code,
                   n: o.n,
                   label: o.slug ? (
-                    <Link href={entityHref("occupation", o.slug)} className={RANKED_LINK}>
+                    <IntentLink href={entityHref("occupation", o.slug)} className={RANKED_LINK}>
                       {keepWhole(jobName(o))}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     jobName(o)
                   ),

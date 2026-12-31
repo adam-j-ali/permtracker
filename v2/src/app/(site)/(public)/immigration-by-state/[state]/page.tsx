@@ -7,7 +7,7 @@
  * states' layoff notices. Each section links to the page that holds the rest.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -202,7 +202,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
       return {
         key: r.office.code,
         href,
-        label: href ? <Link href={href} className="link">{r.office.name}</Link> : r.office.name,
+        label: href ? <IntentLink href={href} className="link">{r.office.name}</IntentLink> : r.office.name,
         sub: r.office.in === code ? undefined : `In ${US_STATE_NAMES[r.office.in] ?? r.office.in}`,
         value: r.n400,
         text: monthsPhrase(r.n400!),
@@ -217,7 +217,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   const courtRows: BarRow[] = (courts ?? []).map((c) => ({
     key: c.code,
     href: courtHref(c),
-    label: <Link href={courtHref(c)} className="link">{c.title}</Link>,
+    label: <IntentLink href={courtHref(c)} className="link">{c.title}</IntentLink>,
     sub: c.median_days === null ? undefined : `Median ${formatDays(c.median_days)} from the court receiving a case to its decision`,
     value: c.pending,
     text: formatInt(c.pending),
@@ -349,14 +349,14 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
               ) : null}{" "}
               <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
                 {officeHref(r.office.code) ? (
-                  <Link href={officeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
+                  <IntentLink href={officeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
                     <KeepWhole>I-485 at this office</KeepWhole>
-                  </Link>
+                  </IntentLink>
                 ) : null}{" "}
                 {n400OfficeHref(r.office.code) ? (
-                  <Link href={n400OfficeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
+                  <IntentLink href={n400OfficeHref(r.office.code)!} className="link inline-flex min-h-11 items-center font-bold">
                     <KeepWhole>N-400 at this office</KeepWhole>
-                  </Link>
+                  </IntentLink>
                 ) : null}
               </p>{" "}
             </li>
@@ -378,9 +378,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           ) : (
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{`EOIR's case file lists no immigration court in ${place}.`}</p>
           )}{" "}
-          <Link href={COURTS_PATH} className="link mt-2 inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={COURTS_PATH} className="link mt-2 inline-flex min-h-11 items-center font-bold">
             Every immigration court
-          </Link>
+          </IntentLink>
         </section>
       ) : null}{" "}
       <section aria-labelledby="asylum-title" className="mt-12 max-w-5xl">
@@ -425,12 +425,12 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           </div>
         ))}{" "}
         <p className="mt-2 flex flex-wrap gap-x-4">
-          <Link href={`/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={`/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}`} className="link inline-flex min-h-11 items-center font-bold">
             <KeepWhole>Every asylum office and its I-589 counts</KeepWhole>
-          </Link>{" "}
-          <Link href={`/uscis-processing-times/i-589#${ASYLUM_HISTORY_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+          </IntentLink>{" "}
+          <IntentLink href={`/uscis-processing-times/i-589#${ASYLUM_HISTORY_ID}`} className="link inline-flex min-h-11 items-center font-bold">
             Every office, year by year
-          </Link>
+          </IntentLink>
         </p>
       </section>{" "}
       {detention ? (
@@ -443,12 +443,12 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
               ? `${formatInt(Math.round(held))} people on an average day of fiscal year ${detention.fy} at ${formatInt(facilities.length)} ${facilities.length === 1 ? "facility" : "facilities"} holding anyone when ICE pulled its data.`
               : `ICE's fiscal year ${detention.fy} figures list no detention facility in ${place}.`}
           </p>{" "}
-          <Link
+          <IntentLink
             href={facilities.length && searchOn() ? searchRows("ice-facilities", { state: code }) : ICE_DETENTION_PATH}
             className="link mt-2 inline-flex min-h-11 items-center font-bold"
           >
             {facilities.length ? "Each facility" : "ICE detention figures"}
-          </Link>
+          </IntentLink>
         </section>
       ) : null}{" "}
       <StateI140 rows={i140} place={i140PlaceOfState(code)} inPlace={place} />{" "}
@@ -476,9 +476,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                         <ul>
                           {profile.topEmployers.slice(0, LEADERS).map((e) => (
                             <li key={e.key}>
-                              <Link href={entityHref("employer", e.key)} className="link inline-flex min-h-11 items-center">
+                              <IntentLink href={entityHref("employer", e.key)} className="link inline-flex min-h-11 items-center">
                                 {e.label}
-                              </Link>{" "}
+                              </IntentLink>{" "}
                               {`${formatInt(e.count)} filings`}{" "}
                             </li>
                           ))}
@@ -498,9 +498,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                             return (
                               <li key={o.key}>
                                 {slug ? (
-                                  <Link href={entityHref("occupation", slug)} className="link inline-flex min-h-11 items-center">
+                                  <IntentLink href={entityHref("occupation", slug)} className="link inline-flex min-h-11 items-center">
                                     {o.label}
-                                  </Link>
+                                  </IntentLink>
                                 ) : (
                                   <span>{o.label}</span>
                                 )}{" "}
@@ -524,18 +524,18 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
             ]}
           />{" "}
           <p className="mt-2 flex flex-wrap gap-x-4">
-            <Link href="/perm-by-state" className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href="/perm-by-state" className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>PERM filings by state</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
             {layoffs ? (
-              <Link href="/layoffs" className="link inline-flex min-h-11 items-center font-bold">
+              <IntentLink href="/layoffs" className="link inline-flex min-h-11 items-center font-bold">
                 Layoff notices
-              </Link>
+              </IntentLink>
             ) : null}{" "}
             {ranksFirms ? (
-              <Link href={`/law-firm-rankings/${stateSlug(code)}`} className="link inline-flex min-h-11 items-center font-bold">
+              <IntentLink href={`/law-firm-rankings/${stateSlug(code)}`} className="link inline-flex min-h-11 items-center font-bold">
                 {`Busiest immigration law firms in ${place}`}
-              </Link>
+              </IntentLink>
             ) : null}
           </p>
         </section>
@@ -547,9 +547,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
         </h2>{" "}
         <FaqList items={faqs} />
       </section>{" "}
-      <Link href={IMMIGRATION_STATES_PATH} className="link mt-6 inline-flex min-h-11 items-center font-bold">
+      <IntentLink href={IMMIGRATION_STATES_PATH} className="link mt-6 inline-flex min-h-11 items-center font-bold">
         Every state
-      </Link>
+      </IntentLink>
       <DataProvenance
         datasets={STATE_PAGE_DATASETS}
         className="mt-10"

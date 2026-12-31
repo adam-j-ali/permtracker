@@ -4,7 +4,7 @@
  * is, used in onboarding (with a note per stage) and on the dashboard (with a
  * count per stage, each block linking to those cases).
  */
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -116,7 +116,7 @@ export function StatBlock({ fill, onFill, icon: IconCmp, label, marker, count, n
 
   if (href) {
     return (
-      <Link
+      <IntentLink
         href={href}
         className={cn(
           frame,
@@ -126,7 +126,7 @@ export function StatBlock({ fill, onFill, icon: IconCmp, label, marker, count, n
         aria-label={count !== undefined ? `${label}: ${count} ${count === 1 ? "case" : "cases"}` : label}
       >
         {body}
-      </Link>
+      </IntentLink>
     );
   }
   return (

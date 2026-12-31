@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { WorkPost } from "@/lib/db/consularPosts";
 import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
@@ -30,9 +30,9 @@ export function WorkPostList({ posts, className }: { posts: readonly WorkPost[];
             <dd className="flex flex-wrap gap-x-4">
               {list.map((p) => (
                 <span key={p.slug}>
-                  <Link href={`/consular-posts/${p.slug}`} className="link inline-flex min-h-11 items-center text-base">
+                  <IntentLink href={`/consular-posts/${p.slug}`} className="link inline-flex min-h-11 items-center text-base">
                     {p.name}
-                  </Link>{" "}
+                  </IntentLink>{" "}
                 </span>
               ))}
             </dd>{" "}

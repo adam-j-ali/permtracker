@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -773,9 +774,9 @@ function Limits({
         The factors aren&rsquo;t independent, so blending them into one number
         would read as precision the data can&rsquo;t support. The same argument is made at
         greater length on{" "}
-        <Link href="/perm-denial-risk" className="link">
+        <IntentLink href="/perm-denial-risk" className="link">
           denial rates
-        </Link>
+        </IntentLink>
         .
       </Limit>
       <Limit head="How many PERM cases get audited">

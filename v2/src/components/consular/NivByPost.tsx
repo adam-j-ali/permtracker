@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -41,9 +41,9 @@ export async function NivByPost({ pages, className }: { pages: ReadonlyMap<strin
       return {
         key: r.postKey,
         label: slug ? (
-          <Link href={`/consular-posts/${slug}`} className="link">
+          <IntentLink href={`/consular-posts/${slug}`} className="link">
             {r.post}
-          </Link>
+          </IntentLink>
         ) : (
           r.post
         ),

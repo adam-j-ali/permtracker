@@ -5,6 +5,7 @@
  * in the table at the end.
  */
 
+import { twoPlaces } from "@/components/data/linePath";
 import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
 import { GreenCardsGranted } from "@/components/ohss/YearbookSections";
 import { getOhssYearbook } from "@/lib/db/ohssYearbook";
@@ -93,8 +94,8 @@ function Spark({ label, points, max }: { label: string; points: { month: string;
         const h = max > 0 ? (H * p.n) / max : 0;
         const last = i === points.length - 1;
         return (
-          <ChartHit key={p.month} tip={`${label}\n${monthName(p.month)}\n${formatInt(p.n)} issued`} x={i * bw} width={bw} y={0} height={H}>
-            <rect x={i * bw + 0.5} y={H - h} width={Math.max(bw - 1, 1)} height={h} className={last ? "fill-data-good-ink" : "fill-chart-green stroke-data-good-ink"} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          <ChartHit key={p.month} tip={`${label}\n${monthName(p.month)}\n${formatInt(p.n)} issued`} x={twoPlaces(i * bw)} width={twoPlaces(bw)} y={0} height={H}>
+            <rect x={twoPlaces(i * bw + 0.5)} y={twoPlaces(H - h)} width={twoPlaces(Math.max(bw - 1, 1))} height={twoPlaces(h)} className={last ? "fill-data-good-ink" : "fill-chart-green stroke-data-good-ink"} strokeWidth={1} vectorEffect="non-scaling-stroke" />
           </ChartHit>
         );
       })}

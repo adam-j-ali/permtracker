@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -63,14 +63,14 @@ export function NotFoundBody({
         {DOORS.map((d) => (
           <Fragment key={d.href}>
             <li>
-              <Link
+              <IntentLink
                 href={d.href}
                 className="lift flex min-h-[56px] items-center gap-3 border-2 border-border bg-card px-4 font-semibold shadow-hard-sm hover:bg-accent"
               >
                 <d.Icon aria-hidden="true" className="size-5 shrink-0 text-primary-text" />{" "}
                 <span className="flex-1">{keepWhole(d.label)}</span>{" "}
                 <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-              </Link>
+              </IntentLink>
             </li>{" "}
           </Fragment>
         ))}

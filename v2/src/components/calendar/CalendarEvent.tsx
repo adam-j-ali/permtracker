@@ -10,7 +10,7 @@
  */
 
 import { forwardRef } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CheckIcon } from "@phosphor-icons/react/ssr";
 
 import { type CalendarEvent as CalendarEventType, STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
@@ -118,7 +118,7 @@ interface EventPillProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEleme
 
 /** A link to the case, so a keyboard reaches it (the grid's own event box takes no focus). */
 const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, ownWords, person, employer, done, style, className, ...rest }, ref) => (
-  <Link
+  <IntentLink
     ref={ref}
     href={href}
     className={cn("calendar-event focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", className)}
@@ -149,7 +149,7 @@ const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, 
         </span>
       ) : null}
     </span>
-  </Link>
+  </IntentLink>
 ));
 EventPill.displayName = "EventPill";
 

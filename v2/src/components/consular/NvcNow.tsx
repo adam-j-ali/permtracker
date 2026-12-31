@@ -6,7 +6,7 @@
  * use). Nothing at all when no reading has been stored: a page this sits on answers its own question without it.
  */
 import { PhonePart } from "@/components/ui/phone-part";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ChatCircleTextIcon, FilesIcon, FolderPlusIcon } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -80,9 +80,9 @@ export async function NvcNow({ className, own = false, foldOnPhone = false }: { 
         {`From the State Department's NVC Timeframes page, as of ${longDate(r.asOf) ?? r.asOf}. A new case is created about that long after USCIS sends the approved petition, and documents wait about that long for review.`}
       </p>{" "}
       {own ? null : (
-        <Link href={NVC_TIMES_PATH} className="link mt-2 inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={NVC_TIMES_PATH} className="link mt-2 inline-flex min-h-11 items-center font-bold">
           When NVC should reach your day, and every week
-        </Link>
+        </IntentLink>
       )}
     </section>
   );

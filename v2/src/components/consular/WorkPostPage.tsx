@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { CalendarBlankIcon, StudentIcon, SuitcaseIcon } from "@phosphor-icons/react/ssr";
 
@@ -85,9 +85,9 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
 
       {countryWaits ? (
         <p className="mt-3">
-          <Link href={countryWaits.href} className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href={countryWaits.href} className="link inline-flex min-h-11 items-center font-semibold">
             {`Visa wait times in ${theCountry(countryWaits.country)}`}
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
 

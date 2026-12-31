@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useRef } from "react";
 
 import { clampPage, Pagination, usePageParam, usePerPage } from "@/components/ui/pagination";
@@ -38,7 +38,7 @@ export function WholeBlockCards({ id, rows }: { id: string; rows: readonly Whole
           return (
             <Fragment key={block}>
               <li className={cn(page === 1 && size.narrowHidden(i))}>
-                <Link href={`/uscis-receipt-blocks/${block}`} className="blk-card">
+                <IntentLink href={`/uscis-receipt-blocks/${block}`} className="blk-card">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="blk-id-lg">{block}</span>{" "}
                     <span className="blk-n">{total.toLocaleString("en-US")} cases</span>
@@ -50,7 +50,7 @@ export function WholeBlockCards({ id, rows }: { id: string; rows: readonly Whole
                     {approved ? `${formatShareOf(approved.n, total)} approved` : "None approved yet"}
                     {waiting ? `, ${formatShareOf(waiting.n, total)} waiting` : ""}
                   </span>
-                </Link>
+                </IntentLink>
               </li>{" "}
             </Fragment>
           );

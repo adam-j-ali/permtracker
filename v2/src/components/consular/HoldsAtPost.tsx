@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PageSection } from "@/components/data/PageSection";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -14,12 +14,12 @@ export function HoldsAtPost({ holds, post }: { holds: VisaHolds | null; post: st
       lede={here ? postHoldWords(here) : "Too few people have reported a 221(g) at this consulate to give a time. Yours would help the next person."}
     >
       <p className="flex flex-wrap gap-x-6 gap-y-2">
-        <Link href="/221g-administrative-processing" className="link inline-flex min-h-11 items-center text-base font-semibold">
+        <IntentLink href="/221g-administrative-processing" className="link inline-flex min-h-11 items-center text-base font-semibold">
           {keepWhole("How long a 221(g) takes, and what to do")}
-        </Link>{" "}
-        <Link href="/ceac-visa-status" className="link inline-flex min-h-11 items-center text-base font-semibold">
+        </IntentLink>{" "}
+        <IntentLink href="/ceac-visa-status" className="link inline-flex min-h-11 items-center text-base font-semibold">
           {keepWhole("What State's status page is telling you")}
-        </Link>{" "}
+        </IntentLink>{" "}
         <a href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
           Add your dates
         </a>

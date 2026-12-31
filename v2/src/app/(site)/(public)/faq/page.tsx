@@ -8,7 +8,7 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BriefcaseIcon, CalculatorIcon, ChartBarIcon, ClockIcon } from "@phosphor-icons/react/ssr";
 import { QuestionsByStep } from "@/components/content/QuestionsByStep";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
@@ -242,14 +242,14 @@ export default async function FAQPage() {
             {START_LINKS.map((l) => (
               <Fragment key={l.href}>
                 {" "}
-                <Link
+                <IntentLink
                   href={l.href}
                   className="group flex flex-col border-2 border-input bg-card p-4 hover:bg-tint shadow-hard-sm"
                 >
                   <l.Icon aria-hidden="true" className="size-6 text-primary-text" />{" "}
                   <span className="mt-3 font-heading text-base font-bold leading-tight">{keepWhole(l.label)}</span>{" "}
                   <span className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(l.note)}</span>
-                </Link>
+                </IntentLink>
               </Fragment>
             ))}
           </nav>
@@ -297,9 +297,9 @@ export default async function FAQPage() {
             {LEARN_MORE.map((l) => (
               <Fragment key={l.href}>
                 <li>
-                  <Link href={l.href} className="link">
+                  <IntentLink href={l.href} className="link">
                     {keepWhole(l.label)}
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   <span className="text-muted-foreground">{keepWhole(l.note)}</span>
                 </li>{" "}
               </Fragment>

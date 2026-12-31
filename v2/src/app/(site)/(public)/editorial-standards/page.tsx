@@ -13,7 +13,7 @@
 
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import {
   ArrowsClockwiseIcon,
@@ -57,9 +57,9 @@ const STANDARDS = [
     body: (
       <>
         Most figures come from government records. Some come from what people report about their own cases, such as the{" "}
-        <Link href="/green-card-timelines" className="link">
+        <IntentLink href="/green-card-timelines" className="link">
           green card timelines
-        </Link>
+        </IntentLink>
         , and those pages say the figures are self-reported. Each figure carries the date it covers.
       </>
     ),
@@ -70,9 +70,9 @@ const STANDARDS = [
           The records are from {agencyNames()}. The Department of Labor&apos;s case status gives where each case stands. DOL&apos;s quarterly disclosure files give decided cases and their wages. DOL&apos;s
           published processing times, the State Department&apos;s visa bulletins and USCIS&apos;s reports are among the
           official sources. Regulations are quoted as the eCFR prints them. The{" "}
-          <Link href="/methodology" className="link">
+          <IntentLink href="/methodology" className="link">
             methodology
-          </Link>{" "}
+          </IntentLink>{" "}
           says how each figure is counted.
         </>
       ),
@@ -97,9 +97,9 @@ const STANDARDS = [
     body: (
       <>
         The PERM Tracker team writes the guides and builds the data pages, and the person named on the site is {SABRINA.name}, an {SABRINA.jobTitle.toLowerCase()} admitted in D.C. (
-        <Link href="/about" className="link">
+        <IntentLink href="/about" className="link">
           about
-        </Link>
+        </IntentLink>
         ). Guides written for attorneys cite the regulations in the form attorneys use, at her direction.
       </>
     ),
@@ -123,13 +123,13 @@ const STANDARDS = [
     body: (
       <>
         When a rule, a date or a figure needs correcting, we fix the page and note it on the{" "}
-        <Link href="/changelog/corrections" className="link">
+        <IntentLink href="/changelog/corrections" className="link">
           corrections page
-        </Link>
+        </IntentLink>
         . Spotted something? Tell us through the{" "}
-        <Link href="/contact" className="link">
+        <IntentLink href="/contact" className="link">
           contact page
-        </Link>
+        </IntentLink>
         .
       </>
     ),

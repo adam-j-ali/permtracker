@@ -3,6 +3,7 @@ import { searchOn } from "@/lib/search/switch";
 import { getPermLine } from "@/lib/db/permLine";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import dynamic from "next/dynamic";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -11,7 +12,8 @@ import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import { cn } from "@/lib/utils";
 import { FilingMonthBars } from "@/components/data/FilingMonthBars";
 import { buildSorterRun } from "@/components/figures/card-sorter/model";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { StageRing } from "@/components/queue/StageBar";
 import { groupByStage } from "@/components/queue/stages";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -261,9 +263,9 @@ export default async function PermByTheNumbersPage() {
   const holdRows: BarRow[] = held.map((r) => ({
     key: r.slug ?? r.name,
     label: r.slug ? (
-      <Link href={entityHref("employer", r.slug)} className="link">
+      <IntentLink href={entityHref("employer", r.slug)} className="link">
         {r.name}
-      </Link>
+      </IntentLink>
     ) : (
       r.name
     ),
@@ -286,9 +288,9 @@ export default async function PermByTheNumbersPage() {
   const employerRows: BarRow[] = filings.employers.map((e) => ({
     key: e.slug ?? e.label,
     label: e.slug ? (
-      <Link href={entityHref("employer", e.slug)} className="link">
+      <IntentLink href={entityHref("employer", e.slug)} className="link">
         {keepWhole(e.label)}
-      </Link>
+      </IntentLink>
     ) : (
       e.label
     ),
@@ -433,7 +435,7 @@ export default async function PermByTheNumbersPage() {
           sub={`Filed by ${formatInt(filings.employers30)} employers. DOL publishes a case only once it's decided.`}
           more={{ href: "/perm-cases", label: "Browse new cases" }}
         >
-          <ColumnChart
+          <ColumnChartClient
             label="New PERM cases filed per week"
             unit="Filed"
             first={`Week of ${monthDay(filings.weeks[0]?.week) ?? ""}`}
@@ -493,7 +495,7 @@ export default async function PermByTheNumbersPage() {
             sub={`Their first case came in the last ${NEW_EMPLOYER_DAYS} days: ${formatInt(newEmployers.cases)} cases between them.`}
             foot="New means no decided PERM case in DOL's files since October 2015 under the same name. A company that filed before under another spelling can still appear."
           >
-            <ColumnChart
+            <ColumnChartClient
               label="Employers filing their first PERM case, per week"
               unit="Employers"
               first={`Week of ${monthDay(newEmployers.weeks[0]?.week) ?? ""}`}
@@ -507,9 +509,9 @@ export default async function PermByTheNumbersPage() {
                   <li className="flex min-h-[44px] items-baseline justify-between gap-3 border-t border-border py-2">
                     {e.slug ? (
                       // the link fills its 44px row, so the whole row is the tap target
-                      <Link href={entityHref("employer", e.slug)} className="link -my-2 block min-w-0 truncate py-2.5">
+                      <IntentLink href={entityHref("employer", e.slug)} className="link -my-2 block min-w-0 truncate py-2.5">
                         {keepWhole(e.label)}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       <span className="min-w-0 truncate">{keepWhole(e.label)}</span>
                     )}{" "}
@@ -543,7 +545,7 @@ export default async function PermByTheNumbersPage() {
           }
           more={{ href: "/perm-rfi-audit", label: "RFIs and audits" }}
         >
-          <ColumnChart
+          <ColumnChartClient
             tone="blue"
             label="RFIs DOL issued per week"
             unit="RFIs"

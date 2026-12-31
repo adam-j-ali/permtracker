@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -38,9 +39,9 @@ export async function TitleLetterStrip({ className }: { className?: string }) {
     <div className={className}>
       <BrowseStrip base={SOC_TITLES_BASE} counts={counts} />{" "}
       <p className="mt-4 text-base">
-        <Link href={browseHref(SOC_TITLES_BASE)} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={browseHref(SOC_TITLES_BASE)} className="link inline-flex min-h-11 items-center">
           How many titles sit behind each letter
-        </Link>
+        </IntentLink>
       </p>
     </div>
   );

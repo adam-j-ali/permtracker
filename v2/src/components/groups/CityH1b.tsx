@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { LcaCity } from "@/lib/db/lcaCities";
@@ -46,9 +46,9 @@ export function CityH1b({ city, className = "mt-10" }: { city: LcaCity | null; c
                     <li className="flex items-center gap-3 text-base">
                       {it.href ? (
                         // The link fills the row's height, so the tap target is 44px.
-                        <Link href={it.href} className="link min-w-0 truncate py-2.5">
+                        <IntentLink href={it.href} className="link min-w-0 truncate py-2.5">
                           {keepWhole(it.text)}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         <span className="min-w-0 truncate py-2.5">{keepWhole(it.text)}</span>
                       )}{" "}

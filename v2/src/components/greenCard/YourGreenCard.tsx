@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -187,9 +187,9 @@ export function useYourGreenCard({
           </Sub>{" "}
           <ForCase whose={data.whose} />{" "}
           <p className="mt-2 text-base font-semibold">
-            <Link href={data.doNow.href} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={data.doNow.href} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{data.doNow.label}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         </section>
       ) : null}{" "}
@@ -371,9 +371,9 @@ export function Hero({
                 </p>
               ))}{" "}
               <p>
-                <Link href={perm.href} className="link inline-flex min-h-11 items-center font-semibold">
+                <IntentLink href={perm.href} className="link inline-flex min-h-11 items-center font-semibold">
                   {perm.href.startsWith("/cases/") ? "Your case's estimate, in full" : "How the estimate works"}
-                </Link>
+                </IntentLink>
               </p>
             </div>
           </Fold>
@@ -543,9 +543,9 @@ function EmployerWeek({ employer, headingAs: Sub, whose = null }: { employer: No
       </ul>{" "}
       {employer.href ? (
         <p className="mt-2 text-sm">
-          <Link href={employer.href} className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href={employer.href} className="link inline-flex min-h-11 items-center font-semibold">
             Every PERM decision for <span data-private>{employer.name}</span>
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </section>

@@ -9,6 +9,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { CalendarBlankIcon, StudentIcon, SuitcaseIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
@@ -241,9 +242,9 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
           <ul className="flex flex-wrap gap-x-6">
             {pages.map((p) => (
               <li key={p.href}>
-                <Link href={p.href} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
+                <IntentLink href={p.href} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
                   {keepWhole(p.post)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>

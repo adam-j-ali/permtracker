@@ -14,6 +14,7 @@ import { BarRows } from "@/components/data/BarRows";
 import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { DisclosureList } from "@/components/tools/FaqList";
 import {
   AirplaneTiltIcon,
@@ -523,10 +524,10 @@ export default async function MethodologyPage() {
                   <span className="text-muted-foreground">{t.population}</span>
                 </p>{" "}
                 <p className="mt-2">
-                  <Link
+                  <IntentLink
                     href={t.where.href}
                     className="link text-sm inline-flex min-h-11 items-center"
-                  ><span>Open {keepWhole(t.where.label)}</span></Link>
+                  ><span>Open {keepWhole(t.where.label)}</span></IntentLink>
                 </p>
               </>
             ),

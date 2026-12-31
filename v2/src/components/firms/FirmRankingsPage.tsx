@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { BuildingsIcon, FilesIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
@@ -144,9 +145,9 @@ const FIRM_LINK = "link py-[10px] sm:py-0";
 
 function firmName(r: FirmRankRow, className: string = FIRM_LINK) {
   return r.linked ? (
-    <Link href={`/perm-attorneys/${r.slug}`} className={className}>
+    <IntentLink href={`/perm-attorneys/${r.slug}`} className={className}>
       {r.name}
-    </Link>
+    </IntentLink>
   ) : (
     r.name
   );
@@ -434,9 +435,9 @@ export async function FirmRankingsPage({ state }: { state: string }) {
                           {US_STATE_NAMES[code]}
                         </span>
                       ) : (
-                        <Link href={`${FIRM_RANKS_PATH}/${stateSlug(code)}`} className={choiceVariants()}>
+                        <IntentLink href={`${FIRM_RANKS_PATH}/${stateSlug(code)}`} className={choiceVariants()}>
                           {US_STATE_NAMES[code]}
-                        </Link>
+                        </IntentLink>
                       )}{" "}
                     </li>
                   </Fragment>
@@ -484,18 +485,18 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           </p>
         </FinePrint>{" "}
         <nav aria-label="Related" className="mt-8 flex flex-wrap gap-x-6 text-base">
-          <Link href="/perm-attorneys" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/perm-attorneys" className="link inline-flex min-h-11 items-center">
             Every PERM law firm
-          </Link>{" "}
-          <Link href="/blog/what-law-firm-volume-tells-you" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/blog/what-law-firm-volume-tells-you" className="link inline-flex min-h-11 items-center">
             What a law firm&apos;s PERM volume tells you
-          </Link>{" "}
-          <Link href="/h1b-employers" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/h1b-employers" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"Top H-1B employers"}</KeepWhole>
-          </Link>{" "}
-          <Link href="/sponsor-finder" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/sponsor-finder" className="link inline-flex min-h-11 items-center">
             Find a green card sponsor
-          </Link>{" "}
+          </IntentLink>{" "}
           <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
             Search a firm&apos;s filings
           </PendingLink>

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowSquareOutIcon, ProhibitIcon } from "@phosphor-icons/react/ssr";
 
 import { MonthFold } from "@/components/content/MonthFold";
@@ -153,9 +153,9 @@ function Record({ action, records }: { action: EnforcementAction; records: Reado
         const r = records.get(slug);
         return (
           <div key={slug} className="text-sm">
-            <Link href={entityHref("employer", slug)} className={`${ROW_LINK} font-semibold`}>
+            <IntentLink href={entityHref("employer", slug)} className={`${ROW_LINK} font-semibold`}>
               {r?.name ?? slug}
-            </Link>{" "}
+            </IntentLink>{" "}
             {r ? (
               <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 tabular-nums">
                 <dt className="text-muted-foreground">Decided in DOL&apos;s quarterly files</dt>{" "}

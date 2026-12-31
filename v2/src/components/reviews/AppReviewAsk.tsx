@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { XIcon } from "@phosphor-icons/react";
@@ -214,13 +214,13 @@ function AskBox({
             <p ref={thanks} tabIndex={-1} role="status" className="text-base focus:outline-none">
               Thank you. Your {rated} of 5 is saved.
             </p>{" "}
-            <Link
+            <IntentLink
               href={reviewUrlWithRating(rated, "app").replace("https://permtracker.app", "")}
               prefetch={false}
               className="link inline-flex min-h-11 items-center text-base font-semibold"
             >
               Write a few words
-            </Link>
+            </IntentLink>
           </>
         )}
       </div>

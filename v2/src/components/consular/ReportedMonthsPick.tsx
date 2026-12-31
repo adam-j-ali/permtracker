@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { MIN_REPORTS } from "@/lib/consularReport";
@@ -37,9 +37,9 @@ export function ReportedMonthsPick({ months, names, today }: { months: PostRepor
             <ol>
               {rows.map((r) => (
                 <li key={r.post} className="border-b border-border py-1">
-                  <Link href={`/consular-posts/${r.post}#reports`} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={`/consular-posts/${r.post}#reports`} className="link inline-flex min-h-11 items-center">
                     {r.name}
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   <span className="block pb-1 text-sm">
                     {`${formatInt(r.reports)} reports. ${r.decided >= MIN_REPORTS ? `${formatShareOf(r.g221, r.decided)} of ${formatInt(r.decided)} results ended in 221(g).` : "Too few results for a 221(g) share."} `}
                   </span>

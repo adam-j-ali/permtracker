@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowRightIcon,
   CalculatorIcon,
@@ -131,7 +131,7 @@ export default async function AfterPermPage() {
               const mark = UPDATE_ICON[p.href] ?? { Icon: TagIcon, tile: "bg-foreground text-background" };
               return (
                 <li key={p.href}>
-                  <Link
+                  <IntentLink
                     href={p.href}
                     className="group flex h-full items-start gap-3 border-2 border-foreground bg-card p-4 shadow-hard-sm hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
@@ -142,7 +142,7 @@ export default async function AfterPermPage() {
                       <span className="block font-heading text-base font-bold leading-snug group-hover:underline">{p.title}</span>{" "}
                       <span className="mt-1 block text-base leading-snug text-soft">{keepWhole(p.line)}</span>
                     </span>
-                  </Link>{" "}
+                  </IntentLink>{" "}
                 </li>
               );
             })}
@@ -188,9 +188,9 @@ function TrackerLink({ form }: { form: string }) {
   const href = trackerHref(form);
   return href ? (
     <p className="mt-3">
-      <Link href={href} className="link inline-flex min-h-11 items-center text-base font-bold">
+      <IntentLink href={href} className="link inline-flex min-h-11 items-center text-base font-bold">
         <KeepWhole>{`${form} case status`}</KeepWhole>
-      </Link>
+      </IntentLink>
     </p>
   ) : null;
 }
@@ -217,7 +217,7 @@ function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; col
         const line = pageLine(p);
         return (
           <li key={p.href}>
-            <Link
+            <IntentLink
               href={p.href}
               className="group flex h-full items-start gap-3 border-2 border-border bg-card p-4 hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -230,7 +230,7 @@ function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; col
                 {line ? <span className="mt-1 block text-base leading-snug text-soft">{keepWhole(line)}</span> : null}
               </span>{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         );
       })}

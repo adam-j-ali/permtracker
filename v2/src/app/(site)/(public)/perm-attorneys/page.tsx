@@ -11,6 +11,7 @@ import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { ChartTips } from "@/components/data/ChartTips";
@@ -185,9 +186,9 @@ export default async function PermAttorneysPage() {
             </div>
             {/* The ranking by year, PERM and H-1B together, lives on its own page; the list links it. */}
             <p className="mt-4 text-base">
-              <Link href="/law-firm-rankings" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/law-firm-rankings" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"The 100 busiest firms each year, by PERM decisions and H-1B LCAs"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </p>
           </section>
           </Chapter>

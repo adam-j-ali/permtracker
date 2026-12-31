@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CalendarCheckIcon, CalendarPlusIcon, CalendarSlashIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -32,9 +33,9 @@ export function GoogleSyncLink({
     );
   }
   return (
-    <Link href="/settings?tab=calendar-sync" className={cn(link, !quiet && "text-sm", className)}>
+    <IntentLink href="/settings?tab=calendar-sync" className={cn(link, !quiet && "text-sm", className)}>
       {on ? <CalendarCheckIcon className="size-5 text-primary-text" aria-hidden="true" /> : <CalendarSlashIcon className="size-5 text-data-warn-ink" aria-hidden="true" />}
       {on ? "Synced to Google Calendar" : "Google Calendar sync is off"}
-    </Link>
+    </IntentLink>
   );
 }

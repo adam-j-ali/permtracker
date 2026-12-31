@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { NextTool } from "@/components/tools/NextTool";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
@@ -90,9 +90,9 @@ const Now = ({ children, from }: { children: React.ReactNode; from?: string }) =
 );
 const More = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <p className="mt-3">
-    <Link href={href} className="link inline-flex min-h-11 items-center font-bold">
+    <IntentLink href={href} className="link inline-flex min-h-11 items-center font-bold">
       {children}
-    </Link>
+    </IntentLink>
   </p>
 );
 
@@ -137,9 +137,9 @@ export default async function HowPermWorksPage() {
         </p>{" "}
         <NextTool href="/perm-case-status">Check where my case is</NextTool>{" "}
         <p className="mt-3 text-base">
-          <Link href={GUIDE} className="link inline-flex min-h-11 items-center">
+          <IntentLink href={GUIDE} className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"The rules and every date, in the PERM guide"}</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       </header>
 

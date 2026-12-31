@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, BellIcon, DeviceMobileIcon, EnvelopeSimpleIcon, TelegramLogoIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
@@ -25,9 +25,9 @@ function AlertChip({ a }: { a: HomeAlert }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-tint px-4 py-3 [&>*]:min-w-0">
       {/* An alert is named by what it follows: a receipt or case number, an employer. */}
-      <Link href={a.href} className="link inline-flex min-h-11 items-center font-semibold" data-private>
+      <IntentLink href={a.href} className="link inline-flex min-h-11 items-center font-semibold" data-private>
         <KeepWhole>{a.label}</KeepWhole>
-      </Link>{" "}
+      </IntentLink>{" "}
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
         <span aria-hidden="true" className="flex items-center gap-1">
           {channels.map(({ on, Icon, name }) =>
@@ -109,9 +109,9 @@ export function AlertList({ alerts, dolRoad, offNumbers = false }: { alerts: rea
             Go to your numbers
           </a>
         ) : null}{" "}
-        <Link href="/settings?tab=notifications" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/settings?tab=notifications" className="link inline-flex min-h-11 items-center">
           Your alert settings
-        </Link>
+        </IntentLink>
       </p>
     </div>
   );
@@ -176,9 +176,9 @@ export function RoadAlerts({ cases }: { cases: readonly { _id: string; caseBasis
           { href: "/policy-changes", text: "An email when a policy changes" },
         ].map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="link inline-flex min-h-11 items-center gap-1">
+            <IntentLink href={l.href} className="link inline-flex min-h-11 items-center gap-1">
               <KeepWhole>{l.text}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>

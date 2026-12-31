@@ -4,7 +4,7 @@
  * requests for the petition, the reader's own receipt, and the form's fee and facts.
  */
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -114,9 +114,9 @@ export async function VisasIssued({ def }: { def: VisaClassPageDef }) {
     return {
       key: r.postKey,
       label: (
-        <Link href={`/consular-posts/${slug}`} className="link">
+        <IntentLink href={`/consular-posts/${slug}`} className="link">
           {r.post}
-        </Link>
+        </IntentLink>
       ),
       sub: wait ? `Next ${wait.label} interview: ${waitWords(wait.cell)}` : undefined,
       value: r.n,
@@ -218,9 +218,9 @@ export async function EvidenceRequests({ def }: { def: VisaClassPageDef }) {
         ))}
       </ul>{" "}
       <p className="mt-4">
-        <Link href="/uscis-rfe-rates" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/uscis-rfe-rates" className="link inline-flex min-h-11 items-center">
           Every class, month by month
-        </Link>
+        </IntentLink>
       </p>
     </PageSection>
   );

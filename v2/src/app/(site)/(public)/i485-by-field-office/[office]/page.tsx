@@ -27,6 +27,7 @@ import { CrumbData } from "@/components/seo/CrumbData";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { HourglassMediumIcon, UsersIcon } from "@phosphor-icons/react/ssr";
@@ -775,9 +776,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   </Link>
                 </p>{" "}
                 <p className="text-base">
-                  <Link href="/uscis-processing-times/i-485#still-waiting" className="link inline-flex min-h-11 items-center font-bold">
+                  <IntentLink href="/uscis-processing-times/i-485#still-waiting" className="link inline-flex min-h-11 items-center font-bold">
                     <KeepWhole>{"When will the I-485s filed the month you did be decided?"}</KeepWhole>
-                  </Link>
+                  </IntentLink>
                 </p>
               </OfficeGroupPanel>
             ) : null}{" "}
@@ -984,9 +985,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
         {/* Standalone links, so each is a 44px target. A link to a part another group holds opens that group. */}
         <p className="mt-6 flex flex-wrap gap-x-6 text-base">
-          <Link href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
             Every office in one table
-          </Link>{" "}
+          </IntentLink>{" "}
           <a href="#timelines" className="link inline-flex min-h-11 items-center font-bold">
             Timelines people shared from here
           </a>{" "}
@@ -1009,9 +1010,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             {neighbours.map((o, i) => (
               <span key={o.code}>
                 {i > 0 ? ", " : ""}
-                <Link href={`${INDEX}/${o.slug}`} className="link">
+                <IntentLink href={`${INDEX}/${o.slug}`} className="link">
                   {o.name}
-                </Link>
+                </IntentLink>
               </span>
             ))}
           </p>
@@ -1268,9 +1269,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
         {center ? (
           <p className="mt-10 text-base">
-            <Link href={centerHref(office.code)!} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={centerHref(office.code)!} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{`${office.name} processing times, every form`}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
 
@@ -1414,35 +1415,35 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           />{" "}
           <ul className="mt-4 space-y-2">
             <li>
-              <Link href={INDEX} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={INDEX} className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"The I-485 at every USCIS field office and service center"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </li>{" "}
             <li>
-              <Link href="/guides/fastest-field-office-eb-i485" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/guides/fastest-field-office-eb-i485" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Which field office is fastest for an employment-based I-485"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </li>{" "}
             <li>
-              <Link href="/tools/i485-queue-position#i485-ahead" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/tools/i485-queue-position#i485-ahead" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Your place in USCIS's I-485 inventory by priority date"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </li>{" "}
             {/* The office's cases come from every receipt block, so its block months are the I-485's (N27 B.3). */}
             <li>
-              <Link href="/uscis-receipt-blocks#reached-title" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/uscis-receipt-blocks#reached-title" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Which receipt month USCIS has reached for the I-485"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </li>{" "}
             <li>
-              <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Check your own I-485 receipt, and get an email when it changes"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </li>{" "}
             <li>
-              <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
                 Whether your priority date is current this month
-              </Link>
+              </IntentLink>
             </li>
           </ul>
         </section>

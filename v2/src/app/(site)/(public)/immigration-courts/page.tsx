@@ -8,6 +8,7 @@ import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import { CourtNextStep } from "@/components/courts/CourtNextStep";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { FactRows } from "@/components/data/FactRows";
@@ -92,9 +93,9 @@ export default async function ImmigrationCourtsPage() {
     return {
       key: c.slug,
       label: (
-        <Link href={courtHref(c)} className="link font-semibold">
+        <IntentLink href={courtHref(c)} className="link font-semibold">
           {c.title}
-        </Link>
+        </IntentLink>
       ),
       sub: `${c.closed ? `Closed ${longDate(c.closed.on)}. ` : ""}Decided ${formatInt(done)} in FY${fy}${c.median_days ? `, a median ${formatInt(c.median_days)} days` : ""}${removed !== null ? `, ${formatShare(removed)} ordered removed` : ""}`,
       value: c.pending,
@@ -286,25 +287,25 @@ export default async function ImmigrationCourtsPage() {
               label: "On other pages",
               body: (
                 <>
-                  <Link href={JUDGES_PATH} className="link">
+                  <IntentLink href={JUDGES_PATH} className="link">
                     Each judge&apos;s decisions
-                  </Link>
+                  </IntentLink>
                   ,{" "}
-                  <Link href={APPEALS_PATH} className="link">
+                  <IntentLink href={APPEALS_PATH} className="link">
                     BIA appeals
-                  </Link>
+                  </IntentLink>
                   ,{" "}
-                  <Link href={ICE_DETENTION_PATH} className="link">
+                  <IntentLink href={ICE_DETENTION_PATH} className="link">
                     people held by ICE
-                  </Link>
+                  </IntentLink>
                   ,{" "}
-                  <Link href="/immigration-by-state" className="link">
+                  <IntentLink href="/immigration-by-state" className="link">
                     the offices and courts in each state
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   and{" "}
-                  <Link href="/guides/check-an-immigration-court-case" className="link">
+                  <IntentLink href="/guides/check-an-immigration-court-case" className="link">
                     how to check your own case with EOIR
-                  </Link>
+                  </IntentLink>
                   .
                 </>
               ),

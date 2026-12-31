@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { cn } from "@/lib/utils";
 
@@ -68,12 +68,12 @@ export function SectionIndex({
           // the documented reason the rendered one is the authoritative check.
           <Fragment key={s.id}>
             <li>
-              <Link
+              <IntentLink
                 href={`#${s.id}`}
                 className="link inline-flex min-h-[44px] items-center text-base"
               >
                 {keepWhole(s.title)}
-              </Link>
+              </IntentLink>
             </li>{" "}
           </Fragment>
         ))}

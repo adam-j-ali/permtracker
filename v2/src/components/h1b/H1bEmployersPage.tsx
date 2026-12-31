@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -265,18 +266,18 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         </p>
       </FinePrint>{" "}
       <nav aria-label="Related" className="mt-8 flex flex-wrap gap-x-6 text-base">
-        <Link href="/lca-wages" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/lca-wages" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"H-1B salaries"}</KeepWhole>
-        </Link>{" "}
-        <Link href="/sponsor-finder" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/sponsor-finder" className="link inline-flex min-h-11 items-center">
           Find a green card sponsor
-        </Link>{" "}
-        <Link href="/h1b-lottery-odds" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/h1b-lottery-odds" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"H-1B lottery odds"}</KeepWhole>
-        </Link>{" "}
-        <Link href="/lca-cases" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/lca-cases" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"Search H-1B LCAs"}</KeepWhole>
-        </Link>
+        </IntentLink>
       </nav>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>

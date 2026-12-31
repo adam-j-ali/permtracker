@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useRef, useState } from "react";
 import { ArrowCounterClockwiseIcon, ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 
@@ -70,9 +71,9 @@ const Answer = ({ r, info, headingRef }: { r: FormResult; info: FormInfo; headin
       )}
       {r.links?.map((l) => (
         <li key={l.href} className="max-w-full">
-          <Link href={l.href} className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON_WRAPS)}>
+          <IntentLink href={l.href} className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON_WRAPS)}>
             {keepWhole(l.label)}
-          </Link>{" "}
+          </IntentLink>{" "}
         </li>
       ))}
     </ul>{" "}

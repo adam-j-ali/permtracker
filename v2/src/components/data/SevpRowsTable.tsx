@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { ROW_LINK } from "@/components/entities/caseRows";
@@ -90,10 +90,10 @@ export function SevpRowsTable({
                 >
                   <td className="px-3 py-2 font-mono text-sm">{r.rank}{" "}</td>
                   <th scope="row" className="px-3 py-2 font-normal">
-                    <Link href={`/perm-employers?q=${encodeURIComponent(r.employer)}`} className={ROW_LINK}>
+                    <IntentLink href={`/perm-employers?q=${encodeURIComponent(r.employer)}`} className={ROW_LINK}>
                       {r.employer}
                       <LinkPending />
-                    </Link>{" "}
+                    </IntentLink>{" "}
                     {/* The counts sit to the right, off a phone's screen; the
                         total is printed by the bar there too. */}
                     <span className="mt-1 flex max-w-[12rem] items-center gap-2 sm:max-w-xs" aria-hidden="true">

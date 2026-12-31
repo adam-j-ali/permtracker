@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -82,9 +82,9 @@ export function OfficeBeside({
             USCIS can move a case to another office before it&apos;s decided, so an office&apos;s approvals aren&apos;t one case&apos;s
             odds or wait.
           </p>{" "}
-          <Link href={compareHref} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={compareHref} className="link inline-flex min-h-11 items-center font-bold">
             Set this office beside another
-          </Link>
+          </IntentLink>
         </section>
       </div>
     </PhonePart>

@@ -7,6 +7,7 @@ import { StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { queryStatic } from "@/lib/convexStatic";
 
 import { isOtherForm, openForms } from "@convex/lib/formTimeline";
@@ -159,9 +160,9 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
   // Each figure opens "how soon" on its own step, over its own window.
   const pick = (s: { id: string; windowDays: number | null }, label: string) =>
     pickable.has(s.id) ? (
-      <Link href={howSoonHref(s.id, (s.windowDays ?? 0) > 200 ? 12 : 6)} className="link inline-flex min-h-11 items-center text-sm font-semibold">
+      <IntentLink href={howSoonHref(s.id, (s.windowDays ?? 0) > 200 ? 12 : 6)} className="link inline-flex min-h-11 items-center text-sm font-semibold">
         Pick a time frame<span className="sr-only">{`: ${label}`}</span>
-      </Link>
+      </IntentLink>
     ) : undefined;
   const step = (id: string) => summary.steps.find((s) => s.id === id && s.median !== null);
   const gc = step("i485-gc");
@@ -573,9 +574,9 @@ export default async function GreenCardTimelinesPage() {
                     {offices.map((o, i) => (
                       <span key={o.href}>
                         {i > 0 ? ", " : ""}
-                        <Link href={o.href} className="link font-bold">
+                        <IntentLink href={o.href} className="link font-bold">
                           {o.name}
-                        </Link>{" "}
+                        </IntentLink>{" "}
                         ({o.shared.toLocaleString("en-US")})
                       </span>
                     ))}

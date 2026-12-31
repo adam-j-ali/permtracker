@@ -3,7 +3,7 @@ import { FiscalYearsPick } from "@/components/groups/FiscalYearsPick";
 import { GroupMonthsPick } from "@/components/groups/GroupMonthsPick";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { Box, codedWhereRepeated, Ranked, RANKED_LINK } from "@/components/groups/Ranked";
 import { WhoByYear } from "@/components/groups/WhoByYear";
@@ -114,9 +114,9 @@ export function GroupView({
             key: e.slug ?? `name:${e.name}`,
             n: e.n,
             label: e.slug ? (
-              <Link href={entityHref("employer", e.slug)} className={RANKED_LINK}>
+              <IntentLink href={entityHref("employer", e.slug)} className={RANKED_LINK}>
                 {e.name}
-              </Link>
+              </IntentLink>
             ) : (
               e.name
             ),
@@ -134,9 +134,9 @@ export function GroupView({
             key: o.code,
             n: o.n,
             label: o.slug ? (
-              <Link href={entityHref("occupation", o.slug)} className={RANKED_LINK}>
+              <IntentLink href={entityHref("occupation", o.slug)} className={RANKED_LINK}>
                 {keepWhole(occName(o))}
-              </Link>
+              </IntentLink>
             ) : (
               occName(o)
             ),
@@ -163,9 +163,9 @@ export function GroupView({
             n: c.n,
             label:
               c.n >= FLOOR ? (
-                <Link href={`${GROUP_PATH.city}/${c.slug}`} className={RANKED_LINK}>
+                <IntentLink href={`${GROUP_PATH.city}/${c.slug}`} className={RANKED_LINK}>
                   {keepWhole(c.label)}
-                </Link>
+                </IntentLink>
               ) : (
                 c.label
               ),
@@ -185,9 +185,9 @@ export function GroupView({
             n: i.n,
             label:
               i.n >= FLOOR && i.code.length === 6 ? (
-                <Link href={`${GROUP_PATH.industry}/${i.code}`} className={RANKED_LINK}>
+                <IntentLink href={`${GROUP_PATH.industry}/${i.code}`} className={RANKED_LINK}>
                   {keepWhole(named(i))}
-                </Link>
+                </IntentLink>
               ) : (
                 named(i)
               ),
@@ -206,9 +206,9 @@ export function GroupView({
             n: c.n,
             label:
               c.n >= FLOOR ? (
-                <Link href={`${GROUP_PATH.country}/${c.slug}`} className={RANKED_LINK}>
+                <IntentLink href={`${GROUP_PATH.country}/${c.slug}`} className={RANKED_LINK}>
                   {keepWhole(c.label)}
-                </Link>
+                </IntentLink>
               ) : (
                 c.label
               ),

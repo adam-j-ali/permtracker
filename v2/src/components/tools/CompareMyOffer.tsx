@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { WageOption } from "@/lib/db/publicData";
 import { OfferStrip } from "@/components/data/OfferStrip";
@@ -221,12 +221,12 @@ export function CompareMyOffer({ occupations, states }: Props) {
                       Against {r.n.toLocaleString("en-US")} {meta.noun} for {occupationLabel}
                       {state ? ` in ${state}` : ""}, each as a yearly wage.
                     </p>{" "}
-                    <Link
+                    <IntentLink
                       href={`${meta.explorer}?soc=${encodeURIComponent(soc)}${state ? `&state=${encodeURIComponent(state)}` : ""}`}
                       className="link mt-3 inline-block"
                     >
                       See the whole distribution
-                    </Link>
+                    </IntentLink>
                   </>
                 )}
               </div>

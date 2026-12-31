@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FoldCaret } from "@/components/data/Fold";
@@ -82,7 +83,7 @@ function FormBars({ f, top }: { f: FormOdds; top: number }) {
   ];
   return (
     <li className="border-b border-border/25">
-      <Link href={`${OPEN_ODDS_PATH}?form=${f.form}`} className="group/row grid min-h-14 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[6rem_minmax(0,1fr)]">
+      <IntentLink href={`${OPEN_ODDS_PATH}?form=${f.form}`} className="group/row grid min-h-14 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[6rem_minmax(0,1fr)]">
         <span className="text-base font-bold group-hover/row:underline">{f.form}</span>{" "}
         <span className="grid gap-1">
           {bars.map((b) => (
@@ -93,7 +94,7 @@ function FormBars({ f, top }: { f: FormOdds; top: number }) {
             </span>
           ))}
         </span>
-      </Link>{" "}
+      </IntentLink>{" "}
     </li>
   );
 }

@@ -4,7 +4,7 @@
  * under its name and count (the first stands open on a computer); every link is in the served page.
  */
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -32,9 +32,9 @@ export function QuestionsByStep({ id = "by-step" }: { id?: string }) {
                     <Fragment key={q.id}>
                       {" "}
                       <li className="break-inside-avoid">
-                        <Link href={q.page} className="link inline-flex min-h-11 items-center py-1.5 leading-snug">
+                        <IntentLink href={q.page} className="link inline-flex min-h-11 items-center py-1.5 leading-snug">
                           <span>{keepWhole(q.question)}</span>
-                        </Link>
+                        </IntentLink>
                       </li>
                     </Fragment>
                   ))}

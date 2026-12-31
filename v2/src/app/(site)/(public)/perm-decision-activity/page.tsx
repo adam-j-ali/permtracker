@@ -9,7 +9,7 @@
 
 import type { Metadata } from "next";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DecisionsSection } from "@/components/board/perm/DecisionsSection";
 import { DECISIONS_DATASETS } from "@/components/board/perm/datasets";
@@ -50,9 +50,9 @@ export default function DecisionActivityPage() {
           Every case DOL moved on any day, and every PERM decision since 2007, counted by week.
         </p>{" "}
         <p className="mt-3 text-base">
-          <Link href="/perm-queue#decisions" className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href="/perm-queue#decisions" className="link inline-flex min-h-11 items-center font-semibold">
             Today&apos;s decisions, and each day, week, month and year against a year earlier
-          </Link>
+          </IntentLink>
         </p>
       </header>{" "}
       <DecisionsSection part="record" afterChart={<StageClosingBox stage="perm" source="perm-decision-activity" className="mt-8 max-w-5xl" />} />{" "}

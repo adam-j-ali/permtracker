@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageSection } from "@/components/data/PageSection";
@@ -130,9 +130,9 @@ export default async function UscisFormEditionsPage() {
         </p>
       </PolicySignup>{" "}
       <p className="mt-4">
-        <Link href="/policy-changes" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/policy-changes" className="link inline-flex min-h-11 items-center">
           Every policy change, as it&apos;s recorded
-        </Link>
+        </IntentLink>
       </p>{" "}
       <DataProvenance datasets={["policy-notices-uscis-forms"]} />
     </div>

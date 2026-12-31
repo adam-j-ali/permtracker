@@ -9,7 +9,7 @@
  * rest, which would be refused the same way.
  */
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -78,9 +78,9 @@ export function SliceCheckRequest({ blocks, others = false }: { blocks: readonly
         {blocks.map((b) => (
           <li key={b}>
             {" "}
-            <Link href={`/uscis-receipt-blocks/${b}`} className="inline-flex min-h-11 items-center border-2 border-border bg-tint px-3 font-mono font-bold hover:bg-card">
+            <IntentLink href={`/uscis-receipt-blocks/${b}`} className="inline-flex min-h-11 items-center border-2 border-border bg-tint px-3 font-mono font-bold hover:bg-card">
               {b}
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>{" "}

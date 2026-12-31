@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -22,9 +22,9 @@ export function LayoffTopShare({
 }) {
   const share = totalYes > 0 && topYes > 0 ? Math.max(1, Math.round((topYes / totalYes) * 100)) : 0;
   const name = topSlug ? (
-    <Link href={`/perm-employers/${topSlug}`} className="link">
+    <IntentLink href={`/perm-employers/${topSlug}`} className="link">
       {topName}
-    </Link>
+    </IntentLink>
   ) : (
     topName
   );

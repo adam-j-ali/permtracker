@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -213,12 +214,12 @@ export default function GlossaryPage() {
                         {(t.see ?? []).map((s) => (
                           <Fragment key={s.href}>
                             {" "}
-                            <Link
+                            <IntentLink
                               href={s.href}
                               className="link inline-flex min-h-11 items-center"
                             >
                               {keepWhole(s.label)}
-                            </Link>
+                            </IntentLink>
                           </Fragment>
                         ))}
                       </p>

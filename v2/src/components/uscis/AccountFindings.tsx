@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { EnvelopeSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -50,9 +50,9 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
       {name ? (
         <Fact label="Your case is at">
           {href ? (
-            <Link href={href} prefetch={false} className="link">
+            <IntentLink href={href} prefetch={false} className="link">
               {name}
-            </Link>
+            </IntentLink>
           ) : (
             name
           )}
@@ -71,9 +71,9 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
           {c.touched.silent ? (
             <span className="block text-sm font-normal text-soft">
               Newer than its last update below:{" "}
-              <Link href="/guides/uscis-silent-updates" prefetch={false} className="link">
+              <IntentLink href="/guides/uscis-silent-updates" prefetch={false} className="link">
                 a silent update
-              </Link>
+              </IntentLink>
               . Something changed, and USCIS doesn&apos;t say what.
             </span>
           ) : null}

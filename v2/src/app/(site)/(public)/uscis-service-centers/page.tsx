@@ -5,7 +5,7 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import ShareButtons from "@/components/content/ShareButtons";
@@ -180,9 +180,9 @@ export default async function ServiceCentersPage() {
           rows={rows.map((r) => (
             <tr key={r.center.code} className="border-t-2 border-border">
               <th scope="row" className={`${cell} font-normal`}>
-                <Link href={centerHref(r.center.code)!} className="link inline-flex min-h-11 items-center font-bold">
+                <IntentLink href={centerHref(r.center.code)!} className="link inline-flex min-h-11 items-center font-bold">
                   <KeepWhole>{shortCenterName(r.center.name)}</KeepWhole>
-                </Link>{" "}
+                </IntentLink>{" "}
                 <span className="block font-mono text-sm">{r.letters}</span>{" "}
                 {r.waiting ? (
                   <span className="mt-1 block text-sm text-muted-foreground sm:hidden">{keepWhole(`I-140s still waiting in our checks: ${r.waiting}.`)}</span>
@@ -239,15 +239,15 @@ export default async function ServiceCentersPage() {
       </section>{" "}
 
       <p className="mt-8 flex flex-wrap gap-x-6 text-base">
-        <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href="/uscis-processing-times" className="link inline-flex min-h-11 items-center font-bold">
           Processing times by form
-        </Link>{" "}
-        <Link href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"The I-485 by field office"}</KeepWhole>
-        </Link>{" "}
-        <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
           Receipt blocks
-        </Link>
+        </IntentLink>
       </p>{" "}
       <div className="mt-4">
         <ShareButtons title={TITLE} url={SERVICE_CENTERS_PATH} />

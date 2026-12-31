@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PagedTable } from "@/components/ui/paged-table";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -189,9 +190,9 @@ export async function CityReference({
                     <tr key={b.key} className="border-b border-border/60">
                       <td className="py-2 pr-4">
                         {job?.slug ? (
-                          <Link href={entityHref("occupation", job.slug)} className="link max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+                          <IntentLink href={entityHref("occupation", job.slug)} className="link max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
                             {keepWhole(b.label)}
-                          </Link>
+                          </IntentLink>
                         ) : (
                           b.label
                         )}{" "}

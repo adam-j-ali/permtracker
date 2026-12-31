@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ANNUAL_FEE } from "@/lib/asylumClock";
@@ -36,9 +36,9 @@ export function AsylumFeesTable() {
                 <b className="block font-bold"><KeepWhole>{r.what}</KeepWhole></b>{" "}
                 <span className="block text-sm text-soft"><KeepWhole>{r.note}</KeepWhole>{" "}</span>
                 {"more" in r && r.more ? (
-                  <Link href={r.more.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
+                  <IntentLink href={r.more.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
                     {r.more.label}
-                  </Link>
+                  </IntentLink>
                 ) : null}{" "}
               </th>
               <td className="py-3 font-bold tabular-nums">{r.fee}{" "}</td>

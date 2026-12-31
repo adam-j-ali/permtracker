@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -56,9 +56,9 @@ export function OfficeQuartersPick({ quarters, offices }: { quarters: NationalQu
                   .map((o) => (
                     <li key={o.office} className="border-b border-border py-2">
                       {o.href ? (
-                        <Link href={o.href} className="link inline-flex min-h-11 items-center">
+                        <IntentLink href={o.href} className="link inline-flex min-h-11 items-center">
                           {o.office}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         <span className="font-bold">{o.office}</span>
                       )}{" "}

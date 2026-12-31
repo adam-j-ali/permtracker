@@ -10,7 +10,7 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { DownloadSimpleIcon, FileCsvIcon, BracketsCurlyIcon } from "@phosphor-icons/react/ssr";
 
 import { CopyButton } from "@/components/ui/copy-button";
@@ -276,9 +276,9 @@ export default async function OpenDataPage() {
                 <h3 className="font-heading text-lg font-bold leading-tight">{keepWhole(datasetLabel(f.dataset))}</h3>{" "}
                 <p className="mt-1 text-sm font-semibold text-muted-foreground">{KIND_NAME[kind ?? "official"]}</p>{" "}
                 {date ? <p className="text-sm font-semibold tabular-nums">{`${date}.`}</p> : null}{" "}
-                <Link href={f.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 font-bold">
+                <IntentLink href={f.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 font-bold">
                   {keepWhole(pageName(f.href) ?? f.href)}
-                </Link>{" "}
+                </IntentLink>{" "}
                 <Contents>{keepWhole(f.what)}</Contents>
               </li>
             );

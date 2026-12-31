@@ -250,7 +250,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
                   : "Each case counted at its newest status."}
               </p>{" "}
               <p className="mt-3 text-base">
-                <Link href={`/uscis-receipt-blocks/${prefix}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked that starts {prefix}</span></Link>
+                <IntentLink href={`/uscis-receipt-blocks/${prefix}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked that starts {prefix}</span></IntentLink>
               </p>
             </div>
           </div>

@@ -9,6 +9,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { ShareFormDates } from "@/components/community/ShareFormDates";
@@ -309,9 +310,9 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
             </p>{" "}
             <BarRows className="mt-4 max-w-4xl" rows={beside} label={`Posted N-400 times: ${office.name} and other field offices`} inline />{" "}
             <p className="mt-4">
-              <Link href={`${N400_OFFICES_PATH}#every-office`} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={`${N400_OFFICES_PATH}#every-office`} className="link inline-flex min-h-11 items-center">
                 Compare every field office
-              </Link>
+              </IntentLink>
             </p>
           </section>
         </PhonePart>
@@ -359,26 +360,26 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
         />{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href={N400_OFFICES_PATH} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={N400_OFFICES_PATH} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"N-400 processing time at every field office"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           {officeHref(office.code) ? (
             <li>
-              <Link href={officeHref(office.code)!} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={officeHref(office.code)!} className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{`Green cards (I-485) at ${theOffice(office)}`}</KeepWhole>
-              </Link>
+              </IntentLink>
             </li>
           ) : null}{" "}
           <li>
-            <Link href="/uscis-case-status/n-400" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-case-status/n-400" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"What each N-400 status means, and how to track yours"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/guides/new-n-400-form" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/guides/new-n-400-form" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The new N-400 form"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </section>{" "}

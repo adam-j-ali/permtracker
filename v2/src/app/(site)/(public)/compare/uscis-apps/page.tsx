@@ -6,6 +6,7 @@
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { AppPicks } from "@/components/compare/AppPicks";
 import { AppsTable } from "@/components/compare/AppsTable";
@@ -151,9 +152,9 @@ export default function UscisAppsPage() {
         <FaqList items={faq} openFirst={false} />
       </section>{" "}
       <p className="mt-10 max-w-3xl text-base">
-        <Link href="/compare" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/compare" className="link inline-flex min-h-11 items-center">
           PERM trackers compared
-        </Link>
+        </IntentLink>
       </p>{" "}
       <p className="max-w-3xl text-sm text-soft">
         {`PERM Tracker made this page and is one of the sites on it. Every mark on another app is from its own pages, read on ${checkedPhrase(readingDays(APP_TRACKERS))}; store pages read ${longDate(STORES_READ)}. Each picture is the app's own site, as it opened. `}

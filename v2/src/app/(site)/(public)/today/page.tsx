@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NextTool } from "@/components/tools/NextTool";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import {
@@ -359,9 +360,9 @@ export default async function TodayPage() {
       moving: nvcNewest ? (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
           {nvcTrend ? <TrendChip trend={nvcTrend} /> : null}{" "}
-          <Link href={`${NVC_TIMES_PATH}#yours`} className="link inline-flex min-h-11 items-center text-sm font-semibold">
+          <IntentLink href={`${NVC_TIMES_PATH}#yours`} className="link inline-flex min-h-11 items-center text-sm font-semibold">
             When NVC should reach yours
-          </Link>
+          </IntentLink>
         </p>
       ) : undefined,
       what: "The other way to the same green card: the case goes to the State Department and ends with an immigrant visa.",
@@ -426,15 +427,15 @@ export default async function TodayPage() {
           flatFinder
         />{" "}
         <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
-          <Link href="/perm-queue#wait" className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href="/perm-queue#wait" className="link inline-flex min-h-11 items-center font-semibold">
             Get notified when DOL reaches your month
-          </Link>{" "}
-          <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
             Every receipt block
-          </Link>{" "}
-          <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
             USCIS processing times
-          </Link>{" "}
+          </IntentLink>{" "}
           <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
             Search every case
           </PendingLink>
@@ -616,9 +617,9 @@ export default async function TodayPage() {
         </div>{" "}
         {/* Each calculator is listed once on this page, in its step's band below; this points there and to the index. */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Link href="#pages" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
+          <IntentLink href="#pages" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
             Each one in its step below
-          </Link>{" "}
+          </IntentLink>{" "}
           <Link href="/calculators" className={buttonVariants({ variant: "outline", size: "lg" })}>
             Open the calculators
           </Link>
@@ -669,17 +670,17 @@ export default async function TodayPage() {
             <Link href="/signup" className={buttonVariants({ variant: "outline" })}>
               Start tracking
             </Link>{" "}
-            <Link href="/for-attorneys" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/for-attorneys" className="link inline-flex min-h-11 items-center">
               What firms get
-            </Link>
+            </IntentLink>
           </div>
         </div>
         </PhonePart>
       </section>{" "}
       <p className="mt-6 text-base">
-        <Link href="/perm-by-the-numbers" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/perm-by-the-numbers" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"PERM by the numbers: the totals DOL's case records add up to"}</KeepWhole>
-        </Link>
+        </IntentLink>
       </p>{" "}
       <GuidesFor page="/today" />{" "}
       <DataProvenance

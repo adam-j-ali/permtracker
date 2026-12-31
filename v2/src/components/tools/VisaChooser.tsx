@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
@@ -466,24 +467,24 @@ export function VisaChooser({
                         </div>
                       ) : null}{" "}
                       <div className="flex flex-wrap gap-2 pt-5">
-                        <Link
+                        <IntentLink
                           href={`/visa-bulletin/categories/${lineSlug(f.bulletin, country)}`}
                           className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}
                         >
                           This line in the bulletin <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
-                        </Link>{" "}
+                        </IntentLink>{" "}
                         {f.bulletin !== "EB1" ? (
-                          <Link
+                          <IntentLink
                             href={placeInLineHref({ category: f.bulletin, country })}
                             className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}
                           >
                             People ahead in it <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
-                          </Link>
+                          </IntentLink>
                         ) : null}{" "}
                         {TIME_PAGE[f.code] ? (
-                          <Link href={TIME_PAGE[f.code]!} className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}>
+                          <IntentLink href={TIME_PAGE[f.code]!} className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}>
                             How long USCIS takes <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
-                          </Link>
+                          </IntentLink>
                         ) : null}
                       </div>{" "}
                       <p className="mt-4 text-sm text-soft">{`The rule: ${f.rule}`}</p>

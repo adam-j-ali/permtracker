@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -33,9 +33,9 @@ export function AppsTable({ rows, ownSlug }: { rows: readonly AppRow[]; ownSlug:
                 {r.slug === ownSlug ? (
                   <span className="inline-flex min-h-11 items-center">{r.name}</span>
                 ) : (
-                  <Link href={`/compare/${r.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={`/compare/${r.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center">
                     {r.name}
-                  </Link>
+                  </IntentLink>
                 )}{" "}
               </th>
               {COLUMNS.map((c) => (

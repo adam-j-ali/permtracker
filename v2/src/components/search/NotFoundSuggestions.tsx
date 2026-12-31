@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
@@ -45,13 +45,13 @@ export function NotFoundSuggestions() {
     <div className="mt-8 border-t-2 border-border pt-6">
       {family ? (
         <>
-          <Link
+          <IntentLink
             href={family.searchHref}
             className="inline-flex min-h-[48px] items-center gap-2 border-2 border-border bg-tint px-4 font-bold transition-colors hover:bg-primary"
           >
             <MagnifyingGlassIcon aria-hidden="true" className="size-5" weight="bold" />
             {family.searchable ? `Search ${family.noun} for “${family.query}”` : `Every page of ${family.noun}`}
-          </Link>{" "}
+          </IntentLink>{" "}
           <DidYouMean className="mt-5" loading={loading} suggestions={nameSuggestionChips(suggestions)} />
         </>
       ) : (

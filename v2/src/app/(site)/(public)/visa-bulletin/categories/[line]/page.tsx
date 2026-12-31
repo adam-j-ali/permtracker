@@ -19,6 +19,7 @@ import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -261,9 +262,9 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           .
         </p>{" "}
         <p className="mt-1">
-          <Link href={bulletinSearchHref(category, country, family ? "family" : "employment")} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={bulletinSearchHref(category, country, family ? "family" : "employment")} className="link inline-flex min-h-11 items-center font-bold">
             Every month of this line, in the case search
-          </Link>
+          </IntentLink>
         </p>
       </section>{" "}
       {/* The next step for this line, right under where it stands. */}
@@ -285,29 +286,29 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         </h2>{" "}
         <ul className="mt-2 flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
           <li>
-            <Link href="/uscis-processing-times/i-485" className="link inline-flex min-h-[44px] items-center font-bold">
+            <IntentLink href="/uscis-processing-times/i-485" className="link inline-flex min-h-[44px] items-center font-bold">
               <KeepWhole>{"The I-485 and how long it takes"}</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>{" "}
           <li>
-            <Link href="/i485-by-field-office" className="link inline-flex min-h-[44px] items-center font-bold">
+            <IntentLink href="/i485-by-field-office" className="link inline-flex min-h-[44px] items-center font-bold">
               <KeepWhole>{"The I-485 at your field office"}</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>{" "}
           <li>
-            <Link href="/consular-posts" className="link inline-flex min-h-[44px] items-center font-bold">
+            <IntentLink href="/consular-posts" className="link inline-flex min-h-[44px] items-center font-bold">
               Outside the U.S.: your consulate
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>{" "}
           <li>
             {family ? (
-              <Link href="/visa-bulletin/family" className="link inline-flex min-h-[44px] items-center font-bold">
+              <IntentLink href="/visa-bulletin/family" className="link inline-flex min-h-[44px] items-center font-bold">
                 Every family cutoff, side by side
-              </Link>
+              </IntentLink>
             ) : (
-              <Link href={pdHref(category, country)} className="link inline-flex min-h-[44px] items-center font-bold">
+              <IntentLink href={pdHref(category, country)} className="link inline-flex min-h-[44px] items-center font-bold">
                 How far people with your date have got
-              </Link>
+              </IntentLink>
             )}{" "}
           </li>
         </ul>
@@ -498,12 +499,12 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <ul className="mt-2 flex flex-wrap gap-2">
           {sameCategory.map((c) => (
             <li key={c}>
-              <Link
+              <IntentLink
                 href={`/visa-bulletin/categories/${lineSlug(category, c)}`}
                 className={buttonVariants({ variant: "outline", size: "default" })}
               >
                 {cat} {LINE_COUNTRY_SHORT[c]}
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>{" "}
@@ -511,12 +512,12 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <ul className="mt-2 flex flex-wrap gap-2">
           {sameCountry.map((c) => (
             <li key={c}>
-              <Link
+              <IntentLink
                 href={`/visa-bulletin/categories/${lineSlug(c, country)}`}
                 className={buttonVariants({ variant: "outline", size: "default" })}
               >
                 {LINE_CATEGORY_SHORT[c]}
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

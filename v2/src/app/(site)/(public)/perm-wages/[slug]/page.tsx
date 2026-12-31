@@ -14,6 +14,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { buttonVariants } from "@/components/ui/button";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ChapterFold } from "@/components/entities/ChapterFold";
@@ -618,14 +619,14 @@ export default async function OccupationPage({
       {socGroup(row.code) ? (
         <ul className="mt-6 space-y-2 text-base">
           <li>
-            <Link href={finderHref({ ...DEFAULT_FILTERS, job: row.slug })} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={finderHref({ ...DEFAULT_FILTERS, job: row.slug })} className="link inline-flex min-h-11 items-center">
               Every sponsor that files it, by state, approval rate, offered wage and time to a decision
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>{" "}
           <li>
-            <Link href={caseSearchHref({ occupation: row.slug })} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={caseSearchHref({ occupation: row.slug })} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"Every filing for it, PERM, wage requests and H-1B, case by case"}</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         </ul>
       ) : null}
@@ -781,12 +782,12 @@ export default async function OccupationPage({
                 for this occupation across the country, entry level and
                 principal alike. The same
                 role&apos;s medians swing hard by worksite, which the{" "}
-                <Link
+                <IntentLink
                   href="/perm-by-state"
                   className="link"
                 >
                   state map
-                </Link>{" "}
+                </IntentLink>{" "}
                 shows directly.
               </>
             ),
@@ -798,12 +799,12 @@ export default async function OccupationPage({
                 The denial rate moves with what happened in the filing. Job titles
                 don&apos;t drive it, so nothing here is a property of{" "}
                 {displayTitle(row)}. The measured factors are on the{" "}
-                <Link
+                <IntentLink
                   href="/perm-denial-risk"
                   className="link"
                 >
                   denial risk page
-                </Link>
+                </IntentLink>
                 , published as separate rates.
               </>
             ),
@@ -818,12 +819,12 @@ export default async function OccupationPage({
                 occupation is ${topEmp.label}.` : ""}
                 {topState && !topEmp ? ` Most sit in ${topState.label}.` : ""} Where
                 the queue stands today is on the{" "}
-                <Link
+                <IntentLink
                   href="/perm-queue#wait"
                   className="link"
                 >
                   processing times page
-                </Link>
+                </IntentLink>
                 .
               </>
             ),

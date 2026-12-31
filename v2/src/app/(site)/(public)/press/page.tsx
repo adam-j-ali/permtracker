@@ -10,6 +10,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   BuildingsIcon,
   EnvelopeSimpleIcon,
@@ -183,9 +184,9 @@ export default async function PressPage() {
             </p>{" "}
             <BarRows rows={rows} label="PERM cases on hold, by employer" className="mt-5" />
             <figcaption className="mt-5 text-base">
-              <Link href="/perm-employers/under-review" className={link}>
+              <IntentLink href="/perm-employers/under-review" className={link}>
                 Every employer, and the day DOL moved it
-              </Link>
+              </IntentLink>
             </figcaption>
           </figure>
         ) : null}
@@ -198,7 +199,7 @@ export default async function PressPage() {
         <ul id="press-topic-list" className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {TOPICS.map((t, i) => (
             <li key={t.href}>
-              <Link
+              <IntentLink
                 href={t.href}
                 className="group block h-full border-input bg-card transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border"
               >
@@ -221,7 +222,7 @@ export default async function PressPage() {
                   </span>{" "}
                   <span className="mt-1 block text-base text-soft">{t.line}</span>
                 </span>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>{" "}
@@ -243,9 +244,9 @@ export default async function PressPage() {
                 <d.Icon aria-hidden="true" weight="duotone" className="size-10 shrink-0 text-primary-ink sm:mb-3 sm:size-14" />{" "}
                 <h3 className="font-heading text-lg font-bold">{keepWhole(d.name)}</h3>
               </div>{" "}
-              <Link href={d.href} className={`${link} inline-flex min-h-11 items-center`}>
+              <IntentLink href={d.href} className={`${link} inline-flex min-h-11 items-center`}>
                 {keepWhole(pageName(d.href) ?? d.name)}
-              </Link>{" "}
+              </IntentLink>{" "}
               <PhoneFold
                 phoneOnly
                 plain
@@ -264,9 +265,9 @@ export default async function PressPage() {
           ))}
         </ul>{" "}
         <p className="mt-5 text-base">
-          <Link href="/open-data#figures" className={`${link} inline-flex min-h-11 items-center`}>
+          <IntentLink href="/open-data#figures" className={`${link} inline-flex min-h-11 items-center`}>
             Every dataset with the date it runs to
-          </Link>
+          </IntentLink>
         </p>
       </section>{" "}
 
@@ -295,9 +296,9 @@ export default async function PressPage() {
           ]}
         />{" "}
         <p className="mt-3 text-base">
-          <Link href="/methodology#uscis-sample" className={`${link} inline-flex min-h-11 items-center`}>
+          <IntentLink href="/methodology#uscis-sample" className={`${link} inline-flex min-h-11 items-center`}>
             How the sample works
-          </Link>
+          </IntentLink>
         </p>
       </section>
 
@@ -385,15 +386,15 @@ export default async function PressPage() {
           ))}
         </ul>{" "}
         <p className="mt-5 text-base">
-          <Link href="/methodology" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
+          <IntentLink href="/methodology" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
             How each figure is built
-          </Link>
+          </IntentLink>
           <span aria-hidden="true" className="mx-3 text-muted-foreground">
             {" / "}
           </span>
-          <Link href="/about" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
+          <IntentLink href="/about" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
             Who runs the site
-          </Link>
+          </IntentLink>
         </p>
       </section>
     </div>

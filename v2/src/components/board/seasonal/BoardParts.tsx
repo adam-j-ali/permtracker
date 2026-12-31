@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   CalendarCheckIcon,
   CalendarPlusIcon,
@@ -84,9 +84,9 @@ export function SeasonalNowStrip({ working, reading, waiting, decided, wait, fil
               {read.before ? (
                 <>
                   {" "}
-                  <Link href="#days" className="link -my-3 inline-flex min-h-11 items-center">
+                  <IntentLink href="#days" className="link -my-3 inline-flex min-h-11 items-center">
                     {read.before}
-                  </Link>
+                  </IntentLink>
                 </>
               ) : null}
             </>
@@ -119,9 +119,9 @@ export function SeasonalNowStrip({ working, reading, waiting, decided, wait, fil
           icon={<TimerIcon weight="bold" className={ICON} />}
           value={`${formatInt(wait.days)} ${wait.days === 1 ? "day" : "days"}`}
           note={
-            <Link href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
+            <IntentLink href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
               How long these take
-            </Link>
+            </IntentLink>
           }
         />
       ) : null}{" "}

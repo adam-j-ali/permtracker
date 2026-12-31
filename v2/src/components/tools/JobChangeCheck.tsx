@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useId, useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowRightIcon,
   ArrowSquareOutIcon,
@@ -332,10 +332,10 @@ export function JobChangeCheck({ className }: { className?: string }) {
                     {keepWhole(s.text)}{" "}
                     {s.href ? (
                       s.href.startsWith("/") ? (
-                        <Link href={s.href} className="link inline-flex min-h-11 items-center gap-1">
+                        <IntentLink href={s.href} className="link inline-flex min-h-11 items-center gap-1">
                           {s.linkText}
                           <ArrowRightIcon className="size-4" aria-hidden="true" />
-                        </Link>
+                        </IntentLink>
                       ) : (
                         <a href={s.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-1">
                           {s.linkText}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { ProcessingTimesSnapshot } from "@/lib/db/processingTimes";
@@ -65,14 +65,14 @@ export function StartPlan({ times }: { times: ProcessingTimesSnapshot | null }) 
       <p className="mt-3 max-w-2xl text-sm text-soft">A case DOL audits takes longer.</p>{" "}
       <p className="mt-5 max-w-2xl text-base leading-relaxed">
         <KeepWhole>{"An H-1B worker near the six-year limit? A one-year extension past year six needs the PERM or the I-140 filed at least 365 days before the extension starts."}</KeepWhole>{" "}
-        <Link href="/tools/h1b-six-year-limit" className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href="/tools/h1b-six-year-limit" className="link inline-flex min-h-11 items-center font-bold">
           <KeepWhole>Work out the H-1B dates</KeepWhole>
-        </Link>
+        </IntentLink>
       </p>{" "}
       <p>
-        <Link href="/tools/perm-timeline-calculator" className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href="/tools/perm-timeline-calculator" className="link inline-flex min-h-11 items-center font-bold">
           Put in your own dates
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

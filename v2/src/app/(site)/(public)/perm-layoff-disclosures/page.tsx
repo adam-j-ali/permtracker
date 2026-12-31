@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { BuildingsIcon, SealCheckIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
 
@@ -126,9 +127,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 function employerLabel(r: LayoffEmployer) {
   return r.slug ? (
-    <Link href={entityHref("employer", r.slug)} className="link py-3 sm:py-0">
+    <IntentLink href={entityHref("employer", r.slug)} className="link py-3 sm:py-0">
       {r.name}
-    </Link>
+    </IntentLink>
   ) : (
     r.name
   );
@@ -305,9 +306,9 @@ export default async function Page() {
                 rows={doc.jobs.map((j, i) => ({
                   key: j.code,
                   label: j.slug ? (
-                    <Link href={entityHref("occupation", j.slug)} className="link py-3 sm:py-0">
+                    <IntentLink href={entityHref("occupation", j.slug)} className="link py-3 sm:py-0">
                       {keepWhole(j.title)}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     j.title
                   ),
@@ -363,9 +364,9 @@ export default async function Page() {
             </li>{" "}
             <li>
               <strong>It&apos;s the employer&apos;s own answer.</strong> DOL prints it as filed.{" "}
-              <Link href="/guides/perm-layoff-rule-for-employers" className="link">
+              <IntentLink href="/guides/perm-layoff-rule-for-employers" className="link">
                 The layoff rule, step by step
-              </Link>
+              </IntentLink>
             </li>
           </ul>
         </div>
@@ -388,21 +389,21 @@ export default async function Page() {
       </FinePrint>{" "}
       <CitedBy path={PATH} />{" "}
       <nav aria-label="Related" className="mt-8 flex flex-wrap gap-x-6 text-base">
-        <Link href="/layoffs" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/layoffs" className="link inline-flex min-h-11 items-center">
           Layoff notices (WARN)
-        </Link>{" "}
-        <Link href="/perm-recruitment" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/perm-recruitment" className="link inline-flex min-h-11 items-center">
           PERM recruitment
-        </Link>{" "}
-        <Link href="/perm-employers/under-review" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/perm-employers/under-review" className="link inline-flex min-h-11 items-center">
           Employers under review
-        </Link>{" "}
-        <Link href="/perm-denial-risk" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/perm-denial-risk" className="link inline-flex min-h-11 items-center">
           Denial rates
-        </Link>{" "}
-        <Link href="/guides/employer-layoffs-and-your-perm" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/guides/employer-layoffs-and-your-perm" className="link inline-flex min-h-11 items-center">
           When your employer has layoffs
-        </Link>
+        </IntentLink>
       </nav>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>

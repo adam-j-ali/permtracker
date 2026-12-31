@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Metadata } from "next";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -146,9 +146,9 @@ export default function GreenCardFeesPage() {
           </li>
         </ul>{" "}
         <p className="mt-3 text-base">
-          <Link href="/blog/perm-attorney-fees-employer-must-pay" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/blog/perm-attorney-fees-employer-must-pay" className="link inline-flex min-h-11 items-center">
             Why the employer has to pay the <KeepWhole>PERM</KeepWhole> attorney
-          </Link>
+          </IntentLink>
         </p>
       </section>
       <section className="mt-12" aria-labelledby="affidavit-h">

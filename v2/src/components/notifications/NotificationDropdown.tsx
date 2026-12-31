@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useRouter, usePathname } from "next/navigation";
 import type { Id } from "@convex/_generated/dataModel";
 import type { PriorityLevel } from "@convex/lib/notificationHelpers";
@@ -427,7 +427,7 @@ export default function NotificationDropdown() {
             </span>
           ) : (
             // Normal clickable link
-            <Link
+            <IntentLink
               href="/notifications"
               onClick={() => setNavigatingToAll(true)}
               className={cn(
@@ -444,14 +444,14 @@ export default function NotificationDropdown() {
               ) : (
                 <ArrowRightIcon className="size-4 transition-transform duration-150 motion-safe:group-hover:translate-x-1" weight="bold" aria-hidden="true" />
               )}
-            </Link>
+            </IntentLink>
           )}{" "}
-          <Link
+          <IntentLink
             href="/settings?tab=notifications"
             className="inline-flex min-h-11 items-center font-heading text-sm font-semibold text-muted-foreground transition-colors hover:text-primary-text"
           >
             Notification settings
-          </Link>
+          </IntentLink>
         </footer>
       )}
     </div>

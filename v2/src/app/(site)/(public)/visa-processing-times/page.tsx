@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -70,9 +70,9 @@ export default async function VisaProcessingTimesPage() {
   const rows: BarRow[] = shown.map(({ def, subject, months, range }) => ({
     key: def.path,
     label: (
-      <Link href={def.path} className="link">
+      <IntentLink href={def.path} className="link">
         {keepWhole(def.name)}
-      </Link>
+      </IntentLink>
     ),
     sub: subject.premium ? `With premium processing, ${subject.premium.businessDays} business days` : "No premium processing",
     value: months,
@@ -117,9 +117,9 @@ export default async function VisaProcessingTimesPage() {
           ].map((l) => (
             <Fragment key={l.href}>
               <li>
-                <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                <IntentLink href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
                   {keepWhole(l.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             </Fragment>
           ))}

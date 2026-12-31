@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
@@ -160,7 +160,7 @@ function PublicSiteMenu() {
       <DropdownMenuContent align="start" className="min-w-[230px] border-2 border-black bg-popover p-0 text-popover-foreground shadow-hard">
         {PUBLIC_SITE_LINKS.map((link) => (
           <DropdownMenuItem key={link.href} asChild className="flex min-h-11 cursor-pointer items-center border-b border-border px-4 text-base last:border-b-0 hover:bg-muted">
-            <Link href={link.href}>{keepWhole(link.label)}</Link>
+            <IntentLink href={link.href}>{keepWhole(link.label)}</IntentLink>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -224,7 +224,7 @@ export default function Header(): React.ReactElement {
       <div className="dark mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 text-foreground sm:px-8">
         {/* The same mark as the public header. The {" "} keeps the two words
             apart for anything that reads the page's text. */}
-        <Link
+        <IntentLink
           href="/dashboard"
           className="logo-link flex h-11 shrink-0 items-center gap-2 whitespace-nowrap font-heading text-xl font-bold text-foreground group/logo"
         >
@@ -236,7 +236,7 @@ export default function Header(): React.ReactElement {
           <span className="hover-underline">
             <span className="text-primary-text">PERM</span>{" "}<span className="logo-word">Tracker</span>
           </span>
-        </Link>
+        </IntentLink>
 
         <nav aria-label="App" className="flex items-center gap-1 xl:gap-4">
           <div data-tour="nav-links" className="hidden items-center lg:flex">
@@ -334,9 +334,9 @@ export default function Header(): React.ReactElement {
                 {PUBLIC_SITE_LINKS.map((link) => (
                   <Fragment key={link.href}>
                     <li>
-                      <Link href={link.href} onClick={() => setIsMobileMenuOpen(false)} className="flex min-h-11 items-center text-base text-soft">
+                      <IntentLink href={link.href} onClick={() => setIsMobileMenuOpen(false)} className="flex min-h-11 items-center text-base text-soft">
                         {keepWhole(link.label)}
-                      </Link>
+                      </IntentLink>
                     </li>{" "}
                   </Fragment>
                 ))}

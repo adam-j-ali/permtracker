@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { filedDay, uscisAsks, type AskKind } from "@/lib/uscis/accountAsks";
@@ -50,8 +50,8 @@ export function AccountAnswers({ c, today, group }: { c: PastedCase; today: stri
             {wait.ahead ? ` ${wait.ahead}` : null}
           </p>{" "}
           <p className="m-0 mt-1 flex flex-wrap gap-x-5">
-            <Link href={wait.href} prefetch={false} className="link inline-flex min-h-11 items-center">{wait.linkWords}</Link>{" "}
-            <Link href={`/tools/uscis-case-inquiry?form=${c.form}`} prefetch={false} className="link inline-flex min-h-11 items-center">When can you ask USCIS?</Link>
+            <IntentLink href={wait.href} prefetch={false} className="link inline-flex min-h-11 items-center">{wait.linkWords}</IntentLink>{" "}
+            <IntentLink href={`/tools/uscis-case-inquiry?form=${c.form}`} prefetch={false} className="link inline-flex min-h-11 items-center">When can you ask USCIS?</IntentLink>
           </p>
         </Answer>
       ) : null}

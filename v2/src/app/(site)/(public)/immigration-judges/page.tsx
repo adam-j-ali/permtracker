@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import { CourtNextStep } from "@/components/courts/CourtNextStep";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -171,9 +172,9 @@ export default async function ImmigrationJudgesPage() {
           rows={busiest.map((j) => ({
             key: j.slug,
             label: (
-              <Link href={judgeHref(j)} className="link inline-block">
+              <IntentLink href={judgeHref(j)} className="link inline-block">
                 {j.display}
-              </Link>
+              </IntentLink>
             ),
             sub: courtOf(j.court),
             value: j.decisions,

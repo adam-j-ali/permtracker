@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -20,9 +20,9 @@ export function BusiestList({ label, path, query = "", items }: { label: string;
               className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)_5rem] lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)_5rem] [&>*]:min-w-0"
             >
               {/* 44px to tap on a phone, where the name sits alone on its line. */}
-              <Link href={`${path}/${r.slug}${query}`} className="link col-span-2 block break-words py-3 text-sm leading-5 sm:col-span-1 sm:py-0">
+              <IntentLink href={`${path}/${r.slug}${query}`} className="link col-span-2 block break-words py-3 text-sm leading-5 sm:col-span-1 sm:py-0">
                 {keepWhole(r.label)}
-              </Link>{" "}
+              </IntentLink>{" "}
               <span aria-hidden="true" className="block h-5">
                 <span className="block h-full border-input bg-primary border" style={{ width: `${Math.max(3, (r.total / max) * 100)}%` }} />
               </span>{" "}

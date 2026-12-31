@@ -3,6 +3,7 @@
 import { useConvexAuth, useQuery_experimental as useQueryState } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -90,9 +91,9 @@ function StillOn({ left }: { left: Left }) {
           <ul className="mt-1">
             {left.on.map((kind) => (
               <li key={kind}>
-                <Link href={`/settings?tab=${PLACES[kind].tab}`} className={LINK}>
+                <IntentLink href={`/settings?tab=${PLACES[kind].tab}`} className={LINK}>
                   {PLACES[kind].name}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>
@@ -104,16 +105,16 @@ function StillOn({ left }: { left: Left }) {
           <ul className="mt-1">
             {left.shared.map((c) => (
               <li key={c.caseId}>
-                <Link href={`/cases/${c.caseId}`} className={`${LINK} ${OWN_CLICK_UNREAD}`} data-private>
+                <IntentLink href={`/cases/${c.caseId}`} className={`${LINK} ${OWN_CLICK_UNREAD}`} data-private>
                   {c.title}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
             {left.moreShared > 0 ? (
               <li>
-                <Link href="/cases" className={LINK}>
+                <IntentLink href="/cases" className={LINK}>
                   {`${left.moreShared} more in your cases`}
-                </Link>
+                </IntentLink>
               </li>
             ) : null}
           </ul>

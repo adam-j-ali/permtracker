@@ -1,7 +1,7 @@
 import { NextTool } from "@/components/tools/NextTool";
 import { DEFAULT_FILTERS, finderHref } from "@/lib/sponsorFinder";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Icon } from "@phosphor-icons/react";
 import { BuildingsIcon, FlaskIcon, GraduationCapIcon, HandshakeIcon } from "@phosphor-icons/react/ssr";
 
@@ -176,18 +176,18 @@ export default async function Page() {
           ) : null}
         </FinePrint>{" "}
         <nav aria-label="Related" className="mt-8 flex flex-wrap gap-x-6 text-base">
-          <Link href="/h1b-lottery-odds" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/h1b-lottery-odds" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"H-1B lottery odds"}</KeepWhole>
-          </Link>{" "}
-          <Link href="/h1b-employers" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/h1b-employers" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"Top H-1B employers"}</KeepWhole>
-          </Link>{" "}
-          <Link href="/lca-cases" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/lca-cases" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"Search H-1B LCAs"}</KeepWhole>
-          </Link>{" "}
-          <Link href="/law-firm-rankings" className="link inline-flex min-h-11 items-center">
+          </IntentLink>{" "}
+          <IntentLink href="/law-firm-rankings" className="link inline-flex min-h-11 items-center">
             Law firm rankings
-          </Link>
+          </IntentLink>
         </nav>{" "}
         <GuidesFor page="/h1b-cap-exempt-employers" />{" "}
         <DataProvenance datasets={DATASETS} />

@@ -23,6 +23,7 @@ import { StageClosingBox } from "@/components/tools/StageNextStep";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { FactRows } from "@/components/data/FactRows";
@@ -628,12 +629,12 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 <Fragment key={s.status}>
                   {" "}
                   <li>
-                    <Link href={`/perm-rfi-audit/${s.slug}`} className={buttonVariants({ variant: "outline", size: "default" })}>
+                    <IntentLink href={`/perm-rfi-audit/${s.slug}`} className={buttonVariants({ variant: "outline", size: "default" })}>
                       {keepWhole(stageMeta(s.status).label)}
                       <span className="font-mono text-sm font-normal tabular-nums text-muted-foreground">
                         {formatInt(stages.find((x) => x.status === s.status)?.cases ?? 0)}
                       </span>
-                    </Link>
+                    </IntentLink>
                   </li>
                 </Fragment>
               ))}
@@ -642,20 +643,20 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <ul className="mt-3 grid gap-1 text-base">
             {guide ? (
               <li>
-                <Link href={guide.href} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={guide.href} className="link inline-flex min-h-11 items-center">
                   {keepWhole(guide.label)}
-                </Link>
+                </IntentLink>
               </li>
             ) : null}{" "}
             <li>
-              <Link href="/perm-case-status" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/perm-case-status" className="link inline-flex min-h-11 items-center">
                 Look up your case and get an email when it moves
-              </Link>
+              </IntentLink>
             </li>{" "}
             <li>
-              <Link href="/perm-rfi-audit" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/perm-rfi-audit" className="link inline-flex min-h-11 items-center">
                 RFIs, audits and appeals: every stage at once
-              </Link>
+              </IntentLink>
             </li>
           </ul>
         </section>

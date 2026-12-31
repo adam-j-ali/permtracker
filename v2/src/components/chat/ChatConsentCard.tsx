@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { Button } from "@/components/ui/button";
 
@@ -38,9 +38,9 @@ export function ChatConsentCard({ onAccept }: { onAccept: () => Promise<unknown>
         <Button type="button" onClick={agree} disabled={busy} className="min-h-[44px]">
           {busy ? "Saving…" : "I agree"}
         </Button>{" "}
-        <Link href="/privacy#ai-chat-assistant" className="link inline-flex min-h-[44px] items-center">
+        <IntentLink href="/privacy#ai-chat-assistant" className="link inline-flex min-h-[44px] items-center">
           What the Privacy Policy says
-        </Link>
+        </IntentLink>
       </div>{" "}
       {failed ? (
         <p role="alert" className="mt-2 text-sm text-destructive">

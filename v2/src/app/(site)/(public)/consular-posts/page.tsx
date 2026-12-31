@@ -18,6 +18,7 @@ import { getEveryPostReports, getReportedSummary, getSincePause, stepHeld } from
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -155,9 +156,9 @@ export default async function ConsularPostsPage() {
             return {
               key: p.key,
               label: (
-                <Link href={`/consular-posts/${p.slug}`} className="link">
+                <IntentLink href={`/consular-posts/${p.slug}`} className="link">
                   {p.name}
-                </Link>
+                </IntentLink>
               ),
               sub: `${interviewsClosed(p.slug) ? "Not holding interviews now. " : ""}Scheduling cases complete in ${p.now?.[cat].printed}${yearly}`,
               value: n,
@@ -358,9 +359,9 @@ export default async function ConsularPostsPage() {
               State has published, or the months you pick at the top of the page. A post&apos;s page has its history.
             </p>{" "}
             <p className="text-base">
-              <Link href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">
+              <IntentLink href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">
                 Search immigrant visas by consulate, class and month
-              </Link>
+              </IntentLink>
             </p>
             <div className="mt-5">
               <SearchParamsBoundary>

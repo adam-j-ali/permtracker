@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { GroupIndexPage, groupIndexMetadata } from "@/components/groups/GroupPages";
 import { CitedBy } from "@/components/press/CitedBy";
@@ -18,9 +18,9 @@ export default function Page() {
       cited={
         <>
           <p className="mt-3 text-base">
-            <Link href="/perm-by-the-numbers#visas" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/perm-by-the-numbers#visas" className="link inline-flex min-h-11 items-center">
               Which visa PERM workers held
-            </Link>
+            </IntentLink>
           </p>{" "}
           <CitedBy path="/perm-countries" />
         </>

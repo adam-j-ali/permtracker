@@ -5,7 +5,7 @@
  */
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { BuildingsIcon, CalendarBlankIcon, ClockIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
@@ -308,9 +308,9 @@ export default async function IceDetentionPage() {
                 <>
                   A person held by ICE goes before an immigration judge on a detained docket. Each court&apos;s backlog and decisions
                   are on{" "}
-                  <Link href="/immigration-courts" className="link">
+                  <IntentLink href="/immigration-courts" className="link">
                     the immigration court backlog page
-                  </Link>
+                  </IntentLink>
                   .
                 </>
               ),

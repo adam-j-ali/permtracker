@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { Verdict } from "@/components/tools/Insight";
@@ -58,9 +58,9 @@ export function MonthAnswer({ mine, at, standing, more, link }: {
             </div>
           ) : null}{" "}
           {link ? (
-            <Link href={link.href} className="link mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold">
+            <IntentLink href={link.href} className="link mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold">
               {keepWhole(link.label)} <ArrowRightIcon weight="bold" className="size-4 shrink-0" aria-hidden="true" />
-            </Link>
+            </IntentLink>
           ) : null}
         </div>
       ) : null}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -55,7 +56,7 @@ function placeBars(rows: readonly I140PlaceRow[], kind: I140PlaceKind): BarRow[]
       return {
         key: p.place,
         href,
-        label: href ? <Link href={href} className="link">{name}</Link> : name,
+        label: href ? <IntentLink href={href} className="link">{name}</IntentLink> : name,
         sub: [
           a ? `${formatInt(a.total)} approved in ${i140YearName(newest, i140Quarters(rows, newest, "approved", kind))}` : "",
           b && earlier !== undefined ? `${formatInt(b.total)} received in FY${earlier}` : "",
@@ -156,9 +157,9 @@ export function StateI140({ rows, place, inPlace }: { rows: readonly I140PlaceRo
             These rows in the search, with a CSV
           </PendingLink>
         ) : null}{" "}
-        <Link href={`/tools/i140-trends#${I140_PLACES_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={`/tools/i140-trends#${I140_PLACES_ID}`} className="link inline-flex min-h-11 items-center font-bold">
           <KeepWhole>Every state and country of birth</KeepWhole>
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

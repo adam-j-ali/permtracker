@@ -8,7 +8,7 @@
 
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -134,9 +134,9 @@ export default function CalculatorsPage() {
         <ul className="flex flex-wrap gap-x-6 text-base">
           {ELSEWHERE.map((e) => (
             <li key={e.href}>
-              <Link href={e.href} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={e.href} className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{e.words}</KeepWhole>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

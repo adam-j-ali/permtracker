@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   AndroidLogoIcon,
   AppleLogoIcon,
@@ -178,9 +178,9 @@ function Card({ row: r, picks }: { row: FinderRow; picks: readonly PickKey[] }) 
         </div>{" "}
         <div className="p-3 sm:p-4 sm:pb-3">
           <h4 className="font-heading text-lg font-bold leading-tight sm:text-xl">
-            <Link href={r.href} prefetch={false} className="underline decoration-2 underline-offset-4 after:absolute after:inset-0 group-hover:decoration-4">
+            <IntentLink href={r.href} prefetch={false} className="underline decoration-2 underline-offset-4 after:absolute after:inset-0 group-hover:decoration-4">
               {r.name}
-            </Link>
+            </IntentLink>
           </h4>{" "}
           <p className="mt-1.5 text-base leading-snug">{keepWhole(r.bestFor)}</p>{" "}
           <p className="mt-2 text-sm font-semibold text-soft">{keepWhole(r.price)}</p>

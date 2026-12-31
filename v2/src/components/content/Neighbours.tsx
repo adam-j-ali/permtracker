@@ -1,6 +1,6 @@
 /** The page before and the page after this one in its own list; the list comes round at both ends. */
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 export interface Neighbour {
@@ -33,14 +33,14 @@ export function Neighbours({ label, list, href, keepOrder, className }: Neighbou
   if (!before || !after) return null;
   return (
     <nav aria-label={label} className={`flex flex-wrap justify-between gap-x-6 gap-y-2 ${className ?? ""}`}>
-      <Link href={before.href} className="link inline-flex min-h-11 items-center gap-2">
+      <IntentLink href={before.href} className="link inline-flex min-h-11 items-center gap-2">
         <ArrowLeftIcon aria-hidden="true" className="h-4 w-4 shrink-0" />{" "}
         <span>{before.name}</span>
-      </Link>{" "}
-      <Link href={after.href} className="link inline-flex min-h-11 items-center gap-2">
+      </IntentLink>{" "}
+      <IntentLink href={after.href} className="link inline-flex min-h-11 items-center gap-2">
         <span>{after.name}</span>{" "}
         <ArrowRightIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
-      </Link>
+      </IntentLink>
     </nav>
   );
 }

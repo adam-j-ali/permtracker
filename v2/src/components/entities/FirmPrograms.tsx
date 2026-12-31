@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { formatMonth } from "@/lib/dolFormat";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -28,9 +28,9 @@ function Column({ label, noun, line }: { label: string; noun: string; line: Firm
   const rows: BarRow[] = line.employers.map((e, i) => ({
     key: `${e.slug ?? e.name}-${i}`,
     label: e.slug ? (
-      <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0`}>
+      <IntentLink href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0`}>
         {e.name}
-      </Link>
+      </IntentLink>
     ) : (
       e.name
     ),

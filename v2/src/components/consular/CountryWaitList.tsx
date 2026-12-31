@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ListFilter } from "@/components/search/ListFilter";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -43,9 +43,9 @@ export function CountryWaitList({ rows }: { rows: readonly CountryWaitRow[] }) {
           rows={found.map((r) => (
             <tr key={r.country} className="border-b border-border align-top">
               <th scope="row" className="py-1 pr-3 font-normal">
-                <Link href={r.href} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
+                <IntentLink href={r.href} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
                   {r.country}
-                </Link>{" "}
+                </IntentLink>{" "}
               </th>
               <td className="hidden py-3 pr-3 tabular-nums sm:table-cell">{r.posts}{" "}</td>
               <td className="py-3 pr-3 tabular-nums">{r.visitor.words}{" "}</td>

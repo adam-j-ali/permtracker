@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PhonePart } from "@/components/ui/phone-part";
 import { CalendarCheckIcon } from "@phosphor-icons/react/ssr";
 
@@ -50,9 +50,9 @@ export function InterviewsSincePause({
     return {
       key: p.post,
       label: (
-        <Link href={`/consular-posts/${p.post}`} className="link">
+        <IntentLink href={`/consular-posts/${p.post}`} className="link">
           {name}
-        </Link>
+        </IntentLink>
       ),
       sub: `Newest ${whenLong(p.newest)}${first}`,
       value: p.count,

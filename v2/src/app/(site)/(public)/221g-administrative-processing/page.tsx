@@ -9,6 +9,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { NextTool } from "@/components/tools/NextTool";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { ArrowSquareOutIcon, CheckCircleIcon, FilesIcon } from "@phosphor-icons/react/ssr";
@@ -161,9 +162,9 @@ export default async function AdministrativeProcessingPage() {
               State&apos;s visa status page
             </a>
             . Refused is what it shows while the processing is open:{" "}
-            <Link href="/ceac-visa-status" className="link">
+            <IntentLink href="/ceac-visa-status" className="link">
               what each status means
-            </Link>
+            </IntentLink>
             .
           </li>{" "}
           <li>

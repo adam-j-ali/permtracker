@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BellRingingIcon, CheckIcon, EyeIcon, PuzzlePieceIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -116,9 +117,9 @@ export function AccountReaderInvite() {
             <Link href="/login?next=%2Fdashboard" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-h-11")}>
               Sign in
             </Link>{" "}
-            <Link href="/extension" className="link inline-flex min-h-11 items-center text-base">
+            <IntentLink href="/extension" className="link inline-flex min-h-11 items-center text-base">
               About the extension
-            </Link>
+            </IntentLink>
           </div>
         </div>{" "}
         <ExampleRoad />

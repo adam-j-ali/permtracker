@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { ownCaseDeadlineLabel } from "@convex/lib/perm/deadlines/ownCaseWords";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
@@ -62,9 +62,9 @@ export function YourDates({ dates, nameOf }: { dates: readonly DeadlineItem[]; n
             </Fold>
           </div>
         ) : null}{" "}
-        <Link href="/calendar" className="link inline-flex min-h-11 items-center text-base font-semibold">
+        <IntentLink href="/calendar" className="link inline-flex min-h-11 items-center text-base font-semibold">
           Open your calendar
-        </Link>{" "}
+        </IntentLink>{" "}
         <PrintWeek items={dates.filter((d) => d.daysUntil <= WEEK_DAYS)} />
       </div>
     </section>
@@ -82,7 +82,7 @@ function Rows({ dates, nameOf, className }: { dates: readonly DeadlineItem[]; na
         return (
           <li key={`${d.caseId}:${d.type}:${d.label}:${d.dueDate}:${d.noteId ?? ""}`} className={d.noteId ? "flex items-center gap-1 pl-2" : undefined}>
             {d.noteId ? <TodoTick caseId={d.caseId} noteId={d.noteId} words={d.label} /> : null}
-            <Link
+            <IntentLink
               href={`/cases/${d.caseId}`}
               className="grid min-h-11 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-tint focus-visible:-outline-offset-4 motion-reduce:transition-none sm:px-5 @xl:grid-cols-[9rem_minmax(0,1fr)_auto] @xl:gap-x-6"
             >
@@ -97,7 +97,7 @@ function Rows({ dates, nameOf, className }: { dates: readonly DeadlineItem[]; na
                 </span>
               </span>{" "}
               <span className={cn("text-base @xl:col-start-3 @xl:row-start-1", late ? "font-semibold text-destructive-text" : "text-muted-foreground")}>{farWords(d.daysUntil)}</span>
-            </Link>
+            </IntentLink>
           </li>
         );
       })}

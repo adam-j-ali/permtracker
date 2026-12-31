@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -15,9 +15,9 @@ export function PendingCaseCrossing() {
           <KeepWhole>
             With an I-485 pending, you need advance parole you got before leaving, unless you can come back on a valid H or L visa (a few others can too). Without either, USCIS treats the I-485 as abandoned.
           </KeepWhole>{" "}
-          <Link href="/guides/travel-while-i-485-is-pending" className="link">
+          <IntentLink href="/guides/travel-while-i-485-is-pending" className="link">
             <KeepWhole>{"Traveling with an I-485 pending"}</KeepWhole>
-          </Link>
+          </IntentLink>
         </li>{" "}
         <li>
           <KeepWhole>
@@ -25,15 +25,15 @@ export function PendingCaseCrossing() {
               "seven conditions of automatic revalidation are met. Applying for a new visa on the trip ends it. " +
               "Carry your I-94 on paper and your approval notice."}
           </KeepWhole>{" "}
-          <Link href="/guides/automatic-visa-revalidation" className="link">
+          <IntentLink href="/guides/automatic-visa-revalidation" className="link">
             Automatic visa revalidation
-          </Link>
+          </IntentLink>
         </li>{" "}
         <li>
           <KeepWhole>You need a new H-1B stamp only to come back from a trip abroad.</KeepWhole>{" "}
-          <Link href="/guides/h1b-visa-stamping" className="link">
+          <IntentLink href="/guides/h1b-visa-stamping" className="link">
             <KeepWhole>H-1B visa stamping</KeepWhole>
-          </Link>
+          </IntentLink>
         </li>
       </ul>
     </PageSection>

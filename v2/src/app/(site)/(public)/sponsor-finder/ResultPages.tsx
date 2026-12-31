@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { choiceVariants } from "@/components/ui/choice";
@@ -32,17 +32,17 @@ export function ResultPages({
       {pages > 1 ? (
         <nav aria-label="Result pages" className="mt-4 flex flex-wrap items-center gap-4 text-base">
           {page > 1 ? (
-            <Link href={href(page - 1)} className={ROW_LINK}>
+            <IntentLink href={href(page - 1)} className={ROW_LINK}>
               Previous {size}
-            </Link>
+            </IntentLink>
           ) : null}{" "}
           <span className="text-muted-foreground">
             Page {formatInt(page)} of {formatInt(pages)}
           </span>{" "}
           {page < pages ? (
-            <Link href={href(page + 1)} className={ROW_LINK}>
+            <IntentLink href={href(page + 1)} className={ROW_LINK}>
               Next {size}
-            </Link>
+            </IntentLink>
           ) : null}
         </nav>
       ) : null}{" "}
@@ -50,9 +50,9 @@ export function ResultPages({
         <span className="text-sm text-muted-foreground">Rows per page</span>{" "}
         {PER_STEPS.map((n) => (
           <Fragment key={n}>
-            <Link href={sizeHref(n)} aria-current={n === size ? "true" : undefined} aria-label={`${n} rows per page`} className={choiceVariants({ on: n === size })}>
+            <IntentLink href={sizeHref(n)} aria-current={n === size ? "true" : undefined} aria-label={`${n} rows per page`} className={choiceVariants({ on: n === size })}>
               {n}
-            </Link>{" "}
+            </IntentLink>{" "}
           </Fragment>
         ))}
       </nav>

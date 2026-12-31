@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { MIN_DECIDED_FOR_BAND_RATE, fiscalYearSpan, reversals, worstBand, type WageBandRate, type WageBandSeries } from "@/lib/wageLadder";
 import { MoreText } from "@/components/data/MoreText";
@@ -96,9 +96,9 @@ export function DenialByWageBand({ byYear, pooled, className }: DenialByWageBand
         withheld rather than drawn.
       </p>{" "}
       <p className="mt-2">
-        <Link href="/perm-denial-risk" className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href="/perm-denial-risk" className="link inline-flex min-h-11 items-center font-semibold">
           Denial rates by job, state and what was declared
-        </Link>
+        </IntentLink>
       </p>
     </div>
   );

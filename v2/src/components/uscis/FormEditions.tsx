@@ -4,7 +4,7 @@
  * The two parts of the edition dates page that answer a reader: whether USCIS takes the edition they hold, and every
  * form's newest edition in one table. The rule is src/lib/formEditions.ts; the rows are src/lib/formEditionRows.ts.
  */
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { ListFilter } from "@/components/search/ListFilter";
@@ -37,9 +37,9 @@ function FormLinks({ row }: { row: FormEditionRow }) {
   return (
     <>
       {row.href ? (
-        <Link href={row.href} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={row.href} className="link inline-flex min-h-11 items-center">
           <KeepWhole>{`About the ${row.form}`}</KeepWhole>
-        </Link>
+        </IntentLink>
       ) : null}{" "}
       <NewTabLink href={row.uscis} className="min-h-11">
         <KeepWhole>{`USCIS on the ${row.form}`}</KeepWhole>

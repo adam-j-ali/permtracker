@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
@@ -104,10 +105,10 @@ function KindRow({ id }: { id: MailKindId }) {
         }
       >
         <p className="text-base leading-relaxed text-soft sm:mt-3">{keepWhole(kind.what)}</p>{" "}
-        <Link href={kind.start.href} className="link group my-1 inline-flex min-h-[44px] items-center gap-2 text-sm">
+        <IntentLink href={kind.start.href} className="link group my-1 inline-flex min-h-[44px] items-center gap-2 text-sm">
           {keepWhole(kind.start.label)}{" "}
           <ArrowRightIcon aria-hidden="true" className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
-        </Link>
+        </IntentLink>
       </PhoneFold>
     </li>
   );

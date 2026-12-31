@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -29,9 +29,9 @@ const links = (list: readonly PickerCenter[]) =>
   list.map((c, i) => (
     <span key={c.href}>
       {i === 0 ? "" : i === list.length - 1 ? " and " : ", "}
-      <Link href={c.href} className="link">
+      <IntentLink href={c.href} className="link">
         {c.name}
-      </Link>
+      </IntentLink>
     </span>
   ));
 

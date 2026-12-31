@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { BoldPicture } from "@/components/ui/bold-picture";
@@ -75,7 +75,7 @@ function QuestionCard({ id, question, picture, pages, count }: Look & { id: stri
           {pages.map((t) => (
             <Fragment key={t.href}>
               <li>
-                <Link
+                <IntentLink
                   href={t.href}
                   className="group flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
@@ -84,7 +84,7 @@ function QuestionCard({ id, question, picture, pages, count }: Look & { id: stri
                     {t.does ? <span className="block text-sm leading-snug text-soft">{keepWhole(t.does)}</span> : null}
                   </span>{" "}
                   <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-primary-text" />
-                </Link>
+                </IntentLink>
               </li>{" "}
             </Fragment>
           ))}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PhonePart } from "@/components/ui/phone-part";
 import { ChatsCircleIcon } from "@phosphor-icons/react/ssr";
 
@@ -49,9 +49,9 @@ export function ReportedPosts({
       return {
         key: b.post,
         label: (
-          <Link href={`/consular-posts/${b.post}#reports`} className="link">
+          <IntentLink href={`/consular-posts/${b.post}#reports`} className="link">
             {name}
-          </Link>
+          </IntentLink>
         ),
         sub: share ? `${share} of ${formatInt(b.results!)} results ended in 221(g)` : `Too few results yet for a 221(g) share`,
         value: b.reports30,

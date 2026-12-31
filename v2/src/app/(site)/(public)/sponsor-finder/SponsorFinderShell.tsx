@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { choiceVariants } from "@/components/ui/choice";
@@ -46,12 +46,12 @@ export function SponsorFinderHead({ loading = false, children }: { loading?: boo
 export function FinderViews({ on, job, state }: { on: "employers" | "jobs"; job: string; state: string | null }) {
   return (
     <nav aria-label="What to find" className="mt-6 flex flex-wrap gap-2">
-      <Link href={finderHref({ ...DEFAULT_FILTERS, job, state })} aria-current={on === "employers" ? "page" : undefined} className={choiceVariants({ on: on === "employers" })}>
+      <IntentLink href={finderHref({ ...DEFAULT_FILTERS, job, state })} aria-current={on === "employers" ? "page" : undefined} className={choiceVariants({ on: on === "employers" })}>
         Employers
-      </Link>{" "}
-      <Link href={openJobsHref({ ...NO_FILTERS, title: job, place: state })} aria-current={on === "jobs" ? "page" : undefined} className={choiceVariants({ on: on === "jobs" })}>
+      </IntentLink>{" "}
+      <IntentLink href={openJobsHref({ ...NO_FILTERS, title: job, place: state })} aria-current={on === "jobs" ? "page" : undefined} className={choiceVariants({ on: on === "jobs" })}>
         Open jobs
-      </Link>
+      </IntentLink>
     </nav>
   );
 }

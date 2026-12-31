@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -61,9 +61,9 @@ export function PayBars({
                 <span className="flex items-baseline justify-between gap-x-3 text-sm leading-snug">
                   <span className="min-w-0">
                     {r.href && !onPick ? (
-                      <Link href={r.href} className="link py-3.5 font-semibold sm:py-0">
+                      <IntentLink href={r.href} className="link py-3.5 font-semibold sm:py-0">
                         {keepWhole(r.label)}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       <span className="font-semibold">{keepWhole(r.label)}</span>
                     )}

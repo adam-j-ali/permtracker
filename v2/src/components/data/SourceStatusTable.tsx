@@ -4,7 +4,7 @@
  * The rule is src/lib/sourceStatus.ts, the same one each page's source line follows. A source behind one of the open
  * files links the licence on /open-data.
  */
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { asOfLabel } from "@/components/data/DataProvenance";
 import { asOfQuarterLabel } from "@/lib/uscisQuarterlyShape";
@@ -94,9 +94,9 @@ export function SourceStatusTable({
                 {[r.kind ? KIND_NAME[r.kind] : null, r.cadence || null].filter(Boolean).join(", ")}
               </span>{" "}
               {OPEN_DATA_DATASETS.includes(r.dataset) ? (
-                <Link href={OPEN_DATA_LICENCE_HREF} className="link inline-flex min-h-11 items-center text-sm font-normal">
+                <IntentLink href={OPEN_DATA_LICENCE_HREF} className="link inline-flex min-h-11 items-center text-sm font-normal">
                   {`Open data, ${OPEN_DATA_LICENSE.short}`}
-                </Link>
+                </IntentLink>
               ) : null}{" "}
             </th>
             <td className={CELL}>

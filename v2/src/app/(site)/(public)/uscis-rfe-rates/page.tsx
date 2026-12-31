@@ -14,16 +14,14 @@
 import { MoreText } from "@/components/data/MoreText";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
-import { ChartHit } from "@/components/data/ChartHit";
-import { ChartTips } from "@/components/data/ChartTips";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
-import { searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -38,7 +36,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { RfeVisaPick } from "@/components/uscis/RfeVisaPick";
-import { RfeByMonthAnswer } from "@/components/uscis/RfeByMonthAnswer";
+import { RfeByMonthAnswer, type RfeMonthCounts } from "@/components/uscis/RfeByMonthAnswer";
+import { RfeMonthChart, RfeYearBars } from "@/components/uscis/RfeCharts";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { SampleRfe } from "@/components/uscis/SampleRfe";
 import { softFail } from "@/lib/softRead";
@@ -85,107 +84,6 @@ export const metadata: Metadata = withSocialCard(
 // Quarterly data on a weekly window, like the other USCIS quarterly pages.
 export const revalidate = 604800;
 
-/**
- * H-1B decisions with an RFE, one column a month. The column's height is the
- * share of the month's decisions that had an RFE (blue); the green part at its
- * foot is the ones approved after it. One `<text>` per label with a trailing
- * space inside, because SVG text glues like any text. Drawn for a phone, a
- * tablet and a computer, each shown by the room the box has, so every month
- * fits and its labels stay 14px or more.
- */
-function MonthChart({ points, label }: { points: RfeMonthPoint[]; label: string }) {
-  const H = 300, L = 48, R = 8, T = 12, B = 40;
-  const top = Math.max(10, Math.ceil(Math.max(0, ...points.map((p) => (p.rfeShare ?? 0) * 100)) / 10) * 10);
-  const plotH = H - T - B;
-  const y = (share: number) => T + (1 - (share * 100) / top) * plotH;
-  const ticks = Array.from({ length: top / 10 + 1 }, (_, i) => i * 10);
-  const octobers = points.map((p, i) => ({ p, i })).filter(({ p }) => p.month === 10);
-  const draw = (W: number, labelEvery: number, box: string) => {
-    const bw = (W - L - R) / Math.max(points.length, 1);
-    return (
-      <svg viewBox={`0 0 ${W} ${H}`} className={`w-full ${box}`} role="group" aria-label={label}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={L} x2={W - R} y1={y(t / 100)} y2={y(t / 100)} className="stroke-chart-sage" strokeWidth={1} />
-            <text x={L - 8} y={y(t / 100) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>{`${t}%`}{" "}</text>
-          </g>
-        ))}
-        {octobers.map(({ p, i }, n) => (
-          <g key={`fy-${p.fy}`}>
-            <line x1={L + i * bw} x2={L + i * bw} y1={T} y2={H - B} className="stroke-chart-sage" strokeWidth={1} />
-            {n % labelEvery === 0 ? <text x={L + i * bw + 3} y={H - 14} className="fill-muted-foreground font-mono" fontSize={14}>{`FY${String(p.fy).slice(2)}`}{" "}</text> : null}
-          </g>
-        ))}
-        {points.map((p, i) => {
-          const share = p.rfeShare ?? 0;
-          const ok = p.approvedAfterRfeOfAll ?? 0;
-          const x = L + i * bw + 0.5;
-          const w = Math.max(bw - 1, 1);
-          const tip = [
-            monthLabel(p.fy, p.month),
-            `${pct(p.rfeShare)} of ${formatInt(p.completions)} decisions had an RFE`,
-            p.rfeCompletions > 0
-              ? `${formatInt(p.rfeApproved)} of those ${formatInt(p.rfeCompletions)} were approved (${pct(p.rfeApproved / p.rfeCompletions)})`
-              : "none had an RFE",
-          ].join("\n");
-          return (
-            <ChartHit key={p.key} tip={tip} x={L + i * bw} width={bw} y={T} height={plotH}>
-              <rect x={x} y={y(share)} width={w} height={(share * 100 * plotH) / top} className="fill-chart-blue" />
-              <rect x={x} y={y(ok)} width={w} height={(ok * 100 * plotH) / top} className="fill-chart-green" />
-              {/* Ink caps: the soft fills sit near 1.2:1 on paper, under WCAG 1.4.11's 3:1 for a mark; the caps pass. */}
-              {share > 0 ? <rect x={x} y={y(share)} width={w} height={CAP} className="fill-data-info-ink" /> : null}
-              {ok > 0 ? <rect x={x} y={y(ok)} width={w} height={CAP} className="fill-data-good-ink" /> : null}
-            </ChartHit>
-          );
-        })}
-      </svg>
-    );
-  };
-  return (
-    <ChartTips label={label} className="@container">
-      {draw(300, Math.max(1, Math.ceil(octobers.length / 5)), "@[34rem]:hidden")}{" "}
-      {draw(540, Math.max(1, Math.ceil(octobers.length / 10)), "hidden @[34rem]:block @[47rem]:hidden")}{" "}
-      {draw(760, 1, "hidden @[47rem]:block")}
-    </ChartTips>
-  );
-}
-
-/** A bar's ink cap, in the drawing's own units: the 2px edge the site's column chart gives its soft fills. */
-const CAP = 2;
-
-/** One visa's RFE share by fiscal year, on the scale every card shares. */
-function YearBars({ label, visa, years, top }: { label: string; visa: string; years: RfeYear[]; top: number }) {
-  const W = 320, H = 96, B = 22;
-  const bw = W / Math.max(years.length, 1);
-  return (
-    <ChartTips label={`${label}: RFE share by fiscal year`}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-24 w-full" role="group" aria-label={`${label}: RFE share by fiscal year`}>
-        {years.map((yr, i) => {
-          const share = yr.rfeShare ?? 0;
-          const h = top > 0 ? ((H - B) * share) / top : 0;
-          const tip = [
-            `${label}, FY${yr.fy}${yr.complete ? "" : ` (${yr.months} months)`}`,
-            `${pct(yr.rfeShare)} of ${formatInt(yr.completions)} decisions had an RFE`,
-            yr.rfeCompletions > 0 ? `${pct(yr.approvedAfterRfe)} of those approved` : "none had an RFE",
-          ].join("\n");
-          return (
-            <ChartHit key={yr.fy} tip={tip} href={searchOn() ? searchRows("uscis-i129-rfe", { visa, fy: String(yr.fy) }) : undefined} opens={`${label} months in FY${yr.fy}`} x={i * bw} width={bw} y={0} height={H - B}>
-              <rect x={i * bw + 1} y={H - B - h} width={Math.max(bw - 2, 1)} height={h} className="fill-chart-blue" />
-              {h > 0 ? <rect x={i * bw + 1} y={H - B - h} width={Math.max(bw - 2, 1)} height={CAP} className="fill-data-info-ink" /> : null}
-            </ChartHit>
-          );
-        })}
-        {years.length > 0 ? (
-          <>
-            <text x={0} y={H - 4} className="fill-muted-foreground font-mono" fontSize={14}>{`FY${years[0]!.fy}`}{" "}</text>
-            <text x={W} y={H - 4} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>{`FY${years[years.length - 1]!.fy}`}{" "}</text>
-          </>
-        ) : null}
-      </svg>
-    </ChartTips>
-  );
-}
-
 /** What the H-1B record shows around FY2018 and FY2019, from the years held, or null. */
 function spikeSentence(years: RfeYear[], peak: RfeMonthPoint | null): string | null {
   const at = (fy: number) => years.find((y) => y.fy === fy && y.complete);
@@ -231,6 +129,9 @@ export default async function UscisRfeRatesPage() {
 
   const fys = fiscalYearsOf(months);
   const series = monthSeries(months, "h1b");
+  // The by-month answer and columns read the same counts, sent once.
+  const monthCounts: RfeMonthCounts[] = series.map((p) => [p.key, p.completions, p.rfeCompletions, p.rfeApproved]);
+  const search = searchOn();
   const peak = peakMonth(series);
   const h1bYears = yearsFor(months, "h1b");
   const spike = spikeSentence(h1bYears, peak);
@@ -350,11 +251,9 @@ export default async function UscisRfeRatesPage() {
           }
         >
           <SearchParamsBoundary>
-            <RfeByMonthAnswer
-              months={series.map((p) => [p.key, p.completions, p.rfeCompletions, p.rfeApproved])}
-            />
+            <RfeByMonthAnswer months={monthCounts} />
           </SearchParamsBoundary>{" "}
-          <MonthChart points={series} label="H-1B decisions with an RFE, by month" />{" "}
+          <RfeMonthChart months={monthCounts} label="H-1B decisions with an RFE, by month" />{" "}
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             <li className="flex items-center gap-1.5">
               <span aria-hidden="true" className="inline-block size-3 border border-foreground/40 bg-chart-blue" />{" "}
@@ -406,7 +305,13 @@ export default async function UscisRfeRatesPage() {
                       {latest.approvedAfterRfe !== null ? `, ${pct(latest.approvedAfterRfe)} of those approved` : ""}
                     </p>{" "}
                     <div className="mt-3">
-                      <YearBars label={v.label} visa={v.key} years={v.years} top={cardTop} />
+                      <RfeYearBars
+                        label={v.label}
+                        visa={v.key}
+                        years={v.years.map((y) => [y.fy, y.completions, y.rfeCompletions, y.approvedAfterRfe, y.complete ? 12 : y.months])}
+                        top={cardTop}
+                        search={search}
+                      />
                     </div>{" "}
                     {v.key === "l1" ? (
                       <p className="mt-2 text-sm text-muted-foreground">
@@ -499,24 +404,24 @@ export default async function UscisRfeRatesPage() {
         <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href="/guides/uscis-request-for-evidence" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/guides/uscis-request-for-evidence" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"Requests for evidence (RFE) and the day to answer by"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
               USCIS processing times, the median, by form
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/h1b-employers" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/h1b-employers" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The busiest H-1B employers each year"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/lca-cases" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/lca-cases" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"H-1B LCAs, the step before the petition"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </section>

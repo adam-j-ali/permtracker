@@ -3,7 +3,7 @@
  * two weeks of readings are held, and what to know before crossing with a case pending.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 
@@ -143,9 +143,9 @@ export default async function CrossingPage({ params }: { params: Promise<{ cross
               return (
                 <Fragment key={o.slug}>
                   <li className="object min-w-0 p-4">
-                    <Link href={crossingHref(o.slug)} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
+                    <IntentLink href={crossingHref(o.slug)} prefetch={false} className="link inline-flex min-h-11 items-center font-semibold">
                       {o.name}
-                    </Link>{" "}
+                    </IntentLink>{" "}
                     <p className="text-base">{`Cars: ${car.words}`}</p>{" "}
                     {car.at ? <p className="text-sm text-muted-foreground">{car.at}</p> : null}
                   </li>{" "}

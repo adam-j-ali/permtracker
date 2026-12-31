@@ -4,6 +4,7 @@ import { OpenJobsView } from "./OpenJobsView";
 import { ResultPages } from "./ResultPages";
 import { FinderViews, SponsorFinderFrame, SponsorFinderHead } from "./SponsorFinderShell";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { shortDate } from "@convex/lib/months";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -142,18 +143,18 @@ function employerNotes(r: FinderRow, place: boolean): string[] {
 function EmployerCell({ r, jobSlug, place = false }: { r: FinderRow; jobSlug: string | null; place?: boolean }) {
   return (
     <>
-      <Link href={entityHref("employer", r.slug)} className={ROW_LINK}>
+      <IntentLink href={entityHref("employer", r.slug)} className={ROW_LINK}>
         {r.name}
-      </Link>{" "}
+      </IntentLink>{" "}
       {employerNotes(r, place).map((n) => (
         <span key={n} className="block text-muted-foreground">
           {n}{" "}
         </span>
       ))}
       {jobSlug ? (
-        <Link href={caseSearchHref({ q: r.name, occupation: jobSlug })} className={`${ROW_LINK} flex`}>
+        <IntentLink href={caseSearchHref({ q: r.name, occupation: jobSlug })} className={`${ROW_LINK} flex`}>
           Its filings for this job{" "}
-        </Link>
+        </IntentLink>
       ) : null}
       {r.debarred ? <span className="block font-bold text-data-bad-ink">Debarred </span> : null}
     </>
@@ -164,13 +165,13 @@ function Choices({ f, list }: { f: FinderFilters; list: { slug: string; name: st
   return (
     <span className="flex flex-wrap gap-2">
       {list.map((s) => (
-        <Link
+        <IntentLink
           key={s.slug}
           href={finderHref({ ...f, job: s.slug }, 1)}
           className="link inline-flex min-h-[44px] items-center border-2 border-border px-3"
         >
           {s.name}{" "}
-        </Link>
+        </IntentLink>
       ))}
     </span>
   );
@@ -399,9 +400,9 @@ export default async function SponsorFinderPage({
           <button type="submit" className={buttonVariants()}>
             Find sponsors
           </button>{" "}
-          <Link href={PATH} className="link min-h-[44px] content-center text-sm">
+          <IntentLink href={PATH} className="link min-h-[44px] content-center text-sm">
             Clear
-          </Link>
+          </IntentLink>
         </div>
       </form>
 

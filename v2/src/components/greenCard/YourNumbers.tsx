@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
@@ -76,13 +76,13 @@ export function YourNumbers({
         </p>
       )}{" "}
       <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-1">
-        <Link href="/cases/new" className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
+        <IntentLink href="/cases/new" className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
           <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
-        </Link>{" "}
+        </IntentLink>{" "}
         {undecided > 1 ? (
-          <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
+          <IntentLink href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
             See the silent updates in your USCIS account
-          </Link>
+          </IntentLink>
         ) : null}
       </div>{" "}
       {numbers.some((n) => n.kind === "receipt") ? (
@@ -126,9 +126,9 @@ function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber;
             <Fold name="block" summary={`${n.block.form}s received the same days: ${formatShareOf(approved, n.block.mix.total)} approved`}>
               <div className="mt-2 max-w-md">
                 <ApprovedBar mix={n.block.mix} label={`The ${n.block.form} cases in ${n.block.id}`} />{" "}
-                <Link href={`/uscis-receipt-blocks/${n.block.id}#form=${n.block.form}`} className="link mt-2 inline-flex min-h-11 items-center text-base">
+                <IntentLink href={`/uscis-receipt-blocks/${n.block.id}#form=${n.block.form}`} className="link mt-2 inline-flex min-h-11 items-center text-base">
                   Every case around it
-                </Link>
+                </IntentLink>
               </div>
             </Fold>
           ) : null}
@@ -139,20 +139,20 @@ function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber;
           <p className="text-base">
             {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No email when it changes yet."}{" "}
             {n.alert === "off" ? (
-              <Link href="/settings?tab=numbers" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/settings?tab=numbers" className="link inline-flex min-h-11 items-center">
                 Your alert settings
-              </Link>
+              </IntentLink>
             ) : null}
           </p>
         )}{" "}
-        <Link href={n.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
+        <IntentLink href={n.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
           {n.kind === "case" ? "Open its case" : "Look it up"}
           <span className="sr-only" data-private>{`: ${n.form} ${n.number}`}</span>
-        </Link>{" "}
+        </IntentLink>{" "}
         {isUndecided(n) && !readerSaid ? (
-          <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
+          <IntentLink href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
             See the silent updates in your USCIS account
-          </Link>
+          </IntentLink>
         ) : null}
       </div>
     </NumberRow>

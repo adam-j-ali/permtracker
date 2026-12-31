@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
@@ -29,9 +30,9 @@ export function H1bStateLinks({ state, states }: { state: string; states: readon
                 {US_STATE_NAMES[code]}
               </span>
             ) : (
-              <Link href={placeHref(code, params)} className={choiceVariants()}>
+              <IntentLink href={placeHref(code, params)} className={choiceVariants()}>
                 {US_STATE_NAMES[code]}
-              </Link>
+              </IntentLink>
             )}{" "}
           </li>
         ))}

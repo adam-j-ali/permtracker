@@ -6,6 +6,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Fragment } from "react";
 import { ChartPieSliceIcon, CurrencyDollarIcon, HashIcon } from "@phosphor-icons/react/ssr";
@@ -138,9 +139,9 @@ function codeRow(c: TitleCode, total: number, pay: number | null): BarRow {
   return {
     key: c.soc,
     label: (
-      <Link href={codeHref(c.soc, c.slug)} className="link">
+      <IntentLink href={codeHref(c.soc, c.slug)} className="link">
         <span className="whitespace-nowrap font-mono">{c.soc}</span> {c.codeTitle}
-      </Link>
+      </IntentLink>
     ),
     sub: [programs.join(", "), notes.join(". ")].filter(Boolean).join(". "),
     value: c.filings,
@@ -199,9 +200,9 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
               </h2>{" "}
               <ul className="mt-2 space-y-1 text-base">
                 <li>
-                  <Link href={codeHref(top.soc, top.slug)} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={codeHref(top.soc, top.slug)} className="link inline-flex min-h-11 items-center">
                     SOC {top.soc}: what the job is, its pay and its titles
-                  </Link>{" "}
+                  </IntentLink>{" "}
                 </li>{" "}
                 <li>
                   <Link href={`/tools/wage-levels?soc=${top.soc}`} className={buttonVariants({ className: "mb-1" })}>
@@ -210,15 +211,15 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
                 </li>{" "}
                 {top.slug ? (
                   <li>
-                    <Link href={finderHref({ ...DEFAULT_FILTERS, job: top.slug })} className="link inline-flex min-h-11 items-center">
+                    <IntentLink href={finderHref({ ...DEFAULT_FILTERS, job: top.slug })} className="link inline-flex min-h-11 items-center">
                       Every employer that sponsors it, with approval rates and wages
-                    </Link>{" "}
+                    </IntentLink>{" "}
                   </li>
                 ) : null}{" "}
                 <li>
-                  <Link href={`/soc-codes?q=${encodeURIComponent(a.title)}`} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={`/soc-codes?q=${encodeURIComponent(a.title)}`} className="link inline-flex min-h-11 items-center">
                     Similar titles in the finder
-                  </Link>{" "}
+                  </IntentLink>{" "}
                 </li>
               </ul>
             </section>
@@ -286,9 +287,9 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
           O*NET also lists {keepWhole(a.title)} under{" "}
           {onetOnly.slice(0, 6).map((c, i, all) => (
             <Fragment key={c.soc}>
-              <Link href={codeHref(c.soc, c.slug)} className="link">
+              <IntentLink href={codeHref(c.soc, c.slug)} className="link">
                 <span className="whitespace-nowrap">{c.soc}</span> {c.codeTitle}
-              </Link>
+              </IntentLink>
               {i < all.length - 1 ? ", " : "."}{" "}
             </Fragment>
           ))}

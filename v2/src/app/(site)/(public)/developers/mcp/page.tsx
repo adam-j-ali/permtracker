@@ -7,6 +7,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
 import { ANONYMOUS_PER_MINUTE } from "@/lib/api/mcp";
@@ -152,9 +153,9 @@ export default function McpServerPage() {
         </div>{" "}
         <p className="mt-3 text-base text-soft">
           Building software instead? Use the{" "}
-          <Link href="/developers" className="link inline-block py-2.5">
+          <IntentLink href="/developers" className="link inline-block py-2.5">
             Immigration data API
-          </Link>
+          </IntentLink>
           .
         </p>
       </header>
