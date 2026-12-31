@@ -45,6 +45,7 @@ import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
 import { FIRST_QUARTERS_FY, LATE_RECEIPT_FAMILIES } from "@/lib/uscisFigures";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import reported from "../../../scripts/data/reported_steps.json";
+import { ACCOUNT_CODE_INFO, SILENT_ONLY } from "@/lib/uscis/accountCodes";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 
 const YES_NO: Record<string, string> = { "1": "Yes", "0": "No" };
@@ -3857,6 +3858,7 @@ const REPORTED_WHO: readonly RecordField[] = [
   { key: "consulate", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post_name", words: true, group: true, none: "Post not said" },
 ];
 const FOUND_IN: RecordField = { key: "found", label: "Posted in", kind: "text", sql: "found_in", group: true };
+const STATUS_HELD: RecordField = { key: "status_held", label: "Status held while waiting", kind: "text", sql: "status_held", group: true, none: "Status not said" };
 
 /**
  * Every step a reported case finished, a row each (scripts/lib_reported_steps.py writes `reported_steps` each hour):
@@ -3877,7 +3879,7 @@ const REPORTED_STEPS: RecordSet = {
     { key: "finished", label: "Finished", kind: "date", sql: "finished" },
     { key: "premium", label: "Premium processing", kind: "choice", sql: "premium", choices: { premium: "Premium", regular: "Regular" }, none: "Not said" },
     ...REPORTED_WHO,
-    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "status_held", group: true, none: "Status not said" },
+    STATUS_HELD,
     { key: "year", label: "Year finished", kind: "choice", sql: "substr(finished, 1, 4)", choices: REPORT_YEARS },
     { key: "month", label: "Month finished", kind: "choice", sql: "substr(finished, 1, 7)", pattern: /^\d{4}-\d{2}$/ },
     { key: "started_month", label: "Month started", kind: "choice", sql: "substr(started, 1, 7)", pattern: /^\d{4}-\d{2}$/ },
@@ -3896,6 +3898,51 @@ const REPORTED_STEPS: RecordSet = {
     SHARED_ELSEWHERE,
 };
 
+const CODE_WORDS = Object.fromEntries(ACCOUNT_CODE_INFO.map((c) => [c.code, `${c.code}: ${c.short}`]));
+const CODE_PATTERN = /^[A-Z][A-Z0-9]{1,5}$/;
+
+/** Every day a reported case moved in its USCIS account, a row each (scripts/lib_reported_updates.py writes `reported_updates`). */
+const REPORTED_UPDATES: RecordSet = {
+  key: "reported-updates",
+  label: "Account updates people report",
+  one: "update",
+  many: "updates",
+  shelf: REPORTS,
+  table: "reported_updates",
+  fields: [
+    { key: "form", label: "Form", kind: "choice", sql: "form", choices: FORM_WORDS },
+    { key: "update_kind", label: "Kind of update", kind: "choice", sql: "sort", choices: { silent: "Silent update", code: "With a code" } },
+    { key: "code", label: "Code", kind: "choice", sql: "code", choices: CODE_WORDS, pattern: CODE_PATTERN, none: SILENT_ONLY },
+    { key: "day", label: "Day of the update", kind: "date", sql: "on_day" },
+    ...REPORTED_WHO,
+    STATUS_HELD,
+    { key: "filed", label: "Form filed", kind: "date", sql: "filed" },
+    { key: "days_in", label: "Days from filing", kind: "number", sql: "days_in", unit: "days", middle: true, bands: [0, 15, 30, 60, 90, 180, 365, 730] },
+    { key: "stage", label: "Stage it came in", kind: "choice", sql: "stage", choices: reported.updateStages, none: "No step dated yet" },
+    { key: "nth", label: "Their count so far", kind: "number", sql: "nth", bands: [1, 2, 3, 5, 10] },
+    { key: "gap", label: "Days since the one before", kind: "number", sql: "gap", unit: "days", bands: [0, 8, 15, 30, 60, 90] },
+    { key: "next_step", label: "Next step after it", kind: "choice", sql: "next_step", choices: reported.updateStages, none: "No later step yet" },
+    { key: "next_days", label: "Days to the next step", kind: "number", sql: "next_days", unit: "days", bands: [0, 8, 15, 30, 60, 90, 180] },
+    { key: "next_code", label: "Next code", kind: "choice", sql: "next_code", choices: CODE_WORDS, pattern: CODE_PATTERN, none: "No later code" },
+    { key: "next_code_days", label: "Days to the next code", kind: "number", sql: "next_code_days", unit: "days", bands: [0, 8, 15, 30, 60, 90, 180] },
+    { key: "to_approval", label: "Days to the approval", kind: "number", sql: "to_approval", unit: "days", bands: [0, 15, 30, 60, 90, 180], none: "No approval after it" },
+    { key: "year", label: "Year", kind: "choice", sql: "substr(on_day, 1, 4)", choices: REPORT_YEARS },
+    { key: "month", label: "Month", kind: "choice", sql: "substr(on_day, 1, 7)", pattern: /^\d{4}-\d{2}$/ },
+    FOUND_IN,
+  ],
+  title: "form",
+  rowLink: { to: "reported-place", cols: ["office", "consulate"] },
+  tie: ["row_id"],
+  sort: { key: "day", dir: "desc" },
+  lead: ["day", "update_kind", "code", "office", "category"],
+  start: { group: ["stage"] },
+  time: { dates: [{ field: "day", finest: "day" }] },
+  source:
+    "People's own dates, from what they posted publicly, each person counted once; nobody checked them. A row is one day one person's case moved in their USCIS account. " +
+    "The stage and what came next come from the case's own dates. " +
+    SHARED_ELSEWHERE,
+};
+
 /** The reported cases themselves, a row each with every date it gave (scripts/build_reported_cases.py). */
 const REPORTED_CASES: RecordSet = {
   key: "reported-cases",
@@ -3909,7 +3956,7 @@ const REPORTED_CASES: RecordSet = {
     "listed", "kind", "category_code", "country", "office_name", "post_name", "found_in",
     "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry",
     "i140_noid_issued", "i485_noid_issued", "card_made", "ead_round", "h4_ead_round", "i765_rfe_issued", "i765_rfe_answered",
-    "n400_rfe_issued", "n400_rfe_answered", "i751_rfe_issued", "i129f_rfe_answered",
+    "n400_rfe_issued", "n400_rfe_answered", "i751_rfe_issued", "i129f_rfe_answered", "updates_n", "silent_n", "last_update",
   ],
   fields: [
     ...REPORTED_WHO,
@@ -3990,6 +4037,9 @@ const REPORTED_CASES: RecordSet = {
         ["i129f_rfe_answered", "I-129F RFE answered"],
       ] as const
     ).map(([key, label]): RecordField => ({ key: `on_${key}`, label, kind: "date", sql: key })),
+    { key: "updates", label: "Account updates", kind: "number", sql: "updates_n", bands: [0, 1, 2, 3, 5, 10] },
+    { key: "silent", label: "Silent updates", kind: "number", sql: "silent_n", bands: [0, 1, 2, 3, 5, 10] },
+    { key: "last_update", label: "Last account update", kind: "date", sql: "last_update" },
     { key: "heard", label: "Last heard from", kind: "date", sql: "as_of" },
     FOUND_IN,
   ],
@@ -4133,6 +4183,9 @@ const CONSULATE_REPORTS: RecordSet = {
     ...monthAndYear("nvc", "NVC documents accepted", "nvc_complete"),
     ...monthAndYear("interview", "Interview", "consular_interview"),
     ...monthAndYear("issued", "Visa issued", "visa_issued"),
+    { key: "updates", label: "Account updates", kind: "number", sql: "updates_n", bands: [0, 1, 2, 3, 5, 10] },
+    { key: "silent", label: "Silent updates", kind: "number", sql: "silent_n", bands: [0, 1, 2, 3, 5, 10] },
+    { key: "last_update", label: "Last account update", kind: "date", sql: "last_update" },
     { key: "heard", label: "Last heard from", kind: "date", sql: "as_of" },
     FOUND_IN,
   ],
@@ -4156,6 +4209,7 @@ const CONSULATE_REPORTS: RecordSet = {
 
 export const RECORD_SETS: readonly RecordSet[] = [
   REPORTED_STEPS,
+  REPORTED_UPDATES,
   REPORTED_CASES,
   ...(LISTED_SEARCH_OPEN ? [LISTED_TIMELINES] : []),
   CONSULATE_REPORTS,

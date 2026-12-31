@@ -876,6 +876,7 @@
    ],
    "sets": [
     "reported-steps",
+    "reported-updates",
     "reported-cases",
     "consulate-reports"
    ],
