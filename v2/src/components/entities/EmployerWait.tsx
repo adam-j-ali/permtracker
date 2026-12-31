@@ -50,7 +50,7 @@ export function EmployerWait({
     rows.push({
       key: "mine",
       label: <span translate="no">{name}</span>,
-      sub: `median of ${formatInt(mine.n)} ${mine.n === 1 ? "decision" : "decisions"} in the last ${field?.windowDays ?? 90} days`,
+      sub: `half of ${formatInt(mine.n)} ${mine.n === 1 ? "decision" : "decisions"} in the last ${field?.windowDays ?? 90} days took this or less`,
       value: mine.p50,
       text: `${formatInt(mine.p50)} days`,
     });
@@ -59,7 +59,7 @@ export function EmployerWait({
     rows.push({
       key: "field",
       label: "Every employer",
-      sub: `median of ${formatInt(field.n)} decisions in the same ${field.windowDays} days`,
+      sub: `half of ${formatInt(field.n)} decisions in the same ${field.windowDays} days took this or less`,
       value: field.p50,
       text: `${formatInt(field.p50)} days`,
       tone: "blue" as const,
@@ -70,7 +70,7 @@ export function EmployerWait({
   const days = field?.windowDays ?? 90;
   const verdict =
     mine.p50 === null
-      ? `${mine.n === 0 ? "None" : `Only ${formatInt(mine.n)}`} of their cases ${mine.n === 1 ? "was" : "were"} decided in the last ${days} days, too few for a median of their own.`
+      ? `${mine.n === 0 ? "None" : `Only ${formatInt(mine.n)}`} of their cases ${mine.n === 1 ? "was" : "were"} decided in the last ${days} days, too few to say how long theirs take.`
       : gap !== null && Math.abs(gap) <= NEAR_DAYS
         ? "About the same as everyone: DOL works one national line in filing order."
         : gap !== null
@@ -80,14 +80,14 @@ export function EmployerWait({
   const drift = field?.p50 != null && yearly != null ? yearly - field.p50 : 0;
   const span =
     Math.abs(drift) > NEAR_DAYS
-      ? ` The 12-month figures take in ${drift > 0 ? "slower" : "faster"} months, when everyone's middle was ${formatInt(yearly!)} days.`
+      ? ` Over the last 12 months it was ${formatInt(yearly!)} days for everyone: DOL was ${drift > 0 ? "slower" : "faster"} earlier in the year.`
       : "";
   return (
     <section aria-labelledby="wait-h" className={className}>
       <Heading id="wait-h" className="font-heading text-lg font-bold">
         Filing to decision
       </Heading>{" "}
-      {rows.length > 0 ? <BarRows label="Median days to a decision, this employer against every employer" className="mt-4" rows={rows} /> : null}{" "}
+      {rows.length > 0 ? <BarRows label="Days to a decision, this employer against every employer" className="mt-4" rows={rows} /> : null}{" "}
       {verdict ? <p className="mt-3 text-base leading-relaxed text-soft">{`${verdict}${span}`}</p> : null}{" "}
       {late && late.n > 0 ? (
         <p className="mt-3 text-base leading-relaxed">

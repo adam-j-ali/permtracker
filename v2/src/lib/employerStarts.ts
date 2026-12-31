@@ -48,6 +48,17 @@ export function filingPace(byMonth: Record<string, number>, span: { from: string
   return { now: { ...now, n: count(now) }, before: { ...before, n: count(before) }, cut: now.from !== span.from };
 }
 
+/** How many months the picture shows at least: two years, so a pause and a restart both show. */
+const PICTURE_MONTHS = 24;
+
+/** The filings of every month to `to`, two years of them or from the compared stretch when that began earlier. */
+export function filingMonths(byMonth: Record<string, number>, { from, to }: { from: string; to: string }) {
+  const start = [from, shiftMonth(to, 1 - PICTURE_MONTHS)].sort()[0]!;
+  const out: { month: string; n: number }[] = [];
+  for (let month = start; month <= to; month = shiftMonth(month, 1)) out.push({ month, n: byMonth[month] ?? 0 });
+  return out;
+}
+
 /**
  * The first year of the window, and the first both steps are held whole: DOL's wage file holds the requests it
  * decided from October 1 2022, and its PERM files every case decided since October 1 2007 (read Nov 12 2026).

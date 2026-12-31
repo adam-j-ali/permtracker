@@ -1,7 +1,9 @@
 "use client";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
-import { filingPace, STARTS_FROM } from "@/lib/employerStarts";
+import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
+import { filingMonths, filingPace, STARTS_FROM } from "@/lib/employerStarts";
+import { formatMonthShort } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { monthSpanWords, timeFrameMonths } from "@/lib/timeFrame";
 import { cn } from "@/lib/utils";
@@ -11,12 +13,9 @@ import { CARD_TITLE } from "@/lib/pageTitle";
 /** The first month with a year of filings before it. */
 const FIRST_MONTH = `${STARTS_FROM + 1}-01`;
 
-const named = ({ from, to }: { from: string; to: string }) =>
-  from === to ? (monthYear(from) ?? from) : `${monthYear(from) ?? from} to ${monthYear(to) ?? to}`;
-
 /**
- * An employer's PERM applications in the newest whole months beside the same months a year earlier: two counts and
- * a bar each. Counts only, never a percent or a word on what they mean.
+ * An employer's PERM applications month by month, the picked months in green, with their count beside the same months a
+ * year earlier. Counts only, never a percent or a word on what they mean.
  */
 export function FilingPace({
   months,
@@ -35,8 +34,11 @@ export function FilingPace({
   const { pick, set } = useMonthFrame(FIRST_MONTH, newest, "pace");
   const span = timeFrameMonths(pick ?? { kind: "last", months: 6 }, newest, FIRST_MONTH);
   const { now, before, cut } = filingPace(months, span);
-  const max = Math.max(now.n, before.n);
-  const none = max === 0;
+  const none = now.n + before.n === 0;
+  const columns = filingMonths(months, { from: before.from, to: newest }).map(({ month, n }) => {
+    const name = monthYear(month) ?? month;
+    return { key: month, value: n, label: name, tone: month >= now.from && month <= now.to ? ("green" as const) : undefined, tip: `${name}\n${formatInt(n)} filed` };
+  });
   return (
     <section aria-labelledby="pace-h" className={cn("border-2 border-border bg-card p-5 shadow-hard sm:p-6", className)}>
       <h2 id="pace-h" className={CARD_TITLE}>
@@ -47,21 +49,17 @@ export function FilingPace({
           ? `It filed no PERM applications ${monthSpanWords(now)}, or in the same months a year earlier. The newest we hold was filed ${longDate(newestFiled) ?? newestFiled}.`
           : `It filed ${formatInt(now.n)} PERM ${now.n === 1 ? "application" : "applications"} ${monthSpanWords(now)}, against ${formatInt(before.n)} ${monthSpanWords(before)}.`}
       </p>{" "}
-      {none ? null : <ul className="mt-4 max-w-2xl space-y-3">
-        {[now, before].map((row, i) => (
-          <li key={row.from}>
-            <span className="block text-sm text-muted-foreground">{named(row)}</span>{" "}
-            <span className="flex items-center gap-3">
-              <span className="w-[6ch] shrink-0 text-right font-mono text-base font-bold tabular-nums">{formatInt(row.n)}</span>{" "}
-              <span aria-hidden="true" className="block h-2.5 w-full bg-sage">
-                {row.n > 0 ? (
-                  <span data-bar className={cn("block h-full", i === 0 ? "bg-data-info" : "bg-chart-blue")} style={{ width: `${(row.n / max) * 100}%` }} />
-                ) : null}
-              </span>
-            </span>{" "}
-          </li>
-        ))}
-      </ul>}{" "}
+      {columns.some((c) => c.value > 0) ? (
+        <ColumnChartClient
+          className="mt-4"
+          columns={columns}
+          label="PERM applications filed each month"
+          unit="filed"
+          first={formatMonthShort(columns[0]!.key) ?? undefined}
+          last={formatMonthShort(newest) ?? undefined}
+          height="h-32 sm:h-40"
+        />
+      ) : null}{" "}
       <div className="mt-4">
         <MonthFrameBoxes pick={pick} set={set} first={FIRST_MONTH} newest={newest} usual="Last 6 months" label="Pick the months to compare" />
       </div>{" "}

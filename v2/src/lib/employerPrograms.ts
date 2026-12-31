@@ -103,8 +103,8 @@ export function wageGap(perm: ProgramLine | null, lca: ProgramLine | null): Wage
 export function wageGapSentence(gap: WageGap): string {
   const pct = `${Math.abs(gap.share * 100).toFixed(gap.share * 100 >= 10 ? 0 : 1)}%`;
   if (Math.abs(gap.share) < 0.02) {
-    return `Its median H-1B wage (${formatDollars(gap.lcaMedian)} across ${gap.lcaN.toLocaleString("en-US")} LCAs) and its median PERM wage (${formatDollars(gap.permMedian)} across ${gap.permN.toLocaleString("en-US")} cases) are within 2% of each other.`;
+    return `Its typical H-1B wage (${formatDollars(gap.lcaMedian)} across ${gap.lcaN.toLocaleString("en-US")} LCAs) and its typical PERM wage (${formatDollars(gap.permMedian)} across ${gap.permN.toLocaleString("en-US")} cases) are within 2% of each other.`;
   }
   const dir = gap.dollars > 0 ? "higher" : "lower";
-  return `Its median H-1B wage is ${formatDollars(gap.lcaMedian)} across ${gap.lcaN.toLocaleString("en-US")} LCAs. That's ${pct} ${dir} than its median PERM wage of ${formatDollars(gap.permMedian)} across ${gap.permN.toLocaleString("en-US")} cases. Different forms, different years and different jobs sit behind the two medians, so this gap describes what was filed. It isn't a finding.`;
+  return `Its typical H-1B wage is ${formatDollars(gap.lcaMedian)} across ${gap.lcaN.toLocaleString("en-US")} LCAs. That's ${pct} ${dir} than its typical PERM wage of ${formatDollars(gap.permMedian)} across ${gap.permN.toLocaleString("en-US")} cases. The two cover different jobs and different years.`;
 }

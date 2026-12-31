@@ -93,13 +93,13 @@ describe("the 12-month waits", () => {
 
   it("shows the median, its middle half, the count and the window, against everyone's", () => {
     const card = waitCard("perm", waitLines("employer", own, doc).perm!);
-    expect(card).toMatchObject({ v: "412", sub: "median, middle half 380 to 450; 1,203 decided in the 12 months to Dec 14, 2026" });
+    expect(card).toMatchObject({ v: "412", sub: "Half took this or less, the middle half 380 to 450. 1,203 decided in the 12 months to Dec 14, 2026" });
     expect(card.trend).toMatchObject({ text: "26 slower than everyone's 386", tone: "bad" });
   });
 
   it("shows a count under the floor as small, and none as none, with no median and no comparison", () => {
     const thin = waitCard("pwd", waitLines("employer", own, doc).pwd!);
-    expect(thin).toMatchObject({ v: "—", sub: "9 issued in the 12 months to Sep 30, 2026, too few for a median" });
+    expect(thin).toMatchObject({ v: "—", sub: "9 issued in the 12 months to Sep 30, 2026, too few to say" });
     expect(thin.trend).toBeUndefined();
     const none = waitCard("perm", { ...waitLines("employer", own, doc).perm!, own: { n: 0, p25: null, p50: null, p75: null } });
     expect(none).toMatchObject({ v: "—", sub: "None decided in the 12 months to Dec 14, 2026" });

@@ -133,8 +133,8 @@ describe("payAnswer", () => {
       id: "pay",
       question: "What does Adobe Inc. pay sponsored workers?",
       answer:
-        "Adobe Inc. offered a median wage of $152,000 a year on 1,180 PERM filings since FY2024. " +
-        "On 4,100 H-1B labor condition applications from FY2020 on, the median wage was $160,500 a year. " +
+        "Half the 1,180 PERM filings at Adobe Inc. since FY2024 offered $152,000 a year or more. " +
+        "Half its 4,100 H-1B labor condition applications from FY2020 on listed $160,500 a year or more. " +
         "These wages cover sponsored jobs only.",
     });
   });
@@ -143,7 +143,7 @@ describe("payAnswer", () => {
     expect(payAnswer(SMALL)).toBeNull();
     const lcaOnly = payAnswer({ ...FULL, permWage: { median: 90000, n: 9, sinceFy: 2024 } })!;
     expect(lcaOnly.answer).toBe(
-      "Adobe Inc. listed a median wage of $160,500 a year on 4,100 H-1B labor condition applications from FY2020 on. " +
+      "Half the 4,100 H-1B labor condition applications from FY2020 on at Adobe Inc. listed $160,500 a year or more. " +
         "These wages cover sponsored jobs only.",
     );
     const permOnly = payAnswer({ ...FULL, lca: null })!;
@@ -162,16 +162,16 @@ describe("waitAnswer", () => {
       id: "wait",
       question: "How long do PERM cases at Adobe Inc. take?",
       answer:
-        "PERM cases at Adobe Inc. decided since FY2024 took a median of 480 days from filing to decision. " +
-        "Its 34 decisions in the last 90 days came a median of 512 days after filing. " +
+        "Half the PERM cases at Adobe Inc. decided since FY2024 took 480 days or less from filing to decision. " +
+        "Of its 34 decisions in the last 90 days, half came within 512 days of filing. " +
         "216 of its cases are on hold at DOL, since Oct 8.",
     });
   });
 
   it("gives every employer's recent wait when too few of its own were decided", () => {
     expect(waitAnswer(SMALL)!.answer).toBe(
-      "Too few PERM cases at Acme Bakery LLC were decided for a median of their own. " +
-        "Across every employer, decisions in the last 90 days came a median of 495 days after filing.",
+      "Too few PERM cases at Acme Bakery LLC were decided to say how long its own take. " +
+        "Across every employer, half the decisions in the last 90 days came within 495 days of filing.",
     );
   });
 
@@ -182,7 +182,7 @@ describe("waitAnswer", () => {
 
   it("keeps a recent median of its own even when the decided record is thin", () => {
     const a = waitAnswer({ ...SMALL, wait: { ...SMALL.wait!, recent: { n: 6, p50: 430 } } })!;
-    expect(a.answer).toBe("Its 6 decisions in the last 90 days came a median of 430 days after filing.");
+    expect(a.answer).toBe("Of its 6 decisions in the last 90 days, half came within 430 days of filing.");
   });
 
   it("answers nothing when no wait is known at all", () => {

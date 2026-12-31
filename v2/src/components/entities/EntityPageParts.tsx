@@ -147,8 +147,14 @@ export function filingYears(years: readonly { fy: number; certified: number; den
   return years.filter((y) => y.fy !== partialFy).map((y) => ({ fy: y.fy, n: y.certified + y.denied + y.withdrawn })).sort((a, b) => a.fy - b.fy);
 }
 
+/** What a card shows with no figure to print. */
+const NO_FIGURE = "—";
+
 export function EntityStatCards({ cards: given }: { cards: (StatCard | null)[] }) {
-  const cards = given.filter((c): c is StatCard => c !== null);
+  const all = given.filter((c): c is StatCard => c !== null);
+  // A figure there are too few cases to print isn't drawn as a dash beside ones that say something.
+  const said = all.filter((c) => c.v !== NO_FIGURE);
+  const cards = said.length > 0 ? said : all;
   return (
     <FigureRow>
       {cards.map((d) => {
@@ -261,10 +267,10 @@ function daysAgainst(delta: number, yardstick: number | null, mine: number | nul
 export function medianDaysCard(medianDays: number | null, standing: EntityStanding): StatCard {
   const { reliability, daysDelta, thinMedian, fieldDays } = standing;
   // With nothing certified or denied there's no decision to take a middle of (a median then comes from withdrawals).
-  if (reliability.decided === 0) return { k: "Median days", v: "—", sub: "No decisions yet", icon: "days" };
+  if (reliability.decided === 0) return { k: "Median days", v: NO_FIGURE, sub: "No decisions yet", icon: "days" };
   const card: StatCard = {
     k: "Median days",
-    v: medianDays == null ? "—" : formatInt(Math.round(medianDays)),
+    v: medianDays == null ? NO_FIGURE : formatInt(Math.round(medianDays)),
     sub: thinMedian ? `middle of ${formatInt(reliability.decided)} decided` : "days, filing to decision",
     icon: "days",
   };
@@ -291,12 +297,12 @@ export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine, kind: Ent
   const { k, counted } = WAIT_LABELS[which];
   const window = `in the 12 months to ${shortDate(w.through) ?? w.through}`;
   const median = shownWait(w.own);
-  if (w.own.n === 0) return { k, v: "—", sub: `None ${counted} ${window}`, icon: "days" };
+  if (w.own.n === 0) return { k, v: NO_FIGURE, sub: `None ${counted} ${window}`, icon: "days" };
   if (median === null) {
-    return { k, v: "—", sub: `${formatInt(w.own.n)} ${counted} ${window}, too few for a median`, icon: "days" };
+    return { k, v: NO_FIGURE, sub: `${formatInt(w.own.n)} ${counted} ${window}, too few to say`, icon: "days" };
   }
-  const mid = w.own.p25 !== null && w.own.p75 !== null ? `, middle half ${formatInt(w.own.p25)} to ${formatInt(w.own.p75)}` : "";
-  const card: StatCard = { k, v: formatInt(median), sub: `median${mid}; ${formatInt(w.own.n)} ${counted} ${window}`, icon: "days" };
+  const mid = w.own.p25 !== null && w.own.p75 !== null ? `, the middle half ${formatInt(w.own.p25)} to ${formatInt(w.own.p75)}` : "";
+  const card: StatCard = { k, v: formatInt(median), sub: `Half took this or less${mid}. ${formatInt(w.own.n)} ${counted} ${window}`, icon: "days" };
   const theirs = shownWait(w.everyone);
   if (theirs !== null) card.trend = daysAgainst(median - theirs, theirs, median, `everyone's ${formatInt(theirs)}`);
   if (theirs !== null) card.wait = { name: THIS_ENTITY[kind], median, everyone: theirs };
@@ -330,8 +336,8 @@ export function EmployerSizeWait({ sizes, ownCount, className }: { sizes: readon
   return (
     <p className={cn("text-base leading-relaxed text-soft", className)}>
       {own === biggest
-        ? `Employers with ${cases(own.label)} in these 12 months waited a median of ${formatInt(ownDays)} days from filing.`
-        : `Employers this size (${cases(own.label)} in these 12 months) waited a median of ${formatInt(ownDays)} days from filing. Employers with ${cases(biggest.label)} waited ${formatInt(bigDays)}.`}
+        ? `Half the cases at employers with ${cases(own.label)} in these 12 months took ${formatInt(ownDays)} days or less.`
+        : `Half the cases at employers this size (${cases(own.label)} in these 12 months) took ${formatInt(ownDays)} days or less. At employers with ${cases(biggest.label)}, ${formatInt(bigDays)}.`}
     </p>
   );
 }
@@ -428,7 +434,7 @@ export function FieldPositionPlate({
           population={dist.medianDays}
           value={medianDays}
           subjectInPopulation={inCohort}
-          valueLabel={medianDays == null ? "—" : `${Math.round(medianDays)} days`}
+          valueLabel={medianDays == null ? NO_FIGURE : `${Math.round(medianDays)} days`}
           measure={`Median days to decision since FY${CURRENT_FIRST_FY}`}
           betterWhen="lower"
           format={(x) => formatDays(Math.round(x))}

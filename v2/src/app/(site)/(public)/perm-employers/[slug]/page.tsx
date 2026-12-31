@@ -1229,6 +1229,12 @@ export default async function EmployerPage({
               unit="published filings"
               className="mb-6"
             />{" "}
+            {/* What most readers ask first, as the page's one picture: is it still filing. */}
+            {starts?.newestPerm ? (
+              <SearchParamsBoundary>
+                <FilingPace months={starts.permMonths} thisMonth={today.slice(0, 7)} newestFiled={starts.newestPerm} className="mb-6" />
+              </SearchParamsBoundary>
+            ) : null}{" "}
             {/* Three figures: how many, how they were decided, how long (the PERM wait over the last 12 months against
                 everyone's; the all-years median until the nightly build has it). The certified and denied counts are
                 the approval figure's note, and the median wage leads "The work". */}
@@ -1241,11 +1247,6 @@ export default async function EmployerPage({
               ]}
             />
             </section>{" "}
-            {starts?.newestPerm ? (
-              <SearchParamsBoundary>
-                <FilingPace months={starts.permMonths} thisMonth={today.slice(0, 7)} newestFiled={starts.newestPerm} className="mt-8" />
-              </SearchParamsBoundary>
-            ) : null}{" "}
             <RelatedEmployers related={related} className="mt-8" />{" "}
             {/* The questions people search, answered from the figures above and below: after the case box and the
                 overview, before the chapters. */}
@@ -1483,7 +1484,7 @@ export default async function EmployerPage({
           {medianWage != null ? (
             <p className="mb-6 max-w-3xl text-base leading-relaxed">
               <span className="font-heading text-2xl font-bold tabular-nums">{formatDollars(medianWage)}</span>{" "}
-              a year is the median wage offered on its decided PERM filings {CURRENT_PERIOD}.
+              a year or more on half its decided PERM filings {CURRENT_PERIOD}.
             </p>
           ) : null}{" "}
           <PhonePart title="Its jobs, industries and law firms">

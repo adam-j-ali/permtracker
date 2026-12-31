@@ -124,14 +124,14 @@ export function payAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   if (!w && !l) return null;
   const parts: string[] = [];
   if (w) {
-    parts.push(`${f.name} offered a median wage of ${formatDollars(w.median!)} a year on ${countWords(w.n, "PERM filing")} since FY${w.sinceFy}.`);
+    parts.push(`Half the ${countWords(w.n, "PERM filing")} at ${f.name} since FY${w.sinceFy} offered ${formatDollars(w.median!)} a year or more.`);
   }
   if (l) {
     const lcas = `${countWords(l.wageN, "H-1B labor condition application")} from FY${l.medianFromFy} on`;
     parts.push(
       w
-        ? `On ${lcas}, the median wage was ${formatDollars(l.median!)} a year.`
-        : `${f.name} listed a median wage of ${formatDollars(l.median!)} a year on ${lcas}.`,
+        ? `Half its ${lcas} listed ${formatDollars(l.median!)} a year or more.`
+        : `Half the ${lcas} at ${f.name} listed ${formatDollars(l.median!)} a year or more.`,
     );
   }
   parts.push("These wages cover sponsored jobs only.");
@@ -144,14 +144,14 @@ export function waitAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   const parts: string[] = [];
   const own = w.medianDays !== null && w.decided >= MIN_DECIDED_FOR_MEDIAN;
   if (own) {
-    parts.push(`PERM cases at ${f.name} decided ${SINCE} took a median of ${countWords(Math.round(w.medianDays!), "day")} from filing to decision.`);
+    parts.push(`Half the PERM cases at ${f.name} decided ${SINCE} took ${countWords(Math.round(w.medianDays!), "day")} or less from filing to decision.`);
   }
   const days = w.field?.windowDays ?? 90;
   if (w.recent && w.recent.p50 !== null) {
-    parts.push(`Its ${countWords(w.recent.n, "decision")} in the last ${days} days came a median of ${countWords(w.recent.p50, "day")} after filing.`);
+    parts.push(`Of its ${countWords(w.recent.n, "decision")} in the last ${days} days, half came within ${countWords(w.recent.p50, "day")} of filing.`);
   } else if (!own && w.field && w.field.p50 !== null) {
-    parts.push(`Too few PERM cases at ${f.name} were decided for a median of their own.`);
-    parts.push(`Across every employer, decisions in the last ${days} days came a median of ${countWords(w.field.p50, "day")} after filing.`);
+    parts.push(`Too few PERM cases at ${f.name} were decided to say how long its own take.`);
+    parts.push(`Across every employer, half the decisions in the last ${days} days came within ${countWords(w.field.p50, "day")} of filing.`);
   }
   if (w.onHold && w.onHold.n > 0) {
     const h = w.onHold;
