@@ -671,13 +671,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </div>
         </header>{" "}
 
-        {/* This office's own quarter is the first figure whichever group the page opens on. */}
-        {figures.length > 0 ? (
-          <div id="this-quarter" className="mt-6">
-            <RecordStrip tiles record={figures} label={`Employment-based, the quarter at ${theOffice(office)}`} />
-          </div>
-        ) : null}{" "}
         <OfficeGroupSwitch label="Figures for" className="mt-6" />{" "}
+        {/* The picked group's own quarter is its first figure; a family group with none of its own shows the employment one. */}
+        {figures.length > 0 ? (
+          <OfficeGroupPanel groups={famFigures.length > 0 ? ["employment"] : ["employment", "family"]}>
+            <div id="this-quarter" className="mt-6">
+              <RecordStrip tiles record={figures} label={`Employment-based, the quarter at ${theOffice(office)}`} />
+            </div>
+          </OfficeGroupPanel>
+        ) : null}{" "}
+        {current && famFigures.length > 0 ? (
+          <OfficeGroupPanel groups={["family"]}>
+            <RecordStrip tiles record={famFigures} label={`Family-based, the quarter at ${theOffice(office)}`} className="mt-6" />
+          </OfficeGroupPanel>
+        ) : null}{" "}
         {answerShown ? (
           <section id="how-long" aria-label={`How long an I-485 takes at ${theOffice(office)}`} className="mt-4">
             {empAnswer ? (
@@ -1078,7 +1085,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                 <h2 className={SECTION_TITLE}><KeepWhole>{"Family-based I-485s here"}</KeepWhole></h2>{" "}
                 {current && famFigures.length > 0 ? (
                   <>
-                    <RecordStrip record={famFigures} label={`Family-based, the quarter at ${theOffice(office)}`} className="mt-4" />{" "}
                     {famWork !== null && famDecided ? (
                       <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
                         {center ? "This center" : "This office"} decided {formatInt(famDecided)} family-based cases in its
