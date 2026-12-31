@@ -3280,11 +3280,12 @@ a:focus-visible .u-title,
 }
 
 /* A page's picture (components/ui/page-picture.tsx) floats at the top right of its opening. Its box holds it, and
-   anything after the title and its lines starts below it. */
+   anything after the title and its lines starts below it, the answer too once it's drawn as a box. */
 @layer base {
   :has(> [data-page-picture]), :has(> [data-card-picture]) { display: flow-root; }
 }
 [data-page-picture] ~ :not(h1, p, span, [data-answer]) { clear: right; }
+[data-page-picture] ~ [data-answer]:is(.object, .border-2) { clear: right; }
 /* A phone on its side is too short for a data page's full opening: the padding over it (a spacer before the header,
    or the header's or page's own) shrinks, so the page's box reaches the first screen. */
 @variant short {
