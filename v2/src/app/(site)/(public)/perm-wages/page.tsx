@@ -244,7 +244,6 @@ export default async function PermWagesPage() {
               headingClass="sm:text-4xl"
               title={`All ${occupationCount.toLocaleString("en-US")} occupations`}
               line="Each job's cases and pay, to search, sort and download."
-              foldOnWide
             >
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
               Search, filter by job family, sort any column, or download the CSV. Median wage here covers every filing, denied and

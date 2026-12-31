@@ -368,6 +368,64 @@ export default async function GreenCardTimelinesPage() {
             </section>
           ) : null}
 
+          {/* The list people came for stays open on a computer, right under the explorer. */}
+          {board ? (
+          <section className="mt-10 max-sm:mt-0" aria-labelledby="board-h">
+            <SectionFold headingId="board-h" title="Timelines shared here" line={`${formatInt(board.total)} shared on this site, ${formatInt(board.shared)} of them listed.`}>
+              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. They join the figures above five at a time, so no figure gives one person away. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
+              </p>{" "}
+              {board.open ? (
+                <>
+                  <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                    {board.shared > board.rows.length
+                      ? `${board.rows.length.toLocaleString("en-US")} of the ${board.shared.toLocaleString("en-US")} shared timelines, one row each, by month, newest first. `
+                      : "One row per shared timeline, by month, newest first. "}
+                    Days are counted from the first step the person gave. No case number or employer is shown. {keepWhole(TIMELINE_LAG)}
+                  </p>
+                  <div className="mt-4">
+                    <BoardKey rows={board.rows} />
+                  </div>
+                  <div className="mt-4">
+                    <BoardTableDrawn rows={board.rows} />
+                  </div>
+                </>
+              ) : (
+                <NoteBanner className="mt-4 [&_p]:max-w-3xl">
+                  <p className="font-heading text-xl font-bold">
+                    Opens at {board.opensAt} shared timelines. {board.shared.toLocaleString("en-US")} so far.
+                  </p>{" "}
+                  <p className="mt-2">
+                    A list with a handful of rows lets anyone pick one person out, so it stays shut until there are
+                    enough to read as a crowd. They already join the figures above, five at a time.
+                  </p>
+                </NoteBanner>
+              )}
+              <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
+                {offices.length > 0 ? (
+                  <>
+                    By USCIS office:{" "}
+                    {offices.map((o, i) => (
+                      <span key={o.href}>
+                        {i > 0 ? ", " : ""}
+                        <IntentLink href={o.href} className="link font-bold">
+                          {o.name}
+                        </IntentLink>{" "}
+                        ({o.shared.toLocaleString("en-US")})
+                      </span>
+                    ))}
+                    .{" "}
+                  </>
+                ) : null}
+                <Link href="/i485-by-field-office" className="link font-bold">
+                  Every USCIS office&apos;s page
+                </Link>{" "}
+                has its own list, which opens at {OFFICE_LIST_OPENS_AT} shared timelines from that office.
+              </p>
+            </SectionFold>
+          </section>
+          ) : null}
+
           {summary ? (
           <section className="mt-10 max-sm:mt-0" aria-labelledby="stages-h">
             <SectionFold headingId="stages-h" title="How long each step took" line={`One row a step, ${formatInt(summary.steps.filter((s) => s.median !== null).length)} of them, with the change month by month.`} foldOnWide>
@@ -513,61 +571,6 @@ export default async function GreenCardTimelinesPage() {
 
           {board ? (
           <>
-          <section className="mt-12 max-sm:mt-0" aria-labelledby="board-h">
-            <SectionFold headingId="board-h" title="Timelines shared here" line={`${formatInt(board.total)} shared on this site, ${formatInt(board.shared)} of them listed.`} foldOnWide>
-              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. They join the figures above five at a time, so no figure gives one person away. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
-              </p>{" "}
-              {board.open ? (
-                <>
-                  <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                    {board.shared > board.rows.length
-                      ? `${board.rows.length.toLocaleString("en-US")} of the ${board.shared.toLocaleString("en-US")} shared timelines, one row each, by month, newest first. `
-                      : "One row per shared timeline, by month, newest first. "}
-                    Days are counted from the first step the person gave. No case number or employer is shown. {keepWhole(TIMELINE_LAG)}
-                  </p>
-                  <div className="mt-4">
-                    <BoardKey rows={board.rows} />
-                  </div>
-                  <div className="mt-4">
-                    <BoardTableDrawn rows={board.rows} />
-                  </div>
-                </>
-              ) : (
-                <NoteBanner className="mt-4 [&_p]:max-w-3xl">
-                  <p className="font-heading text-xl font-bold">
-                    Opens at {board.opensAt} shared timelines. {board.shared.toLocaleString("en-US")} so far.
-                  </p>{" "}
-                  <p className="mt-2">
-                    A list with a handful of rows lets anyone pick one person out, so it stays shut until there are
-                    enough to read as a crowd. They already join the figures above, five at a time.
-                  </p>
-                </NoteBanner>
-              )}
-              <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
-                {offices.length > 0 ? (
-                  <>
-                    By USCIS office:{" "}
-                    {offices.map((o, i) => (
-                      <span key={o.href}>
-                        {i > 0 ? ", " : ""}
-                        <IntentLink href={o.href} className="link font-bold">
-                          {o.name}
-                        </IntentLink>{" "}
-                        ({o.shared.toLocaleString("en-US")})
-                      </span>
-                    ))}
-                    .{" "}
-                  </>
-                ) : null}
-                <Link href="/i485-by-field-office" className="link font-bold">
-                  Every USCIS office&apos;s page
-                </Link>{" "}
-                has its own list, which opens at {OFFICE_LIST_OPENS_AT} shared timelines from that office.
-              </p>
-            </SectionFold>
-          </section>
-
           <section className="mt-12 max-sm:mt-0" aria-labelledby="rfe-h">
             <SectionFold headingId="rfe-h" title="Requests for evidence" line={rfeLine} foldOnWide>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
