@@ -13,7 +13,7 @@ const reads = {
   readTimelines: vi.fn(),
   readUscisProcessingTimes: vi.fn(),
 };
-vi.mock("@/lib/api/figureReads", () => reads);
+vi.mock("@/lib/api/figureReads", () => ({ ...reads, formName: (form: string) => form || null }));
 const readTimesAtPlace = vi.fn();
 vi.mock("@/lib/api/placeAnswer", () => ({ readTimesAtPlace: (...a: unknown[]) => readTimesAtPlace(...a) }));
 vi.mock("@/lib/api/reads", () => ({ readBulletin: vi.fn(async () => ok({ month: "2027-01" })) }));
@@ -47,6 +47,8 @@ describe("USCIS's posted time with ours beside it", () => {
     expect(ours?.peoplesOwnReports.says[0]).toBe("I-140 without premium: half within 230 days, the middle half between 180 and 300 (200 people, the last 365 days).");
     const one = await processingTimes({ form: "I-140", office: "SCD" });
     expect(one.ok && "ours" in one.data).toBe(false);
+    // The premium clock comes with its unit: a model left to its memory called business days calendar days.
+    expect(r.ok && (r.data.premiumProcessing as string[]).map((w) => w.match(/within (\d+ \w+ days)/)?.[1])).toEqual(["15 business days", "45 business days"]);
   });
 
   it("names the posted months as 8 in 10, never a bare number of months", async () => {
@@ -90,6 +92,15 @@ describe("account updates asked for several ways at once", () => {
 });
 
 describe("a court by its city", () => {
+  it("answers a name a few courts share with each one's figures", async () => {
+    const city = { city: "New York", state: "NY" };
+    reads.readCourts.mockResolvedValue(ok({ courts: [{ slug: "nyc", name: "New York City, New York", ...city }, { slug: "varick", name: "New York Varick", ...city }] }));
+    reads.readCourt.mockImplementation(async (slug: string) => ok({ asOf: "2026-12-01", fiscalYear: 2026, name: slug, asylum: { decided: 10, granted: 1 }, everyCourt: { pending: 5 } }));
+    const r = await courts({ court: "New York" });
+    expect(r.ok && r.data.courts).toEqual([{ name: "nyc", asylum: { decided: 10, granted: 1 } }, { name: "varick", asylum: { decided: 10, granted: 1 } }]);
+    expect(r.ok && r.data.everyCourt).toEqual({ pending: 5 });
+  });
+
   it("lists its judges by share, highest first, with no share said for too few decisions", async () => {
     reads.readCourts.mockResolvedValue(ok({ courts: [{ slug: "miami-florida", name: "Miami, Florida", city: "Miami", state: "FL" }, { slug: "krome", name: "Krome (Miami), Florida", city: "Miami Krome", state: "FL" }] }));
     const j = (name: string, reliefOrProtectionShare: number | null) => ({ slug: name, name, decisions: 900, removedShare: 0.9, reliefOrProtectionShare });

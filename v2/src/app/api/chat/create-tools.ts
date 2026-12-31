@@ -14,7 +14,6 @@ import { z } from 'zod';
 import { type Tool, type ModelMessage } from 'ai';
 import { fetchQuery, fetchAction, fetchMutation } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
-import { calendarPreferencesOf } from '@convex/lib/calendarTypes';
 import type { Id } from '@convex/_generated/dataModel';
 import {
   QueryCasesInputSchema,
@@ -116,6 +115,7 @@ import {
   MY_ALERTS_DESCRIPTION,
 } from '@/lib/ai/tools';
 import { readMyAlerts, readSharedCases } from '@/lib/ai/ownReads';
+import { settingsInWords } from '@/lib/ai/settingWords';
 import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
@@ -483,12 +483,6 @@ export interface PageContext {
   selectedCaseIds?: string[];
   timestamp?: string;
   [key: string]: unknown;
-}
-
-/** The calendar settings the assistant reads: every switch but the court hearings', the N-400's and OPT's, whose cases it never reads. */
-function calendarSettingsOf(profile: Parameters<typeof calendarPreferencesOf>[0] & { googleCalendarConnected?: boolean }) {
-  const { calendarSyncHearings: _hearings, calendarSyncN400: _n400, calendarSyncOpt: _opt, ...shown } = calendarPreferencesOf(profile);
-  return { ...shown, googleCalendarConnected: profile.googleCalendarConnected };
 }
 
 // =============================================================================
@@ -1226,66 +1220,7 @@ AUTONOMOUS: No confirmation needed.`,
             return { error: 'User profile not found', suggestion: 'Please ensure you are logged in.' };
           }
 
-          const category = params.category || 'all';
-          const calendar = calendarSettingsOf(profile);
-
-          if (category === 'all') {
-            return {
-              success: true,
-              settings: {
-                notifications: {
-                  emailNotificationsEnabled: profile.emailNotificationsEnabled,
-                  pushNotificationsEnabled: profile.pushNotificationsEnabled,
-                  emailDeadlineReminders: profile.emailDeadlineReminders,
-                  urgentDeadlineDays: profile.urgentDeadlineDays ? Number(profile.urgentDeadlineDays) : 7,
-                  quietHoursEnabled: profile.quietHoursEnabled,
-                  quietHoursStart: profile.quietHoursStart,
-                  quietHoursEnd: profile.quietHoursEnd,
-                },
-                calendar,
-                preferences: {
-                  darkModeEnabled: profile.darkModeEnabled,
-                  privacyModeEnabled: profile.privacyModeEnabled === true,
-                  timezone: profile.timezone,
-                },
-              },
-            };
-          }
-
-          if (category === 'notifications') {
-            return {
-              success: true,
-              settings: {
-                emailNotificationsEnabled: profile.emailNotificationsEnabled,
-                pushNotificationsEnabled: profile.pushNotificationsEnabled,
-                emailDeadlineReminders: profile.emailDeadlineReminders,
-                urgentDeadlineDays: profile.urgentDeadlineDays ? Number(profile.urgentDeadlineDays) : 7,
-                quietHoursEnabled: profile.quietHoursEnabled,
-                quietHoursStart: profile.quietHoursStart,
-                quietHoursEnd: profile.quietHoursEnd,
-              },
-            };
-          }
-
-          if (category === 'calendar') {
-            return {
-              success: true,
-              settings: calendar,
-            };
-          }
-
-          if (category === 'preferences') {
-            return {
-              success: true,
-              settings: {
-                darkModeEnabled: profile.darkModeEnabled,
-                privacyModeEnabled: profile.privacyModeEnabled === true,
-                timezone: profile.timezone,
-              },
-            };
-          }
-
-          return { success: true, settings: profile };
+          return { success: true, settings: settingsInWords(profile, params.category ?? 'all') };
         } catch (error) {
           captureError(error);
           return buildToolError('getSettings', error);

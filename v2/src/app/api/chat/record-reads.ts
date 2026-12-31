@@ -19,12 +19,15 @@ import {
   readTimelines,
   readUscisProcessingTimes,
   type AccountUpdatesAsk,
+  formName,
 } from "@/lib/api/figureReads";
 import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
 import { readBulletin, type ReadResult } from "@/lib/api/reads";
+import { formatDollars } from "@/lib/format";
 import { FAMILY_FORMS, FORM_STEPS } from "@/lib/formSteps";
 import { peopleAheadOf, readLine } from "@/lib/greenCard/lineAhead";
 import { LINE_CATEGORY_LABEL, LINE_COUNTRY_LABEL, rangeText, type LineCategory } from "@/lib/greenCardLine";
+import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { captureError } from "@/lib/sentry";
 import { isCenter, officeByCode, officeKey } from "@/lib/uscisOffices";
 
@@ -140,6 +143,12 @@ const named8In10 = (r: Read): Read => (r.ok ? { ...r, data: postedNamed(r.data) 
 /** How long at one office, center or consulate, every source apart. */
 export const timesAtPlace = async (ask: PlaceAsk): Promise<Read> => named8In10(await readTimesAtPlace(ask));
 
+/** The premium clock and fee of a form that can have it, with their unit: left to memory, business days were called calendar days. */
+const premiumWords = (form?: string): string[] => {
+  const name = formName(form ?? "");
+  return PREMIUM_ROWS.filter((r) => r.form === name).map((r) => `${r.who} USCIS acts within ${r.days} business days for ${formatDollars(r.fee)}.`);
+};
+
 export interface PostedAsk {
   form?: string;
   office?: string;
@@ -153,6 +162,12 @@ export interface PostedAsk {
  * center has no posted time of its own, so it's answered as a place: the centers' time together, and what people there saw.
  */
 export async function processingTimes(ask: PostedAsk): Promise<Read> {
+  const read = await postedAndOurs(ask);
+  const premium = read.ok ? premiumWords(ask.form) : [];
+  return read.ok && premium.length ? { ...read, data: { ...read.data, premiumProcessing: premium } } : read;
+}
+
+async function postedAndOurs(ask: PostedAsk): Promise<Read> {
   const posted = named8In10(await readUscisProcessingTimes({ form: ask.form ?? null, office: ask.office ?? null, visa: ask.visa ?? null, zip: ask.zip ?? null, state: ask.state ?? null }));
   const center = !posted.ok && posted.status === 404 && ask.form ? officeByCode(officeKey(ask.office?.trim().toUpperCase() ?? "")) : null;
   if (center && isCenter(center)) return timesAtPlace({ place: center.code, form: ask.form });
@@ -261,6 +276,28 @@ type JudgeRow = { slug: string; name: string; court: string | null; decisions: n
 const notFound = (what: string, url: string): Read => ({ ok: false, status: 404, code: "not_found", message: `No ${what} by that name.`, url: `${SITE_URL}${url}` });
 const several = (what: string, names: string[], url: string): Read => ({ ok: false, status: 404, code: "not_found", message: `More than one ${what} has that name.`, choices: names, url: `${SITE_URL}${url}` });
 
+/** A name a few courts share ("New York") is answered with each one's figures, in place of a question back. */
+const COURTS_AT_ONCE = 5;
+
+async function courtsTogether(rows: readonly CourtRow[]): Promise<Read> {
+  const reads = await Promise.all(rows.map((c) => readCourt(c.slug)));
+  const failed = reads.find((r) => !r.ok);
+  if (failed) return failed;
+  const got = reads.flatMap((r) => (r.ok ? [r] : []));
+  const { asOf, fiscalYear, everyCourt } = got[0]!.data;
+  return {
+    ...got[0]!,
+    data: {
+      asOf,
+      fiscalYear,
+      note: `${got.length} courts go by those words: give each one's figure by its name, and don't ask which.`,
+      courts: got.map(({ data: { asOf: _asOf, fiscalYear: _fy, everyCourt: _every, ...own } }) => own),
+      everyCourt,
+    },
+    meta: { ...got[0]!.meta, url: `${SITE_URL}/immigration-courts` },
+  };
+}
+
 export async function courts({ court, judge, judgesAt }: { court?: string; judge?: string; judgesAt?: string }): Promise<Read> {
   if (judge) {
     const all = await readJudges(null);
@@ -274,7 +311,7 @@ export async function courts({ court, judge, judgesAt }: { court?: string; judge
   const all = await readCourts();
   if (!all.ok) return all;
   const found = named(all.data.courts as CourtRow[], asked, [(c) => c.name, (c) => `${c.city ?? ""} ${c.state ?? ""}`]);
-  if (Array.isArray(found)) return several("court", found.slice(0, 8).map((c) => c.name), "/immigration-courts");
+  if (Array.isArray(found)) return found.length > COURTS_AT_ONCE || judgesAt ? several("court", found.slice(0, 8).map((c) => c.name), "/immigration-courts") : courtsTogether(found);
   if (!found) return notFound("immigration court", "/immigration-courts");
   if (!judgesAt) return readCourt(found.slug);
   const at = await readJudges(found.slug);

@@ -67,6 +67,7 @@ import { caseRecruitmentSteps, recruitmentStep, stepAsOnCase } from '@convex/lib
 import { numbersIn } from '@/lib/cases/caseNumbersIn';
 import { readDolRecord } from '@/lib/db/dolRecord';
 import { dolCarriedFields, workVisaCaseFor } from '@/lib/dolCarried';
+import { SETTING_WORDS, settingValue } from './settingWords';
 import {
   badId,
   caseLabel,
@@ -1243,37 +1244,6 @@ async function prepareBulkMark(params: BulkMarkCasesInput, token: string): Promi
 // Settings, notifications, templates
 // =============================================================================
 
-const SETTING_WORDS: Record<string, string> = {
-  emailNotificationsEnabled: 'Email notifications',
-  pushNotificationsEnabled: 'Browser notifications',
-  emailDeadlineReminders: 'Deadline reminder emails',
-  calendarSyncEnabled: 'Calendar sync for the account',
-  calendarSyncPwd: 'Calendar: PWD deadlines',
-  calendarSyncEta9089: 'Calendar: ETA 9089 deadlines',
-  calendarSyncI140: 'Calendar: I-140 filing deadline',
-  calendarSyncRfe: 'Calendar: RFE response deadline',
-  calendarSyncRfi: 'Calendar: RFI response deadline',
-  calendarSyncRecruitment: 'Calendar: recruitment deadlines',
-  calendarSyncFilingWindow: 'Calendar: ETA 9089 filing window',
-  calendarSyncBiometrics: 'Calendar: biometrics appointments',
-  calendarSyncInterviews: 'Calendar: interviews',
-  calendarSyncWorkVisa: 'Calendar: H-1B and H-2 dates',
-  calendarSyncEadAp: 'Calendar: work permit and travel document',
-  privacyModeEnabled: 'Screen sharing mask',
-  darkModeEnabled: 'Dark mode',
-  urgentDeadlineDays: 'Days that count as urgent',
-  reminderDaysBefore: 'Reminder days before a deadline',
-  quietHoursEnabled: 'Quiet hours',
-  quietHoursStart: 'Quiet hours start',
-  quietHoursEnd: 'Quiet hours end',
-};
-
-function settingWords(v: unknown): string {
-  if (typeof v === 'boolean') return v ? 'on' : 'off';
-  if (Array.isArray(v)) return v.join(', ');
-  return String(v);
-}
-
 async function prepareSettings(params: UpdateSettingsInput, token: string): Promise<Prepared> {
   const settings = Object.fromEntries(Object.entries(params.settings).filter(([, v]) => v !== undefined));
   if (Object.keys(settings).length === 0) return { kind: 'answer', response: { changed: false, message: 'No setting named.' } };
@@ -1295,7 +1265,7 @@ async function prepareSettings(params: UpdateSettingsInput, token: string): Prom
     toolName: 'updateSettings',
     args: settings,
     description: 'Change settings',
-    changes: Object.entries(settings).map(([k, v]) => `${SETTING_WORDS[k] ?? k}: ${settingWords(v)}`),
+    changes: Object.entries(settings).map(([k, v]) => `${SETTING_WORDS[k] ?? k}: ${settingValue(v)}`),
   };
 }
 
@@ -1839,7 +1809,7 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       const notSaved = profile
         ? Object.entries(args).filter(([k, v]) => JSON.stringify(profile[k]) !== JSON.stringify(v)).map(([k]) => SETTING_WORDS[k] ?? k)
         : [];
-      const saved = Object.entries(args).map(([k, v]) => `${SETTING_WORDS[k] ?? k}: ${settingWords(v)}`);
+      const saved = Object.entries(args).map(([k, v]) => `${SETTING_WORDS[k] ?? k}: ${settingValue(v)}`);
       return outcome(
         notSaved.length === 0,
         notSaved.length === 0 ? `Settings saved. ${saved.join('; ')}.` : `Some settings didn't save: ${notSaved.join(', ')}.`,

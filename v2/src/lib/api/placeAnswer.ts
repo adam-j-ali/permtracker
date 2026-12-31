@@ -14,7 +14,7 @@ import { FAMILY_FORMS, placeStepsOf } from "@/lib/formSteps";
 import { captureError } from "@/lib/sentry";
 import { placeName, stepsAt, type PlaceRow, type StepAt } from "@/lib/stepPlaces";
 import { ALL_FIELD_OFFICES, isCenter, officeCode, officeKey, officePlace, placeHref, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
-import { ALL_CENTERS_CODE } from "@/lib/serviceCenters";
+import { ALL_CENTERS_CODE, centerHref } from "@/lib/serviceCenters";
 import { formName, readStepTimes, readUscisProcessingTimes } from "./figureReads";
 import type { ReadResult } from "./reads";
 
@@ -88,7 +88,7 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
   const kinds: { kind: PlaceRow["kind"]; code: string }[] = office
     ? sourceCodes(office.code).flatMap((code) => [{ kind: "office" as const, code }, ...(isCenter(office) ? [{ kind: "center" as const, code }] : [])])
     : [{ kind: "post", code: (found as { post: string }).post }];
-  const page = office ? placeHref(office.code) : placeName("post", kinds[0]!.code).href;
+  const page = office ? (centerHref(office.code) ?? placeHref(office.code)) : placeName("post", kinds[0]!.code).href;
 
   let asOf = "";
   const reported = await part<Part>("people's reports", async () => {
@@ -99,7 +99,8 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
     const seen = new Set<string>();
     const steps = kinds
       .flatMap((k) => stepsAt(stored, k, basis))
-      .filter((s) => (!wanted || wanted.has(s.id)) && !seen.has(s.id) && seen.add(s.id));
+      // Two groups of petitions can time the same step under one label: it's said once.
+      .filter((s) => (!wanted || wanted.has(s.id)) && !seen.has(s.label) && seen.add(s.label));
     if (steps.length === 0) return null;
     return {
       source: REPORTS,

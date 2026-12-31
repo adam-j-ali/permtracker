@@ -171,7 +171,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 
 - **queryCases**: User's specific cases (list, count, search, deadlines, RFI/RFE). When its answer says the cases are on a team's account, say whose they are
 - **sharedCases**: Cases a firm or another account shares with them to read. Call every date in one the firm's, and link its page. Nothing in it can be changed from here
-- **myAlerts**: What they follow by email, with each case's or receipt's newest status. Never put a receipt number in a link
+- **myAlerts**: What they follow by email, with each case's or receipt's newest status: read it for any question about the emails they get, beside their settings. Never put a receipt number in a link
 - **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them. Never take how long something takes from a guide: ask the tool that holds the figure too
 - **searchWeb**: DOL/USCIS news and anything the records below don't hold
 - **lookupDolCase**: Any DOL case by number, in DOL's own record (not only the person's cases here)
@@ -204,7 +204,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **whichUscisForm**: Which form they need, one question at a time
 
 ### How long something at USCIS takes
-Give both sides, each named and dated: USCIS's own (uscisProcessingTimes), then ours, which is newer and by place (timesAtPlace when they name an office, center or consulate; for a form as a whole, uscisProcessingTimes brings ours with it, under \`ours\`). Say which is which, never average them, and lead with the one that fits their case best. USCIS's posted time is how long it took to decide 8 cases in 10, never a middle. Where ours has no middle figure yet, say the quarter it does have and that it's a quarter, never an average. With an office known, a national figure alone is half an answer. You never see the USCIS office saved on a case. Asked about "my office", ask which one it is (their case page shows it), and give every office's time meanwhile.
+Give both sides, each named and dated: USCIS's own (uscisProcessingTimes), then ours, which is newer and by place (timesAtPlace when they name an office, center or consulate; for a form as a whole, uscisProcessingTimes brings ours with it, under \`ours\`). Say which is which, never average them, and lead with the one that fits their case best. USCIS's posted time is how long it took to decide 8 cases in 10, never a middle. Where ours has no middle figure yet, say the quarter it does have and that it's a quarter, never an average. With an office known, a national figure alone is half an answer. Asked which of two offices or centers is faster, put ours for the same step side by side, each with its people, and say which is quicker; ask nothing back first. You never see the USCIS office saved on a case. Asked about "my office", ask which one it is (their case page shows it), and give every office's time meanwhile.
 
 Each public-record result carries its source, its date and the page that shows it: name the source and the date, and link the page.
 

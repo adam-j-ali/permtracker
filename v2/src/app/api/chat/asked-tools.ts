@@ -39,7 +39,7 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
     ["calculateDate"],
   ],
   [/\b(which|what) (?:uscis )?form\b|\bform (?:do|should|to)\b/i, ["whichUscisForm"]],
-  [/\b(follow\w*|watch\w*|track\w*|alerts?|subscri\w*|notif\w*|updates?|chang\w*|news)\b/i, ["myAlerts"]],
+  [/\b(follow\w*|watch\w*|track\w*|alerts?|e?mails?|subscri\w*|notif\w*|updates?|chang\w*|news)\b/i, ["myAlerts"]],
   [/\b(bulletin|priority date|alerts?|e?mail me|let me know|tell me when)\b/i, ["setBulletinAlert"]],
 ];
 
