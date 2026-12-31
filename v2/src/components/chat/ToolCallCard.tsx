@@ -23,7 +23,7 @@
  */
 
 import { motion } from 'motion/react';
-import { CheckCircleIcon, CircleNotchIcon, MagnifyingGlassIcon as Search, XCircleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CircleNotchIcon, MagnifyingGlassIcon as Search, WarningIcon, XCircleIcon } from "@phosphor-icons/react";
 import { cn } from '@/lib/utils';
 import { springConfig } from '@/lib/motion';
 import {
@@ -98,6 +98,9 @@ export function ToolCallCard({
 
   // Check if this tool was denied by the user (persisted as 'error' status with denied marker)
   const wasDenied = status === 'error' && isToolDenied(result);
+  // Some of a change saved: amber, as on its card, never the red of nothing saved.
+  const partly = status === 'error' && summarizeToolResult(tool, result) === 'Partly saved';
+  const failed = status === 'error' && !wasDenied && !partly;
 
   // A finished step is one line, what it did and what it found, with its inputs folded under it (the owner's call, Oct 31
   // 2026: a finished step's card was too small and cramped to read). A running step or one waiting for an OK keeps the full card.
@@ -113,7 +116,8 @@ export function ToolCallCard({
         className={cn(
           'group group/fold border-l-4 bg-card',
           status === 'success' && 'border-l-primary',
-          status === 'error' && !wasDenied && 'border-l-destructive',
+          failed && 'border-l-destructive',
+          partly && 'border-l-data-warn',
           wasDenied && 'border-l-muted-foreground opacity-60',
         )}
       >
@@ -124,13 +128,13 @@ export function ToolCallCard({
           <span className="min-w-0 flex-1 py-1.5 [overflow-wrap:anywhere]">
             <span className="font-medium">{(!wasDenied && TOOL_ROW_WORDS[tool]) || displayName}</span>
             {outcome ? (
-              <span className={cn(status === 'error' && !wasDenied ? 'text-destructive' : 'text-muted-foreground')} data-private>
+              <span className={cn(failed ? 'text-destructive' : partly ? 'text-data-warn-ink' : 'text-muted-foreground')} data-private>
                 {`: ${outcome}`}
               </span>
             ) : null}
           </span>{" "}
           <span className="flex size-4 flex-shrink-0 items-center justify-center">
-            <StatusIcon status={status} isDenied={wasDenied} />
+            {partly ? <WarningIcon aria-hidden="true" className="h-3.5 w-3.5 text-data-warn-ink" /> : <StatusIcon status={status} isDenied={wasDenied} />}
           </span>{" "}
           <FoldCaret className='size-4' />
         </summary>
