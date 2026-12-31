@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useRef } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { RingChart, RingFigure } from "@/components/data/RingChart";
@@ -160,13 +160,13 @@ function Row({
       </span>{" "}
       <div className="min-w-0">
         {r.linked ? (
-          <Link
+          <IntentLink
             href={entityHref("employer", r.slug)}
             // The name stands alone on its line above the bar, so on a phone it gets the tap floor.
             className="link text-base [overflow-wrap:anywhere] max-sm:inline-flex max-sm:min-h-11 max-sm:items-center lg:text-lg"
           >
             {r.name}
-          </Link>
+          </IntentLink>
         ) : (
           <span className="text-base font-bold [overflow-wrap:anywhere] lg:text-lg">{r.name}</span>
         )}{" "}

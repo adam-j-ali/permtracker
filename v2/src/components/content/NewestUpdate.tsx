@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BoldPicture, pictureGround } from "@/components/ui/bold-picture";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
@@ -19,9 +20,9 @@ export function NewestUpdate({ post }: { post: PostSummary }) {
         </div>{" "}
         <div className="flex flex-col items-start justify-center p-5 sm:p-8">
           <h2 id="newest-update" className={SECTION_TITLE}>
-            <Link href={`/changelog/${encodeURIComponent(slug)}`} className="hover-underline">
+            <IntentLink href={`/changelog/${encodeURIComponent(slug)}`} className="hover-underline">
               {keepWhole(meta.title)}
-            </Link>
+            </IntentLink>
           </h2>{" "}
           <p className="mt-3 max-w-xl text-base leading-relaxed text-soft" data-answer="">{keepWhole(meta.description)}</p>{" "}
           {meta.href && meta.action ? (

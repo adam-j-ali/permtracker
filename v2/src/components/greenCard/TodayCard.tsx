@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -75,9 +74,9 @@ export function TodayCard({ numbers, doNow, whose }: Pick<GreenCardHomeData, "nu
             </p>
           ) : null}{" "}
           <p className="text-base font-semibold">
-            <Link href={doNow.href} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={doNow.href} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{doNow.label}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         </>
       ) : null}

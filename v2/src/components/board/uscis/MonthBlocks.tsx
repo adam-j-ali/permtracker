@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Fragment, useState } from "react";
@@ -126,10 +125,10 @@ export function MonthBlocks({ packed, form, months, initial, monthHref }: MonthB
       )}{" "}
       {monthHref ? (
         <p className="mt-3">
-          <Link href={monthHref.replace("{month}", month.key)} className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+          <IntentLink href={monthHref.replace("{month}", month.key)} className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
             {keepWhole(`The ${form}s filed in ${month.label}, beside USCIS's own times`)}
             <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </div>

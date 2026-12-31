@@ -24,7 +24,7 @@ import { HereCard, RoadsCompare } from "./HowYouCompare";
 import { useHereBeside } from "@/hooks/useHereBeside";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { api } from "@convex/_generated/api";
 import { upperFirst } from "@convex/lib/format";
@@ -399,9 +399,9 @@ export function H1bCard({
               <div className="flex flex-wrap items-center justify-between gap-x-2 border-b-2 border-border">
                 <dt>LCA</dt>{" "}
                 <dd>
-                  <Link href={`/perm-case-status?case=${encodeURIComponent(lca)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
+                  <IntentLink href={`/perm-case-status?case=${encodeURIComponent(lca)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
                     {lca}
-                  </Link>
+                  </IntentLink>
                 </dd>
               </div>
             ) : null}{" "}
@@ -411,9 +411,9 @@ export function H1bCard({
                   <KeepWhole>I-129 receipt</KeepWhole>
                 </dt>{" "}
                 <dd>
-                  <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
+                  <IntentLink href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
                     {receipt}
-                  </Link>
+                  </IntentLink>
                 </dd>
               </div>
             ) : null}

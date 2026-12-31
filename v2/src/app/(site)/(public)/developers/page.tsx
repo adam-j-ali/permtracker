@@ -25,6 +25,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { API_LIVE_DAILY_CAP, API_PLANS, GRANTABLE_SCOPES, SCOPE_LABELS } from "@convex/lib/apiPlans";
 import { RETRY_DELAYS_MS, WEBHOOK_EVENTS, WEBHOOK_EVENT_LABELS } from "@convex/lib/webhookSign";
@@ -224,9 +225,9 @@ export default function DevelopersPage() {
       body: (
         <>
           Sign in, then{" "}
-          <Link href="/settings?tab=api-keys" className="font-bold link">
+          <IntentLink href="/settings?tab=api-keys" className="font-bold link">
             Settings, API keys
-          </Link>
+          </IntentLink>
           . Free, no card. It&rsquo;s shown once.
         </>
       ),
@@ -281,9 +282,9 @@ export default function DevelopersPage() {
         <NextTool href="/settings?tab=api-keys">Get a free key</NextTool>{" "}
         <p className="mt-3 text-base text-soft">
           For Claude, ChatGPT or Cursor, use the{" "}
-          <Link href="/developers/mcp" className="link inline-block py-2.5">
+          <IntentLink href="/developers/mcp" className="link inline-block py-2.5">
             Immigration MCP server
-          </Link>
+          </IntentLink>
           .
         </p>
       </header>

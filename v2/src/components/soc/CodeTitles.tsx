@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
@@ -97,9 +96,9 @@ export async function CodeTitles({ code, className }: { code: string | null | un
         </p>
       ) : null}{" "}
       <p className="mt-4 text-base">
-        <Link href="/soc-codes" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/soc-codes" className="link inline-flex min-h-11 items-center">
           Not sure it&apos;s your job&apos;s code? Look a title up
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

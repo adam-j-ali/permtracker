@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { OnetCredit } from "@/components/reference/OnetCredit";
@@ -30,11 +30,11 @@ function Card({ code, summary, total, top, pay }: { code: TitleCode; summary: Co
         <span className="shrink-0 font-mono text-base font-bold tabular-nums">{formatShareOf(code.filings, total)}</span>
       </div>{" "}
       <h3 className="mt-2 font-heading text-xl font-bold leading-snug">
-        <Link href={codeHref(code.soc, code.slug)} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={codeHref(code.soc, code.slug)} className="link inline-flex min-h-11 items-center">
           <span>
             <span className="whitespace-nowrap font-mono">{code.soc}</span> {code.codeTitle}
           </span>
-        </Link>
+        </IntentLink>
       </h3>{" "}
       {summary.tasks.length ? null : <p className="mt-3 text-base leading-relaxed">{keepWhole(summary.description)}</p>}{" "}
       {summary.tasks.length ? (

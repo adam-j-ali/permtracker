@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -64,9 +64,9 @@ export function ReachedMonthCard({
       ) : null}{" "}
       {blocks ? (
         <p className="mt-2 text-base">
-          <Link href={`/uscis-receipt-blocks/${blocks[0]}#form=${form}`} className="link font-bold inline-flex min-h-11 items-center">
+          <IntentLink href={`/uscis-receipt-blocks/${blocks[0]}#form=${form}`} className="link font-bold inline-flex min-h-11 items-center">
             {blocks[0] === blocks[1] ? `Its block, ${blocks[0]}` : `Its blocks, ${blocks[0]} to ${blocks[1]}`}
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </>

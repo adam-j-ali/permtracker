@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { CheckCircleIcon, DesktopIcon, DeviceMobileIcon, InfoIcon } from "@phosphor-icons/react";
 
@@ -124,9 +123,9 @@ function Body({
       <p className="text-base leading-relaxed">
         <span className="font-bold">In {guide.browser}:</span> {guide.short}
       </p>{" "}
-      <Link href={stepsHref(deviceOf(view.guide))} className="link mt-2 inline-flex min-h-11 items-center font-bold">
+      <IntentLink href={stepsHref(deviceOf(view.guide))} className="link mt-2 inline-flex min-h-11 items-center font-bold">
         Each step, with pictures
-      </Link>
+      </IntentLink>
     </>
   );
 }

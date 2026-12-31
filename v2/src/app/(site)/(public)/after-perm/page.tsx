@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowRightIcon,
@@ -189,9 +188,9 @@ function TrackerLink({ form }: { form: string }) {
   const href = trackerHref(form);
   return href ? (
     <p className="mt-3">
-      <Link href={href} className="link inline-flex min-h-11 items-center text-base font-bold">
+      <IntentLink href={href} className="link inline-flex min-h-11 items-center text-base font-bold">
         <KeepWhole>{`${form} case status`}</KeepWhole>
-      </Link>
+      </IntentLink>
     </p>
   ) : null;
 }

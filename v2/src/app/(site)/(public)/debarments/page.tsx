@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SectionFold } from "@/components/ui/section-fold";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { MoreText } from "@/components/data/MoreText";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ScalesIcon } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
 import { DateTimeline } from "@/components/data/DateTimeline";
@@ -177,7 +177,7 @@ export default async function DebarmentsPage() {
             event="answer_line_shared"
           />
           </PhoneFold>{" "}
-          <Link
+          <IntentLink
             href="/debarments/settlements"
             className="mt-6 flex max-w-3xl items-start gap-3 border-2 border-border bg-tint p-4 hover:bg-sage focus-visible:ring-2 focus-visible:ring-primary"
           >
@@ -188,7 +188,7 @@ export default async function DebarmentsPage() {
                 {`${totals.settlements} Justice Department settlements with visa sponsors since ${shortDate(totals.first)}, and the Cloudera agreement to file no PERM for 24 months, each beside DOL's record for the company.`}
               </span>
             </span>
-          </Link>{" "}
+          </IntentLink>{" "}
           <DebarmentBrowser
             rows={all.map((d) => ({ ...d, phase: phase(d, today) }))}
             sections={ORDER.map((program) => ({

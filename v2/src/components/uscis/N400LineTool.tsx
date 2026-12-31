@@ -6,7 +6,7 @@
  * put in the address.
  */
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useCallback, useId, useMemo, useState } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
@@ -138,9 +138,9 @@ export function N400LineTool({ counts, office, follow }: {
         </div>{" "}
         {slug ? (
           <p className="mt-4">
-            <Link href={`${N400_OFFICES_PATH}?office=${slug}#two-offices`} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={`${N400_OFFICES_PATH}?office=${slug}#two-offices`} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{"Compare this N-400 processing time with another field office"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}
       </div>{" "}

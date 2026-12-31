@@ -9,7 +9,7 @@
  * record is left out.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CheckCircleIcon, QuestionIcon, WarningCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { LiveTag } from "@/components/data/LiveTag";
@@ -168,14 +168,14 @@ export default async function StatusPage() {
       <nav aria-label="Related pages" className="mt-12 border-t-2 border-border pt-4">
         <ul className="flex flex-wrap gap-x-6 gap-y-1 text-base">
           <li>
-            <Link href="/methodology#source-status" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/methodology#source-status" className="link inline-flex min-h-11 items-center">
               How each source is counted
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/developers" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/developers" className="link inline-flex min-h-11 items-center">
               Immigration data API
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </nav>

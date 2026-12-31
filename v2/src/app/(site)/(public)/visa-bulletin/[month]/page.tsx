@@ -24,6 +24,7 @@ import { getUscisChartsFor } from "@/lib/uscisChartsFetch";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -374,13 +375,13 @@ export default async function BulletinMonthPage({
           Email me when my cutoff moves
         </a>{" "}
         {isNewest ? (
-          <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
             What the next bulletin usually does
-          </Link>
+          </IntentLink>
         ) : (
-          <Link href={`/visa-bulletin/${newestMonth}`} className="link inline-flex min-h-11 items-center">
+          <IntentLink href={`/visa-bulletin/${newestMonth}`} className="link inline-flex min-h-11 items-center">
             The newest bulletin, {bulletinMonthLabel(newestMonth)}
-          </Link>
+          </IntentLink>
         )}
       </p>{" "}
       <UscisChartNote charts={uscisCharts} month={month} only="employment" className="mt-6" />{" "}

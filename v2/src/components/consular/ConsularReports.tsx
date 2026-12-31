@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PhonePart } from "@/components/ui/phone-part";
 import { CalendarCheckIcon, ChatsCircleIcon, ClockCountdownIcon, FastForwardIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
@@ -203,9 +203,9 @@ export function ConsularReports({
   // On a computer a folded section's closed line carries the sentence, so it isn't printed again under it.
   const sparseLine = sparse ? <p className={cn("mt-2 max-w-3xl text-base leading-relaxed", foldOnWide && "sm:hidden")}>{sparse}</p> : null;
   const search = (
-    <Link href="/case-search?programs=consulate-reports" className="link mt-3 inline-flex min-h-11 items-center font-semibold">
+    <IntentLink href="/case-search?programs=consulate-reports" className="link mt-3 inline-flex min-h-11 items-center font-semibold">
       Search the interviews people posted in public, at every consulate
-    </Link>
+    </IntentLink>
   );
 
   const reports = (

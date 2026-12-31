@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Metadata } from "next";
 
 import { FactRows } from "@/components/data/FactRows";
@@ -141,9 +141,9 @@ export default function CapGapCalculatorPage() {
           ).
         </p>{" "}
         <p className="mt-4 text-base">
-          <Link href="/signup?side=waiting" className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href="/signup?side=waiting" className="link inline-flex min-h-11 items-center font-semibold">
             <KeepWhole>{"Keep your OPT and H-1B dates on a free road"}</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       </section>{" "}
       <section id="opt-days" aria-labelledby="optdays-h" className="mt-14">

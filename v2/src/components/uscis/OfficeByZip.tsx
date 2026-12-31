@@ -6,7 +6,7 @@
  * three digits and reads the last two itself, and analytics reads nothing here.
  */
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import * as React from "react";
 
 import { OWN_CLICK_UNREAD } from "@/components/search/useOwnNumbers";
@@ -117,9 +117,9 @@ function Answer({ answer, group }: { answer: ZipAnswer; group: ZipGroup }) {
         <Fact fact={answer.family} name="a family-based I-485" words="I-485 figures for this office" />{" "}
         <li>
           Asylum office: {answer.asylum.label}.{" "}
-          <Link href={answer.asylum.href} className={LINK}>
+          <IntentLink href={answer.asylum.href} className={LINK}>
             Asylum office counts
-          </Link>
+          </IntentLink>
         </li>
       </ul>{" "}
       <p className="mt-2 text-sm text-muted-foreground">
@@ -140,9 +140,9 @@ function Fact({ fact, name, words }: { fact: ZipFact; name: "an N-400" | "a fami
     <li className="text-base">
       {fact.time ? keepWhole(`USCIS posts ${fact.time} for ${name} there.`) : null}{" "}
       {fact.href ? (
-        <Link href={fact.href} className={LINK}>
+        <IntentLink href={fact.href} className={LINK}>
           <KeepWhole>{words}</KeepWhole>
-        </Link>
+        </IntentLink>
       ) : null}
     </li>
   );

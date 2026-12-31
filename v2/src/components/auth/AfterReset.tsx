@@ -112,9 +112,9 @@ function StillOn({ left }: { left: Left }) {
             ))}
             {left.moreShared > 0 ? (
               <li>
-                <Link href="/cases" className={LINK}>
+                <IntentLink href="/cases" className={LINK}>
                   {`${left.moreShared} more in your cases`}
-                </Link>
+                </IntentLink>
               </li>
             ) : null}
           </ul>

@@ -320,14 +320,14 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           ) : null}{" "}
           {coverage.every && forms.length ? (
             <p className="text-base">
-              <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
+              <IntentLink href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></IntentLink>
             </p>
           ) : null}{" "}
           {forms.some((f) => f.form === "I-485") ? (
             <p className="text-base">
-              <Link href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Each field office's posted I-485 time"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </p>
           ) : null}{" "}
           <BlockFollowAndCheck block={block} again={coverage.every} source="uscis-block-page" />
@@ -388,7 +388,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                     {coverage.every ? null : " Numbers people typed in don't count toward the shares."}
                   </p>{" "}
                   <p className="mt-3 text-base">
-                    <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
+                    <IntentLink href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></IntentLink>
                   </p>
                 </div>
               </div>
@@ -455,9 +455,9 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             ) : forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
               <p className="mt-4 max-w-2xl text-base leading-relaxed">
                 {keepWhole("Is your case part of a green card? Share your dates, with no account and no case number, so others can see how long each step took.")}{" "}
-                <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={shareTimelineHref()} className="link inline-flex min-h-11 items-center">
                   Add my dates
-                </Link>
+                </IntentLink>
               </p>
             ) : null}
           </section>
@@ -486,7 +486,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 : "Each case counted at its newest status."}
             </p>{" "}
             <p className="mt-3 text-base">
-              <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
+              <IntentLink href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></IntentLink>
             </p>
           </div>
         </section>

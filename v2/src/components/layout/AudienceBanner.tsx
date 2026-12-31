@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useMutation, useQuery } from "convex/react";
 import { CircleNotchIcon, UserCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
@@ -85,9 +85,9 @@ export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void
               )}
               Yes, my own case
             </button>{" "}
-            <Link href="/settings#role" className="link inline-flex min-h-11 items-center text-sm font-semibold">
+            <IntentLink href="/settings#role" className="link inline-flex min-h-11 items-center text-sm font-semibold">
               I file cases
-            </Link>
+            </IntentLink>
           </div>
         </div>{" "}
         <button

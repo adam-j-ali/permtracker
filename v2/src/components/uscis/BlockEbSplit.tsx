@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { RingChart, RingFigure } from "@/components/data/RingChart";
@@ -30,9 +30,9 @@ export function BlockEbSplit({
   allApproved: number | null;
 }) {
   const officeLink = (
-    <Link href="/i485-by-field-office" className="link font-bold">
+    <IntentLink href="/i485-by-field-office" className="link font-bold">
       {"USCIS's own figures by field office"}
-    </Link>
+    </IntentLink>
   );
   if (!ebSplitShown(split)) {
     return (

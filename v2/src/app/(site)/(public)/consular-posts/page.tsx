@@ -359,9 +359,9 @@ export default async function ConsularPostsPage() {
               State has published, or the months you pick at the top of the page. A post&apos;s page has its history.
             </p>{" "}
             <p className="text-base">
-              <Link href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">
+              <IntentLink href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">
                 Search immigrant visas by consulate, class and month
-              </Link>
+              </IntentLink>
             </p>
             <div className="mt-5">
               <SearchParamsBoundary>

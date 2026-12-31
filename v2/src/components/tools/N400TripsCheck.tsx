@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useMemo, useState } from "react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -67,9 +67,9 @@ export function N400TripsCheck({ path, filingOn, full = false }: { path: Natural
         counted ? <TripList trips={formTrips(done, counted.periodStart, filingOn)} filingOn={filingOn} /> : null
       ) : (
         <p className="mt-3 text-sm">
-          <Link href="/tools/n400-physical-presence" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/tools/n400-physical-presence" className="link inline-flex min-h-11 items-center">
             Paste your list and find the first day your trips allow
-          </Link>
+          </IntentLink>
         </p>
       )}
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useId, useState, type ReactNode } from "react";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
@@ -139,13 +139,13 @@ export function HereCard({ here, peers, headingAs: H, moved, whose }: { here: He
       ) : null}{" "}
       {peers && peers.rows.length > 1 ? <SourceRows rows={peers.rows} /> : null}{" "}
       <p className="mt-3 flex flex-wrap gap-x-6 text-sm">
-        <Link href="/timeline?view=steps" className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href="/timeline?view=steps" className="link inline-flex min-h-11 items-center font-semibold">
           Every step, compared
-        </Link>{" "}
+        </IntentLink>{" "}
         {peers ? (
-          <Link href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
             All the figures
-          </Link>
+          </IntentLink>
         ) : null}
       </p>
     </article>
@@ -189,9 +189,9 @@ function PeersCard({ peers, headingAs: H, moved, step }: { peers: HomePeers; hea
           ) : null}{" "}
           {peers.rows.length > 0 ? <SourceRows rows={peers.rows} /> : null}{" "}
           <p className="mt-3 text-sm">
-            <Link href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
               All the figures
-            </Link>
+            </IntentLink>
           </p>
         </div>
       </div>
@@ -260,7 +260,7 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
         </Fragment>
       ))}{" "}
       <p className="mt-auto pt-3 text-sm">
-        <Link href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
           {p.href.startsWith("/cases/")
             ? "Your case's estimate, in full"
             : p.href === "/visa-bulletin"
@@ -268,7 +268,7 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
               : p.href.startsWith("/visa-bulletin/")
                 ? "This line in the visa bulletin"
                 : "Visa availability, in full"}
-        </Link>
+        </IntentLink>
       </p>
     </article>
   );

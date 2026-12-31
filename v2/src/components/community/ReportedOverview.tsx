@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -78,9 +77,9 @@ export function ReportedOverview({
         <div>
           <h3 className="font-heading text-lg font-bold">Where to see them</h3>{" "}
           <p className="mt-2 text-base">
-            <Link href="/uscis-processing-times/i-140#reported" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-processing-times/i-140#reported" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{`I-140s: ${formatInt(overview.i140s)} ${overview.i140s === 1 ? "case" : "cases"}, by category and premium processing`}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>{" "}
           <p className="mt-2 text-base text-soft">Each office&apos;s page lists its cases by the day each moved there.</p>{" "}
           <ul id="reported-offices" className="mt-1 text-base">

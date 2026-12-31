@@ -639,9 +639,9 @@ export default async function PermCaseStatusesPage() {
           <li>
             A status carries no date. Where an estimated decision window appears elsewhere on this site, it&apos;s graded
             against real decisions on{" "}
-            <Link href="/estimate-scorecard" className="link">
+            <IntentLink href="/estimate-scorecard" className="link">
               the estimate scorecard
-            </Link>
+            </IntentLink>
             .
           </li>
         </ul>

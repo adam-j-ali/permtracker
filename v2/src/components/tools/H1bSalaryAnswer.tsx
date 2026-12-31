@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { EmployerJobList, lcaListHref, yearsOf } from "@/components/entities/H1bJobWages";
 import { buttonVariants } from "@/components/ui/button";
@@ -122,9 +123,9 @@ export function H1bSalaryAnswer({ pick, employer, soc, jobTitle, state, fy, besi
         <Link href={lcaListHref(pair.slug, pair.soc)} className={buttonVariants()}>
           <KeepWhole>{"See these LCAs"}</KeepWhole>
         </Link>{" "}
-        <Link href={entityHref("employer", pair.slug)} className="link inline-flex min-h-11 items-center text-base">
+        <IntentLink href={entityHref("employer", pair.slug)} className="link inline-flex min-h-11 items-center text-base">
           {keepWhole(`Every filing by ${pair.name}`)}
-        </Link>
+        </IntentLink>
       </div>
     </section>
   );

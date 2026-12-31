@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
@@ -73,9 +72,9 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
           <KeepWhole>{words.does}</KeepWhole>
         </p>{" "}
         <p className="mt-1">
-          <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href="/uscis-case-status" className="link inline-flex min-h-11 items-center font-bold">
             Is your case here? Get an email when it changes
-          </Link>
+          </IntentLink>
         </p>{" "}
         <div className="mt-4">
           <ShareButtons title={place.name} url={path} />
@@ -113,13 +112,13 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
             </IntentLink>{" "}
           </Fragment>
         ))}
-        <Link href={INDEX} className="link mr-4 inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={INDEX} className="link mr-4 inline-flex min-h-11 items-center font-bold">
           Every office
-        </Link>{" "}
+        </IntentLink>{" "}
         {place.code === "SCD" ? (
-          <Link href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
             Which service center has your case
-          </Link>
+          </IntentLink>
         ) : null}
       </p>{" "}
       <DataProvenance datasets={["uscis-posted-times"]} />

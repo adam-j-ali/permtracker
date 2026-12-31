@@ -12,6 +12,7 @@
 import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -68,9 +69,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 /** A filter's choice: a link to the list with it picked, from the first page. */
 function Choice({ href, picked, children }: { href: string; picked: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} scroll={false} aria-current={picked ? "true" : undefined} className={choiceVariants({ on: picked })}>
+    <IntentLink href={href} scroll={false} aria-current={picked ? "true" : undefined} className={choiceVariants({ on: picked })}>
       {children}
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -143,12 +144,12 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
       <div className="pt-10 sm:pt-12" />
       <CrumbData path={`/uscis-receipt-blocks/${block}/numbers`} name="Receipt numbers checked" />{" "}
       <p className="text-base">
-        <Link href={`/uscis-receipt-blocks/${block}`} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={`/uscis-receipt-blocks/${block}`} className="link inline-flex min-h-11 items-center">
           {/* One span, so the link's flex row keeps the space between the two. */}
           <span>
             {isOne ? "Block" : "Receipts starting"} <span className="font-mono">{block}</span>
           </span>
-        </Link>
+        </IntentLink>
       </p>{" "}
       <header className="mt-3">
         <PagePicture name="queue" />{" "}

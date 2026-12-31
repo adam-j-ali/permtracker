@@ -18,6 +18,7 @@
 import type { Metadata } from "next";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BIGGEST_CLIENT_MIN_CASES, hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib/entityPayload";
 import { neutralPageEntry, scrubWithheldText } from "@/lib/privacy/withheld";
 import { firmAnswers } from "@/lib/firmAnswers";
@@ -626,9 +627,9 @@ export default async function AttorneyPage({
         dek={
           <>
             Among {formatInt(kindTotal)} firms.{" "}
-            <Link href={BASE} className="link">
+            <IntentLink href={BASE} className="link">
               The full ranking
-            </Link>
+            </IntentLink>
           </>
         }
       >
@@ -741,12 +742,12 @@ export default async function AttorneyPage({
                   The live tracker that does see pending cases records the
                   employer on each one and not the firm, so a firm&apos;s
                   current queue can&apos;t be broken out at all. The{" "}
-                  <Link
+                  <IntentLink
                     href="/perm-queue#wait"
                     className="link"
                   >
                     processing times page
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   shows where the queue stands overall.
                 </>
               ),
@@ -789,12 +790,12 @@ export default async function AttorneyPage({
                           ? "That’s a middle of a handful, and it moves entirely with which months those few cases were filed in."
                           : "DOL works one national queue, oldest first, whoever filed the case, so this says when the firm's cases were filed at least as much as anything about the firm."}{" "}
                         Where the queue stands today is on the{" "}
-                        <Link
+                        <IntentLink
                           href="/perm-queue#wait"
                           className="link"
                         >
                           processing times page
-                        </Link>
+                        </IntentLink>
                         .
                       </>
                     ),

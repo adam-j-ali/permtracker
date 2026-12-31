@@ -7,7 +7,7 @@
  * judge's years (packJudges in src/lib/eoirJudges.ts), so changing the year needs no request.
  */
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FilterableStatTable, type StatColumn } from "@/components/tools/FilterableStatTable";
 import { Label } from "@/components/ui/label";
@@ -29,9 +29,9 @@ const COLUMNS: StatColumn<JudgeTableRow>[] = [
     label: "Judge",
     sortValue: (r) => r.name,
     render: (r) => (
-      <Link href={r.href} className="link font-semibold">
+      <IntentLink href={r.href} className="link font-semibold">
         {r.name}
-      </Link>
+      </IntentLink>
     ),
   },
   { key: "court", label: "Court", sortValue: (r) => r.court, render: (r) => r.court, fold: true },

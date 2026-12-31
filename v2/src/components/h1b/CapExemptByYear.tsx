@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows } from "@/components/data/BarRows";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -30,9 +30,9 @@ function abbr(ym: string): string {
 
 function employerName(r: CapExemptRow, className = "link py-3 sm:py-0") {
   return r.linked ? (
-    <Link href={`/perm-employers/${r.slug}`} className={className}>
+    <IntentLink href={`/perm-employers/${r.slug}`} className={className}>
       {r.name}
-    </Link>
+    </IntentLink>
   ) : (
     r.name
   );

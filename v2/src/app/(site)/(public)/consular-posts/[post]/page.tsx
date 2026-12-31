@@ -16,6 +16,7 @@ import { consulateKey } from "@convex/lib/monthAlerts";
 import { consulateFollow } from "@/lib/monthFollow";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowSquareOutIcon, BriefcaseIcon, HeartIcon, MegaphoneSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
@@ -315,9 +316,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         </div>{" "}
         {countryWaits ? (
           <p className="mt-3">
-            <Link href={countryWaits.href} className="link inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={countryWaits.href} className="link inline-flex min-h-11 items-center font-semibold">
               {`Visitor, student and work visa waits in ${theCountry(countryWaits.country)}`}
-            </Link>
+            </IntentLink>
           </p>
         ) : null}
       </header>
@@ -426,9 +427,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
 
       {charted && searchOn() && post.listed && onlyName(post.listed, index.posts.flatMap((p) => (p.listed ? [p.listed] : []))) ? (
         <p className="mt-3">
-          <Link href={searchRows("iv-scheduling", { post: post.listed })} prefetch={false} className="link inline-flex min-h-11 items-center text-base font-semibold">
+          <IntentLink href={searchRows("iv-scheduling", { post: post.listed })} prefetch={false} className="link inline-flex min-h-11 items-center text-base font-semibold">
             {`See rows: every scheduling update for ${post.name}`}
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
 
@@ -547,9 +548,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 </StepFrame>
               </ShareFirstGate>{" "}
               <p className="mt-3">
-                <Link href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
+                <IntentLink href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
                   {`Add your dates at ${post.name}`}
-                </Link>
+                </IntentLink>
               </p>{" "}
               <FinePrint summary="Why every consulate's figures, and how they're counted" className="mt-3">
                 <p>

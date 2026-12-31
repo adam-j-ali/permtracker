@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { FoldCaret } from "@/components/data/Fold";
@@ -84,9 +83,9 @@ export function BlockStatusKey({ mixes, links }: { mixes: readonly BlockMix[]; l
         </>
       ) : null}{" "}
       <p className="mt-2 text-base">
-        <Link href="/uscis-case-statuses" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/uscis-case-statuses" className="link inline-flex min-h-11 items-center">
           Every USCIS status, explained
-        </Link>
+        </IntentLink>
       </p>
     </details>
   );

@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaretDownIcon, CaretRightIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 
@@ -145,9 +146,9 @@ function Step({ s, first, alone, note, facts }: { s: HomeNextStep; first: boolea
         <p className="font-heading text-lg font-bold leading-snug">
           {s.href ? (
             // The tap target keeps its 44px; the negative margin keeps the step's lines as close as the others.
-            <Link href={s.href} className="link -my-2.5 inline-flex min-h-11 items-center">
+            <IntentLink href={s.href} className="link -my-2.5 inline-flex min-h-11 items-center">
               <KeepWhole>{s.label}</KeepWhole>
-            </Link>
+            </IntentLink>
           ) : (
             <KeepWhole>{s.label}</KeepWhole>
           )}

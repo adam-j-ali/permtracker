@@ -1,6 +1,6 @@
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Icon } from "@phosphor-icons/react";
 import { ClipboardTextIcon, FilesIcon, PlantIcon, RocketLaunchIcon, SunIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
@@ -107,9 +107,9 @@ function money(v: number | null): string {
 
 function jobName(j: BrightJob, className = "link py-3 sm:py-0") {
   return j.permSlug ? (
-    <Link href={`/perm-wages/${j.permSlug}`} className={className}>
+    <IntentLink href={`/perm-wages/${j.permSlug}`} className={className}>
       {keepWhole(j.title)}
-    </Link>
+    </IntentLink>
   ) : (
     j.title
   );
@@ -323,18 +323,18 @@ export default async function Page() {
       </FinePrint>{" "}
       <OnetCredit version={onet.version} note="Bright Outlook occupations grouped by SOC code" className="mt-6" compact />{" "}
       <nav aria-label="Related" className="mt-8 flex flex-wrap gap-x-6 text-base">
-        <Link href="/perm-wages" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/perm-wages" className="link inline-flex min-h-11 items-center">
           PERM wages by job
-        </Link>{" "}
-        <Link href="/soc-codes" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/soc-codes" className="link inline-flex min-h-11 items-center">
           Find a SOC code
-        </Link>{" "}
-        <Link href="/lca-wages" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/lca-wages" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"H-1B salaries"}</KeepWhole>
-        </Link>{" "}
-        <Link href="/h1b-employers" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/h1b-employers" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"Top H-1B employers"}</KeepWhole>
-        </Link>
+        </IntentLink>
       </nav>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>

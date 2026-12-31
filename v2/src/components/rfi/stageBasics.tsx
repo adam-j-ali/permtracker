@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { BasicsEntry } from "@/components/data/PageBasics";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -85,9 +85,9 @@ export function stageBasics(f: StageBasicsFigures): BasicsEntry[] {
       <>
         DOL&apos;s own <a href="https://flag.dol.gov/case-status-search" className="link" target="_blank" rel="noopener noreferrer">case-status search</a>{" "}
         shows a case&apos;s status today. To hear the day it changes instead of checking, enter the case number in{" "}
-        <Link href="/perm-case-status" className="link">
+        <IntentLink href="/perm-case-status" className="link">
           PERM Tracker&apos;s case lookup
-        </Link>{" "}
+        </IntentLink>{" "}
         and turn on an alert: one free email when DOL moves it.
       </>
     ),

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { cache, Fragment } from "react";
 
 import { SocCodeText } from "@/components/data/SocCodeText";
@@ -90,9 +91,9 @@ export async function CodeIntro({ code, shown, name, url }: { code: string; show
     ...(description ? { description } : {}),
   };
   const codeLink = (soc2: string, label: string, slug: string | null) => (
-    <Link href={codeHref(soc2, slug)} className="link">
+    <IntentLink href={codeHref(soc2, slug)} className="link">
       <span className="whitespace-nowrap font-mono">{soc2}</span> {keepWhole(label)}
-    </Link>
+    </IntentLink>
   );
   return (
     <section id="code" aria-labelledby="code-title" className="mt-10 scroll-mt-14">

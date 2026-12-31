@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows } from "@/components/data/BarRows";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
@@ -117,7 +117,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
         />{" "}
         {now.page ? (
           <p className="mt-2 text-base">
-            <Link href={`${now.page}?${FILED_PARAM}=${mine.month}#sample`} className="link inline-flex min-h-11 items-center font-semibold">{`When the ${now.form}s filed in ${month(mine.month)} are decided`}</Link>
+            <IntentLink href={`${now.page}?${FILED_PARAM}=${mine.month}#sample`} className="link inline-flex min-h-11 items-center font-semibold">{`When the ${now.form}s filed in ${month(mine.month)} are decided`}</IntentLink>
           </p>
         ) : null}
       </section>{" "}

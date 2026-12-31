@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BriefcaseIcon, BuildingOfficeIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -107,9 +108,9 @@ export function WorkVisasView({
         month State has posted.
       </p>{" "}
       <p className="mt-2 text-base">
-        <Link href={VISA_TIMES_PAGE.href} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={VISA_TIMES_PAGE.href} className="link inline-flex min-h-11 items-center">
           How long USCIS takes with each visa&apos;s petition
-        </Link>
+        </IntentLink>
       </p>{" "}
       {controls}
       <FigureRow className="mt-6">

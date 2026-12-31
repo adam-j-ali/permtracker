@@ -5,7 +5,7 @@
  */
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CalendarBlankIcon, FlagIcon, MapPinIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { FactRows } from "@/components/data/FactRows";
@@ -283,17 +283,17 @@ export default async function BorderEncountersPage() {
             {
               label: "The word",
               body: (
-                <Link href="/blog/what-counts-as-a-border-encounter" className="link">
+                <IntentLink href="/blog/what-counts-as-a-border-encounter" className="link">
                   What counts as a border encounter
-                </Link>
+                </IntentLink>
               ),
             },
             {
               label: "Waits now",
               body: (
-                <Link href="/border-wait-times" className="link">
+                <IntentLink href="/border-wait-times" className="link">
                   How long the wait is at each land crossing
-                </Link>
+                </IntentLink>
               ),
             },
             { label: "Updates", body: "Each file covers four fiscal years, and CBP revises a year until it closes. Each year here comes from the newest file that covers it." },
@@ -301,13 +301,13 @@ export default async function BorderEncountersPage() {
               label: "What happens next",
               body: (
                 <>
-                  <Link href={ICE_DETENTION_PATH} className="link">
+                  <IntentLink href={ICE_DETENTION_PATH} className="link">
                     People held by ICE
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   and{" "}
-                  <Link href="/immigration-courts" className="link">
+                  <IntentLink href="/immigration-courts" className="link">
                     their cases before a judge
-                  </Link>
+                  </IntentLink>
                   .
                 </>
               ),

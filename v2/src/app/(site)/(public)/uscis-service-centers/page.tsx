@@ -5,7 +5,6 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
@@ -240,15 +239,15 @@ export default async function ServiceCentersPage() {
       </section>{" "}
 
       <p className="mt-8 flex flex-wrap gap-x-6 text-base">
-        <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href="/uscis-processing-times" className="link inline-flex min-h-11 items-center font-bold">
           Processing times by form
-        </Link>{" "}
-        <Link href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
           <KeepWhole>{"The I-485 by field office"}</KeepWhole>
-        </Link>{" "}
-        <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+        </IntentLink>{" "}
+        <IntentLink href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
           Receipt blocks
-        </Link>
+        </IntentLink>
       </p>{" "}
       <div className="mt-4">
         <ShareButtons title={TITLE} url={SERVICE_CENTERS_PATH} />

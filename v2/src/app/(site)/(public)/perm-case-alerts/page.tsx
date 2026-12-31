@@ -11,6 +11,7 @@ import {
   NewspaperIcon,
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -259,9 +260,9 @@ export default function Page() {
         </div>
       </PageSection>{" "}
       <p className="mt-14 text-base">
-        <Link href="/guides/tracking-a-case-without-an-account" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/guides/tracking-a-case-without-an-account" className="link inline-flex min-h-11 items-center">
           Guide: tracking a case without an account
-        </Link>
+        </IntentLink>
       </p>{" "}
       <p className="mt-2 text-base">
         Weighing alerts from more than one tracker?{" "}

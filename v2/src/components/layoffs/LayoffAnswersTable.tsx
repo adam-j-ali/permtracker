@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useMemo } from "react";
 
 import { FilterableStatTable, type CsvSpec, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
@@ -23,9 +23,9 @@ const COLUMNS: StatColumn<LayoffEmployer>[] = [
     sortValue: (r) => r.name,
     render: (r) =>
       r.slug ? (
-        <Link href={entityHref("employer", r.slug)} className="link">
+        <IntentLink href={entityHref("employer", r.slug)} className="link">
           {r.name}
-        </Link>
+        </IntentLink>
       ) : (
         <span className="font-bold">{r.name}</span>
       ),

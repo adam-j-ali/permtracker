@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -54,9 +54,9 @@ function Banner() {
           <span>It applies to you only once you accept it.</span>
         </p>{" "}
         <div className="flex flex-shrink-0 items-center gap-3">
-          <Link href="/privacy#changes-to-this-policy" className="link inline-flex min-h-11 items-center text-sm font-bold">
+          <IntentLink href="/privacy#changes-to-this-policy" className="link inline-flex min-h-11 items-center text-sm font-bold">
             Read what changed
-          </Link>{" "}
+          </IntentLink>{" "}
           <Button size="sm" onClick={handleAccept} disabled={busy}>
             Accept
           </Button>

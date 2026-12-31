@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowDownIcon, ArrowRightIcon, BellSimpleIcon, CalculatorIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 
@@ -48,10 +47,10 @@ function OtherWaysIn({ month }: { month: string | null }) {
     <ul className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap print:hidden">
       {month ? (
         <li>
-          <Link href={month} className={way}>
+          <IntentLink href={month} className={way}>
             <BellSimpleIcon className="size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />
             <span>No number? Email me when DOL reaches my month</span>
-          </Link>
+          </IntentLink>
         </li>
       ) : null}{" "}
       <li>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowDownIcon, ArrowUpIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
@@ -137,9 +138,9 @@ export function LaneAnswer({
                   </p>
                 ))}{" "}
                 <p>
-                  <Link href={place!.href} className="link inline-flex min-h-11 items-center font-semibold">
+                  <IntentLink href={place!.href} className="link inline-flex min-h-11 items-center font-semibold">
                     {place!.href.startsWith("/cases/") ? "Your case's estimate, in full" : "How the estimate works"}
-                  </Link>
+                  </IntentLink>
                 </p>
               </div>
             </Fold>

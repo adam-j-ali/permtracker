@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { CopyButton } from "@/components/ui/copy-button";
@@ -58,9 +58,9 @@ export function FirmSiteSection() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <CopyButton text={snippet} />{" "}
               <span className="text-base text-soft">the code for this checker, ready to paste</span>{" "}
-              <Link href="/badges#embeds" className={`ml-auto inline-flex min-h-11 items-center font-bold link`}>
+              <IntentLink href="/badges#embeds" className={`ml-auto inline-flex min-h-11 items-center font-bold link`}>
                 Every tool you can embed
-              </Link>
+              </IntentLink>
             </div>
           </div>{" "}
 
@@ -98,9 +98,9 @@ export function FirmSiteSection() {
               <span>It says &ldquo;Verified firm&rdquo; only after we&apos;ve confirmed the claim, and links to your record.</span>
             </p>{" "}
             <p className="mt-5 text-base">
-              <Link href="/perm-attorneys" className={`inline-flex min-h-11 items-center font-bold link`}>
+              <IntentLink href="/perm-attorneys" className={`inline-flex min-h-11 items-center font-bold link`}>
                 Find your firm
-              </Link>
+              </IntentLink>
             </p>
           </div>
         </div>

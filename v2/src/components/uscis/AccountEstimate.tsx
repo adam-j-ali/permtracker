@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -76,9 +76,9 @@ export function AccountEstimate({ estimate: e, today }: { estimate: PastedEstima
           </p>
         ) : null}{" "}
         {page ? (
-          <Link href={`/uscis-processing-times/${page.slug}`} className="link mt-2 inline-flex min-h-11 items-center text-base">
+          <IntentLink href={`/uscis-processing-times/${page.slug}`} className="link mt-2 inline-flex min-h-11 items-center text-base">
             {keepWhole(`How long the ${page.form} has really taken`)}
-          </Link>
+          </IntentLink>
         ) : null}
       </div>
     </div>

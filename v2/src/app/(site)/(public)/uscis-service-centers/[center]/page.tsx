@@ -265,9 +265,9 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
         <PageSection id="i485" title={<KeepWhole>{"I-485s at this center"}</KeepWhole>}>
           <p className="max-w-3xl text-base leading-relaxed">{keepWhole(i485)}</p>{" "}
           <p className="mt-2">
-            <Link href={officeHref(center.code)!} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={officeHref(center.code)!} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{"Its I-485s quarter by quarter"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         </PageSection>
       ) : null}{" "}
@@ -295,9 +295,9 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
           .
         </p>{" "}
         <p className="mt-2">
-          <Link href="/premium-processing" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/premium-processing" className="link inline-flex min-h-11 items-center">
             Premium processing and when its clock ends
-          </Link>
+          </IntentLink>
         </p>
       </PageSection>{" "}
 
@@ -319,9 +319,9 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
             </IntentLink>{" "}
           </Fragment>
         ))}
-        <Link href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
           Which center has your case
-        </Link>
+        </IntentLink>
       </p>{" "}
       <DataProvenance datasets={[...DATASETS]} />
     </div>

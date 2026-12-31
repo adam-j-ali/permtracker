@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NextTool } from "@/components/tools/NextTool";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BriefcaseIcon, CurrencyDollarIcon, ProhibitIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -184,9 +185,9 @@ export default async function SettlementsPage() {
           </p>
         </FinePrint>{" "}
         <p className="mt-4 text-base">
-        <Link href="/guides/employer-barred-from-perm" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/guides/employer-barred-from-perm" className="link inline-flex min-h-11 items-center">
           Guide: when an employer is barred from PERM
-        </Link>
+        </IntentLink>
       </p>
       </section>
     </div>

@@ -5,7 +5,6 @@
  */
 import { Fragment } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ClockIcon, TimerIcon, UsersThreeIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
@@ -483,9 +482,9 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
         />
       </section>{" "}
       <p className="mt-8 text-base">
-        <Link href="/airport-wait-times" className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href="/airport-wait-times" className="link inline-flex min-h-11 items-center font-bold">
           {`All ${AIRPORTS.length} airports`}
-        </Link>
+        </IntentLink>
       </p>
     </>
   );

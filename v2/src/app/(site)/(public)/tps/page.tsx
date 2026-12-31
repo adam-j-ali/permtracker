@@ -3,6 +3,7 @@ import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { SectionFold } from "@/components/ui/section-fold";
 import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, type ReactNode } from "react";
 import { ArrowRightIcon, ArrowSquareOutIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
@@ -438,9 +439,9 @@ export default async function TpsPage() {
             ))}
           </div>{" "}
           <p className="mt-2 text-base">
-            <Link href="/policy-changes" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/policy-changes" className="link inline-flex min-h-11 items-center">
               Every immigration policy change, day by day
-            </Link>
+            </IntentLink>
           </p>
         </SectionFold>
         </section>
@@ -476,13 +477,13 @@ export default async function TpsPage() {
             {", read December 22, 2026.)"}
           </p>{" "}
           <p>
-            <Link href="/uscis-processing-times/i-821" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-processing-times/i-821" className="link inline-flex min-h-11 items-center">
               <KeepWhole>Every quarter of I-821 processing time and backlog</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
             <span className="block">
-              <Link href="/uscis-processing-times/i-821#sample" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/uscis-processing-times/i-821#sample" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>How far USCIS has got with I-821s, month by month</KeepWhole>
-              </Link>
+              </IntentLink>
             </span>
           </p>
         </div>

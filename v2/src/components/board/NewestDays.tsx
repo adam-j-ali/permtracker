@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { NewestDays as Days } from "@/lib/db/newestDays";
@@ -49,9 +49,9 @@ function Tile({ line, d }: { line: (typeof LINES)[number]; d: NewestDay }) {
         ))}
       </ul>{" "}
       {line.note ? <p className="mt-2 text-sm text-soft">{line.note}</p> : null}{" "}
-      <Link href={line.key === "uscis" ? `${line.href}?day=${d.day}` : line.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 font-bold">
+      <IntentLink href={line.key === "uscis" ? `${line.href}?day=${d.day}` : line.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 font-bold">
         <KeepWhole>{line.link}</KeepWhole>
-      </Link>
+      </IntentLink>
     </li>
   );
 }

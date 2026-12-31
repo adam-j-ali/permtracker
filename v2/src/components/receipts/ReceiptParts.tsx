@@ -9,6 +9,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useMutation } from "convex/react";
 import { BellRingingIcon, ClockIcon } from "@phosphor-icons/react";
 
@@ -202,9 +203,9 @@ export function ReceiptBlockSummary({ block, receipt }: { block: ReceiptBlockVie
           />
         </div>
       </details>{" "}
-      <Link href={href} onClick={() => rememberReceipt(receipt)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+      <IntentLink href={href} onClick={() => rememberReceipt(receipt)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
         Every case in {block.block}
-      </Link>
+      </IntentLink>
     </div>
   );
 }
@@ -262,9 +263,9 @@ export function ReceiptPanel({
           <KeepWhole>{formName(figures?.form ?? item.form)}</KeepWhole>
         </h3>{" "}
         {lookup ? (
-          <Link href={lookup} className="inline-flex min-h-11 items-center font-mono text-base underline underline-offset-4" data-private>
+          <IntentLink href={lookup} className="inline-flex min-h-11 items-center font-mono text-base underline underline-offset-4" data-private>
             {item.receipt}
-          </Link>
+          </IntentLink>
         ) : (
           <span className="font-mono text-base" data-private>{item.receipt}</span>
         )}

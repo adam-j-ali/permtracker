@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { NextTool } from "@/components/tools/NextTool";
 import { MoreText } from "@/components/data/MoreText";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
@@ -84,9 +83,9 @@ function FormRows({ row }: { row: FeeRow }) {
       <tr data-row={row.form} className="border-t-2 border-border align-top">
         <th scope="row" colSpan={general ? 1 : 3} className="pt-2 pr-3 text-left font-normal">
           {row.href ? (
-            <Link href={row.href} className="link inline-flex min-h-11 items-center text-lg font-bold">
+            <IntentLink href={row.href} className="link inline-flex min-h-11 items-center text-lg font-bold">
               <KeepWhole>{row.form}</KeepWhole>
-            </Link>
+            </IntentLink>
           ) : (
             <b className="text-lg">{keepWhole(row.form)}</b>
           )}{" "}

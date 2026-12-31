@@ -9,7 +9,6 @@ import { CrumbData } from "@/components/seo/CrumbData";
 import { courtRankWords } from "@/lib/courtAnswer";
 import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
@@ -360,16 +359,16 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
           ))}{" "}
           <li>
             {" "}
-            <Link href={APPEALS_PATH} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={APPEALS_PATH} className="link inline-flex min-h-11 items-center">
               How long an appeal of a judge&apos;s decision takes
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
             {" "}
-            <Link href={COURTS_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+            <IntentLink href={COURTS_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
               <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
               Every immigration court
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </nav>{" "}

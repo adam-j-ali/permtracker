@@ -597,24 +597,24 @@ export default async function I485ByFieldOfficePage() {
         <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href="/guides/fastest-field-office-eb-i485" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/guides/fastest-field-office-eb-i485" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"Which field office is fastest for an employment-based I-485"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/tools/i485-queue-position#i485-ahead" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/tools/i485-queue-position#i485-ahead" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"Your place in USCIS's I-485 inventory by priority date"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/guides/i485-vs-i485j-supplement-j" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/guides/i485-vs-i485j-supplement-j" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"I-485 and Supplement J, told apart"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/guides/i693-medical-exam" className="link">
+            <IntentLink href="/guides/i693-medical-exam" className="link">
               <KeepWhole>{"The I-693 medical exam every I-485 needs"}</KeepWhole>
-            </Link>
+            </IntentLink>
             , and{" "}
             <a
               href="https://www.uscis.gov/tools/find-a-civil-surgeon"

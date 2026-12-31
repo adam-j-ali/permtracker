@@ -3,6 +3,7 @@ import { NextTool } from "@/components/tools/NextTool";
 import { MoreText } from "@/components/data/MoreText";
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { longDate } from "@convex/lib/months";
 import { FILING_WINDOW_CLOSE_DAYS, FILING_WINDOW_WAIT_DAYS } from "@convex/lib/perm/constants";
@@ -292,24 +293,24 @@ export default async function PermRecruitmentPage() {
             <h2 id="more" className={SECTION_TITLE}>The rules, step by step</h2>{" "}
             <ul className="mt-3 space-y-1 text-base">
               <li>
-                <Link href="/guides/perm-recruitment-checklist" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/guides/perm-recruitment-checklist" className="link inline-flex min-h-11 items-center">
                   PERM recruitment requirements checklist
-                </Link>
+                </IntentLink>
               </li>{" "}
               <li>
-                <Link href="/guides/perm-sunday-ads-additional-recruitment-steps" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/guides/perm-sunday-ads-additional-recruitment-steps" className="link inline-flex min-h-11 items-center">
                   Sunday ads and additional recruitment steps
-                </Link>
+                </IntentLink>
               </li>{" "}
               <li>
-                <Link href="/guides/how-long-perm-recruitment-stays-valid" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/guides/how-long-perm-recruitment-stays-valid" className="link inline-flex min-h-11 items-center">
                   How long recruitment stays valid
-                </Link>
+                </IntentLink>
               </li>{" "}
               <li>
-                <Link href="/guides/perm-notice-of-filing-sample" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/guides/perm-notice-of-filing-sample" className="link inline-flex min-h-11 items-center">
                   The notice of filing, with a sample
-                </Link>
+                </IntentLink>
               </li>
             </ul>
           </section>

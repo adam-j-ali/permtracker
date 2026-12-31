@@ -1,7 +1,7 @@
 "use client";
 
 import { approvedShareOfDecisions } from "@convex/lib/approval";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
 import { formatInt } from "@/lib/format";
@@ -53,12 +53,12 @@ export function GroupIndexTable({
       label: "Name",
       sortValue: (r) => r.label,
       render: (r) => (
-        <Link
+        <IntentLink
           href={`${basePath}/${r.slug}`}
           className="link"
         >
           {keepWhole(r.label)}
-        </Link>
+        </IntentLink>
       ),
     },
     { key: "total", label: "Decisions", numeric: true, sortValue: (r) => r.total, render: (r) => formatInt(r.total) },

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,9 @@ export function NextTool({ href, onClick, children }: { href: string; onClick?: 
   return (
     <div data-next-step data-embed-hide className="mt-5 print:hidden">
       <Button asChild className="h-auto min-h-11 w-full whitespace-normal py-2 text-center sm:w-auto">
-        <Link href={href} onClick={onClick}>
+        <IntentLink href={href} onClick={onClick}>
           {children} <ArrowRightIcon aria-hidden="true" />
-        </Link>
+        </IntentLink>
       </Button>
     </div>
   );

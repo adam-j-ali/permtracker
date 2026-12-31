@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { CaveatFold } from "@/components/ui/note";
@@ -117,9 +117,9 @@ export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: Ste
         </ul>
       </CaveatFold>{" "}
       <p className="mt-4 text-base">
-        <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
           Check your own receipt
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

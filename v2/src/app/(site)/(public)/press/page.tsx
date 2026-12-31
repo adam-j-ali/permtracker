@@ -184,9 +184,9 @@ export default async function PressPage() {
             </p>{" "}
             <BarRows rows={rows} label="PERM cases on hold, by employer" className="mt-5" />
             <figcaption className="mt-5 text-base">
-              <Link href="/perm-employers/under-review" className={link}>
+              <IntentLink href="/perm-employers/under-review" className={link}>
                 Every employer, and the day DOL moved it
-              </Link>
+              </IntentLink>
             </figcaption>
           </figure>
         ) : null}
@@ -265,9 +265,9 @@ export default async function PressPage() {
           ))}
         </ul>{" "}
         <p className="mt-5 text-base">
-          <Link href="/open-data#figures" className={`${link} inline-flex min-h-11 items-center`}>
+          <IntentLink href="/open-data#figures" className={`${link} inline-flex min-h-11 items-center`}>
             Every dataset with the date it runs to
-          </Link>
+          </IntentLink>
         </p>
       </section>{" "}
 
@@ -296,9 +296,9 @@ export default async function PressPage() {
           ]}
         />{" "}
         <p className="mt-3 text-base">
-          <Link href="/methodology#uscis-sample" className={`${link} inline-flex min-h-11 items-center`}>
+          <IntentLink href="/methodology#uscis-sample" className={`${link} inline-flex min-h-11 items-center`}>
             How the sample works
-          </Link>
+          </IntentLink>
         </p>
       </section>
 
@@ -386,15 +386,15 @@ export default async function PressPage() {
           ))}
         </ul>{" "}
         <p className="mt-5 text-base">
-          <Link href="/methodology" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
+          <IntentLink href="/methodology" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
             How each figure is built
-          </Link>
+          </IntentLink>
           <span aria-hidden="true" className="mx-3 text-muted-foreground">
             {" / "}
           </span>
-          <Link href="/about" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
+          <IntentLink href="/about" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
             Who runs the site
-          </Link>
+          </IntentLink>
         </p>
       </section>
     </div>

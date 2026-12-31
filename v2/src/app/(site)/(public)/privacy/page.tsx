@@ -27,6 +27,7 @@ import { REMINDER_INVITES_PER_ACCOUNT } from "@convex/lib/alertBudgets";
 import { RECENT_SEARCHES_KEPT } from "@/lib/search/recentSearches";
 import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { EXTENSION_PRIORITY_PRIVACY_LINE, EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
 import { VISA_READING_PRIVACY_LINE } from "../../../../../extension/src/visa/policy";
@@ -3311,13 +3312,13 @@ export default function PrivacyPage() {
 
         {/* Back link */}
         <div className="mt-12 text-center">
-          <Link
+          <IntentLink
             href="/"
             className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline text-muted-foreground text-sm"
           >
             <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
             Back to Home
-          </Link>
+          </IntentLink>
         </div>
       </div>
     </div>

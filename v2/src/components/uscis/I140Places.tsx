@@ -157,9 +157,9 @@ export function StateI140({ rows, place, inPlace }: { rows: readonly I140PlaceRo
             These rows in the search, with a CSV
           </PendingLink>
         ) : null}{" "}
-        <Link href={`/tools/i140-trends#${I140_PLACES_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={`/tools/i140-trends#${I140_PLACES_ID}`} className="link inline-flex min-h-11 items-center font-bold">
           <KeepWhole>Every state and country of birth</KeepWhole>
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

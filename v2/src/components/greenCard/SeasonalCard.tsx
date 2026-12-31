@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaseActions } from "@/components/cases/CaseActions";
 import { VisaPetitionAnswer } from "@/components/cases/StepWindowAnswer";
 
@@ -69,9 +69,9 @@ export function SeasonalCard({
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
             <dt>Labor certification</dt>{" "}
             <dd>
-              <Link href={`/perm-case-status?case=${encodeURIComponent(number)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
+              <IntentLink href={`/perm-case-status?case=${encodeURIComponent(number)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
                 {number}
-              </Link>
+              </IntentLink>
             </dd>
           </div>
         ) : null}{" "}
@@ -79,9 +79,9 @@ export function SeasonalCard({
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
             <dt>Petition receipt</dt>{" "}
             <dd>
-              <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
+              <IntentLink href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
                 {receipt}
-              </Link>
+              </IntentLink>
             </dd>
           </div>
         ) : null}

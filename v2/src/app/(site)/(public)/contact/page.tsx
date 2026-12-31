@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import { ArrowLeftIcon, BugIcon, ChatTextIcon, EnvelopeIcon as Mail } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { ContactForm } from "./ContactForm";
 import { PATH as SPONSOR_FINDER_PATH } from "@/lib/sponsorFinder";
@@ -164,13 +165,13 @@ export default function ContactPage() {
 
       {/* Back link */}
       <div className="mt-10 text-center">
-        <Link
+        <IntentLink
           href="/"
           className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline text-muted-foreground text-sm"
         >
           <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
           Back to Home
-        </Link>
+        </IntentLink>
       </div>
     </div>
   );

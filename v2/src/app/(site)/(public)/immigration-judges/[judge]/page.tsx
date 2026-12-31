@@ -6,7 +6,6 @@
 import { NextTool } from "@/components/tools/NextTool";
 import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HandHeartIcon, ScalesIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
@@ -328,9 +327,9 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           {court ? (
             <li>
               {" "}
-              <Link href={courtHref(court)} className="link inline-flex min-h-11 items-center font-semibold">
+              <IntentLink href={courtHref(court)} className="link inline-flex min-h-11 items-center font-semibold">
                 {`The ${courtName} court's backlog`}
-              </Link>
+              </IntentLink>
             </li>
           ) : null}{" "}
           {colleagues.map((x) => (
@@ -343,16 +342,16 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           ))}{" "}
           <li>
             {" "}
-            <Link href={APPEALS_PATH} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={APPEALS_PATH} className="link inline-flex min-h-11 items-center">
               How long an appeal of a judge&apos;s decision takes
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
             {" "}
-            <Link href={JUDGES_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+            <IntentLink href={JUDGES_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
               <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
               Every immigration judge
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </nav>{" "}

@@ -531,9 +531,9 @@ export default async function ImmigrationAppealsPage() {
             </p>{" "}
             <Outcomes group={petitions} label="How visa petition appeals ended" of={{ kind: "visa_petition" }} fy={doc.fy} />{" "}
             <p className="mt-3 text-base">
-              <Link href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>How long USCIS takes with an I-130</KeepWhole>
-              </Link>
+              </IntentLink>
             </p>
             </PhoneFold>
           </div>

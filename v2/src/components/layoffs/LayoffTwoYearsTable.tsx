@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useEffect, useId, useState } from "react";
 
 import { SplitBar } from "@/components/data/FigureVisual";
@@ -29,9 +29,9 @@ const COLUMNS: StatColumn<TwoYearRow>[] = [
     sortValue: (r) => r[1],
     render: (r) =>
       r[0] ? (
-        <Link href={entityHref("employer", r[0])} className="link">
+        <IntentLink href={entityHref("employer", r[0])} className="link">
           {r[1]}
-        </Link>
+        </IntentLink>
       ) : (
         <span className="font-bold">{r[1]}</span>
       ),

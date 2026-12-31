@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState, useEffect, useRef } from "react";
@@ -225,7 +224,7 @@ export default function Header(): React.ReactElement {
       <div className="dark mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 text-foreground sm:px-8">
         {/* The same mark as the public header. The {" "} keeps the two words
             apart for anything that reads the page's text. */}
-        <Link
+        <IntentLink
           href="/dashboard"
           className="logo-link flex h-11 shrink-0 items-center gap-2 whitespace-nowrap font-heading text-xl font-bold text-foreground group/logo"
         >
@@ -237,7 +236,7 @@ export default function Header(): React.ReactElement {
           <span className="hover-underline">
             <span className="text-primary-text">PERM</span>{" "}<span className="logo-word">Tracker</span>
           </span>
-        </Link>
+        </IntentLink>
 
         <nav aria-label="App" className="flex items-center gap-1 xl:gap-4">
           <div data-tour="nav-links" className="hidden items-center lg:flex">

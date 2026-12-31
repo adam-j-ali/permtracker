@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
 import { STATE_BULLETIN_PAGE } from "@/lib/constants/officialPages";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -93,10 +93,10 @@ function Movement({ cell, name, href, page, lastMonth }: { cell: BoardCell | nul
   const rate = pace === null || pace < 0 ? "" : `, ${Math.round(pace * 120) / 10} months a year`;
   return (
     <>
-      <Link href={page} className="link inline-flex min-h-11 items-center font-mono">
+      <IntentLink href={page} className="link inline-flex min-h-11 items-center font-mono">
         <span className="sr-only">{`${name}: `}</span>
         {cutoffLabel(cell.latest)}
-      </Link>{" "}
+      </IntentLink>{" "}
       {year !== null ? (
         <span className="mt-1 block text-sm font-semibold">{`Past 12 months: ${yearWords(year)}`}</span>
       ) : null}{" "}
@@ -272,9 +272,9 @@ export default async function FamilyBulletinPage() {
             note="The cutoff a priority date has to be earlier than for the case to be approved."
           />{" "}
           <p className="mt-1">
-            <Link href={bulletinKindSearchHref("family")} className="link inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={bulletinKindSearchHref("family")} className="link inline-flex min-h-11 items-center font-semibold">
               Filter, sort and download every family cutoff
-            </Link>
+            </IntentLink>
           </p>{" "}
           {/* The next step for the reader's own line, right under the chart it watches. */}
           <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
@@ -332,13 +332,13 @@ export default async function FamilyBulletinPage() {
               label: "On other pages",
               body: (
                 <>
-                  <Link href="/tools/i485-queue-position#bulletin" className="link">
+                  <IntentLink href="/tools/i485-queue-position#bulletin" className="link">
                     The employment cutoffs, month by month
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   and{" "}
-                  <Link href="/visa-bulletin" className="link">
+                  <IntentLink href="/visa-bulletin" className="link">
                     the next bulletin
-                  </Link>
+                  </IntentLink>
                   . Each bulletin is read from the State Department&apos;s pages the day it appears.
                 </>
               ),

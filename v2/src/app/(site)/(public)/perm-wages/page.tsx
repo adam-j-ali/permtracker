@@ -21,6 +21,7 @@ import { Fragment } from "react";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -181,9 +182,9 @@ export default async function PermWagesPage() {
             footer={
               <>
                 Have an offer?{" "}
-                <Link href="/tools/compare-my-offer" className="link -my-3 inline-flex min-h-11 items-center">
+                <IntentLink href="/tools/compare-my-offer" className="link -my-3 inline-flex min-h-11 items-center">
                   See where it falls
-                </Link>
+                </IntentLink>
               </>
             }
           />
@@ -349,7 +350,7 @@ export default async function PermWagesPage() {
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Filings newer than DOL&apos;s last published file aren&apos;t in this table: DOL reports the occupation and the wage only when it publishes the decided case. Those cases are on the <Link href="/perm-cases#live" className="link">live list</Link>, by employer.
       </p>{" "}
-      <Link href="/blog/perm-salary-data-by-occupation" className="link mt-8 inline-flex min-h-11 items-center">{"How to explore PERM wages"}</Link>{" "}
+      <IntentLink href="/blog/perm-salary-data-by-occupation" className="link mt-8 inline-flex min-h-11 items-center">{"How to explore PERM wages"}</IntentLink>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

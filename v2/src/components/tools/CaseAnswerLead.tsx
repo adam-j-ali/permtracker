@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { MonthOutlook } from "@/components/uscis/MonthOutlook";
@@ -45,7 +46,7 @@ export function CaseAnswerLead({ lead, form, filed, office, officeHref }: {
       <div className="mt-4 max-w-3xl">
         <SpeedBars speeds={lead.line.speeds} from={lead.line.countedTo} label={`When N-400s filed that day in ${place} are decided, at three speeds`} />
       </div>{" "}
-      {href ? <Link href={href} className="link mt-2 inline-flex min-h-11 items-center font-semibold">{keepWhole(`How ${place} is doing with N-400s`)}</Link> : null}
+      {href ? <IntentLink href={href} className="link mt-2 inline-flex min-h-11 items-center font-semibold">{keepWhole(`How ${place} is doing with N-400s`)}</IntentLink> : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { TrendChip } from "@/components/data/FigureRow";
 import { NVC_YOURS_HREF, type NvcOwnDay } from "@/lib/nvcOwnDay";
@@ -12,9 +12,9 @@ export function NvcOwnMore({ own }: { own: NvcOwnDay }) {
           <span>{own.key === "cases" ? "Opening new cases:" : "Reviewing documents:"}</span> <TrendChip trend={own.trend} />
         </p>
       ) : null}{" "}
-      <Link href={NVC_YOURS_HREF} className="link inline-flex min-h-11 items-center font-semibold">
+      <IntentLink href={NVC_YOURS_HREF} className="link inline-flex min-h-11 items-center font-semibold">
         Try another day, and see every week
-      </Link>
+      </IntentLink>
     </>
   );
 }

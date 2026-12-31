@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { ReviewStage, StageRecord } from "@/lib/db/rfi";
 import {
@@ -154,12 +155,12 @@ function StageRow({
             /perm-queue is where it belongs. */}
         <span className="font-heading text-sm font-bold">
           {stageFromSlug(stageSlug(stage.status)) ? (
-            <Link
+            <IntentLink
               href={`/perm-rfi-audit/${stageSlug(stage.status)}`}
               className="link max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
             >
               {keepWhole(meta.label)}
-            </Link>
+            </IntentLink>
           ) : (
             meta.label
           )}

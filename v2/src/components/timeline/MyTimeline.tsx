@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { CaseVisaStatus } from "@/components/consular/CaseVisaStatus";
@@ -150,9 +150,9 @@ export function MyTimeline({
               </KeepWhole>
             </p>{" "}
             {caseId ? (
-              <Link href={`/cases/${caseId}`} className="link mt-2 inline-flex min-h-11 items-center gap-2 font-semibold">
+              <IntentLink href={`/cases/${caseId}`} className="link mt-2 inline-flex min-h-11 items-center gap-2 font-semibold">
                 Open your case <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-              </Link>
+              </IntentLink>
             ) : null}
           </div>
         </div>

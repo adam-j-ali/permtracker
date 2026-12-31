@@ -14,6 +14,7 @@
 import { MoreText } from "@/components/data/MoreText";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { ChartHit } from "@/components/data/ChartHit";
@@ -499,24 +500,24 @@ export default async function UscisRfeRatesPage() {
         <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href="/guides/uscis-request-for-evidence" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/guides/uscis-request-for-evidence" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"Requests for evidence (RFE) and the day to answer by"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
               USCIS processing times, the median, by form
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/h1b-employers" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/h1b-employers" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The busiest H-1B employers each year"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/lca-cases" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/lca-cases" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"H-1B LCAs, the step before the petition"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </section>

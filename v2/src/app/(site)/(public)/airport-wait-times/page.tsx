@@ -4,7 +4,6 @@
  * its own page at /airport-wait-times/<code>.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -64,7 +63,7 @@ function changeRow({ airport, now, before }: YearChange, month: string, yearBefo
     {
       key: airport,
       href: airportHref(airport),
-      label: <Link href={airportHref(airport)} className="link">{airportNamed(a)}</Link>,
+      label: <IntentLink href={airportHref(airport)} className="link">{airportNamed(a)}</IntentLink>,
       sub: `${month}: ${waitWords(now)}. ${yearBefore}: ${waitWords(before)}.`,
       value: Math.abs(by),
       text: by === 0 ? "The same" : `${waitWords(Math.abs(by))} ${by > 0 ? "slower" : "faster"}`,
@@ -164,9 +163,9 @@ export default async function AirportWaitsPage() {
       </p>{" "}
       <p className="mt-8 text-base">
         Coming by road or on foot?{" "}
-        <Link href={BORDER_WAITS_PATH} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={BORDER_WAITS_PATH} className="link inline-flex min-h-11 items-center">
           Border wait times
-        </Link>
+        </IntentLink>
       </p>{" "}
       <DataProvenance datasets={["cbp-airport-waits"]} className="mt-10" />
     </div>

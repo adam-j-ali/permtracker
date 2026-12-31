@@ -182,9 +182,9 @@ export default async function ComparePage() {
             for PERM come first.
           </p>{" "}
           <p className="mt-2">
-            <Link href={APPS_PATH} className="link inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={APPS_PATH} className="link inline-flex min-h-11 items-center font-semibold">
               {keepWhole(APPS_NAME)}
-            </Link>
+            </IntentLink>
           </p>{" "}
         </div>{" "}
         <div className="object p-5 sm:p-6">

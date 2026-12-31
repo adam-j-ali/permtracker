@@ -1,7 +1,7 @@
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
@@ -241,9 +241,9 @@ export default async function OptEmployersPage() {
                       <>
                         DHS&apos;s list of {longDate(schools.listedOn)} names {formatInt(schools.campuses)}
                         <KeepWhole>{" campuses certified to enrol F-1 or M-1 students."}</KeepWhole>{" "}
-                        <Link href={searchRows("sevp-schools", {})} className="link">
+                        <IntentLink href={searchRows("sevp-schools", {})} className="link">
                           Search the certified schools
-                        </Link>
+                        </IntentLink>
                         .
                       </>
                     ),
@@ -254,13 +254,13 @@ export default async function OptEmployersPage() {
               label: "Next",
               body: (
                 <>
-                  <Link href="/opt-tracker" className="link">
+                  <IntentLink href="/opt-tracker" className="link">
                     <KeepWhole>{"The OPT tracker"}</KeepWhole>
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   if you&apos;re waiting on a work permit, or{" "}
-                  <Link href="/tools/h1b-lottery-odds-calculator" className="link">
+                  <IntentLink href="/tools/h1b-lottery-odds-calculator" className="link">
                     <KeepWhole>{"the H-1B lottery odds for a job"}</KeepWhole>
-                  </Link>
+                  </IntentLink>
                   , from its wage and area.
                 </>
               ),

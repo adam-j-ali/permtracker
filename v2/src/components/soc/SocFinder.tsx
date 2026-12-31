@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { CircleNotchIcon } from "@phosphor-icons/react";
@@ -243,9 +242,9 @@ function TitleResult({ title }: { title: TitleAnswer }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-heading text-xl font-bold leading-tight">
           {title.slug ? (
-            <Link href={`/soc-codes/${title.slug}`} className="link">
+            <IntentLink href={`/soc-codes/${title.slug}`} className="link">
               {keepWhole(title.title)}
-            </Link>
+            </IntentLink>
           ) : (
             title.title
           )}
@@ -347,14 +346,14 @@ function CodeResult({ code }: { code: CodeAnswer }) {
       {code.known ? (
         <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
           {code.slug ? (
-            <Link href={codeHref(code.soc, code.slug)} className="link inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={codeHref(code.soc, code.slug)} className="link inline-flex min-h-11 items-center font-semibold">
               The job&apos;s page
-            </Link>
+            </IntentLink>
           ) : null}{" "}
           {retired ? null : (
-            <Link href={`/tools/wage-levels?soc=${code.soc}`} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={`/tools/wage-levels?soc=${code.soc}`} className="link inline-flex min-h-11 items-center">
               Its wage levels by area
-            </Link>
+            </IntentLink>
           )}
         </p>
       ) : null}

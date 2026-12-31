@@ -143,18 +143,18 @@ function employerNotes(r: FinderRow, place: boolean): string[] {
 function EmployerCell({ r, jobSlug, place = false }: { r: FinderRow; jobSlug: string | null; place?: boolean }) {
   return (
     <>
-      <Link href={entityHref("employer", r.slug)} className={ROW_LINK}>
+      <IntentLink href={entityHref("employer", r.slug)} className={ROW_LINK}>
         {r.name}
-      </Link>{" "}
+      </IntentLink>{" "}
       {employerNotes(r, place).map((n) => (
         <span key={n} className="block text-muted-foreground">
           {n}{" "}
         </span>
       ))}
       {jobSlug ? (
-        <Link href={caseSearchHref({ q: r.name, occupation: jobSlug })} className={`${ROW_LINK} flex`}>
+        <IntentLink href={caseSearchHref({ q: r.name, occupation: jobSlug })} className={`${ROW_LINK} flex`}>
           Its filings for this job{" "}
-        </Link>
+        </IntentLink>
       ) : null}
       {r.debarred ? <span className="block font-bold text-data-bad-ink">Debarred </span> : null}
     </>
@@ -400,9 +400,9 @@ export default async function SponsorFinderPage({
           <button type="submit" className={buttonVariants()}>
             Find sponsors
           </button>{" "}
-          <Link href={PATH} className="link min-h-[44px] content-center text-sm">
+          <IntentLink href={PATH} className="link min-h-[44px] content-center text-sm">
             Clear
-          </Link>
+          </IntentLink>
         </div>
       </form>
 

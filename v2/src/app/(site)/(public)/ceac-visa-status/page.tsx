@@ -8,6 +8,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowSquareOutIcon, HashIcon, IdentificationBadgeIcon, IdentificationCardIcon, ImageIcon, MapPinIcon } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -128,9 +129,9 @@ export default async function CeacVisaStatusPage() {
             source={
               <>
                 State Department, yearly count.{" "}
-                <Link href="/visa-refusals" className="link">
+                <IntentLink href="/visa-refusals" className="link">
                   Every reason and year
-                </Link>
+                </IntentLink>
               </>
             }
           >

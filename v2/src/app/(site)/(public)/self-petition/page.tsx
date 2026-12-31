@@ -5,6 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -227,9 +228,9 @@ export default async function SelfPetitionPage() {
             </dl>
             </div>{" "}
             <p className="mt-3 text-base">
-              <Link href="/niw-processing-time" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/niw-processing-time" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"How long an NIW takes at USCIS, with premium processing and people's reports"}</KeepWhole>
-              </Link>
+              </IntentLink>
             </p>
           </section>
         </div>
@@ -265,9 +266,9 @@ export default async function SelfPetitionPage() {
           )}
         </p>{" "}
         <p className="mt-3 text-base">
-          <Link href="/guides/perm-vs-niw" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/guides/perm-vs-niw" className="link inline-flex min-h-11 items-center">
             PERM or the national interest waiver: how they compare
-          </Link>
+          </IntentLink>
         </p>
       </PhoneFold>{" "}
       </section>{" "}
@@ -282,9 +283,9 @@ export default async function SelfPetitionPage() {
           )}
         </p>{" "}
         <p className="mt-3 text-base">
-          <Link href="/o1-visa-processing-time" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/o1-visa-processing-time" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"How long an O-1 petition takes at USCIS, and with premium processing"}</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       </PhoneFold>{" "}
       </section>{" "}
@@ -297,24 +298,24 @@ export default async function SelfPetitionPage() {
             </h2>{" "}
             <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
               <li>
-                <Link href="/uscis-processing-times/i-140" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/uscis-processing-times/i-140" className="link inline-flex min-h-11 items-center">
                   <KeepWhole>{"How long USCIS takes with an I-140"}</KeepWhole>
-                </Link>
+                </IntentLink>
               </li>{" "}
               <li>
-                <Link href="/uscis-processing-times/i-140#queue" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/uscis-processing-times/i-140#queue" className="link inline-flex min-h-11 items-center">
                   <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
-                </Link>
+                </IntentLink>
               </li>{" "}
               <li>
-                <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
                   <KeepWhole>{"Where the EB-1 and EB-2 lines stand"}</KeepWhole>
-                </Link>
+                </IntentLink>
               </li>{" "}
               <li>
-                <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
+                <IntentLink href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
                   Check your receipt and get an email when it moves
-                </Link>
+                </IntentLink>
               </li>
             </ul>{" "}
             <Link href="/tools/which-green-card" className={cn(buttonVariants({ variant: "outline", size: "lg", className: "mt-6" }), BUTTON_WRAPS)}>

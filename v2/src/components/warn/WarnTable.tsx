@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import line on its own.
@@ -57,9 +57,9 @@ const columnsWith = (filed?: WarnFiled["filed"]): StatColumn<WarnNotice>[] => [
         <>
           {/* "Their filings", not "PERM record": a notice can match an employer whose page holds only H-1B,
               wage-request or H-2A and H-2B filings. */}
-          <Link href={entityHref("employer", r.employerSlug)} className="link">
+          <IntentLink href={entityHref("employer", r.employerSlug)} className="link">
             Their filings
-          </Link>{" "}
+          </IntentLink>{" "}
           {count ? <span className="block text-muted-foreground">{filedLine(count)}{" "}</span> : null}
         </>
       );

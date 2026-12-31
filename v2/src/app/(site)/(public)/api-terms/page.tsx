@@ -8,6 +8,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
 import { SplitColumns } from "@/components/data/SplitColumns";
@@ -153,9 +154,9 @@ export default function ApiTermsPage() {
             <li>
               Use the API to copy, compile or redistribute all or a substantial part of PERM Tracker&rsquo;s
               compilation as a dataset, or to build a substitute for it. The files on{" "}
-              <Link href="/open-data" className="link">
+              <IntentLink href="/open-data" className="link">
                 Open data
-              </Link>{" "}
+              </IntentLink>{" "}
               remain available under their own licence.
             </li>{" "}
             <li>Resell, sublicense or rent access to the API, or offer it as a service under another name.</li>{" "}

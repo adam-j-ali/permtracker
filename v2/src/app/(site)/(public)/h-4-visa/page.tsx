@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
@@ -236,14 +235,14 @@ export default async function H4VisaPage() {
       <PageSection id="renewal" title="Is a renewal extended automatically?" lede="The answer depends on the day USCIS received the renewal. Check yours.">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <li>
-            <Link href="/tools/ead-extension" className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+            <IntentLink href="/tools/ead-extension" className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
               Was my work permit extended?
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>{" "}
           <li>
-            <Link href="/guides/ead-renewal-no-automatic-extension" className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+            <IntentLink href="/guides/ead-renewal-no-automatic-extension" className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
               <KeepWhole>{"The guide to EAD renewals"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </PageSection>{" "}

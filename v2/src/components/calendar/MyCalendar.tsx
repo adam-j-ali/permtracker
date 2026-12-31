@@ -80,9 +80,9 @@ function CaseLine({ of, className }: { of: CaseName | null; className?: string }
 /** The way from a day to the case it's on, on every card. The day follows it for a screen reader. */
 function OpenCase({ href, about }: { href: string; about: string }) {
   return (
-    <Link href={href} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
+    <IntentLink href={href} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
       <FolderOpenIcon className="size-4" weight="bold" aria-hidden="true" /> Open the case<span className="sr-only">{`: ${about}`}</span>
-    </Link>
+    </IntentLink>
   );
 }
 

@@ -20,6 +20,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BellIcon, CalendarDotIcon as CalendarClock, InfoIcon } from "@phosphor-icons/react";
 
 import {
@@ -729,12 +730,12 @@ export function PermTimelineEstimator({
                     Email me when DOL reaches {formatMonth(month)}
                   </a>
                 ) : null}{" "}
-                <Link
+                <IntentLink
                   href="/perm-case-status"
                   className="link inline-flex min-h-[44px] items-center"
                 >
                   Have the case number? Check the case itself
-                </Link>
+                </IntentLink>
               </div>
             </>
           ) : (

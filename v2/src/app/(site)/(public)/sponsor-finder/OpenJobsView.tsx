@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
@@ -76,9 +75,9 @@ function Job({ job, newest, hideOnPhone }: { job: OpenJob; newest: string; hideO
           <p className="font-bold">{keepWhole(job.title)}</p>
         )}{" "}
         <span className="block">
-          <Link href={entityHref("employer", job.employer.slug)} className={ROW_LINK}>
+          <IntentLink href={entityHref("employer", job.employer.slug)} className={ROW_LINK}>
             {job.employer.name}
-          </Link>
+          </IntentLink>
         </span>{" "}
         {line ? <span className="block text-sm text-muted-foreground">{line}</span> : null}
       </div>{" "}
@@ -135,9 +134,9 @@ function SearchForm({ f }: { f: OpenJobsFilters }) {
           <button type="submit" className={buttonVariants()}>
             Find jobs
           </button>{" "}
-          <Link href={openJobsHref(NO_FILTERS)} className="link min-h-[44px] content-center text-sm">
+          <IntentLink href={openJobsHref(NO_FILTERS)} className="link min-h-[44px] content-center text-sm">
             Clear
-          </Link>
+          </IntentLink>
         </div>
       </div>
     </form>
@@ -232,9 +231,9 @@ export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
           {found.jobs.length ? (
             <Results f={f} found={found} />
           ) : found.total > 0 ? (
-            <Link href={openJobsHref(f, 1)} className="link mt-6 inline-flex min-h-11 items-center">
+            <IntentLink href={openJobsHref(f, 1)} className="link mt-6 inline-flex min-h-11 items-center">
               Back to the first page
-            </Link>
+            </IntentLink>
           ) : null}{" "}
           {followOpen ? <JobSearchFollow f={f} /> : null}
         </>

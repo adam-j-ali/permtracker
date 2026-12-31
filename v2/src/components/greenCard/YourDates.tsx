@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { ownCaseDeadlineLabel } from "@convex/lib/perm/deadlines/ownCaseWords";
@@ -63,9 +62,9 @@ export function YourDates({ dates, nameOf }: { dates: readonly DeadlineItem[]; n
             </Fold>
           </div>
         ) : null}{" "}
-        <Link href="/calendar" className="link inline-flex min-h-11 items-center text-base font-semibold">
+        <IntentLink href="/calendar" className="link inline-flex min-h-11 items-center text-base font-semibold">
           Open your calendar
-        </Link>{" "}
+        </IntentLink>{" "}
         <PrintWeek items={dates.filter((d) => d.daysUntil <= WEEK_DAYS)} />
       </div>
     </section>

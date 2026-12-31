@@ -15,6 +15,7 @@ import { SectionIndex } from "@/components/legal/SectionIndex";
 import { LEGAL_DBA, LEGAL_FORM, POSTAL_ADDRESS } from "@/lib/constants/about";
 import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
@@ -201,13 +202,13 @@ export default function TermsPage() {
               <li>
                 Use automated scripts, bots, or scrapers to access the Service,
                 except through the{" "}
-                <Link href="/developers" className="link">
+                <IntentLink href="/developers" className="link">
                   API
-                </Link>{" "}
+                </IntentLink>{" "}
                 within its limits and under the{" "}
-                <Link href="/api-terms" className="link">
+                <IntentLink href="/api-terms" className="link">
                   API Terms
-                </Link>
+                </IntentLink>
               </li>{" "}
               <li>
                 Use the compiled dataset, or a substantial part of it, to build
@@ -221,9 +222,9 @@ export default function TermsPage() {
                   Intellectual Property
                 </a>
                 ). The files on{" "}
-                <Link href="/open-data" className="link">
+                <IntentLink href="/open-data" className="link">
                   Open data
-                </Link>{" "}
+                </IntentLink>{" "}
                 are the exception: those you may download and reuse under
                 their licence.
               </li>{" "}
@@ -958,13 +959,13 @@ export default function TermsPage() {
 
         {/* Back link */}
         <div className="mt-12 text-center">
-          <Link
+          <IntentLink
             href="/"
             className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline text-muted-foreground text-sm"
           >
             <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
             Back to Home
-          </Link>
+          </IntentLink>
         </div>
       </div>
     </div>

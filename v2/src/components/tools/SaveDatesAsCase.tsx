@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowsClockwiseIcon, BellRingingIcon, CalendarCheckIcon } from "@phosphor-icons/react";
 
 import { AppWindow } from "@/components/marketing/AppWindow";
@@ -63,17 +63,17 @@ export function SaveDatesAsCase({ dates, headingId, offer = savedCaseReminders(f
           </ul>{" "}
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild>
-              <Link href={carriedHref("/signup", dates)} onClick={() => go("signup")}>
+              <IntentLink href={carriedHref("/signup", dates)} onClick={() => go("signup")}>
                 Save as a case
-              </Link>
+              </IntentLink>
             </Button>{" "}
-            <Link
+            <IntentLink
               href={carriedHref("/login", dates)}
               onClick={() => go("login")}
               className="link inline-flex min-h-11 items-center text-sm"
             >
               Have an account? Sign in
-            </Link>
+            </IntentLink>
           </div>{" "}
           <p className="mt-3 text-sm text-muted-foreground">
             The dates come with you. You add the employer, the job and the beneficiary.

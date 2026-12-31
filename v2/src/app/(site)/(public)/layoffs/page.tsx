@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { getFreshness } from "@/lib/db/publicData";
 import { getLayoffTwoYears } from "@/lib/db/layoffTwoYears";
@@ -105,9 +106,9 @@ export default async function LayoffsPage() {
         <NextTool href="/tools/job-change-check">What a layoff does to my green card</NextTool>{" "}
         {twoYears ? (
           <p className="mt-3">
-            <Link href={TWO_YEARS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={TWO_YEARS_PATH} className="link inline-flex min-h-11 items-center font-bold">
               Who filed PERM within two years of a layoff
-            </Link>
+            </IntentLink>
           </p>
         ) : null}
       </header>
@@ -200,9 +201,9 @@ export default async function LayoffsPage() {
           ]}
         />{" "}
         <p className="mt-3">
-          <Link href="/tools/job-change-check" className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href="/tools/job-change-check" className="link inline-flex min-h-11 items-center font-bold">
             See your last day and what a layoff does to your green card
-          </Link>
+          </IntentLink>
         </p>
       </section>
 
