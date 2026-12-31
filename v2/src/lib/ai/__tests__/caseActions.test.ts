@@ -34,6 +34,7 @@ import {
 } from '../caseActions';
 import { CreateCaseInputSchema, UpdateCaseInputSchema, type UpdateCaseInput } from '../tools';
 import { requiresConfirmation } from '../tool-permissions';
+import { requestsReplaced } from '../requestEdits';
 import { extractActiveDeadlines } from '@convex/lib/perm/deadlines';
 
 const ID = 'k577zsgc2hqkypgjp070hhnh458g4dyg';
@@ -661,5 +662,27 @@ describe('taking a request off a case', () => {
     );
     const out = await prepareUpdateCase(params({ removeRequests: [{ type: 'RFE', receivedDate: '2026-06-01' }] }), 't');
     expect(out).toMatchObject({ kind: 'plan', permissionType: 'destructive' });
+  });
+});
+
+describe('what a removed request tells the assistant', () => {
+  const entry = { id: 'rfe_a', receivedDate: '2026-06-01', responseDueDate: '2026-08-28', title: 'Ability to pay', description: 'Tax returns', createdAt: 1 };
+  const removing = (extra: Partial<Doc<'cases'>>, form?: 'I-485') => {
+    const before = caseDoc({ rfeEntries: [{ ...entry, ...(form ? { form } : {}) }], ...extra } as never);
+    const out = buildCaseUpdate(params({ removeRequests: [{ type: 'RFE', receivedDate: '2026-06-01' }] }), before);
+    if ('kind' in out) throw new Error('expected a change');
+    const basis = before.caseBasis ?? 'employment';
+    return [...out.changes, ...requestsReplaced(before, { ...before, rfeEntries: [] }, basis, 'I-140')].join(' ');
+  };
+
+  it("gives the dates alone on a case whose kind is the person's own", () => {
+    const said = removing({ caseBasis: 'o1' }, 'I-485');
+    expect(said).toContain('RFE received June 1, 2026');
+    expect(said).toContain('August 28, 2026');
+    expect(said).not.toMatch(/I-485|Ability to pay|Tax returns/);
+  });
+
+  it('gives the form and words on an ordinary I-140 case', () => {
+    expect(removing({})).toMatch(/I-140.*Ability to pay.*Tax returns/);
   });
 });
