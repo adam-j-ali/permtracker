@@ -63,7 +63,7 @@ function MineAhead({
       <ToDoNow deadlines={roadDeadlines(caseData as never, today)} today={today} />
       {atDol ? <CaseEstimateSection opening caseData={caseData as never} /> : null}
       {ready && answered ? <StepAnswerCard opening caseData={roadData} today={easternDay()} {...answered.card} /> : pending || !ready ? <StepAnswerRoom /> : null}
-      {ready ? <AskOpening caseData={caseData} roadData={roadData} /> : null}
+      {ready ? <AskOpening caseId={caseData._id} caseData={caseData} roadData={roadData} /> : null}
     </div>
   );
 }

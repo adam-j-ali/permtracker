@@ -199,8 +199,10 @@ function AskWords({ ask, filled, total, about = "About you", journey, inputId }:
  * The question card as a page's first drawing shows it (CaseOpening): its words, which are the largest on a phone's
  * screen, over grey where the box goes. Nothing for a case with no question, or one that picks its kind first.
  */
-export function AskOpening({ caseData, roadData }: { caseData: Record<string, unknown>; roadData: Record<string, unknown> }) {
-  const road = useAskedRoad(roadData);
+export function AskOpening({ caseId, caseData, roadData }: { caseId: string; caseData: Record<string, unknown>; roadData: Record<string, unknown> }) {
+  // A question skipped on this browser isn't asked again here either.
+  const [skip] = useSkips(caseId);
+  const road = useAskedRoad(roadData, skip);
   if (!road.ask || road.ask.kind === "goal") return null;
   return (
     <div className="object object-mine p-5 sm:p-7">
