@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DolNumberFinder } from "../DolNumberFinder";
 
@@ -24,6 +24,11 @@ function stub() {
   }));
   return asked;
 }
+
+// The finder loads when it's opened. Whichever test opens it first would pay for that load inside its own one-second wait.
+beforeAll(async () => {
+  await import("@/components/tools/CaseFinder");
+}, 60_000);
 
 afterEach(() => {
   cleanup();
@@ -70,7 +75,7 @@ describe("DolNumberFinder", () => {
     fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
     expect(asked).toEqual([]);
     fireEvent.change(await screen.findByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
-    await waitFor(() => expect(asked).toEqual(["/api/find-case?program=pwd&employer=acme"]));
+    await waitFor(() => expect(asked).toEqual(["/api/find-case?program=pwd&employer=acme"]), { timeout: 5000 });
     expect(screen.queryByText(/Pick the filing date/)).toBeNull();
   });
 });
