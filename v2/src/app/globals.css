@@ -3292,3 +3292,22 @@ a:focus-visible .u-title,
 header.max-w-3xl:has(> [data-page-picture]) { max-width: 60rem; }
 /* In a card, the parts under its lines (a list, a bar, its buttons) start below the picture. */
 [data-card-picture] ~ :is(dl, ol, ul, div) { clear: right; }
+
+/*
+ * What follows a search's rows can't be seen while they're asked for (MasterSearch): a shorter answer brings it up the
+ * screen, and a browser counts that as the page jumping unless it was unseen when it moved. A quick answer never hides it
+ * (the delay); a page arriving on a search hides it at once, until the search is read.
+ */
+[data-search-waiting] [data-after-rows],
+[data-search-waiting] ~ *,
+html:has([data-search-waiting]) footer {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0s 400ms;
+}
+[data-arrived]:not([data-read]) [data-after-rows],
+[data-arrived]:not([data-read]) ~ *,
+html:has([data-arrived]:not([data-read])) footer {
+  opacity: 0;
+  pointer-events: none;
+}
