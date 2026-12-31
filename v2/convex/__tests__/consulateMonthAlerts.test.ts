@@ -110,7 +110,7 @@ describe("the one email", () => {
     await update(t, "2026-08");
     expect((await signUp(t, "d@example.com", KEY, "2026-08")).status).toBe(400);
     expect((await signUp(t, "d@example.com", KEY, "2027-01")).status).toBe(400);
-    expect((await signUp(t, "d@example.com", consulateKey("family", "kabul"))).status).toBe(400);
+    expect((await signUp(t, "d@example.com", consulateKey("family", "warsaw"))).status).toBe(400);
     expect((await signUp(t, "d@example.com", "nvc:family:<b>x")).status).toBe(400);
     expect(await t.run(async (ctx) => ctx.db.query("monthAlerts").collect())).toHaveLength(0);
   });

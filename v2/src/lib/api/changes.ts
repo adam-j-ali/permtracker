@@ -13,7 +13,11 @@ export const API_CHANGES: readonly ApiChange[] = [
   {
     version: "1.45.0",
     date: "2026-12-31",
-    changes: ["/employers/{slug} and the employer search now carry medianAnnualWage, the median wage offered on the employer's PERM filings; get also says it in a sentence, medianOfferedWage."],
+    changes: [
+      "/employers/{slug} and the employer search now carry medianAnnualWage, the median wage offered on the employer's PERM filings; get also says it in a sentence, medianOfferedWage.",
+      "/consulates and /place now carry status: null while a post holds immigrant visa interviews; State's position and where it sends the cases once a post doesn't.",
+      "/uscis/processing-times by ZIP or state: Houston's asylum office names San Antonio too, its added interview location since May 28, 2026.",
+    ],
   },
   {
     version: "1.44.0",
