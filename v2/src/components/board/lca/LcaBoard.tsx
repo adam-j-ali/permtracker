@@ -8,6 +8,7 @@ import { TypedCaseAlert } from "@/components/tools/TypedCaseAlert";
 import { PhonePart } from "@/components/ui/phone-part";
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { LcaNowStrip } from "@/components/board/lca/BoardParts";
+import { LcaAnswer } from "@/components/board/lca/LcaAnswer";
 import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
 import { LcaMonthsSection } from "@/components/board/lca/MonthsSection";
 import { LcaTodaySection } from "@/components/board/lca/TodaySection";
@@ -34,7 +35,7 @@ import { chartMonths } from "@/lib/filingMonths";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { lcaDays, lcaFlow, lcaReadAt, lcaToday, lcaWaits, wholeMonthDays, workdayRunning } from "@/lib/lcaBoard";
 import { filingMonthDays, pwdFiledBars } from "@/lib/pwdBoardMonths";
-import { lineFromDays, waitPhrase } from "@/lib/pwdLine";
+import { lineFromDays } from "@/lib/pwdLine";
 import { softFail } from "@/lib/softRead";
 import { lcaRecords } from "@/lib/step/lcaRecords";
 import { LCA_STEP } from "@/lib/step/schemes";
@@ -179,7 +180,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
           Find yours by employer, and get an email when DOL moves it.
         </>
       }
-      more={line && lineDay ? keepWhole(`They're decided ${waitPhrase(line.waitDays)} after they're filed.`) : null}
+      answer={newestWait && newestWait.workdays > 0 ? <LcaAnswer wait={newestWait} today={today} /> : null}
       chapters={sections}
       // The LCA list's own search is the case box: a search opens its answer in place, and its pages of LCAs follow the
       // pictures. Without the list (a frame of the board), a lookup box stands in.
@@ -191,9 +192,8 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
         </>
       }
       now={
-        // Where DOL is, today with the read's time, the last full day against the same weekday a week before, what's
-        // still in process, the wait, the last month's filings and DOL's files: DOL's line in lime, the colour that
-        // marks it on the bars.
+        // Where DOL is, today with the read's time, the last full day against the same weekday a week before, and what's
+        // still in process. The wait is the answer at the top. DOL's line in lime, the colour that marks it on the bars.
         <section aria-label="H-1B LCAs at DOL now">
           <LcaNowStrip
             reading={reading}
@@ -210,7 +210,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
                       label: `${formatShareOf(line.decidedShare, 1)} of the ${formatInt(line.filed)} LCAs filed that day are decided.`,
                     },
                     // No link on the lime card: a link's colour on lime falls under the contrast floor.
-                    note: `${formatShareOf(line.decidedShare, 1)} of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.`,
+                    note: `${formatShareOf(line.decidedShare, 1)} of the ${formatInt(line.filed)} filed that day are decided.`,
                   }
                 : null
             }
@@ -219,11 +219,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
                 ? { n: summary.pending, note: "DOL has seven working days to decide one", ...(split ? { split } : {}) }
                 : null
             }
-            wait={newestWait ? { workdays: newestWait.workdays, on: newestWait.date } : null}
-            filed={lastMonth ?? null}
-            file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
           />{" "}
-          <p className="mt-3 text-base text-soft">Employers file LCAs with DOL&apos;s National Processing Center.</p>{" "}
           <p className="mt-2 max-w-2xl text-base text-soft">
             <a href="#your-case" className="link">
               Look up your LCA
@@ -262,23 +258,18 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
         </section>
       }
       pick={
-        // A phone keeps the date controls and their figures under one handle.
-        <PhonePart title="Choose your own dates" line="Any day, week, month or year, beside the one before." className="mt-12">
+        // The picked period drawn right under its controls, so a pick is seen where it's made.
+        <PhonePart title="Look up any day, week or month" line={newestDecided ? `${formatInt(newestDecided.total)} decided on ${monthDay(newestDecided.date)}.` : undefined} className="mt-12">
           <SearchParamsBoundary>
-            <StepPickPanel
-              scheme={LCA_STEP}
-              records={records}
-              today={today}
-            />
-          </SearchParamsBoundary>
+            <StepPickPanel scheme={LCA_STEP} records={records} today={today} />
+          </SearchParamsBoundary>{" "}
+          <StepPicturesBoundary scheme={LCA_STEP} records={records} today={today} beside />
         </PhonePart>
       }
       pictures={
         <>
-          <StepPicturesBoundary scheme={LCA_STEP} records={records} today={today} fold="rest" />{" "}
-
-          <PhonePart title="Every filing month">
-            <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
+          <PhonePart title="Every filing month" line={lastMonth ? `${lastMonth.label}: ${lastMonth.value}.` : undefined} shutOn="both" className="mt-3 sm:mt-12">
+            <div className="[&>section:first-child]:mt-4 [&>section:first-child>h2]:sr-only">
               <LcaMonthsSection
                 bars={bars}
                 months={monthDays}
@@ -296,7 +287,6 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             label="Next steps for a filed LCA"
             steps={[
               { href: "/perm-case-status", label: "Look up an LCA by its number" },
-              { href: "#email-me", label: "Email me when my LCA is decided" },
               { href: "#wait", label: "When mine will likely be certified" },
             ]}
           />{" "}
@@ -336,7 +326,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
           <div>
             <h3 className="font-heading text-lg font-bold">What the search finds</h3>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              The employer files an LCA with DOL before the <KeepWhole>H-1B</KeepWhole> petition. The search gives its
+              The employer files an LCA with DOL&apos;s National Processing Center before the <KeepWhole>H-1B</KeepWhole> petition. The search gives its
               number, the job title, the filing date and the status.
             </p>
           </div>{" "}
@@ -352,8 +342,12 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
               </p>{" "}
               <p>
                 The wait is how long the LCAs DOL certified on its newest morning had waited, counted in DOL working days
-                from the day the middle one was filed. The decided count is DOL&apos;s own published files, which carry
-                the wage offered on every decided LCA through the last published quarter.
+                from the day the middle one was filed.
+                {disclosure
+                  ? ` DOL's own published files hold ${formatInt(disclosure.rows)} decided LCAs with the wage offered on each${
+                      longDate(disclosure.latestDecision) ? `, through ${longDate(disclosure.latestDecision)}` : ""
+                    }.`
+                  : null}
               </p>
             </div>
           </div>{" "}
