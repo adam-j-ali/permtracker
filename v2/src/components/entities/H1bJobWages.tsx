@@ -109,7 +109,7 @@ export async function JobEmployerWages({ soc, job, className }: { soc: string; j
       id="h1b-employers-of-job"
       className={className}
       heading="H-1B salary by employer"
-      intro={`The middle wage each employer offered for ${job} on certified H-1B LCAs, ${yearsOf(employers[0]!)}, a year, most LCAs first.`}
+      intro={`The middle yearly wage each employer offered for ${job} on its certified H-1B LCAs, ${yearsOf(employers[0]!)}. The one with the most LCAs is first.`}
       lines={employers.map((row) => ({ key: row.slug, href: entityHref("employer", row.slug), label: row.name, row }))}
       noun="employers"
       paramKey="h1bemployers"
