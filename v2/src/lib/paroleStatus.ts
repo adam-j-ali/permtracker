@@ -71,7 +71,7 @@ export const PAROLE_PROGRAMS: readonly ParoleProgram[] = [
   {
     id: "uniting-for-ukraine",
     name: "Uniting for Ukraine",
-    state: { word: "Paused", tone: "warn" },
+    state: { word: "New requests paused", tone: "warn" },
     who: "Ukrainians and their immediate family.",
     newRequests: { text: "Paused: no new I-134A", tint: "wait" },
     already: { text: "Re-parole on Form I-131", tint: "good" },
