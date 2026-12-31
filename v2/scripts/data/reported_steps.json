@@ -93,6 +93,7 @@
     "i140-yes-niw": {"step": "i140", "premium": "premium", "category": "eb2-niw"},
     "i140-none-niw": {"step": "i140", "premium": "regular", "category": "eb2-niw"}
   },
+  "updateStages": { "filed": "Filed", "biometrics": "Biometrics", "transfer": "Moved to a field office", "rfe": "RFE sent", "rfe-answered": "RFE answered", "interview": "Interview", "ead": "Work permit approved", "approved": "Approved" },
   "categories": {
     "eb1": "EB-1", "eb1a": "EB-1A", "eb1b": "EB-1B", "eb1c": "EB-1C", "eb2": "EB-2", "eb2-niw": "EB-2 NIW", "eb3": "EB-3", "eb3-ew": "EB-3 EW",
     "eb4": "EB-4", "eb5": "EB-5", "family-ir": "Immediate relative of a citizen", "family-f1": "Family F1", "family-f2a": "Family F2A",

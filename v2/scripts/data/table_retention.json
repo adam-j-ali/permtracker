@@ -599,6 +599,12 @@
    "by": "scripts/lib_reported_steps.py",
    "fresh": "dataset:reported-cases"
   },
+  "main:reported_updates": {
+   "kind": "derived",
+   "rule": "rebuilt from other tables on each run",
+   "by": "scripts/lib_reported_updates.py",
+   "fresh": "dataset:reported-cases"
+  },
   "main:reported_summary": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",

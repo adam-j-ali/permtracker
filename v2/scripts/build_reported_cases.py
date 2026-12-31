@@ -35,6 +35,7 @@ import lib_listed_timelines
 import lib_posts
 import lib_reported_cases as rc
 import lib_reported_steps as steps
+import lib_reported_updates as updates
 
 # The name the server's job records a failure under (bin/permtracker-uscis), so a success clears it (Nov 20 2026: the
 # successes went under the bare name and ingest-health kept reading one 2:35 AM failure as the newest run).
@@ -42,8 +43,8 @@ SCRIPT = "build_reported_cases.py"
 TABLE = "reported_cases"
 KEEP_SHARE = 0.5
 COLUMNS = ("case_id", *rc.FIELDS, "as_of", "sources", "source_names", "checked", "shows", "possible_dupes",
-           "adds_nothing", "conflicts", "built_at", *steps.DERIVED)
-INTS = {"visa_available", "checked", "shows", "adds_nothing", "built_at", "listed"}
+           "adds_nothing", "conflicts", "built_at", *steps.DERIVED, *updates.CASE_COLUMNS)
+INTS = {"visa_available", "checked", "shows", "adds_nothing", "built_at", "listed", *updates.CASE_INTS}
 # A sheet's "visa availability": available, not available; "Approved" and "Unknown" say nothing about the number.
 VISA_AVAILABLE = {"visa available": True, "available": True, "current": True, "not available": False,
                   "not current": False}
@@ -300,69 +301,6 @@ def detail_row(row: dict) -> dict:
     return {"category": TIMELINE_CATEGORIES.get(row.get("category") or ""), "workField": row.get("workField"),
             "workSector": row.get("workSector"), "filedBy": row.get("filedBy"),
             "dependent": row.get("applicant") == "dependent", "decision": decision}
-
-
-# The form an account update belongs to, and the timeline's filing day it's counted from: a work permit and a travel
-# document are filed with the I-485, so their updates count from its filing.
-EVENT_FILED = {"I-485": "i485FiledOn", "I-765": "i485FiledOn", "I-131": "i485FiledOn", "I-140": "i140FiledOn",
-               "I-130": "i130FiledOn"}
-
-
-def account_events(timelines: list[dict]) -> list[dict] | None:
-    """The account updates people listed on the timelines they shared, each with its form's filing day, for the
-    account codes' figures (lib_reported_summary.account_code_view). None when no row carries the field (a Convex
-    deployment older than the export's accountEvents), so the stored figures stay as they were."""
-    if not any("accountEvents" in r for r in timelines):
-        return None
-    out = []
-    for r in timelines:
-        if r.get("category") == "asylum":
-            continue  # the account codes' figures are the green card cases' alone
-        for e in r.get("accountEvents") or []:
-            form = e.get("form") or "I-485"
-            if not e.get("code") or not e.get("on") or form not in EVENT_FILED:
-                continue
-            out.append({"key": f"timeline:{r['id']}", "form": form, "code": str(e["code"]).upper(), "on": e["on"],
-                        "filed": r.get(EVENT_FILED[form])})
-    return out
-
-
-def sheet_account_events(rows: list[dict]) -> list[dict]:
-    """The community sheets' FTA1 column ("yes 2026-11-03"): the day the person saw FTA1 on the I-485, beside its
-    filing day. The sheets' FTA0 column stays out: one sheet means the first FTA0 and another the third, so its day
-    isn't one event."""
-    out = []
-    for r in rows:
-        m = re.search(r"(\d{4}-\d{2}-\d{2})", str(r.get("fta1") or ""))
-        if m:
-            out.append({"key": f"{r['source']}:{r['row_no']}", "form": "I-485", "code": "FTA1", "on": m[1],
-                        "filed": r.get("receipt_date")})
-    return out
-
-
-def sheet_silent_events(rows: list[dict]) -> list[dict]:
-    """The community sheets' silent updates (stored as a list of days per row): each day one, keyed by its row."""
-    out = []
-    for r in rows:
-        try:
-            days = json.loads(r.get("silent_updates") or "[]")
-        except ValueError:
-            continue
-        for d in days if isinstance(days, list) else []:
-            m = re.match(r"(\d{4}-\d{2}-\d{2})", str(d))
-            if m:
-                out.append({"key": f"{r['source']}:{r['row_no']}", "on": m[1]})
-    return out
-
-
-def events_by_person(events: list[dict], cases: list[dict]) -> list[dict]:
-    """Each event keyed by the merged case its record joined, so a person seen in a sheet and in a shared timeline
-    counts once (account_code_view keeps each person's update per form and code), and marked `listed` when the search
-    lists that case and the record the update came from is one it shows: a private timeline can sit in a listed case, and
-    its updates are on no list."""
-    owner = {f"{s['source']}:{s['key']}": (c, s) for c in cases for s in c["sources"]}
-    said = lambda c, s: steps.listed(c) and s.get("shows", True) and s["source"] not in steps.OWN_SOURCES  # noqa: E731
-    return [{**e, "key": str(m[0]["id"]), "listed": said(*m)} if (m := owner.get(e["key"])) else e for e in events]
 
 
 APP_CATEGORIES = {"EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}
@@ -712,7 +650,7 @@ def merge_records(records: list[dict], left_out: int) -> tuple[list[dict], dict]
     return cases, counts
 
 
-def case_row(case: dict, built_at: int) -> dict:
+def case_row(case: dict, built_at: int, its_updates: dict | None = None) -> dict:
     """A merged case as `reported_cases` stores it."""
     row = {"case_id": case["id"]}
     for f in rc.FIELDS:
@@ -730,6 +668,7 @@ def case_row(case: dict, built_at: int) -> dict:
         "conflicts": json.dumps(case["conflicts"]), "built_at": built_at,
     })
     row.update(steps.derived(case))
+    row.update(its_updates or {"updates_n": 0, "silent_n": 0, "last_update": None})
     return row
 
 
@@ -893,6 +832,8 @@ SUMMARY_TABLE = "reported_summary"
 SINCE_PAUSE = "since-pause"
 # The account updates' figures (lib_reported_summary.ACCOUNT_CODES_KEY).
 ACCOUNT_CODES = "account-codes"
+# The account updates' figures, every key that starts so (lib_reported_summary.update_summaries).
+UPDATE_FIGURES = "updates:"
 # The NIW and EB-1 details' totals (lib_reported_summary.DETAILS_KEY).
 DETAIL_TOTALS = "niw-eb1-details"
 # The shared asylum timelines' totals (lib_reported_summary.ASYLUM_KEY).
@@ -923,7 +864,7 @@ def read_protection_posts(db) -> list[dict]:
 
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
                  events: list[dict] | None = None, silent: list[dict] | None = None,
-                 details: list[dict] | None = None) -> dict[str, str]:
+                 who: list[dict] | None = None, details: list[dict] | None = None) -> dict[str, str]:
     """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON: the listed cases one by
     one, every other five at a time. `reports`: the consulate reports as report rows, or None when the export didn't
     send them (no "reports:" or "since-pause" summary is made). A case that adds nothing to a possible repeat is that
@@ -934,6 +875,7 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
             for k, v in {**rs.all_summaries(listed, today, reports=reports, events=events, silent=silent,
                                            details=details, quiet=quiet_cases(cases)),
+                         **(rs.update_summaries(who, today) if who is not None else {}),
                          **rs.step_days(rs.prepared(listed), today),
                          **rs.place_days(rs.prepared(listed), today),
                          **step_peers(rs.prepared(rs.green_card_cases(listed)), today)}.items()}
@@ -1082,22 +1024,21 @@ def build(a: argparse.Namespace) -> int:
         asylum = sources.pop("asylum", None)
         # The listed timelines, their own table and merged with nothing; None when the site sends none.
         listed, columns = sources.pop("listed", None), sources.pop("listed_columns", None)
-        # The timelines' account updates, for the account codes' figures; None without Convex's timelines.
-        events = account_events(sources["timelines"]) if sources.get("timelines") else None
-        if events is not None:
-            events += sheet_account_events(sources.get("sheets") or [])
+        # Every source's account updates as one list; the figures over them need the timelines' too, which an export
+        # without them can't give.
+        events, shared_events = updates.events_of(sources)
         # The parts made only with Convex's lists stay as they were when it didn't send them. The asylum totals stay only
         # when Convex wasn't read at all: read and with no asylum list, asylum timelines are closed, and the totals go.
-        keep = ((() if reports is not None else ("reports:", SINCE_PAUSE)) + (() if events is not None else (ACCOUNT_CODES,))
+        keep = ((() if reports is not None else ("reports:", SINCE_PAUSE))
+                + (() if shared_events else (ACCOUNT_CODES, UPDATE_FIGURES))
                 + (() if details is not None else (DETAIL_TOTALS,)) + (() if shared is not None else (ASYLUM_TOTALS,)))
-        silent = sheet_silent_events(sources.get("sheets") or [])
         from lib_db import et_today
         today = dt.date.fromisoformat(et_today())
         records, left_out = records_of(sources)
         asylum_said, protection_said = read_asylum_posts(db), read_protection_posts(db)
         # Everything the outputs are made from. The day is one of them (the figures look back from it), so the first run
         # of each day builds whatever else is the same.
-        inputs = inputs_digest(today, records, left_out, reports, details, events, silent, asylum, listed, columns,
+        inputs = inputs_digest(today, records, left_out, reports, details, events, asylum, listed, columns,
                                asylum_said, protection_said)
         read = {"digest": digest or last.get("digest")}
         if not a.dry_run and not a.force and last.get("inputs") == inputs:
@@ -1105,16 +1046,19 @@ def build(a: argparse.Namespace) -> int:
             write_doc(db, SHARED_DOC, {**last, **read})
             return nothing_to_build(db, started, last["line"])
         cases, counts = merge_records(records, left_out)
-        if events is not None:
-            events = events_by_person(events, cases)
-        silent = events_by_person(silent, cases)
+        events = updates.events_by_person(events, cases)
+        who = updates.people(cases, events, today)
+        rows = updates.listed_rows(who)
+        silent = [e for e in events if not e["code"]]
+        codes = events if shared_events else None
+        figures = who if shared_events else None
         line = (f"{counts['cases']} cases ({counts['people']} people) from {counts['records']} records: "
                 f"{counts['merged']} merged across sources, {counts['likely']} likely repeats joined, "
                 f"{counts['possible_dupes']} possible repeats kept apart, {counts['left_out']} rows left out, "
                 f"{counts['lone']} single steps held")
         print(line, flush=True)
         if a.dry_run:
-            bodies = summary_rows(cases, today, reports, events, silent, details)
+            bodies = summary_rows(cases, today, reports, codes, silent, figures, details)
             whole = json.loads(bodies["all"])
             print(f"summaries: {len(bodies)} ({sum(k.startswith('office:') for k in bodies)} offices, "
                   f"{sum(k.startswith('post:') for k in bodies)} consulates, "
@@ -1126,15 +1070,17 @@ def build(a: argparse.Namespace) -> int:
         write_doc(db, SHARED_DOC, {**last, "inputs": None})
         ensure_table(db)
         built = int(time.time() * 1000)
-        changed = write(db, [case_row(c, built) for c in cases], force=a.force)
+        per_case = updates.case_columns(rows)
+        changed = write(db, [case_row(c, built, per_case.get(c["id"])) for c in cases], force=a.force)
         steps.write_steps(db, steps.step_rows(cases, today))
+        updates.write_updates(db, rows)
         if listed is not None:
             lib_listed_timelines.write(db, columns, listed)
         elif shared is not None:  # the site sends none while the search is closed: nothing stays behind
             lib_listed_timelines.drop(db)
         # Posts about TPS or DACA join the totals alone, after the rows are written: they are never a case of their own.
         posted = protection_posts.counted(cases, protection_said)
-        bodies = summary_rows(cases + posted, today, reports, events, silent, details)
+        bodies = summary_rows(cases + posted, today, reports, codes, silent, figures, details)
         if asylum is not None:
             import lib_reported_summary as rs
             totals = rs.asylum_view(asylum_posts.joined(asylum, asylum_said), today, stored_summary(db, ASYLUM_TOTALS))

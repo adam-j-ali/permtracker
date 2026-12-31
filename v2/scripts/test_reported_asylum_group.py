@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import build_reported_cases as b  # noqa: E402
 import lib_reported_steps as st  # noqa: E402
+import lib_reported_updates as u  # noqa: E402
 import lib_reported_summary as rs  # noqa: E402
 from lib_reported_cases import FIELDS  # noqa: E402
 
@@ -65,7 +66,7 @@ shared = {"id": "t1", "public": True, "updatedAt": 1795118400000, "category": "a
 check(rs.case_basis(b.timeline_record(shared)) == "asylum", "a shared asylum timeline joins as asylum")
 check(rs.case_basis(b.timeline_record({**shared, "category": "a-later-one"})) is None, "a category this build doesn't know counts in no group")
 check(rs.case_basis(b.timeline_record({**shared, "category": None})) == "employment", "a timeline with none still reads as employment")
-check(b.account_events([shared]) == [] and len(b.account_events([{**shared, "category": "eb2"}])) == 1,
+check(u.timeline_events([shared]) == [] and len(u.timeline_events([{**shared, "category": "eb2"}])) == 1,
       "its account updates stay out of the codes' figures")
 
 print(f"\n{failures} failure(s)")

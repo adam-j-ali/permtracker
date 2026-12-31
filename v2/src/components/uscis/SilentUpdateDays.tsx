@@ -7,8 +7,8 @@ import { longDate, monthDay } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
- * Which days USCIS touched cases quietly: for each of the last 60 days, how many people in the public community sheets
- * noted a silent update (scripts/lib_reported_summary.py silent_update_view; each person once a day). A busy day shows
+ * Which days USCIS touched cases quietly: for each of the last 60 days, how many people noted a silent update
+ * (scripts/lib_reported_summary.py silent_update_view; each person once a day). A busy day shows
  * as a tall column; it says only that USCIS's timestamp moved, never what was done. Nothing until the hourly build
  * has made it, or under its floor of people.
  */
@@ -32,7 +32,7 @@ export async function SilentUpdateDays() {
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         <KeepWhole>
-          {`A silent update means ${lowerFirst(SILENT_ONLY)}. Each column is how many people publicly noted one that day, each person once. The busiest of the last 60 days was ${longDate(busiest.day)}, with ${formatInt(busiest.people)}.`}
+          {`A silent update means ${lowerFirst(SILENT_ONLY)}. Each column is how many people noted one that day, each person once. The busiest of the last 60 days was ${longDate(busiest.day)}, with ${formatInt(busiest.people)}.`}
         </KeepWhole>
       </p>{" "}
       <ColumnChart

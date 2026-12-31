@@ -1712,8 +1712,8 @@ ACCOUNT_DAYS_MAX = 3650
 
 
 def account_code_view(events: list[dict], today: dt.date) -> dict:
-    """The updates people saw in their USCIS accounts, from the timelines they shared and the community sheets' FTA1
-    days (scripts/build_reported_cases.py account_events, sheet_account_events), each keyed by its merged case: for
+    """The codes people saw in their USCIS accounts, from the timelines they shared, their posts and the community
+    sheets (scripts/lib_reported_updates.py events_of), each keyed by its merged case: for
     each form and code, how many people saw it, how many in the last 30 days, and the days from the form's filing to the
     update (median and middle half) once FLOOR people date both. Each person counts once per form and code, at their
     first such update. One the search lists (`listed`) counts singly, every other by fives, since the last 30 days move
@@ -1723,7 +1723,8 @@ def account_code_view(events: list[dict], today: dt.date) -> dict:
     first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None, bool]] = {}
     for e in events:
         on, form, code, key = _day(e.get("on")), str(e.get("form") or ""), str(e.get("code") or ""), str(e.get("key") or "")
-        if not (on and form and code and key) or on > today:
+        # An `unnumbered` day (a sheet's FTA0, the first or the third) can't time a code's first.
+        if not (on and form and code and key) or on > today or e.get("unnumbered"):
             continue
         held, known = first.get((form, code, key)), bool(e.get("listed"))
         if held is None or (not known, on) < (not held[2], held[0]):
@@ -1757,21 +1758,166 @@ SILENT_DAYS = 60
 
 
 def silent_update_view(events: list[dict], today: dt.date) -> dict | None:
-    """The silent updates people noted in the community sheets (a day their case's record changed in USCIS's system
-    with no new status; scripts/build_reported_cases.py sheet_silent_events), each keyed by its merged case: for each
-    of the last SILENT_DAYS days, how many people saw one, each person once a day. None under FLOOR people in all."""
+    """The silent updates people noted (a day their case's record changed in USCIS's system with no new status; the
+    events with no code, scripts/lib_reported_updates.py events_of), each keyed by its merged case: for each of the last
+    SILENT_DAYS days, how many people saw one, each person once a day, those the search doesn't list by fives. None
+    under FLOOR people in all."""
     start = today - dt.timedelta(days=SILENT_DAYS - 1)
-    per_day: dict[dt.date, set[str]] = {}
+    seen: dict[tuple[dt.date, str], bool] = {}
     for e in events:
         on, key = _day(e.get("on")), str(e.get("key") or "")
         if on and key and start <= on <= today:
-            per_day.setdefault(on, set()).add(key)
-    people = len(set().union(*per_day.values())) if per_day else 0
+            seen[(on, key)] = seen.get((on, key), False) or bool(e.get("listed"))
+
+    def count(rows: list[tuple[str, bool]]) -> int:
+        """Distinct people: the listed ones singly, the rest by fives."""
+        known = {k for k, listed in rows if listed}
+        return len(known) + whole_fives(len({k for k, _ in rows} - known))
+
+    people = count([(k, listed) for (_, k), listed in seen.items()])
     if people < FLOOR:
         return None
-    days = [{"day": (start + dt.timedelta(days=i)).isoformat(),
-             "people": len(per_day.get(start + dt.timedelta(days=i), ()))} for i in range(SILENT_DAYS)]
-    return {"asOf": today.isoformat(), "people": people, "days": days}
+    days = [start + dt.timedelta(days=i) for i in range(SILENT_DAYS)]
+    return {"asOf": today.isoformat(), "people": people,
+            "days": [{"day": d.isoformat(), "people": count([(k, listed) for (on, k), listed in seen.items() if on == d])}
+                     for d in days]}
+
+
+#: The account updates' figures, one for everyone and one for each group of them: "updates:all", "updates:form:<form>",
+#: "updates:category:<code>", "updates:country:<name>", "updates:office:<code>", "updates:center:<code>" and
+#: "updates:office-category:<office>:<code>".
+UPDATES_KEY = "updates:"
+UPDATE_DAYS = 60
+UPDATE_MONTHS = 12
+#: The days after an update within which what came next is counted.
+NEXT_WITHIN = (14, 30)
+AFTER_WITHIN = 30
+#: "Before an approval": this many spans of this many days, newest last, the approval day in none.
+BEFORE_SPANS, BEFORE_DAYS = 6, 14
+
+
+def _blend(values: list[tuple[bool, object]]) -> list:
+    """(listed, value) pairs as they join a figure: the listed ones one by one, the rest sorted and in fives."""
+    return [v for listed, v in values if listed] + fives(sorted(v for listed, v in values if not listed))
+
+
+def _count(flags: list[bool]) -> int:
+    """How many, from each one's `listed`."""
+    return sum(flags) + whole_fives(len(flags) - sum(flags))
+
+
+def _middle(values: list[tuple[bool, int]]) -> dict | None:
+    """{n, p25, median, p75}, or None under FLOOR values."""
+    got = _blend(values)
+    if len(got) < FLOOR:
+        return None
+    low, median, high = _quartiles(got)
+    return {"n": len(got), "p25": low, "median": median, "p75": high}
+
+
+def update_view(group: list[tuple[dict, list[dict]]], today: dt.date) -> dict | None:
+    """One group's figures: `group` pairs each person (lib_reported_updates.people) with their rows in it. None under
+    FLOOR people."""
+    total = _count([p["listed"] for p, _ in group])
+    if total < FLOOR:
+        return None
+    rows = [(p["listed"], r) for p, own in group for r in own]
+
+    start = today - dt.timedelta(days=UPDATE_DAYS - 1)
+    on_day: dict[str, dict[str, bool]] = {}
+    for p, own in group:
+        for r in own:
+            on_day.setdefault(r["on_day"], {})[p["key"]] = p["listed"]
+    days = [(start + dt.timedelta(days=i)).isoformat() for i in range(UPDATE_DAYS)]
+
+    # Each person's first update counted from a filing day, and how long after that filing their record can be followed.
+    firsts = []
+    for p, own in group:
+        timed = [r for r in own if r["days_in"] is not None]
+        if timed:
+            first = min(timed, key=lambda r: r["days_in"])
+            firsts.append((p["listed"], first["days_in"], first["days_in"] + first["followed"].days))
+    by_month = []
+    for month in range(1, UPDATE_MONTHS + 1):
+        limit = round(month * WIDE_DAYS / UPDATE_MONTHS)
+        of = [(listed, first) for listed, first, reach in firsts if reach >= limit]
+        if _count([listed for listed, _ in of]) >= FLOOR:
+            by_month.append({"month": month, "of": _count([listed for listed, _ in of]),
+                             "had": _count([listed for listed, first in of if first <= limit])})
+
+    steps_next = []
+    for step in dict.fromkeys(r["next_step"] for _, r in rows if r["next_step"]):
+        came = [(listed, r["next_days"]) for listed, r in rows if r["next_step"] == step]
+        if _count([listed for listed, _ in came]) < FLOOR:
+            continue
+        item = {"step": step, "n": _count([listed for listed, _ in came]), "median": (_middle(came) or {}).get("median")}
+        for within_days in NEXT_WITHIN:
+            followed = [(listed, r) for listed, r in rows if r["followed"].days >= within_days]
+            item[f"of{within_days}"] = _count([listed for listed, _ in followed])
+            item[f"in{within_days}"] = _count([listed for listed, r in followed
+                                               if r["next_step"] == step and r["next_days"] <= within_days])
+        steps_next.append(item)
+    steps_next.sort(key=lambda s: (-s["n"], s["step"]))
+
+    stages = []
+    for stage in dict.fromkeys(r["stage"] for _, r in rows if r["stage"]):
+        n = _count([listed for listed, r in rows if r["stage"] == stage])
+        if n >= FLOOR:
+            stages.append({"stage": stage, "updates": n})
+    stages.sort(key=lambda s: (-s["updates"], s["stage"]))
+
+    # Updates before an approval, over cases approved long enough after filing to have every span.
+    long_enough = [(listed, r) for listed, r in rows
+                   if r["approved"] and r["filed"]
+                   and (r["approved"] - _day(r["filed"])).days >= BEFORE_SPANS * BEFORE_DAYS]
+    approved_people = {(r["case_id"], r["form"]): listed for listed, r in long_enough}
+    before = None
+    if _count(list(approved_people.values())) >= FLOOR:
+        before = {"people": _count(list(approved_people.values())), "days": BEFORE_DAYS,
+                  "updates": [_count([listed for listed, r in long_enough
+                                      if r["to_approval"] and (span - 1) * BEFORE_DAYS < r["to_approval"] <= span * BEFORE_DAYS])
+                              for span in range(BEFORE_SPANS, 0, -1)]}
+    # The other direction: of the updates that can be followed, those an approval came after.
+    open_ = [(listed, r) for listed, r in rows
+             if r["followed"].days >= AFTER_WITHIN and not (r["approved"] and r["to_approval"] is None) and r["to_approval"] != 0]
+    after = None
+    if _count([listed for listed, _ in open_]) >= FLOOR:
+        after = {"days": AFTER_WITHIN, "of": _count([listed for listed, _ in open_]),
+                 "approved": _count([listed for listed, r in open_
+                                     if r["to_approval"] and r["to_approval"] <= AFTER_WITHIN])}
+
+    return {
+        "asOf": today.isoformat(), "floor": FLOOR, "people": total,
+        "updates": _count([listed for listed, _ in rows]),
+        "silent": _count([listed for listed, r in rows if r["sort"] == "silent"]),
+        "perPerson": _middle([(p["listed"], len(own)) for p, own in group]),
+        "first": _middle([(listed, first) for listed, first, _ in firsts]),
+        "gap": _middle([(listed, r["gap"]) for listed, r in rows if r["gap"]]),
+        "days": [{"day": d, "people": _count(list(on_day.get(d, {}).values()))} for d in days],
+        "byMonth": by_month, "next": steps_next, "stages": stages, "before": before, "after": after,
+    }
+
+
+def update_summaries(who: list[dict], today: dt.date) -> dict[str, dict]:
+    """Every group's figures by its key, a group with fewer than FLOOR people left out."""
+    groups: dict[str, list[tuple[dict, list[dict]]]] = {}
+    for p in who:
+        keys = ["all"]
+        if p["category_code"] != "unsaid":
+            keys.append(f"category:{p['category_code']}")
+        if p["country"]:
+            keys.append(f"country:{p['country']}")
+        if p["office"]:
+            keys.append(f"office:{p['office']}")
+            if p["category_code"] != "unsaid":
+                keys.append(f"office-category:{p['office']}:{p['category_code']}")
+        if p["center"]:
+            keys.append(f"center:{p['center']}")
+        for key in keys:
+            groups.setdefault(key, []).append((p, p["rows"]))
+        for form in dict.fromkeys(r["form"] for r in p["rows"]):
+            groups.setdefault(f"form:{form}", []).append((p, [r for r in p["rows"] if r["form"] == form]))
+    return {UPDATES_KEY + key: view for key, group in groups.items() if (view := update_view(group, today))}
 
 
 # The three details an NIW or EB-1 timeline may add (convex/lib/communityTimeline.ts WORK_DETAILS): the field of work,
