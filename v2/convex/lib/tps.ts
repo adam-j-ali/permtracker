@@ -37,6 +37,8 @@ export interface TpsDesignation {
    * `reregistration` is the window before it. `decisionDue` is the day the notice says DHS must decide the next one by.
    */
   extendedByItself?: { decisionDue: string };
+  /** Our own article on the country's newest notice, by its address. */
+  article?: string;
   /** The work permits the notice itself extended: through which day, and the "Card Expires" dates it covers. */
   workPermits?: TpsWorkPermits;
   /** The termination day the notice's own DATES line set, where a court's order or USCIS's page later moved it. */

@@ -2883,5 +2883,17 @@
     "drawing": "queue",
     "credit": "Drawing: PERM Tracker",
     "alt": "Boxes in line on a conveyor, one of them green"
+  },
+  "blog/ukraine-tps-extended-april-2027": {
+    "photo": {
+      "file": "ukraine-tps-extended-april-2027.jpg",
+      "focus": [
+        0.35,
+        0.45
+      ]
+    },
+    "credit": "Photo: Аимаина хикари / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Podil_view_from_Dnieper.JPG",
+    "alt": "Kyiv's Podil district seen across the Dnipro river, its buildings reflected in calm water"
   }
 }

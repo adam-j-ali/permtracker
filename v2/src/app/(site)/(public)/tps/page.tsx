@@ -290,6 +290,13 @@ export default async function TpsPage() {
                           <KeepWhole>{`USCIS's posted time for an I-821 from ${r.d.name}: ${monthsPhrase(time.min)}, at ${time.where} (posted ${day(time.postedOn)}).`}</KeepWhole>
                         </p>
                       ) : null}{" "}
+                      {r.d.article ? (
+                        <p>
+                          <Link href={r.d.article} className="link inline-flex min-h-11 items-center font-semibold">
+                            {`${r.d.name}: which work permits still count, and what to show an employer`}
+                          </Link>
+                        </p>
+                      ) : null}{" "}
                       <p className="flex flex-wrap gap-x-5 text-sm">
                         <a href={r.d.notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
                           {`${r.d.notice.citation}, ${day(r.d.notice.published)}`}
