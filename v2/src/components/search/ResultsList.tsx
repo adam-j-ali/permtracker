@@ -16,6 +16,7 @@ import { PROGRAM_ONE, SOURCE_LABEL } from "@/lib/search/address";
 import type { Program, Sort, Source } from "@/lib/search/query";
 import { RECEIVED_DAYS_ON } from "@/lib/search/receivedDays";
 import { daysBetween } from "@/lib/time";
+import { upperFirst } from "@convex/lib/format";
 import { shortDate, monthAbbrWords } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { statusShown } from "@/lib/search/words";
@@ -165,6 +166,23 @@ function Details({ c, socNames }: { c: SearchCase; socNames: Record<string, stri
       <Firm c={c} />{" "}
       {c.visa ? <span className="block text-sm text-soft">{keepWhole(`Visa: ${workerStatus(c.visa)}`)}</span> : null}{" "}
       {c.country ? <span className="block text-sm text-soft">{keepWhole(`Citizen of ${dolCountry(c.country)}`)}</span> : null}
+    </>
+  );
+}
+
+/** A phone card's own part of those: the worker's visa and citizenship, and the field the list is sorted by, so an order always shows. */
+function PhoneDetails({ c, socNames, sort }: { c: SearchCase; socNames: Record<string, string>; sort: Sort }) {
+  if (isReceipt(c)) return null;
+  const occupation = c.soc && dirOf("occupation", sort) ? socNames[c.soc] || c.soc : null;
+  const place = c.lca || dirOf("state", sort) ? worksiteOf(c) : null;
+  // An H-1B LCA's class and a PERM wage request's are in the program's own name above.
+  const visa = c.visa ? workerStatus(c.visa) : null;
+  const worker = [visa && !programOf(c).includes(visa) ? `Visa: ${visa}` : null, c.country ? `citizen of ${dolCountry(c.country)}` : null].filter(Boolean).join(", ");
+  return (
+    <>
+      {occupation ? <span className="block text-sm text-soft">{keepWhole(`Occupation: ${occupation}`)}</span> : null}{" "}
+      {place ? <span className="block text-sm text-soft">{`Worksite: ${place}`}</span> : null}{" "}
+      {worker ? <span className="block text-sm text-soft">{keepWhole(upperFirst(worker))}</span> : null}
     </>
   );
 }
@@ -410,7 +428,7 @@ export function ResultsList({
               <Since c={c} />{" "}
               {isReceipt(c) ? <ReceiptNotes c={c} /> : null}{" "}
               <Firm c={c} />{" "}
-              {c.lca && worksiteOf(c) ? <span className="block text-sm text-soft">{`Worksite: ${worksiteOf(c)}`}</span> : null}{" "}
+              <PhoneDetails c={c} socNames={socNames} sort={sort} />{" "}
               <AsFiled c={c} />{" "}
               <Prevailing c={c} />{" "}
               <Moved c={c} />{" "}
