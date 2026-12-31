@@ -35,7 +35,7 @@ import { getSampleCenters } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { postedWords } from "@/lib/postedOffices";
+import { postedFigure } from "@/lib/postedOffices";
 import {
   ALL_CENTERS_CODE,
   CENTER_FACTS_READ,
@@ -88,8 +88,6 @@ export async function generateMetadata({ params }: { params: Promise<{ center: s
   );
 }
 
-const figure = (r: PostedRow) => (r.posted === null ? (r.postedText ?? "No figure posted") : postedWords(r.postedText, r.posted));
-
 /** A posted row's form, category and figure, as the table lists them. */
 function rowWords(r: PostedRow) {
   const slug = SLUG_OF_FORM.get(r.form);
@@ -99,7 +97,7 @@ function rowWords(r: PostedRow) {
     formHref: slug ? `/uscis-processing-times/${slug}` : null,
     label: r.label ?? r.subtype,
     months: r.posted,
-    here: figure(r),
+    here: postedFigure(r),
   };
 }
 
@@ -109,7 +107,7 @@ function formRows(posted: UscisPosted, center: UscisOffice, rows: readonly Poste
   return rows.map((r, i) => {
     const others = posted.newest.flatMap((o) => {
       const place = places.get(officeKey(o.office));
-      return place && o.form === r.form && o.subtype === r.subtype && o.posted !== null ? [`${place} ${figure(o)}`] : [];
+      return place && o.form === r.form && o.subtype === r.subtype && o.posted !== null ? [`${place} ${postedFigure(o)}`] : [];
     });
     const year = yearChange(histories[i]!);
     return {

@@ -296,6 +296,11 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
   const hourTop = Math.max(1, ...hours.flatMap((h) => [h.non ?? 0, h.us ?? 0]));
   const charted = hours.filter((h) => h.non !== null || h.us !== null).length >= HOURS_TO_CHART;
   const firstMonth = monthYear(detail.months[0]?.month ?? "") ?? "";
+  // Only the passengers with a month to draw: a small airport has none for one kind, or for either.
+  const monthSets = [
+    { who: "Non-US passengers", ...monthLines(detail.months, "non") },
+    { who: "US citizens", ...monthLines(detail.months, "us") },
+  ].filter((set) => set.points.some((p) => Object.values(p.values).some((v) => v !== null)));
   const terminals = terminalRows(detail);
   const dataset = datasetSchemaFor(SITE_URL, ["cbp-airport-waits"], {
     name: `${a.code} passport control wait times`,
@@ -394,8 +399,10 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
                   format={waitWords}
                   gapKey="Too few passengers"
                 />
-              ) : (
+              ) : hourRows(hours, who).length > 0 ? (
                 <BarRows rows={hourRows(hours, who)} max={hourTop} label={`${who === "non" ? "Non-US passengers'" : "US citizens'"} usual wait at ${a.code} by arrival hour`} className="mt-3" />
+              ) : (
+                <p className="mt-3 text-base text-soft">Too few passengers to say</p>
               )}
             </div>
           ))}
@@ -418,21 +425,17 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
           gapKey="Too few passengers"
         />
       </FigurePlate>{" "}
-      <FigurePlate
-        title={`Wait by month since ${firstMonth}`}
-        subject="One line a year"
-        caption={`Each month's average wait. ${monthYear(window.to.slice(0, 7))} runs only to ${dayWords(window.to)}.`}
-        source="CBP Airport Wait Times"
-        className="mt-10"
-      >
-        <AirportMonthLines
-          code={a.code}
-          sets={[
-            { who: "Non-US passengers", ...monthLines(detail.months, "non") },
-            { who: "US citizens", ...monthLines(detail.months, "us") },
-          ]}
-        />
-      </FigurePlate>{" "}
+      {monthSets.length > 0 ? (
+        <FigurePlate
+          title={`Wait by month since ${firstMonth}`}
+          subject="One line a year"
+          caption={`Each month's average wait. ${monthYear(window.to.slice(0, 7))} runs only to ${dayWords(window.to)}.`}
+          source="CBP Airport Wait Times"
+          className="mt-10"
+        >
+          <AirportMonthLines code={a.code} sets={monthSets} />
+        </FigurePlate>
+      ) : null}{" "}
       {days.length > 0 ? <BusyTimes a={a} days={days} newestDay={window.to} /> : null}{" "}
       {terminals.length > 0 ? (
         <section aria-labelledby="terminals-title" className="mt-12">

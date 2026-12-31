@@ -2,6 +2,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
+import { postedFigure } from "@/lib/postedOffices";
 import { formPage } from "@/lib/uscisForms";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
               {/* USCIS prints some categories as one long word joined by slashes; a break after each slash keeps the time on a phone. */}
               <td className="py-2 pr-2 sm:pr-4">{keepWhole((r.label ?? r.subtype).replaceAll("/", "/\u200B"))}{" "}</td>
               <td className={cn("py-2 tabular-nums sm:font-mono", r.posted !== null && "whitespace-nowrap")}>
-                {r.posted === null ? (r.postedText ?? "No figure posted") : `${r.posted} ${r.posted === 1 ? "month" : "months"}`}{" "}
+                {postedFigure(r)}{" "}
               </td>
             </tr>
           ))}
