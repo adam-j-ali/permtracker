@@ -52,7 +52,7 @@ export function BlockFinder({ rows, forms }: { rows: readonly FinderRow[]; forms
       <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2">
         <label className="text-sm font-semibold">
           Block name
-          <Input value={text} onChange={(e) => from(setText)(e.target.value)} placeholder="IOE09366" autoComplete="off" spellCheck={false} className="mt-1.5 font-mono text-base" />
+          <Input value={text} onChange={(e) => from(setText)(e.target.value)} placeholder="IOE09366" maxLength={20} autoComplete="off" spellCheck={false} className="mt-1.5 font-mono text-base" />
         </label>{" "}
         <label className="text-sm font-semibold">
           Filed in

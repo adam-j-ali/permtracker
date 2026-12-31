@@ -1,5 +1,7 @@
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { formatDollars, formatInt } from "@/lib/format";
+import { BAND_TITLE } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
 
 /**
  * The one answer on pay, said then drawn: what half the offers reached, and the offers as columns by wage band with the
@@ -27,7 +29,7 @@ export function WageAnswer({
   const band = (from: number) => `${formatDollars(from)} to ${formatDollars(from + binWidth)}`;
   return (
     <>
-      <h2 className="max-w-3xl font-heading text-2xl font-black leading-tight sm:text-4xl">{`${who} offered ${formatDollars(middle)} or more`}</h2>{" "}
+      <h2 className={cn(BAND_TITLE, "max-w-3xl")}>{`${who} offered ${formatDollars(middle)} or more`}</h2>{" "}
       {bins.length > 0 ? (
         <>
           <ColumnChart

@@ -100,7 +100,7 @@ describe("the header's one box", () => {
 
   it("opens the range of a receipt cut short, and the event never carries the digits", async () => {
     const user = await typeIn("IOE0000000");
-    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Receipts starting IOE0000000: what the sample checked");
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Receipts starting IOE0000000: what we checked");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/uscis-receipt-blocks/IOE0000000"));
     expect(JSON.stringify(capture.mock.calls)).not.toContain("0000000");

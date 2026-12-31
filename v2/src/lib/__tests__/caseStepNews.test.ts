@@ -70,7 +70,7 @@ describe("stepNewsLines", () => {
 
   it("sets this week's approvals against last week's, and says nothing with nothing to say", () => {
     expect(lines({ week: { now: 7067, before: 8849, through: "2026-12-21" } })[0]![1]).toBe(
-      "In the 7 days to December 21, 2026, our sample saw 7,067 I-485s approved, 20% fewer than the 7 days before (8,849).",
+      "In the 7 days to December 21, 2026, the receipts we check showed 7,067 I-485s approved, 20% fewer than the 7 days before (8,849).",
     );
     expect(lines({ moved: null, over: null, week: null, office: null })).toEqual([]);
     expect(stepNewsLines({ step: "i485", form: "I-485", kind: "unreadable" }, "your")).toEqual([]);

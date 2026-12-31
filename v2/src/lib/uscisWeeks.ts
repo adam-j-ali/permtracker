@@ -64,7 +64,7 @@ export function weekChange(p: Pick<WeekPair, "approved">): string {
   return `${Math.abs(pct)}% ${pct > 0 ? "more" : "fewer"} than the 7 days before (${formatInt(before)})`;
 }
 
-/** The answer in a sentence: "In the 7 days to December 21, our sample saw 7,067 I-485s approved, 20% fewer than ...". */
+/** The answer in a sentence: "In the 7 days to December 21, the receipts we check showed 7,067 I-485s approved, 20% fewer than ...". */
 export function weekSentence(p: Pick<WeekPair, "form" | "approved">, through: string): string {
   const what = p.form ? `${p.form}s` : "USCIS cases";
   return `In the 7 days to ${through}, the receipts we check showed ${formatInt(p.approved.now)} ${what} approved, ${weekChange(p)}.`;
