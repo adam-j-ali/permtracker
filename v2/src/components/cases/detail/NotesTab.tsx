@@ -1,6 +1,6 @@
 "use client";
 
-import { BoldPicture } from "@/components/ui/bold-picture";
+import { NotesCollage } from "@/components/greenCard/PageCollages";
 import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
 import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties } from "react";
 import { CalendarDotsIcon, CaretLeftIcon, CaretRightIcon, ChatCircleIcon, CheckCircleIcon, PaperPlaneTiltIcon as Send, PencilIcon, TagIcon, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react";
@@ -336,7 +336,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                 </div>
               ) : visibleNotes.length === 0 ? (
                 <div className="detail-empty-state text-center" style={{ padding: "32px 20px" }}>
-                  <BoldPicture name="books" framed className="mx-auto mb-3 w-28" />
+                  <NotesCollage className="mx-auto mb-4 max-w-md text-left" />
                   <div className="detail-empty-state-title">No notes</div>
                   <div className="detail-empty-state-desc">Add a note below to get started.</div>
                 </div>

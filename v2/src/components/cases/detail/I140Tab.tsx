@@ -14,6 +14,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { PremiumNote } from "./PremiumNote";
 import { PublicNumber } from "./PublicNumber";
 import { CardEditLink } from "./CardEditLink";
+import { StepNotStarted } from "./StepNotStarted";
 import { Fact } from "./Fact";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { PendingFormShares } from "./FormShares";
@@ -125,6 +126,9 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
   const category = caseData.i140Category ?? (eb && (i140CategoryFor(eb) ?? eb));
   // An EB-4's kind of petition, which picks USCIS's posted time: offered once a case may keep it.
   const kind = petitionKindOf(caseData);
+  // Nothing typed about the petition yet. An EB-4 still picking its kind keeps the card, which holds that box.
+  const notStarted =
+    !isFiled && !isApproved && !isDenied && !revoked && !caseData.i140ReceiptDate && !caseData.i140ReceiptNumber && !caseData.i140ServiceCenter && !kind && !(form === "I-360" && kindOpen);
   return (
     <div>
       <CardEditLink href={buildEditUrl(caseData._id, "i140FilingDate")} label={`Edit the ${form} petition`}>
@@ -137,6 +141,21 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
             <span className="head-badge">{statusLabel}</span>
           </div>
 
+          {notStarted ? (
+            <>
+              <StepNotStarted
+                picture="employer"
+                words={`The ${form} goes here: the day it's filed, its receipt number and USCIS's decision.`}
+                href={buildEditSectionUrl(caseData._id, "i140")}
+              />
+              {category || priority ? (
+                <p className="px-4 pb-3 text-base">
+                  {[category ? `Category ${category}` : null, priority ? `Priority date ${fmtISODate(priority.date)}` : null].filter(Boolean).join(". ")}
+                </p>
+              ) : null}
+            </>
+          ) : (
+          <>
           {/* Filing Details */}
           <div className="detail-subhead">Filing details</div>
           <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
@@ -221,6 +240,9 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
               </div>
             </div>
           </div>
+
+          </>
+          )}
 
           {/* Status Summary */}
           {!isApproved && !isDenied && (

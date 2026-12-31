@@ -77,7 +77,7 @@ export function SettingsPageClient() {
 
   // Read tab from URL, validate, default to "profile"
   const tabParam = searchParams.get("tab");
-  const activeSection: SettingsSectionType =
+  const asked: SettingsSectionType =
     tabParam && VALID_TABS.includes(tabParam as SettingsSectionType)
       ? (tabParam as SettingsSectionType)
       : "profile";
@@ -118,6 +118,8 @@ export function SettingsPageClient() {
   // The team tab: for the managing side while colleagues are open, and for anyone who's on a team, to leave it.
   const team = useQuery(api.team.mine, {});
   const teamTab = team ? !waiting || team.place !== null : false;
+  // An address naming a tab this account doesn't have opens Profile rather than a blank page.
+  const activeSection: SettingsSectionType = asked === "team" && team !== undefined && !teamTab ? "profile" : asked;
 
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   const userEmail = user?.email ?? "";

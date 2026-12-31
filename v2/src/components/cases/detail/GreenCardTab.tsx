@@ -76,8 +76,8 @@ import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { ClientTravelBanNote } from "./TravelBanNote";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { CourtHearingsCard } from "./CourtHearingsCard";
-import { buttonVariants } from "@/components/ui/button";
 import { CardEditLink } from "./CardEditLink";
+import { StepNotStarted } from "./StepNotStarted";
 import { Fact } from "./Fact";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { cn } from "@/lib/utils";
@@ -127,9 +127,13 @@ function moreRows(caseData: CaseDetailData): readonly Row[] {
   return [...(caseData.i485jReceiptNumber ? [{ receipt: "i485jReceiptNumber" } as const] : []), { field: "i485TransferDate" }];
 }
 
+/** Whether any row of these has something saved on it. */
+const holdsAny = (rows: readonly Row[], caseData: CaseDetailData) =>
+  rows.some((row) => !!caseData["receipt" in row ? row.receipt : row.field]);
+
 /** A part of the I-485 under its own heading, closed until it holds something: a saved fact is never hidden. */
 function RowsFold({ title, rows, caseData, office }: { title: string; rows: readonly Row[]; caseData: CaseDetailData; office?: string | null }) {
-  const holds = !!office || rows.some((row) => !!caseData["receipt" in row ? row.receipt : row.field]);
+  const holds = !!office || holdsAny(rows, caseData);
   return (
     <details open={holds || undefined} className="group" style={{ borderTop: "1px solid var(--border)" }}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
@@ -361,15 +365,25 @@ export function I130Card({ caseData }: { caseData: CaseDetailData }) {
           </Link>
         </span>
       </div>
-      <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
-        <div className="field-cell">
-          <div className="fc-label">{GREEN_CARD_FIELD_LABELS.familyCategory}</div>
-          <div className={`fc-val ${!caseData.familyCategory ? "dim" : ""}`}>
-            {caseData.familyCategory ? keepWhole(FAMILY_CATEGORY_LABELS[caseData.familyCategory]) : "-"}
+      {!caseData.familyCategory && !holdsAny(I130_ROWS, caseData) ? (
+        <StepNotStarted
+          picture="family"
+          words="The I-130 goes here: the day it's filed, its receipt number and USCIS's decision."
+          href={buildEditSectionUrl(caseData._id, "i130")}
+        />
+      ) : (
+        <>
+          <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+            <div className="field-cell">
+              <div className="fc-label">{GREEN_CARD_FIELD_LABELS.familyCategory}</div>
+              <div className={`fc-val ${!caseData.familyCategory ? "dim" : ""}`}>
+                {caseData.familyCategory ? keepWhole(FAMILY_CATEGORY_LABELS[caseData.familyCategory]) : "-"}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      <Cells rows={I130_ROWS} caseData={caseData} />{" "}
+          <Cells rows={I130_ROWS} caseData={caseData} />
+        </>
+      )}{" "}
       <PetitionDeniedNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />
     </div>
   );
@@ -384,6 +398,14 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const officeCode = caseData.i485FieldOffice;
   const found = officeCode ? officeByCode(officeCode) : undefined;
   const fieldOffice = found ? officePlace(found) : (officeCode ?? null);
+
+  // A path picked with none of its days saved: one line and a button stand in for its rows of dashes.
+  const notStarted =
+    path === "adjustment"
+      ? !holdsAny([...ADJUSTMENT_ROWS, ...CARD_ROWS], caseData)
+      : path === "consular"
+        ? !caseData.nvcCaseNumber && !holdsAny([...consularRows(caseData), ...CARD_ROWS], caseData)
+        : false;
 
   return (
     <div className="space-y-6">
@@ -408,6 +430,8 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
             </span>
           </div>
 
+          {(family ? caseData.familyCategory : caseData.ebCategory || caseData.i140Category) || caseData.countryOfBirth ? (
+          <>
           <div className="detail-subhead">The case</div>
           <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
             {family ? (
@@ -436,11 +460,21 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
               </div>
             </div>
           </div>
+          </>
+          ) : null}
 
           {path === "adjustment" ? (
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}><KeepWhole>{"I-485"}</KeepWhole></div>
-              <Cells rows={ADJUSTMENT_ROWS} caseData={caseData} />{" "}
+              {notStarted ? (
+                <StepNotStarted
+                  picture="card"
+                  words="The I-485 goes here: filing, receipt, biometrics, interview and decision."
+                  href={buildEditSectionUrl(caseData._id, "greenCard")}
+                />
+              ) : (
+                <Cells rows={ADJUSTMENT_ROWS} caseData={caseData} />
+              )}{" "}
               <I485DeniedNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />{" "}
               <InvestorConditionsNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.ead} rows={WORK_PERMIT_ROWS} caseData={caseData} />
@@ -453,23 +487,30 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           {path === "consular" ? (
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Consular processing</div>
-              <Cells rows={consularRows(caseData)} caseData={caseData} nvcNumber={caseData.nvcCaseNumber ?? null} />
+              {notStarted ? (
+                <StepNotStarted
+                  picture="globe"
+                  words="The consulate's steps go here, from the visa application to the card."
+                  href={buildEditSectionUrl(caseData._id, "greenCard")}
+                />
+              ) : (
+                <Cells rows={consularRows(caseData)} caseData={caseData} nvcNumber={caseData.nvcCaseNumber ?? null} />
+              )}
             </>
           ) : null}
-          {path ? (
+          {path && !notStarted ? (
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>The card</div>
               <Cells rows={CARD_ROWS} caseData={caseData} />
             </>
-          ) : (
-            <div className="detail-status-bar flex-wrap">
-              <span>
-                {keepWhole("Choose the I-485 in the US or a visa at a consulate in the case form, and the steps appear here.")}
-              </span>{" "}
-              <Link href={buildEditSectionUrl(caseData._id, "greenCard")} className={cn(buttonVariants(), "min-h-11")}>
-                Choose the path
-              </Link>
-            </div>
+          ) : null}
+          {path ? null : (
+            <StepNotStarted
+              picture="card"
+              words="Choose the I-485 in the US or a visa at a consulate in the case form, and the steps appear here."
+              href={buildEditSectionUrl(caseData._id, "greenCard")}
+              action="Choose the path"
+            />
           )}
       </div>
 

@@ -15,6 +15,7 @@ export function SettingsCard({
   headerRight,
   tone,
   picture,
+  boxed = false,
   children,
 }: {
   title: string;
@@ -24,13 +25,15 @@ export function SettingsCard({
   tone?: "danger";
   /** The tab's own picture, on its first section only */
   picture?: BoldPictureName;
+  /** Its own card, where a tab holds several subjects */
+  boxed?: boolean;
   children: React.ReactNode;
 }) {
   const headingId = useId();
   return (
     <section
       aria-labelledby={headingId}
-      className="space-y-5 border-t border-border pt-8 first:border-t-0 first:pt-0"
+      className={boxed ? "space-y-5 border-2 border-border bg-card p-4 sm:p-6" : "space-y-5 border-t border-border pt-8 first:border-t-0 first:pt-0"}
     >
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-48 flex-1 basis-0">

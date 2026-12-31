@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { UserPlusIcon } from "@phosphor-icons/react";
+import { UserIcon, UserPlusIcon } from "@phosphor-icons/react";
 
 import { EMAIL_MAX } from "@convex/lib/emailShape";
 import {
@@ -14,10 +14,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ToneBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
+
+/** Where an invitation stands, in a word on its colour. */
+const STATE_CHIP = {
+  waiting: { label: "Waiting", tone: "warn" },
+  in: { label: "Joined", tone: "good" },
+  over: { label: "Ended", tone: "flat" },
+} as const;
 
 /** One person invited by email, as the account that invited them sees it: a client (ClientLinkCard) or a colleague (TeamSection). */
 export interface Invited {
@@ -147,11 +155,17 @@ export function InvitePeople<T extends Invited>({
       {rows && rows.length > 0 ? (
         <ul className="space-y-3" aria-label={words.list}>
           {rows.map((row) => (
-            <li key={row.id} className="space-y-2 border-t-2 border-border pt-3">
-              {/* The line names the person's address: the privacy mask blurs it. */}
-              <p className="text-base [overflow-wrap:anywhere]" data-private={row.email ? true : undefined}>
-                {line(row)}
-              </p>{" "}
+            <li key={row.id} className="flex flex-wrap items-center gap-3 border-t-2 border-border pt-3">
+              <span aria-hidden="true" data-private={row.email ? true : undefined} className="flex size-11 shrink-0 items-center justify-center border-2 border-foreground bg-tint font-heading text-lg font-bold">
+                {row.email ? row.email.charAt(0).toUpperCase() : <UserIcon className="size-5" />}
+              </span>{" "}
+              <div className="min-w-48 flex-1 basis-0 space-y-1">
+                <ToneBadge tone={STATE_CHIP[row.state].tone}>{STATE_CHIP[row.state].label}</ToneBadge>{" "}
+                {/* The line names the person's address: the privacy mask blurs it. */}
+                <p className="text-base [overflow-wrap:anywhere]" data-private={row.email ? true : undefined}>
+                  {line(row)}
+                </p>
+              </div>{" "}
               <div className="flex flex-wrap gap-2">
                 {row.state === "waiting" && row.canResend ? (
                   <Button

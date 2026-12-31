@@ -30,7 +30,7 @@ import { analytics } from "@/lib/analytics";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 export default function DeadlineEnforcementToggle() {
   const { isSigningOut } = useAuthContext();
@@ -98,6 +98,22 @@ export default function DeadlineEnforcementToggle() {
           aria-describedby="enforcement-description"
         />
       </div>
+
+      <ol aria-label="How a case closes" className="grid grid-cols-1 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
+        {[
+          { title: "Wage determination", note: "Set by DOL, with an expiry day", fill: "bg-[var(--stage-pwd)]" },
+          { title: "It expires", note: "Before the ETA 9089 is filed", fill: "bg-data-bad" },
+          { title: isEnabled ? "The case closes" : "The case stays open", note: isEnabled ? "On its own, with a notification" : "It says it can be closed", fill: isEnabled ? "bg-[var(--stage-closed)]" : "bg-data-warn" },
+        ].map((s) => (
+          <li key={s.title} className="border-2 border-foreground bg-card">
+            <span aria-hidden="true" className={`block h-2.5 border-b-2 border-foreground ${s.fill}`} />
+            <span className="block p-3">
+              <span className="block text-base font-bold">{s.title}</span>{" "}
+              <span className="block text-sm text-muted-foreground">{keepWhole(s.note)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
 
       <div id="enforcement-description" className="text-sm text-muted-foreground">
         <p className="font-medium text-foreground">What it does</p>
