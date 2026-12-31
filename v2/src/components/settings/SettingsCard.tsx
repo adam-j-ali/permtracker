@@ -1,10 +1,12 @@
 import { useId } from "react";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import type { BoldPictureName } from "@/lib/boldPictures";
 import { cn } from "@/lib/utils";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * One Settings section: a heading, at most one line saying what it's for,
- * then the controls. Sections are plain and divided by a line, so a page of
+ * then the controls. A tab's first section opens on a picture of what it sets. Sections are plain and divided by a line, so a page of
  * settings reads as one list, not a stack of boxes.
  */
 export function SettingsCard({
@@ -12,6 +14,7 @@ export function SettingsCard({
   description,
   headerRight,
   tone,
+  picture,
   children,
 }: {
   title: string;
@@ -19,6 +22,8 @@ export function SettingsCard({
   headerRight?: React.ReactNode;
   /** "danger" for the section that deletes the account */
   tone?: "danger";
+  /** The tab's own picture, on its first section only */
+  picture?: BoldPictureName;
   children: React.ReactNode;
 }) {
   const headingId = useId();
@@ -38,6 +43,7 @@ export function SettingsCard({
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
         {headerRight}
+        {picture ? <BoldPicture name={picture} framed eager className="w-20 sm:w-28" /> : null}
       </div>
       {children}
     </section>

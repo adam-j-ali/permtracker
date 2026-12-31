@@ -45,7 +45,8 @@ import { safeFormatDistanceToNow } from "@/lib/utils/date";
 import { CheckIcon, CircleNotchIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
 import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
-import { NOTIFICATION_ICONS } from "./notificationIcons";
+import type { PriorityLevel } from "@convex/lib/notificationHelpers";
+import { NOTIFICATION_ICONS, noticeFill } from "./notificationIcons";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
@@ -60,7 +61,6 @@ type NotificationType =
   | "system"
   | "auto_closure";
 
-type NotificationPriority = "low" | "normal" | "high" | "urgent";
 
 interface Notification {
   _id: Id<"notifications">;
@@ -72,7 +72,7 @@ interface Notification {
   type: NotificationType;
   title: string;
   message: string;
-  priority: NotificationPriority;
+  priority: PriorityLevel;
   deadlineDate?: string;
   deadlineType?: string;
   daysUntilDeadline?: bigint;
@@ -93,13 +93,6 @@ interface NotificationListProps {
 }
 
 // How loud each priority's icon is: the two that need action get a colour.
-const PRIORITY_INK: Record<NotificationPriority, string> = {
-  urgent: "text-destructive",
-  high: "text-data-warn-ink",
-  normal: "text-muted-foreground",
-  low: "text-muted-foreground",
-};
-
 // Date grouping helper
 function getDateGroup(timestamp: number): string {
   const now = new Date();
@@ -189,7 +182,9 @@ function NotificationListItem({
     <li className="group relative flex items-start gap-3 border-b border-border py-3 pl-4 pr-1 hover:bg-accent has-[:focus-visible]:bg-accent">
       {/* An unread notice carries the lime down its edge, as a case row carries its stage. */}
       {!notification.isRead ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" /> : null}
-      <IconComponent className={cn("mt-0.5 size-5 shrink-0", PRIORITY_INK[notification.priority])} aria-hidden="true" />{" "}
+      <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center border-2 border-border", noticeFill(notification.type, notification.priority))}>
+        <IconComponent className="size-5" weight="bold" />
+      </span>{" "}
 
       <div className="min-w-0 flex-1 space-y-1">
         <button

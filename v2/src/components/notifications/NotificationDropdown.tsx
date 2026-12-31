@@ -38,7 +38,8 @@ import { safeFormatDistanceToNow } from "@/lib/utils/date";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import type { Id } from "@convex/_generated/dataModel";
-import { NOTIFICATION_ICONS } from "./notificationIcons";
+import type { PriorityLevel } from "@convex/lib/notificationHelpers";
+import { NOTIFICATION_ICONS, noticeFill } from "./notificationIcons";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
@@ -53,7 +54,6 @@ type NotificationType =
   | "system"
   | "auto_closure";
 
-type NotificationPriority = "low" | "normal" | "high" | "urgent";
 
 interface Notification {
   _id: Id<"notifications">;
@@ -65,7 +65,7 @@ interface Notification {
   type: NotificationType;
   title: string;
   message: string;
-  priority: NotificationPriority;
+  priority: PriorityLevel;
   deadlineDate?: string;
   deadlineType?: string;
   daysUntilDeadline?: bigint;
@@ -81,7 +81,7 @@ interface Notification {
 /**
  * Get urgency color based on priority
  */
-function getPriorityColor(priority: NotificationPriority): string {
+function getPriorityColor(priority: PriorityLevel): string {
   switch (priority) {
     case "urgent":
       return "bg-urgency-urgent"; // Urgent red
@@ -164,8 +164,8 @@ function NotificationItem({
         aria-hidden="true"
       />
 
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-border bg-card">
-        <IconComponent className="h-4 w-4 text-foreground" aria-hidden="true" />
+      <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center border border-border", noticeFill(notification.type, notification.priority))}>
+        <IconComponent className="h-4 w-4" aria-hidden="true" />
       </div>{" "}
 
       {/* Content */}

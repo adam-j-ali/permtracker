@@ -75,6 +75,7 @@ export default function DeadlineEnforcementToggle() {
 
   return (
     <SettingsCard
+      picture="date"
       title="Deadline enforcement"
       description="Close cases on their own when a deadline that ends them has passed."
     >

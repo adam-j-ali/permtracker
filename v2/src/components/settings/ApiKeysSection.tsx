@@ -210,6 +210,7 @@ export default function ApiKeysSection() {
   return (
     <div className="space-y-6">
       <SettingsCard
+        picture="plug"
         title="API keys"
         description={`For the PERM Tracker API and AI assistants. ${plan.label} plan: ${plan.perMinute} calls a minute, ${plan.perDay.toLocaleString("en-US")} a day.`}
       >

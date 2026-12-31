@@ -9,6 +9,7 @@ import { api } from "@convex/_generated/api";
 import { shortDate } from "@convex/lib/months";
 import { checkedLabel } from "@convex/lib/time";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { Button } from "@/components/ui/button";
 import { codeWithMeaning } from "@/lib/uscis/accountCodes";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -37,6 +38,7 @@ export default function UscisReadingSection() {
 
   return (
     <section aria-labelledby="uscis-reading-h" className="border-2 border-border bg-card p-5 sm:p-6">
+      <BoldPicture name="card" framed eager className="float-right mb-2 ml-3 w-20 sm:w-28" />
       <h2 id="uscis-reading-h" className={`flex items-center gap-2 ${CARD_TITLE}`}>
         <IdentificationCardIcon aria-hidden="true" weight="bold" className="size-6 text-primary-text" /> Your USCIS account updates
       </h2>{" "}
@@ -61,7 +63,7 @@ export default function UscisReadingSection() {
         </p>
       ) : null}{" "}
       {mine.reads.length > 0 ? (
-        <ul className="mt-3 divide-y divide-border border-y-2 border-border">
+        <ul className="clear-both mt-3 divide-y divide-border border-y-2 border-border">
           {mine.reads.map((r) => (
             <li key={r.receipt} className="py-2 text-base">
               <span className="font-bold">

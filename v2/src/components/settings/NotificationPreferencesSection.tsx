@@ -621,7 +621,7 @@ export default function NotificationPreferencesSection({
   return (
     <div className="space-y-8">
       {/* Email Notifications Section */}
-      <SettingsCard title="Email notifications" description="Control which email notifications you receive">
+      <SettingsCard picture="email" title="Email notifications" description="Control which email notifications you receive">
         <div className="space-y-5">
           <ToggleRow
             id="email-notifications-enabled"

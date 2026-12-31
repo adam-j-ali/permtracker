@@ -76,7 +76,7 @@ export function NumbersSection({ waiting }: { /** The account is someone's own c
   const groups = byCase(list.rows);
   const named = groups.length > 1 || groups.some((g) => g.rows[0]?.caseName);
   return (
-    <SettingsCard title={title} description={waiting ? "Every case and receipt number on your account, and how you hear when one changes." : "Every case and receipt number on your cases, and how you hear when one changes."}>
+    <SettingsCard title={title} picture="folder" description={waiting ? "Every case and receipt number on your account, and how you hear when one changes." : "Every case and receipt number on your cases, and how you hear when one changes."}>
       {list.held > Math.min(...PAGE_SIZES) ? (
         <label className="block max-w-md text-base font-semibold">
           {waiting ? "Find a number" : "Find a number, a person or an employer"}
