@@ -15,6 +15,7 @@ import { CaseTabsShape, caseHiddenTabs } from "@/components/cases/detail/CaseDet
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { NextUp } from "@/components/cases/detail/NextUp";
 import { calculateNextAction, calculateNextDeadline } from "@/components/cases/detail/next-up-section.utils";
+import { AskOpening } from "@/components/cases/detail/MyCaseDetails";
 import { RoadNow } from "@/components/cases/detail/RoadNow";
 import { datedAnswer, StepAnswerCard, StepAnswerRoom } from "@/components/cases/detail/StepAnswerCard";
 import { ToDoNow } from "@/components/cases/detail/ToDoNow";
@@ -62,6 +63,7 @@ function MineAhead({
       <ToDoNow deadlines={roadDeadlines(caseData as never, today)} today={today} />
       {atDol ? <CaseEstimateSection opening caseData={caseData as never} /> : null}
       {ready && answered ? <StepAnswerCard opening caseData={roadData} today={easternDay()} {...answered.card} /> : pending || !ready ? <StepAnswerRoom /> : null}
+      {ready ? <AskOpening caseData={caseData} roadData={roadData} /> : null}
     </div>
   );
 }

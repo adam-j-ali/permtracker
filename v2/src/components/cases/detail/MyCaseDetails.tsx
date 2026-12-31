@@ -78,6 +78,7 @@ import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate } from "@convex/lib/months";
 import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GoalAsk, useSkips } from "@/components/cases/GoalAsk";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
@@ -163,6 +164,52 @@ import { Fold } from "@/components/ui/fold";
  * dates, theirs lit, and the facts that place them in line. A number added here starts its alert. Under the road, the case can be shared
  * read-only with someone the person chooses (ShareYourCaseCard).
  */
+/** The person's road with the next question, under every switch that decides which question that is. */
+function useAskedRoad(roadData: Parameters<typeof myCaseRoad>[0], skip?: ReadonlySet<string>) {
+  // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
+  // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
+  const citizenship = useCitizenshipOpen();
+  // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
+  // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
+  return myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), kind: usePetitionKindOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
+}
+
+/** Where the question stands, the question and why it's asked: the card's words, in a page's first drawing too. */
+function AskWords({ ask, filled, total, about = "About you", journey, inputId }: { ask: MyRoadAsk; filled: number; total: number; about?: string; journey: readonly string[]; inputId?: string }) {
+  // A step this page names shortly ("I-485") is the same step the journey names in full ("I-485 or consulate").
+  const at = ask.step ? journey.findIndex((n) => n === ask.step || n.startsWith(`${ask.step} `)) : -1;
+  // With no box to label, as in a first drawing, the question is a paragraph.
+  const Question = inputId ? "label" : "p";
+  return (
+    <>
+      <p className="text-sm font-semibold text-muted-foreground">
+        {at >= 0 ? `Step ${at + 1} of ${journey.length}: ${ask.step}` : `${about}, ${filled} of ${total} added`}
+      </p>{" "}
+      <Question htmlFor={inputId} className="mt-3 block font-heading text-2xl font-bold leading-tight sm:text-3xl">
+        <KeepWhole>{ask.question}</KeepWhole>
+      </Question>{" "}
+      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+        <KeepWhole>{ask.help}</KeepWhole>
+      </p>
+    </>
+  );
+}
+
+/**
+ * The question card as a page's first drawing shows it (CaseOpening): its words, which are the largest on a phone's
+ * screen, over grey where the box goes. Nothing for a case with no question, or one that picks its kind first.
+ */
+export function AskOpening({ caseData, roadData }: { caseData: Record<string, unknown>; roadData: Record<string, unknown> }) {
+  const road = useAskedRoad(roadData);
+  if (!road.ask || road.ask.kind === "goal") return null;
+  return (
+    <div className="object object-mine p-5 sm:p-7">
+      <AskWords ask={road.ask as MyRoadAsk} filled={road.filled} total={road.total} about={aboutHeading(caseData)} journey={caseRoadView(roadData as never).map((s) => s.name)} />{" "}
+      <Skeleton variant="block" className="mt-5 h-12 sm:w-80" />
+    </div>
+  );
+}
+
 export function MyCaseDetails({
   caseId,
   caseData,
@@ -189,12 +236,8 @@ export function MyCaseDetails({
   const roadData = withVisa(caseData);
   const today = easternDay();
   const whose = whoseWord(caseData.householdRole);
-  // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
-  // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
   const citizenship = useCitizenshipOpen();
-  // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
-  // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), kind: usePetitionKindOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
+  const road = useAskedRoad(roadData, skip);
   const { legs, paceOnTheWay } = useRoadLegs(roadData, today);
   const roadHeading = useEditJump(editing);
   const [open, setOpen] = useState<string | null>(null);
@@ -536,7 +579,7 @@ function AskCard({
   total,
   journey,
   onSkip,
-  about = "About you",
+  about,
 }: {
   caseId: Id<"cases">;
   ask: MyRoadAsk & { kind: MyCaseField["kind"] };
@@ -555,8 +598,6 @@ function AskCard({
   useUnsavedEdit(draft !== "");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  // A step this page names shortly ("I-485") is the same step the journey names in full ("I-485 or consulate").
-  const at = ask.step ? journey.findIndex((n) => n === ask.step || n.startsWith(`${ask.step} `)) : -1;
   const notYet = ask.kind === "number" && /receipt/i.test(ask.question) && ask.step !== "I-485";
   return (
     <form
@@ -574,15 +615,7 @@ function AskCard({
         }
       }}
     >
-      <p className="text-sm font-semibold text-muted-foreground">
-        {at >= 0 ? `Step ${at + 1} of ${journey.length}: ${ask.step}` : `${about}, ${filled} of ${total} added`}
-      </p>{" "}
-      <label htmlFor={inputId} className="mt-3 block font-heading text-2xl font-bold leading-tight sm:text-3xl">
-        <KeepWhole>{ask.question}</KeepWhole>
-      </label>{" "}
-      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-        <KeepWhole>{ask.help}</KeepWhole>
-      </p>{" "}
+      <AskWords ask={ask} filled={filled} total={total} about={about} journey={journey} inputId={inputId} />{" "}
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="sm:w-80">
           <FieldInput f={ask} id={inputId} value={draft} onChange={setDraft} describedBy={noteId} large placeholder={ask.kind === "number" ? (/receipt/i.test(ask.question) ? EXAMPLE_RECEIPT : ask.field === "pwdCaseNumber" ? "P-100-26152-966538" : "G-100-26059-671463") : undefined} />
