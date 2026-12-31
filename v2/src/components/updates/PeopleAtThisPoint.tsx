@@ -70,7 +70,7 @@ export function PeopleAtThisPoint({
       {f.gap ? (
         <p className="mt-2 text-base">
           {`Half of the gaps people noted were ${formatInt(f.gap.p25)} to ${formatInt(f.gap.p75)} days.`}
-          {since !== null && since >= 0 ? ` ${own ? "Yours" : "This case's"} has been ${formatInt(since)}.` : null}
+          {since !== null && since >= 0 ? ` ${own ? "Your" : "This case's"} last one was ${since === 0 ? "today" : `${formatInt(since)} ${since === 1 ? "day" : "days"} ago`}.` : null}
         </p>
       ) : null}{" "}
       {between.length > 0 ? (
