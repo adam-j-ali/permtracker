@@ -64,13 +64,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The site's assistant's public-record tools, each from the words above plus what only its own arguments need. */
 export const chatRecordWords = {
-  lookupDolCase: W.getCase,
+  lookupDolCase: `${W.getCase} Several numbers at once answer each.`,
   findDolCase: `${W.findCases} For someone without their case number.`,
   estimateDecision: `${W.estimateDecision} Pass a case number, or a PERM filing date (today's, for one filed today).`,
   dolQueue: W.getQueue,
   visaBulletin: `${W.getVisaBulletin} The newest by default. Which chart USCIS accepts: uscisFilingCharts.`,
-  searchSponsors: `${W.searchNames} sponsorProfile takes.`,
-  sponsorProfile: `One employer, law firm or occupation, by its slug from searchSponsors: ${W.permRecord}`,
+  searchSponsors: `${W.searchNames} sponsorProfile takes. ${W.searchGroups}`,
+  sponsorProfile: `One employer, law firm or occupation, by its slug from searchSponsors: ${W.permRecord} ${W.group}`,
   findSocCode: `From DOL's files, ${W.lookupSoc}, with each code's share.`,
   uscisFigures: `USCIS's own figures. form I-140 or I-485: ${W.uscisCounts}, and what's waiting for a visa number. I-130: ${W.getUscisRelatives}. I-589: ${W.getUscisAsylum}. I-129: ${W.getUscisRfeRates}, by visa. premium: ${W.getUscisPremium}. thisMonth, from our receipt sample: ${W.getUscisMonthSoFar}. time: ${W.getUscisDecisions}. family: ${W.getUscisQuarterlyFigures}.`,
   h1bSixYearLimit: `${cap(W.getSixYearLimit)}, from the person's own dates. Ask for the first day in H-1B status (or L-1, if earlier) when they haven't said; never guess a date. Say every warning it returns.`,
@@ -89,6 +89,10 @@ export const chatRecordWords = {
   immigrationCourts: `From EOIR's case file. court: one court's ${W.getCourt}. judge: one judge's ${W.getJudge}. judgesAt: a court's judges. With none, every court.`,
   reportedTimelines: `${W.getTimelines} For everyone, one USCIS office or one consulate; view places compares places. ${W.selfReported}`,
   estimateAccuracy: W.getAccuracy,
+  masterSearch:
+    "Search, count, group, compare or chart by period any record the site holds: DOL's cases, USCIS receipts, the cases people shared, court decisions and every list of figures USCIS, State, DOL, CBP and ICE publish. For what no other tool gives: a figure by office, center, country, state, month, employer or category. Call it with about to find the list and its fields, then with list.",
+  calculateDate: W.calculateDate,
+  whichUscisForm: "Which USCIS form someone needs, one question at a time. Ask the person each question it returns; never pick an option for them.",
 } as const;
 
 /** What a question about OPT's limits is answered with, from the rules the cap-gap and OPT calculator works from. */

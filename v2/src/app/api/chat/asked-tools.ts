@@ -32,8 +32,16 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
   [/\b(undo\w*|restor\w*|undelet\w*|deleted|bring (?:it|them|that|this|back)|get (?:it|them|that|this) back|by mistake)\b/i, ["restoreCase"]],
   [/\b(link\w*|unlink\w*|household|spouse\w*|wife\w*|husband\w*|child\w*|kids?|son|daughter)\b/i, ["linkFamilyCase", "startFamilyCase"]],
   [/\b(suggest\w*)\b/i, ["answerSuggestedDate"]],
+  [
+    /\b(deadline\w*|due|last day|how long do (?:i|we) have|respond|response|answer|audit\w*|rfe|evidence|expir\w*|valid\w*|renew\w*|extend\w*|extension|cap.?gap|opt|work permit|ead|i-?751|conditional|citizenship|naturaliz\w*|days (?:abroad|outside)|asylum clock|unlawful presence|laid off|layoff|change jobs?|new job|portab\w*|ac21|cspa|age out|ages? out|turns? 21)\b/i,
+    ["calculateDate"],
+  ],
+  [/\b(which|what) (?:uscis )?form\b|\bform (?:do|should|to)\b/i, ["whichUscisForm"]],
   [/\b(bulletin|priority date|alerts?|e?mail me|let me know|tell me when)\b/i, ["setBulletinAlert"]],
 ];
+
+/** Public reads whose own words are long, or that few questions need: they come with the words that ask for them alone. */
+export const BROUGHT_BY_WORDS: ReadonlySet<string> = new Set(["calculateDate", "whichUscisForm"]);
 
 /** How many of the person's latest messages are read: "yes, do that" follows the message that named the change. */
 const MESSAGES_READ = 3;

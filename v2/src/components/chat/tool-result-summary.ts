@@ -97,12 +97,20 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'reportedTimelines':
       case 'timesAtPlace':
       case 'estimateAccuracy':
+      case 'calculateDate':
+      case 'whichUscisForm':
       case 'myRoad': {
         // The read's own words when it found nothing; otherwise its source and the date it's true for.
         if (typeof parsed.error === 'string') return truncate(parsed.error, 60);
         if (parsed.found === false) return truncate(String(parsed.message).split('. ')[0]!, 60);
         if (Array.isArray(parsed.choices)) return `${parsed.choices.length} places by that name`;
         return parsed.asOf ? `From ${parsed.source ? String(parsed.source).split(',')[0] : 'the record'}, ${parsed.asOf}` : 'Read';
+      }
+
+      case 'masterSearch': {
+        if (typeof parsed.error === 'string') return truncate(parsed.error, 60);
+        if (Array.isArray(parsed.lists)) return 'Found where to look';
+        return parsed.source ? `From ${String(parsed.source).split(',')[0]}` : 'Read';
       }
 
       case 'checkRecruitmentDates': {

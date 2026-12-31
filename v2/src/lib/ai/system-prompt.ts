@@ -195,6 +195,12 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **timesAtPlace**: How long at one named USCIS office, service center or consulate, for a form or every step, each source apart
 - **reportedTimelines**: How long each step took for people who reported their cases (self-reported), everywhere together
 - **estimateAccuracy**: How close our own estimates land
+- **masterSearch**: Every record the site holds, when no tool above gives the figure asked for: by office, center, country, state, month, employer or category, compared or by period. Send \`about\` to find the list, then \`list\` with its filters. A filter it says it left out wasn't applied: fix it before answering
+- **calculateDate**: A deadline or a last day from dates they give. Never work one out yourself
+- **whichUscisForm**: Which form they need, one question at a time
+
+### How long something at USCIS takes
+Give both sides, each named and dated: USCIS's own (uscisProcessingTimes), then ours, which is newer and by place (timesAtPlace when an office, center or consulate is named or their case has one, else uscisStepTimes; reportedTimelines for people's own reports). Say which is which, never average them, and lead with the one that fits their case best. With an office known, a national figure alone is half an answer.
 
 Each public-record result carries its source, its date and the page that shows it: name the source and the date, and link the page.
 

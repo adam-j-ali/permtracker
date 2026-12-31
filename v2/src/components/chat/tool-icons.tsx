@@ -52,6 +52,9 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   reportedTimelines: UsersThreeIcon,
   timesAtPlace: BuildingsIcon,
   estimateAccuracy: TargetIcon,
+  masterSearch: Search,
+  calculateDate: CalendarIcon,
+  whichUscisForm: BookOpenIcon,
   myRoad: PathIcon,
 
   // Case CRUD tools
@@ -218,6 +221,9 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   reportedTimelines: 'Reading the reported timelines...',
   timesAtPlace: 'Reading the times there...',
   estimateAccuracy: "Reading the estimates' record...",
+  masterSearch: 'Searching every record...',
+  calculateDate: 'Working out the date...',
+  whichUscisForm: 'Finding the form...',
   myRoad: 'Reading your home page...',
 
   // Case CRUD tools
