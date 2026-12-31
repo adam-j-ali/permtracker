@@ -327,6 +327,9 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   todo: "Your to-do",
 } as const;
 
+/** A day whose update had no new code or status. */
+export const SILENT_UPDATE_LABEL = "Silent USCIS update";
+
 /**
  * Dates the user recorded because they happened (a form filed, an ad run, a
  * notice posted), and the appointments they were given (biometrics, an

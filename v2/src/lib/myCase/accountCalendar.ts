@@ -14,7 +14,7 @@ import { goalUnknown, myCaseRoad } from "@/lib/myCase/road";
 import { roadCaseOf } from "@/lib/myCase/roadCase";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
 import { toCalendarCaseData, type CalendarQueryRow } from "@/lib/calendar/fromQuery";
-import { DEADLINE_TYPE_LABELS, type DeadlineType } from "@/lib/calendar/types";
+import { DEADLINE_TYPE_LABELS, SILENT_UPDATE_LABEL, type DeadlineType } from "@/lib/calendar/types";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
 import { localDay } from "@/lib/readerToday";
 
@@ -246,6 +246,8 @@ export function accountCalendar(
       if (onTimeline === undefined || date < today || (onTimeline && onRoad.has(date))) continue;
       add(ahead, day(date, DEADLINE_TYPE_LABELS[e.deadlineType], { exportable: !NEVER_EXPORTED.has(e.deadlineType) }));
     }
+    // The days the person's saved USCIS account showed an update: finished, never offered to another calendar.
+    for (const u of shown?.updateDays ?? []) add(past, day(u.date, u.silent ? SILENT_UPDATE_LABEL : DEADLINE_TYPE_LABELS.uscisUpdate, { exportable: false }));
     // The person's own to-dos, a late one too, never offered to another calendar.
     for (const t of shown?.todos ?? []) add(ahead, day(t.day, todoLabel(t.words), { due: true, exportable: false }));
   }
