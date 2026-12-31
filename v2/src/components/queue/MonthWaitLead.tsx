@@ -3,7 +3,7 @@ import type { Column } from "@/components/numbers/ColumnChart";
 import { ColumnChartClient } from "@/components/numbers/ColumnChartClient";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { MonthEnd } from "@/lib/caseEstimateInputs";
-import { formatMonth } from "@/lib/dolFormat";
+import { formatMonth, formatMonthShort } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { monthLineAhead } from "@/lib/monthLineAhead";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -34,18 +34,17 @@ export function MonthWaitLead({ month, label, dolMonth, end, months, dolMoved }:
   ];
   return (
     <div className="mt-5">
-      <p data-answer="" className="font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">
-        {day(end.date)}
+      <p data-answer="">
+        <span className="block text-lg">DOL should be through them by about</span>{" "}
+        <span className="block font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">{day(end.date)}</span>
       </p>{" "}
-      <p className="mt-2 text-lg text-soft">
-        {`DOL should be through the cases filed in ${label} about then: between ${day(end.early)} and ${day(end.late)}, at its recent pace.`}
-      </p>{" "}
+      <p className="mt-2 text-lg text-soft">{`Likely between ${day(end.early)} and ${day(end.late)}, at its recent pace.`}</p>{" "}
       <section aria-labelledby="line-ahead" className="mt-8">
         <h2 id="line-ahead" className={CARD_TITLE}>
           {`${formatInt(line.ahead)} cases are ahead of ${label}`}
         </h2>{" "}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-soft">
-          <KeepWhole>{`DOL is working ${formatMonth(dolMonth) ?? dolMonth}.`}</KeepWhole>{" "}
+          <KeepWhole>{`DOL is working ${formatMonth(dolMonth) ?? dolMonth}.${line.earlier > 0 ? " The first column is everything older." : ""}`}</KeepWhole>{" "}
           {dolMoved ? <TrendChip trend={dolMoved} /> : null}
         </p>{" "}
         <ColumnChartClient
@@ -55,7 +54,7 @@ export function MonthWaitLead({ month, label, dolMonth, end, months, dolMoved }:
           label={`PERM cases still waiting, by filing month, up to ${label}`}
           unit="still waiting"
           names={[
-            { at: columns.length - 1, label },
+            { at: columns.length - 1, label: formatMonthShort(month) ?? label },
             { at: line.earlier > 0 ? 1 : 0, label: "DOL is here" },
           ]}
           height="h-40 sm:h-52"

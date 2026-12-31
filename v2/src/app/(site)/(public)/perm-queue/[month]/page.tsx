@@ -7,7 +7,6 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CalendarCheckIcon,
-  CaretDownIcon,
   FlagCheckeredIcon,
   HourglassMediumIcon,
   UsersIcon,
@@ -399,6 +398,7 @@ export default async function CohortPage({
       {detail?.employers && topEmployers[0] ? (
         <PhonePart
           shutOn="both"
+          className="max-sm:mt-6"
           title={`Who filed the most in ${label}`}
           line={`${topEmployers[0].name}, ${formatInt(topEmployers[0].filed)} cases`}
         >
@@ -406,12 +406,13 @@ export default async function CohortPage({
         </PhonePart>
       ) : null}{" "}
 
-      <details className="group mt-6 bg-sage">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
-          <span>{`Every status, pending and decided, and the ${label} cases themselves`}</span>{" "}
-          <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 fold-caret" />
-        </summary>
-        <div className="border-t-2 border-border px-4 pb-6 sm:px-5">
+      <PhonePart
+        shutOn="both"
+        row={Boolean(detail?.employers && topEmployers[0])}
+        className={detail?.employers && topEmployers[0] ? undefined : "max-sm:mt-6"}
+        title={`Every case filed in ${label}`}
+        line={`All ${formatInt(backlog.total)}, by status, to search and filter`}
+      >
       <section className="mt-6">
         <h2 className={CARD_TITLE}>
           Still pending
@@ -514,8 +515,7 @@ export default async function CohortPage({
         </p>
       </section>{" "}
 
-        </div>
-      </details>{" "}
+      </PhonePart>{" "}
 
       {awaitingDol ? (
         <section id="queue-alert" className="mt-8">
@@ -529,7 +529,7 @@ export default async function CohortPage({
       {awaitingDol ? <SkipTheWait from="month" className="mt-8" /> : null}{" "}
 
       {share ? (
-        <PhonePart shutOn="both" title={`Share ${label} as a picture`} line="Copy it, save it, or put it on your own page">
+        <PhonePart shutOn="both" className="max-sm:mt-6" title={`Share ${label} as a picture`} line="Copy it, save it, or put it on your own page">
           <MonthShareBlock month={month} label={label} alt={share.alt} />
         </PhonePart>
       ) : null}{" "}
