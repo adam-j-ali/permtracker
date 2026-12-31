@@ -126,7 +126,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
             <KeepWhole>How the PERM requests stand</KeepWhole>
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed">
-            <KeepWhole>{`${formatInt(issued)} of ${formatInt(total)} have a wage (${formatShareOf(issued, total)}).`}</KeepWhole>
+            <KeepWhole>{`${formatInt(issued)} of ${formatInt(total)} ${issued === 1 ? "has" : "have"} a wage (${formatShareOf(issued, total)}).`}</KeepWhole>
           </p>{" "}
           <RingChart
             className="mt-5 max-w-2xl"
