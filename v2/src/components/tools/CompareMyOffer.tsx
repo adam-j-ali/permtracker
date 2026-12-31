@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import type { WageOption } from "@/lib/db/publicData";
@@ -87,6 +87,10 @@ const PROGRAM: Record<Program, { api: string; name: string; noun: string; explor
   perm: { api: "/api/perm-wages", name: "PERM offers", noun: "certified PERM cases", explorer: "/perm-wages#explore" },
 };
 
+/** The widths where the form and the answer stack (Tailwind's below-lg), and the motion setting. */
+const STACKED = "(max-width: 1023px)";
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
 const UNITS = [
   { value: "year", label: "per year" },
   { value: "hour", label: "per hour" },
@@ -112,6 +116,16 @@ export function CompareMyOffer({ occupations, states, example }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<Record<Program, ShownOffer | null | "thin"> | null>(null);
+
+  // Below lg the answer sits above the form, so a new one is brought into view and given focus.
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = answer.current;
+    if (!results || !box || !window.matchMedia?.(STACKED).matches) return;
+    const still = window.matchMedia(REDUCED_MOTION).matches;
+    box.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+    box.focus({ preventScroll: true });
+  }, [results]);
 
   const annual = useMemo(() => {
     const v = Number(offer.replace(/[^0-9.]/g, ""));
@@ -168,7 +182,7 @@ export function CompareMyOffer({ occupations, states, example }: Props) {
   return (
     <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
       <div className="grid grid-cols-1 gap-x-8 gap-y-8 [&>*]:min-w-0 lg:grid-cols-2">
-      <div data-answer className="lg:col-start-2 lg:row-start-1" aria-live="polite">
+      <div ref={answer} tabIndex={-1} data-answer className="lg:col-start-2 lg:row-start-1" aria-live="polite">
         {results && annual !== null ? (
           <div className="grid grid-cols-1 gap-5 [&>*]:min-w-0">
             {(Object.keys(PROGRAM) as Program[]).map((p) => {

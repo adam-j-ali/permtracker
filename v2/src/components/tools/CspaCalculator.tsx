@@ -60,6 +60,9 @@ const exampleChild = () =>
     today: EXAMPLE.today,
   });
 
+/** The answer's block: on a phone it sits above the form, and a line under the form links back to it. */
+const ANSWER_ID = "cspa-answer";
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -200,11 +203,11 @@ export function CspaCalculator({
     const words = cutoff.kind === "current" ? "Current (C)" : cutoff.kind === "unavailable" ? "Unavailable (U)" : longDayOf(cutoff.iso);
     return { month: last.month, words };
   }, [line.data, usedChart]);
-  const found = r ? cspaVerdict(r, pd, DATE_RE.test(sought) ? sought : null, " If the child did file, enter the date above.") : null;
+  const found = r ? cspaVerdict(r, pd, DATE_RE.test(sought) ? sought : null, " If the child did file, enter the date under When the child filed.") : null;
   // A frame hasn't read the chart, so it can't say the chart never reached the date.
   const v =
     found && framed && r?.status === "not-yet-available"
-      ? { ...found, body: `Enter the month above once the Final Action chart shows a priority date of ${longDayOf(pd)} as current. A bulletin month starting on or before ${longDayOf(r.lastQualifyingDay!)} keeps the child under 21. Then the child has a year to file.` }
+      ? { ...found, body: `Enter the month a visa became available once the Final Action chart shows a priority date of ${longDayOf(pd)} as current. A bulletin month starting on or before ${longDayOf(r.lastQualifyingDay!)} keeps the child under 21. Then the child has a year to file.` }
       : found;
 
   const problems = r && outcome?.kind === "ok" ? [...outcome.warnings, ...r.caveats] : [];
@@ -212,7 +215,7 @@ export function CspaCalculator({
   return (
     <div className="object p-5 sm:p-8">
       <div className="grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 lg:grid-cols-2">
-      <div data-answer className="lg:col-start-2 lg:row-start-1">
+      <div id={ANSWER_ID} tabIndex={-1} data-answer className="lg:col-start-2 lg:row-start-1">
         {r && v ? (
           <>
             {problems.length > 0 ? (
@@ -266,6 +269,7 @@ export function CspaCalculator({
               <CheckCircleIcon size={28} weight="bold" className="shrink-0" aria-hidden="true" />{" "}
               <span>{example.counted!.underTwentyOne ? "Counts as under 21" : "21 or over"}</span>
             </p>{" "}
+            <p className="mt-2 text-base leading-relaxed">{`This holds if the green card application is filed by ${shortDayOf(example.counted!.seekBy)}.`}</p>{" "}
             <div className="mt-4">
               <CspaAgeBar birth={EXAMPLE.birth} turns21={example.turns21} counted={example.counted!} pendingDays={example.pendingDays!} tone="good" />
             </div>
@@ -350,6 +354,16 @@ export function CspaCalculator({
             />{" "}
             <p className="mt-1 text-sm text-muted-foreground">Filed before Aug 15, 2025: the chart USCIS named that month.</p>
           </div>
+        ) : null}
+        {r && v ? (
+          // Not a second live region: the answer above is the one that's announced.
+          <a href={`#${ANSWER_ID}`} className={cn("flex min-h-11 items-center gap-3 border-2 border-border p-3 text-base font-bold text-foreground underline sm:col-span-2 lg:hidden", TONE[v.tone].box)}>
+            {(() => {
+              const Icon = TONE[v.tone].Icon;
+              return <Icon size={24} weight="bold" className="shrink-0" aria-hidden="true" />;
+            })()}{" "}
+            <span>{`${v.head}. See how`}</span>
+          </a>
         ) : null}
       </div>{" "}
       </div>{" "}

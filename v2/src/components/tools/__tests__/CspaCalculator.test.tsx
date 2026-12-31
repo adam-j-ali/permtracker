@@ -101,7 +101,7 @@ describe("the CSPA calculator", () => {
     // Assert
     await screen.findByText("The year to file passed");
     expect(screen.getByText(/filed on June 1, 2026, after that year ended/)).toBeTruthy();
-    expect(screen.queryByText(/If the child did file, enter the date above/)).toBeNull();
+    expect(screen.queryByText(/If the child did file, enter the date/)).toBeNull();
   });
 
   it("says why when the line didn't load", async () => {
