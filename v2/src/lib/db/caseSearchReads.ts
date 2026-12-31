@@ -119,8 +119,7 @@ export interface UnifiedNarrow {
   city?: string;
   /**
    * The worker's country of citizenship, of birth, and visa at filing, UPPER
-   * CASE as DOL prints them. Published PERM only, and only on cases filed on
-   * DOL's old form: the form in use since mid-2023 does not carry them.
+   * CASE as DOL prints them. Published PERM only, on both of DOL's forms.
    */
   citizenship?: string;
   birthCountry?: string;

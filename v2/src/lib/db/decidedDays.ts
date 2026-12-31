@@ -103,7 +103,7 @@ export interface DecidedCase {
   worksiteCity: string | null;
   /** The employer's NAICS code, on every published file. */
   naics: string | null;
-  /** Worker's country of citizenship. PERM, DOL's old form only. */
+  /** Worker's country of citizenship. PERM only. */
   citizenship: string | null;
   /**
    * PERM: the worker's class of admission when the case was filed (H-1B, L-1).

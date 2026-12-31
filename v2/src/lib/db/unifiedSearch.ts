@@ -115,8 +115,8 @@ export interface UnifiedCase {
   /**
    * Published PERM only, and set only where DOL's file carries them. `era` is
    * "history" for a case decided before FY2024 (from `perm_cases_history`).
-   * The industry is the employer's NAICS code with Census's title; the
-   * worker's five are on cases filed on DOL's old form only.
+   * The industry is the employer's NAICS code with Census's title. Citizenship,
+   * birth country and visa are on both forms; education is on DOL's old form only.
    */
   era?: "history";
   industryCode?: string | null;

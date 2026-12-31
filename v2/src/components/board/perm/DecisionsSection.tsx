@@ -227,9 +227,9 @@ export async function DecisionsSection({ part = "board", afterChart }: {
               ? ` and ${monthYear(windows.decidedByProgram.pwd.from)} for wage requests`
               : ""}
             . On a date DOL has published, you get every case it decided, with
-            the outcome, wage, worksite, occupation and law firm on each, and
-            on PERM cases filed on DOL&apos;s old form, the worker&apos;s
-            citizenship, visa and education. On a date newer
+            the outcome, wage, worksite, occupation and law firm on each. A
+            PERM case has the worker&apos;s citizenship and visa too, and the
+            education if it was filed on DOL&apos;s old form. On a date newer
             than its last file, you get what our own check saw change,
             with what each case changed from and to. Search, filter and sort
             either one, and pick a range to cross both.

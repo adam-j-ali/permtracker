@@ -12,7 +12,7 @@ import { doc } from "./publicData";
  * One `perm_groups` row per group (scripts/build_groups.py), everything a
  * page needs in its `detail` JSON, so a group page is one primary-key read and
  * an index page one indexed read. Built from both case tables, FY2016 to
- * today; a country's citizenship-bearing rows stop at DOL's old form.
+ * today.
  */
 
 export type GroupKind = "city" | "industry" | "country";

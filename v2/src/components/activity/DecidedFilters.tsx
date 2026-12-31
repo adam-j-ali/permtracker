@@ -43,8 +43,8 @@ function money(v: string): number | undefined {
 /**
  * The decided half's filters: every published field the loaded rows carry.
  *
- * A field no loaded row carries isn't offered at all (citizenship and
- * education exist only on cases filed on DOL's old form), and the note under
+ * A field no loaded row carries isn't offered at all (citizenship is PERM's
+ * alone, and education only on DOL's old PERM form), and the note under
  * the panel names what's missing for these dates rather than leaving a select
  * that can only ever say "any".
  */
@@ -158,7 +158,7 @@ export function DecidedFilters({
           Filters run over the rows loaded for these dates. Wages compare as yearly
           figures: an hourly wage counts as its yearly equivalent.
           {missing.length > 0
-            ? ` Not published for any loaded case: ${missing.join(", ")}. DOL prints the worker's citizenship and education only on its old form.`
+            ? ` Not published for any loaded case: ${missing.join(", ")}. DOL prints the worker's citizenship on PERM cases, and education only on its old PERM form.`
             : ""}
         </p>{" "}
         {anyDecidedFilter(value) ? (

@@ -1063,7 +1063,7 @@ export function ChangeFeedBrowser({
                   onSort={(k) =>
                     setDecidedSort((cur) => nextSort(cur, k, DECIDED_COLUMNS))
                   }
-                  caption={`Cases DOL decided, with the outcome, wage, worksite, occupation, law firm and, on DOL's old form, the worker's citizenship, visa and education`}
+                  caption={`Cases DOL decided, with the outcome, wage, worksite, occupation, law firm and, on PERM cases, the worker's citizenship and visa, with education on DOL's old form`}
                 />
               )}
             </>

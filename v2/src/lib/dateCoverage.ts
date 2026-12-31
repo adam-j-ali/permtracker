@@ -130,7 +130,7 @@ export interface DecidedNarrow {
   city?: string;
   /** NAICS code or its leading digits ("5415" matches 541511). PERM only. */
   naics?: string;
-  /** Worker's country of citizenship, as DOL prints it. PERM, old form only. */
+  /** Worker's country of citizenship, as DOL prints it. PERM only. */
   citizenship?: string;
   /** Class of admission at filing (PERM) or the visa the filing is for (LCA, PWD). */
   visaClass?: string;
