@@ -145,19 +145,17 @@ import {
   readUscisRfeRates,
   readUscisQuarterlyFigures,
 } from '@/lib/api/figureReads';
-import { readTimesAtPlace } from '@/lib/api/placeAnswer';
 import { chatRecordWords } from '@/lib/api/readWords';
 import { getToolPermission, type ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
-import { accountUpdates, bulletin, courts, forModel, processingTimes } from './record-reads';
+import { accountUpdates, bulletin, courts, forModel, processingTimes, timesAtPlace } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
-import { withoutCourtDetails } from '@convex/lib/courtHearings';
-import { withoutFirmDetails } from '@convex/lib/firmDetails';
-import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
+import { caseForAssistant } from '@convex/lib/caseForAssistant';
+import { EMPLOYER_KEPT_FIELDS } from '@convex/lib/perm/recruitment/employerKept';
 import { annotateCaseQuery, annotateRequestSearch, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
 import {
   buildConfirmationResponse,
@@ -319,6 +317,8 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>, ope
       const page = r.url ? { page: r.url } : {};
       // Finding nothing is an answer, not a failure: the chat shows it as a plain line.
       if (r.status === 404) return { found: false, message: r.message, ...page, suggestion: 'Tell the person what was not found, and link the page.' };
+      // What was sent was wrong (a bad date, an unknown code): waiting fixes nothing.
+      if (r.status === 400) return { error: r.message, ...page, suggestion: 'Correct what was sent and call the tool again, or ask them for what is missing.' };
       return { error: r.message, ...page, suggestion: 'Tell the person and try again in a moment.' };
     }
     return { source: r.meta.source, asOf: r.meta.asOf, page: r.meta.url, ...forModel(sanitizeBigInts(r.data), r.meta.url, operation) };
@@ -337,6 +337,7 @@ Use for: listing/counting cases, finding by employer/beneficiary/status, deadlin
 Parameters: caseStatus, progressStatus, hasRfi/hasRfe, waitingAt, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
 Every case carries its deadlines, soonest first, with the days left; sortBy "deadline" puts the most urgent case first.
 Every case waiting on an agency carries waitingOn: which filing, whose it is (DOL or USCIS) and since when. For "which cases are waiting at USCIS?" use waitingAt "USCIS": it covers every form, never one.
+A case with a saved USCIS account carries lastUscisUpdate: its newest update's day, code and meaning (a silent one is a date with no notice). An update doesn't mean a decision is near.
 Every case carries updatedAt (when it last changed): for "which case changed most recently?" use sortBy "updated" with limit 1.`;
 
 const SEARCH_KNOWLEDGE_DESCRIPTION = `How a step, form or rule works: PERM's regulations, and PERM Tracker's own guides for every step after it.
@@ -608,7 +609,7 @@ export function createTools(
           // and a 5-minute-old answer read as the case's current state.
           let result: unknown;
           try {
-            result = sanitizeBigInts(await fetchQuery(api.chatCaseData.queryCases, params, { token }));
+            result = sanitizeBigInts(await fetchQuery(api.chatCaseData.queryCases, { ...params, accountUpdates: true }, { token }));
           } catch (error) {
             console.error(`[Chat API] queryCases error:`, error instanceof Error ? error.message : String(error));
             captureError(error);
@@ -778,8 +779,9 @@ AUTONOMOUS: No confirmation needed.`,
                 { id: pageContext.currentCaseId as Id<'cases'> },
                 { token }
               );
-              // Never the immigration court or its hearings: they're kept for the reminders and the calendar alone.
-              result.currentCaseData = caseData ? withoutPersonalOnlyDetails(withoutCourtDetails(withoutFirmDetails(caseData))) : caseData;
+              const shown = caseData ? caseForAssistant(caseData) : caseData;
+              if (shown && side === 'waiting') for (const field of EMPLOYER_KEPT_FIELDS) delete shown[field];
+              result.currentCaseData = shown;
             } catch (e) {
               console.error('[Chat API] Error fetching current case data:', e);
               captureError(e);
@@ -1008,7 +1010,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: TIMES_AT_PLACE_DESCRIPTION,
       inputSchema: TimesAtPlaceInputSchema,
       execute: async ({ place, form, basis }: { place: string; form?: string; basis?: 'employment' | 'family' }) =>
-        publicRecord(() => readTimesAtPlace({ place, form: form ?? null, basis: basis ?? null })),
+        publicRecord(() => timesAtPlace({ place, form: form ?? null, basis: basis ?? null })),
     },
 
     reportedTimelines: {

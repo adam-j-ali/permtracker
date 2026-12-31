@@ -512,6 +512,9 @@ describe("saving a pasted account history to your own case", () => {
     expect(told).toHaveLength(1);
     // A paste keeps the day alone, so no time is ever printed for it.
     expect(told[0]!.message).toContain("was updated on December 8, 2026 with no new notice");
+    // Which one on the receipt, and the note opens the case at its updates.
+    expect(told[0]!.message).toContain("It's the 2nd silent update saved on this receipt.");
+    expect(told[0]!.opensAt).toBe("updates");
   });
 
   it("an update typed in goes on a receipt the person's own case holds, a later read keeps it, and the firm's view never shows it as read", async () => {
@@ -534,6 +537,10 @@ describe("saving a pasted account history to your own case", () => {
     expect(await lines()).toEqual([["2026-05-02", null, true], ["2026-03-04", "IAF", true]]);
     const firmSees = async () => t.run(async (ctx) => accountBesideFirm((await ctx.db.get(caseId))!, await ctx.db.query("uscisAccountReads").collect()));
     expect(await firmSees()).toEqual([]);
+    // The calendar marks each saved day on the case, for its owner only.
+    const marked = async (who: Id<"users">) => (await as(t, who).query(api.calendar.getCalendarEvents, {})).flatMap((r) => r.updateDays ?? []).map((d) => d.date);
+    expect(await marked(a)).toEqual(expect.arrayContaining(["2026-05-02", "2026-03-04"]));
+    expect(await marked(b)).toEqual([]);
 
     // The first read of the account: what it shows too becomes the account's, the rest stays typed, and it starts the alert as a first read does.
     await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });

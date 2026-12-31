@@ -105,7 +105,7 @@ describe("the priority date it reads", () => {
   it("names nobody ahead once the line is current", () => {
     const w = priorityDateWords(india, reading("C", "C"), "2026-12-23")!;
     expect(w).toMatchObject({ finalActionCutoff: "Current (everyone)", currentForApproval: true });
-    expect(w).not.toHaveProperty("whoIsAhead");
+    expect(w.whoIsAhead).toMatch(/^Nobody: August 12, 2026 is current/);
   });
 
   it("says which fact is missing instead of a verdict, and nothing at all with no priority date", () => {

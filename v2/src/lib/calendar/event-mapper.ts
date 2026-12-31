@@ -41,7 +41,7 @@ import type { CaseWithDates, Milestone } from "../timeline/types";
 import {
   FIELD_TO_DEADLINE_TYPE,
   LATER_DECISION_EVENTS,
-  DEADLINE_TYPE_LABELS,
+  DEADLINE_TYPE_LABELS, SILENT_UPDATE_LABEL,
   RECORDED_EVENT_TYPES,
   calculateUrgency,
   createCalendarEvent,
@@ -251,6 +251,11 @@ export function caseToCalendarEvents(
   for (const { label, date, field } of caseData.ownDates ?? []) {
     if (!field || field in FIELD_TO_DEADLINE_TYPE || marked.has(date)) continue;
     pushDay("ownDate", date, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, "ownDate", date)}-${field}`);
+  }
+  for (const { date, silent, form } of caseData.updateDays ?? []) {
+    const label = silent ? SILENT_UPDATE_LABEL : DEADLINE_TYPE_LABELS.uscisUpdate;
+    const stage = form === "I-140" ? "i140" : form === "I-130" ? "i130" : "i485";
+    pushDay("uscisUpdate", date, employerLabel ? `${label}: ${employerLabel}` : label, undefined, stage);
   }
   for (const { noteId, words, day } of caseData.todos ?? []) {
     const label = todoLabel(words);

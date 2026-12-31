@@ -5,7 +5,7 @@
  */
 import "server-only";
 
-import { formatInt, formatShare } from "@convex/lib/format";
+import { formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate, monthLabel } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { ANSWER_LIMIT, compact } from "@/lib/api/compact";
@@ -20,11 +20,13 @@ import {
   readUscisProcessingTimes,
   type AccountUpdatesAsk,
 } from "@/lib/api/figureReads";
+import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
 import { readBulletin, type ReadResult } from "@/lib/api/reads";
 import { FAMILY_FORMS, FORM_STEPS } from "@/lib/formSteps";
 import { peopleAheadOf, readLine } from "@/lib/greenCard/lineAhead";
 import { LINE_CATEGORY_LABEL, LINE_COUNTRY_LABEL, rangeText, type LineCategory } from "@/lib/greenCardLine";
 import { captureError } from "@/lib/sentry";
+import { isCenter, officeByCode } from "@/lib/uscisOffices";
 
 type Data = Record<string, unknown>;
 type Read = ReadResult<Data>;
@@ -35,9 +37,9 @@ type Read = ReadResult<Data>;
 const ROWS_AS_A_TABLE = 6;
 
 const isPlain = (v: unknown) => v === null || v === undefined || typeof v !== "object";
-/** A share is kept from 0 to 1, and is read as a percent. */
-const said = (key: string, v: unknown): unknown => (/Share$/.test(key) && typeof v === "number" && v >= 0 && v <= 1 ? formatShare(v) : v);
-const cell = (key: string, v: unknown): string => String(said(key, v) ?? "").replaceAll("|", "/");
+/** A share is kept from 0 to 1, and is read as a percent that's never a clean 0% or 100% it isn't: 2,455 of 2,463 is "over 99%". */
+const said = (key: string, v: unknown): unknown => (/Share$/.test(key) && typeof v === "number" && v >= 0 && v <= 1 ? formatShareOf(v, 1) : v);
+const cell = (key: string, v: unknown): string => String(said(key, typeof v === "number" ? rounded(v) : v) ?? "").replaceAll("|", "/");
 
 function tableOf(rows: readonly unknown[]): Data | null {
   if (rows.length < ROWS_AS_A_TABLE || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.values(r).every(isPlain))) return null;
@@ -53,7 +55,11 @@ function tableOf(rows: readonly unknown[]): Data | null {
   };
 }
 
+/** Sixteen decimals say nothing a reply can use, and take the model's allowance. */
+const rounded = (v: number): number => Math.round(v * 10_000) / 10_000;
+
 export function asTables(value: unknown): unknown {
+  if (typeof value === "number") return rounded(value);
   if (Array.isArray(value)) return tableOf(value) ?? value.map(asTables);
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, asTables(v)]));
@@ -74,12 +80,12 @@ export function forModel(data: unknown, page: string, operation = "chat"): { dat
 
 type Step = { from: string; to: string; toLabel: string; fromLabel: string; entered: number; reached: number; p25Days: number | null; medianDays: number | null; p75Days: number | null };
 
-/** One step of our receipt sample in words, or null with no time yet. A quarter's time says it isn't the middle. */
+/** One step of our receipt sample in words, or null with no time yet. A quarter's time was read out as the middle, so it opens by saying there isn't one. */
 export function sampleStepWords(s: Step, watchedDays: number): string | null {
   const what = `${s.fromLabel} to ${s.toLabel.toLowerCase()}`;
   const of = `${formatInt(s.entered)} receipts followed, ${formatInt(s.reached)} there so far`;
   if (s.medianDays !== null) return `${what}: about half within ${formatInt(s.medianDays)} days, worked out from those still waiting too (${of}).`;
-  if (s.p25Days !== null) return `${what}: a quarter within ${formatInt(s.p25Days)} days (${of}). No middle figure yet: fewer than half have got there in the ${watchedDays} days watched.`;
+  if (s.p25Days !== null) return `${what}: no usual time yet, because fewer than half have got there in the ${watchedDays} days watched (${of}). Only the quickest quarter took ${formatInt(s.p25Days)} days or fewer.`;
   return null;
 }
 
@@ -117,6 +123,23 @@ export async function oursFor(form: string): Promise<Data | null> {
   };
 }
 
+/**
+ * Two fields go by a name that can't be misread. USCIS's posted time covers 8 cases in 10, and a bare "months" was read
+ * out as an average or a middle. The form's own page at USCIS was given as the link for its processing times.
+ */
+const POSTED_MONTHS = "monthsToDecide8In10";
+const FORM_PAGE = "formAndInstructionsAtUscis";
+export function postedNamed(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(postedNamed);
+  if (!value || typeof value !== "object") return value;
+  const posted = "months" in value && "asPrinted" in value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [posted && k === "months" ? POSTED_MONTHS : k === "uscisPage" ? FORM_PAGE : k, postedNamed(v)]));
+}
+const named8In10 = (r: Read): Read => (r.ok ? { ...r, data: postedNamed(r.data) as Data } : r);
+
+/** How long at one office, center or consulate, every source apart. */
+export const timesAtPlace = async (ask: PlaceAsk): Promise<Read> => named8In10(await readTimesAtPlace(ask));
+
 export interface PostedAsk {
   form?: string;
   office?: string;
@@ -125,9 +148,14 @@ export interface PostedAsk {
   state?: string;
 }
 
-/** USCIS's posted times for a form, with ours beside them when the question is about the form as a whole. */
+/**
+ * USCIS's posted times for a form, with ours beside them when the question is about the form as a whole. One service
+ * center has no posted time of its own, so it's answered as a place: the centers' time together, and what people there saw.
+ */
 export async function processingTimes(ask: PostedAsk): Promise<Read> {
-  const posted = await readUscisProcessingTimes({ form: ask.form ?? null, office: ask.office ?? null, visa: ask.visa ?? null, zip: ask.zip ?? null, state: ask.state ?? null });
+  const posted = named8In10( await readUscisProcessingTimes({ form: ask.form ?? null, office: ask.office ?? null, visa: ask.visa ?? null, zip: ask.zip ?? null, state: ask.state ?? null }));
+  const center = !posted.ok && posted.status === 404 && ask.form ? officeByCode(ask.office?.trim().toUpperCase() ?? "") : null;
+  if (center && isCenter(center)) return timesAtPlace({ place: center.code, form: ask.form });
   const form = posted.ok ? (posted.data.form as string | null) : null;
   if (!posted.ok || !form || ask.office || ask.visa) return posted;
   const ours = await oursFor(form);

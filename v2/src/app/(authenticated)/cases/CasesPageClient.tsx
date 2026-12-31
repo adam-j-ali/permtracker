@@ -317,6 +317,9 @@ function CaseManagerCases() {
   // How many cases each stage holds, the dashboard's own count: the one-tap filters offer only stages with a case.
   const stages = useQuery(api.dashboard.getSummary);
   const visas = useQuery(api.visaStatus.mine);
+  // Whether any case has a saved or shown USCIS account: only then is the last update offered as a sort and a filter.
+  const lastUpdates = useQuery(api.firmUpdates.lastUpdatesForFirm);
+  const hasUpdates = (lastUpdates?.length ?? 0) > 0;
   const groups = useGroupNames();
   const customOrderData = useQuery(api.userCaseOrder.getCaseOrder);
   const saveCaseOrderMutation = useMutation(api.userCaseOrder.saveCaseOrder);
@@ -371,6 +374,7 @@ function CaseManagerCases() {
         prev.favoritesOnly === urlFilters.favoritesOnly &&
         prev.duplicatesOnly === urlFilters.duplicatesOnly &&
         prev.atNvc === urlFilters.atNvc &&
+        prev.uscisUpdates === urlFilters.uscisUpdates &&
         prev.visaStatus === urlFilters.visaStatus &&
         prev.activeOnly === urlFilters.activeOnly &&
         prev.kind === urlFilters.kind &&
@@ -713,8 +717,10 @@ function CaseManagerCases() {
         toast.error("Couldn’t load the cases to export");
         return;
       }
-      if (format === "csv") exportFullCasesCSV(fullCases as FullCaseData[]);
-      else exportFullCasesJSON(fullCases as FullCaseData[]);
+      const saved = new Map(lastUpdates?.map((u) => [u.caseId, u.savedOn]));
+      const rows = (fullCases as FullCaseData[]).map((c) => ({ ...c, lastUscisUpdate: saved.get(c._id as (typeof fullCases)[number]["_id"]) ?? undefined }));
+      if (format === "csv") exportFullCasesCSV(rows);
+      else exportFullCasesJSON(rows);
       analytics.capture("cases_exported", { format, count: fullCases.length });
       toast.success(`Exported ${fullCases.length} case${fullCases.length === 1 ? "" : "s"} as ${label}`);
     } catch (error) {
@@ -724,7 +730,7 @@ function CaseManagerCases() {
     } finally {
       setExportLoading(false);
     }
-  }, [convex]);
+  }, [convex, lastUpdates]);
 
   const handleExportCSV = useCallback(
     () => exportCases(Array.from(selectedCaseIds) as import("@convex/_generated/dataModel").Id<"cases">[], "csv"),
@@ -1215,6 +1221,7 @@ function CaseManagerCases() {
         cw1Open={cw1Open}
         stages={stages}
         visas={visas}
+        hasUpdates={hasUpdates}
         groups={managing ? groups : undefined}
       />
 

@@ -6,12 +6,25 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 
 const { createTools } = await import("../create-tools");
 const { requiresConfirmation } = await import("@/lib/ai/tool-permissions");
-const { latestWords, toolsAskedFor, toolsForStep } = await import("../asked-tools");
+const { latestWords, timeToAnswer, toolsAskedFor, toolsForStep } = await import("../asked-tools");
 
 const onDashboard = (said: string, mode: "confirm" | "off" = "confirm") =>
   Object.keys(createTools("token", null, undefined, mode, { path: "/dashboard", pageType: "dashboard", timestamp: 1 } as never, undefined, said));
 
 const said = (role: string, text: string) => ({ role, parts: [{ type: "text", text }] });
+
+describe("when a reply stops looking things up", () => {
+  const looked = (n: number, toolName = "masterSearch") => Array.from({ length: n }, () => ({ toolCalls: [{ toolName }] }));
+  it("answers with what it has after half a minute, or before its last step", () => {
+    expect(timeToAnswer("How long is the PERM queue?", looked(3), 12_000)).toBe(false);
+    expect(timeToAnswer("How long is the PERM queue?", looked(3), 31_000)).toBe(true);
+    expect(timeToAnswer("How long is the PERM queue?", looked(9), 12_000)).toBe(true);
+  });
+  it("never cuts short a change to a case", () => {
+    expect(timeToAnswer("Mark the I-140 approved", looked(3), 40_000)).toBe(false);
+    expect(timeToAnswer("It went out on Monday", looked(3, "openCaseForm"), 40_000)).toBe(false);
+  });
+});
 
 describe("the tools a message brings", () => {
   it("offers changes to many cases, settings and the calendar from any page, once asked", () => {

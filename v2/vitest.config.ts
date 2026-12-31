@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The search route mocked: what the assistant sends it is what's checked (Dec 30 2026).
+  "src/lib/ai/__tests__/masterSearch.test.ts",
   // Near addresses, the build plugins and Convex's sign-in mocked (Dec 30 2026).
   "src/app/__tests__/near-addresses.test.ts",
   // The note of how an account found the site, Convex mocked (Dec 29 2026).
@@ -554,7 +556,7 @@ export default defineConfig({
           ],
           // See the `ssr` project below. This one mocks motion and runs a DOM,
           // so a server-render assertion here is blind by construction.
-          exclude: ["**/*.ssr.test.*"],
+          exclude: [...ISOLATED_UNIT_FILES, "**/*.ssr.test.*"],
           globals: true,
           setupFiles: "./vitest.setup.ts",
           testTimeout: 10000,

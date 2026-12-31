@@ -14,6 +14,8 @@ const reads = {
   readUscisProcessingTimes: vi.fn(),
 };
 vi.mock("@/lib/api/figureReads", () => reads);
+const readTimesAtPlace = vi.fn();
+vi.mock("@/lib/api/placeAnswer", () => ({ readTimesAtPlace: (...a: unknown[]) => readTimesAtPlace(...a) }));
 vi.mock("@/lib/api/reads", () => ({ readBulletin: vi.fn(async () => ok({ month: "2027-01" })) }));
 const readLine = vi.fn();
 vi.mock("@/lib/greenCard/lineAhead", async () => ({ ...(await vi.importActual<object>("@/lib/greenCard/lineAhead")), readLine: (...a: unknown[]) => readLine(...a) }));
@@ -28,7 +30,7 @@ const step = { from: "received", fromLabel: "Received", to: "decided", toLabel: 
 
 describe("a step of our receipt sample in words", () => {
   it("never lets a quarter's time read as the middle", () => {
-    expect(sampleStepWords(step, 33)).toBe("Received to a decision: a quarter within 19 days (4,701 receipts followed, 1,023 there so far). No middle figure yet: fewer than half have got there in the 33 days watched.");
+    expect(sampleStepWords(step, 33)).toBe("Received to a decision: no usual time yet, because fewer than half have got there in the 33 days watched (4,701 receipts followed, 1,023 there so far). Only the quickest quarter took 19 days or fewer.");
     expect(sampleStepWords({ ...step, medianDays: 40 }, 33)).toContain("about half within 40 days");
     expect(sampleStepWords({ ...step, p25Days: null }, 33)).toBeNull();
   });
@@ -45,6 +47,21 @@ describe("USCIS's posted time with ours beside it", () => {
     expect(ours?.peoplesOwnReports.says[0]).toBe("I-140 without premium: half within 230 days, the middle half between 180 and 300 (200 people, the last 365 days).");
     const one = await processingTimes({ form: "I-140", office: "SCD" });
     expect(one.ok && "ours" in one.data).toBe(false);
+  });
+
+  it("names the posted months as 8 in 10, never a bare number of months", async () => {
+    reads.readUscisProcessingTimes.mockResolvedValue(ok({ form: null, times: [{ label: "Family", months: 11, asPrinted: "11 Months" }] }));
+    const r = await processingTimes({});
+    expect(r.ok && r.data.times).toEqual([{ label: "Family", monthsToDecide8In10: 11, asPrinted: "11 Months" }]);
+  });
+
+  it("answers for one service center as a place, since USCIS posts none for it alone", async () => {
+    reads.readUscisProcessingTimes.mockResolvedValue({ ok: false, status: 404, code: "not_found", message: "none" });
+    readTimesAtPlace.mockResolvedValue(ok({ place: "Nebraska Service Center" }));
+    const r = await processingTimes({ form: "I-140", office: "NSC" });
+    expect(r.ok && r.data.place).toBe("Nebraska Service Center");
+    const field = await processingTimes({ form: "I-140", office: "SFR" });
+    expect(field.ok).toBe(false);
   });
 });
 
@@ -86,6 +103,9 @@ describe("an answer cut to a model's size", () => {
     const rows = Array.from({ length: 8 }, (_, i) => ({ form: "I-485", office: `O${i}`, months: i, history: null, approvedShare: 0.5 }));
     expect(asTables({ times: rows })).toEqual({ times: { everyRow: { form: "I-485", approvedShare: "50%" }, columns: "office | months", rows: rows.map((r) => `${r.office} | ${r.months}`) } });
     expect(asTables({ times: rows.slice(0, 3) })).toEqual({ times: rows.slice(0, 3) });
+    // A share the counts don't reach is never said as a clean 100% or 0%.
+    const near = rows.map((r, i) => ({ ...r, approvedShare: i ? 0.997 : 0.0004 }));
+    expect((asTables(near) as { rows: string[] }).rows.slice(0, 2)).toEqual(["O0 | 0 | under 0.1%", "O1 | 1 | over 99%"]);
   });
 
   it("says which list it cut", () => {

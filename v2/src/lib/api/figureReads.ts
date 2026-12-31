@@ -83,7 +83,7 @@ import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import type { NvcReading } from "@/lib/nvcTimes";
-import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
+import { doc, getFreshness, getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
 import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes, getUpdateKeys, readUpdates } from "@/lib/db/reportedSummary";
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
@@ -1410,7 +1410,10 @@ export async function readLcaWages(q: { soc?: string | null; state?: string | nu
   const year = (q.fiscalYear ?? "").trim();
   if (year && !/^20\d{2}$/.test(year)) return bad("fiscalYear must be a year, like 2026.");
   return keep(`lca-wages:${soc}:${state}:${year}`, async () => {
-    const { stats: s } = await lcaWageSpread({ socCode: soc, state: state || null, fiscalYear: year || null, status: "certified" });
+    const [{ stats: s }, fresh] = await Promise.all([
+      lcaWageSpread({ socCode: soc, state: state || null, fiscalYear: year || null, status: "certified" }),
+      getFreshness().catch(softFail("api/figureReads.readLcaWages.freshness", null)),
+    ]);
     const { showMiddle, showTails, note } = reportability(s.n);
     const whole = (v: number | null, shown: boolean) => (shown && v !== null ? Math.round(v) : null);
     return {
@@ -1428,7 +1431,7 @@ export async function readLcaWages(q: { soc?: string | null; state?: string | nu
         p95: whole(s.p95, showTails),
         note,
       },
-      meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: null, url: `${SITE_URL}/lca-wages` },
+      meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: fresh?.["lca-disclosure"]?.asOf?.slice(0, 10) ?? null, url: `${SITE_URL}/lca-wages` },
     };
   });
 }

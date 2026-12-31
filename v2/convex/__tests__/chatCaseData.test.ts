@@ -6,6 +6,7 @@ import {
 } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import { OWN_CASE_ROLE } from "../lib/audience";
+import { LATER_DECISION_FIELDS } from "../lib/laterDecisions";
 import { EMPLOYER_KEPT_FIELDS } from "../lib/perm/recruitment/employerKept";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
@@ -394,6 +395,27 @@ describe("queryCases", () => {
         (getCases(await asUser.query(api.chatCaseData.queryCases, { waitingAt })) as { employerName?: string; waitingOn?: { filing: string } }[]).map((c) => [c.employerName, c.waitingOn?.filing]).sort();
       expect(await waiting("USCIS")).toEqual([["Adjustment", "the I-485"], ["Petition", "the I-140"]]);
       expect(await waiting("DOL")).toEqual([["At DOL", "the ETA 9089"]]);
+    });
+
+    it("says the last USCIS update the person saved, only when the site asks and never on a filing that's their own business", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      await asUser.run(async (ctx) => {
+        const add = (employerName: string, more: object) => ctx.db.insert("cases", { ...createCaseData({ employerName }), ...more, userId: asUser.userId });
+        await add("Saved", { i140ReceiptNumber: "LIN3512345678" });
+        await add("Another's", { i140ReceiptNumber: "LIN3512345679" });
+        await add("Own business", { i751ReceiptNumber: "LIN3512345670" });
+        const other = await ctx.db.insert("users", { email: "other@example.com" });
+        const read = (userId: typeof asUser.userId, receipt: string) =>
+          ctx.db.insert("uscisAccountReads", { userId, receipt, updates: [{ on: "2025-05-02", code: "FTA0" }, { on: "2025-04-01" }], firstReadAt: 1 });
+        await read(asUser.userId, "LIN3512345678");
+        await read(other, "LIN3512345679");
+        await read(asUser.userId, "LIN3512345670");
+      });
+      const seen = async (args: object) =>
+        (getCases(await asUser.query(api.chatCaseData.queryCases, args)) as { employerName?: string; lastUscisUpdate?: { on: string; update: string } }[]).flatMap((c) => (c.lastUscisUpdate ? [[c.employerName, c.lastUscisUpdate.on, c.lastUscisUpdate.update.slice(0, 5)]] : []));
+      expect(await seen({ accountUpdates: true })).toEqual([["Saved", "2025-05-02", "FTA0:"]]);
+      expect(await seen({})).toEqual([]);
     });
 
     it("filters by hasRfi (active RFI entries)", async () => {
@@ -955,8 +977,12 @@ describe("queryCases", () => {
       });
 
       const result = await asUser.query(api.chatCaseData.queryCases, {
-        fields: ["employerName", "caseStatus"],
+        fields: ["employerName", "caseStatus", "i485FilingDate", "i485FieldOffice", "caseBasis", ...LATER_DECISION_FIELDS],
       });
+
+      // An empty field is named. One held back on some cases never is, on any: "not saved" here would tell an asylum
+      // case apart from this one.
+      expect((getCases(result)[0] as { notSavedYet?: string[] }).notSavedYet).toEqual(["i485FilingDate"]);
 
       expect(getCases(result)[0]!).toHaveProperty("_id");
       expect(getCases(result)[0]!).toHaveProperty("employerName");

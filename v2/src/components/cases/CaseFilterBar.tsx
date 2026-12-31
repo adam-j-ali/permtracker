@@ -10,6 +10,7 @@
  * a press outside or Escape.
  */
 
+import { USCIS_UPDATE_FILTERS, type UscisUpdateFilter } from "@convex/lib/caseListTypes";
 import { Fragment, useState, useEffect, useId, useRef } from "react";
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, FunnelSimpleIcon, MagnifyingGlassIcon as Search } from "@phosphor-icons/react";
 import { formatCaseStatus, formatProgressStatus } from "@convex/lib/notificationHelpers";
@@ -54,6 +55,8 @@ export interface CaseFilterBarProps {
   stages?: Partial<Record<CaseStatus | "workVisa" | "otherKinds", { count: number }>>;
   /** The account's visa statuses, one a case (convex/visaStatus.ts `mine`): the filter offers the ones its cases have. */
   visas?: readonly { status: VisaStatusKey }[];
+  /** Whether any case has a saved or shown USCIS account: then the last update sorts and filters. */
+  hasUpdates?: boolean;
   /** The account's groups with their counts (convex/groups.ts); with none, and none picked, no group row. */
   groups?: readonly { name: string; count: number }[];
 }
@@ -84,8 +87,11 @@ const SORT_FIELD_LABELS: Record<CaseListSortField, string> = {
   pwdFiled: "PWD filed",
   etaFiled: "ETA 9089 filed",
   i140Filed: "I-140 filed",
+  uscisUpdate: "Last USCIS update",
   custom: "Custom order",
 };
+
+const UPDATE_FILTER_LABELS: Record<UscisUpdateFilter, string> = { week: "This week", month: "Last 30 days", none: "None saved" };
 
 const PAGE_SIZE_OPTIONS = [6, 12, 24, 50] as const;
 
@@ -156,6 +162,7 @@ export function CaseFilterBar({
   cw1Open = false,
   stages,
   visas,
+  hasUpdates = false,
   groups = [],
 }: CaseFilterBarProps) {
   // ============================================================================
@@ -300,7 +307,7 @@ export function CaseFilterBar({
   const handleSortChange = (sortBy: CaseListSortField) => {
     // Determine default sort order for each field
     let sortOrder: "asc" | "desc" = "asc";
-    if (sortBy === "updated" || sortBy === "deadline") {
+    if (sortBy === "updated" || sortBy === "deadline" || sortBy === "uscisUpdate") {
       sortOrder = "desc"; // Recently updated / deadline should show most urgent first
     }
 
@@ -332,6 +339,7 @@ export function CaseFilterBar({
     (filters.duplicatesOnly ? 1 : 0) +
     (filters.atNvc ? 1 : 0) +
     (filters.visaStatus ? 1 : 0) +
+    (filters.uscisUpdates ? 1 : 0) +
     (filters.kind ? 1 : 0);
 
   // The visa statuses the account's cases have, in State's order, and the one picked even once no case has it.
@@ -518,6 +526,26 @@ export function CaseFilterBar({
                 </div>
               </fieldset>
             )}{" "}
+            {hasUpdates || filters.uscisUpdates ? (
+              <fieldset className="mt-4">
+                <legend className={PANEL_LEGEND}>USCIS updates</legend>{" "}
+                <div className="mt-1">
+                  <RadioRow name={`${uid}-updates`} value="all" checked={!filters.uscisUpdates} onPick={() => onFiltersChange({ ...filters, uscisUpdates: undefined })} label="Any" />
+                  {USCIS_UPDATE_FILTERS.map((key) => (
+                    <Fragment key={key}>
+                      {" "}
+                      <RadioRow
+                        name={`${uid}-updates`}
+                        value={key}
+                        checked={filters.uscisUpdates === key}
+                        onPick={() => onFiltersChange({ ...filters, uscisUpdates: key })}
+                        label={UPDATE_FILTER_LABELS[key]}
+                      />
+                    </Fragment>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}{" "}
             {/* State's status page: offered once a case keeps a status from it, one row for each its cases have. */}
             {visaKeys.length ? (
               <fieldset className="mt-4">
@@ -591,7 +619,7 @@ export function CaseFilterBar({
               <fieldset>
                 <legend className={PANEL_LEGEND}>Order by</legend>{" "}
                 <div className="mt-1">
-                  {(Object.keys(SORT_FIELD_LABELS) as CaseListSortField[]).map((field) => (
+                  {(Object.keys(SORT_FIELD_LABELS) as CaseListSortField[]).filter((f) => f !== "uscisUpdate" || hasUpdates || sort.sortBy === f).map((field) => (
                     <Fragment key={field}>
                       <RadioRow
                         name={`${uid}-sort`}

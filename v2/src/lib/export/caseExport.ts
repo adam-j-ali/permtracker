@@ -172,6 +172,8 @@ export interface ExportedCase extends WorkVisaStored {
   sundayAdNewspaper?: string;
   sundayAdSecondInJournal?: boolean;
   noSundayPaper?: boolean;
+  /** The newest USCIS account update the firm saved itself; never one a client only showed. */
+  lastUscisUpdate?: string;
   sundayAdJournalName?: string;
 
   // Recruitment - Additional Methods
@@ -387,6 +389,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     sundayAdNewspaper: caseData.sundayAdNewspaper,
     sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
     noSundayPaper: caseData.noSundayPaper,
+    lastUscisUpdate: caseData.lastUscisUpdate,
     sundayAdJournalName: caseData.sundayAdJournalName,
 
     // Recruitment - Additional Methods
@@ -688,7 +691,7 @@ const FULL_CSV_COLUMNS = [
 /** The columns of a file of these cases: the fixed ones, then each other kind of case's fields at least one of them holds. */
 function columnsFor(cases: readonly ExportedCase[]): readonly string[] {
   const fixed: ReadonlySet<string> = new Set(FULL_CSV_COLUMNS);
-  const others = new Set<string>(["additionalRecruitmentMethods", "caseType", ...WORK_VISA_TEXT_FIELDS, "h1bRecapturedDays", ...PERSONAL_ONLY_FIELDS, "immigrationCourt", ...LATER_DECISION_FIELDS]);
+  const others = new Set<string>(["additionalRecruitmentMethods", "caseType", ...WORK_VISA_TEXT_FIELDS, "h1bRecapturedDays", ...PERSONAL_ONLY_FIELDS, "immigrationCourt", ...LATER_DECISION_FIELDS, "lastUscisUpdate"]);
   const held = [...others].filter((f) => !fixed.has(f) && cases.some((c) => cellOf(c, f) !== ""));
   return [...FULL_CSV_COLUMNS, ...held];
 }

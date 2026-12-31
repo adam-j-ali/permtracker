@@ -75,7 +75,7 @@ function UserMenu({ userName, userEmail, onFeedback }: UserMenuProps) {
       >
         <span aria-hidden="true" className="grid size-9 place-items-center bg-foreground font-heading text-lg font-bold leading-none text-background">
           {userName.trim().charAt(0).toUpperCase()}
-        </span>
+        </span>{" "}
         <span className="sr-only" data-private>{`Your account, ${userName}`}</span>
         <CaretDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
       </DropdownMenuTrigger>

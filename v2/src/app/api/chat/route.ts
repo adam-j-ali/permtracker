@@ -43,7 +43,7 @@ import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { createCacheStats } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
 import { getPostHogClient, mayCapture } from '@/lib/posthog-server';
-import { latestWords, toolsForStep } from './asked-tools';
+import { ANSWER_FROM_WHAT_WAS_READ, latestWords, timeToAnswer, toolsForStep } from './asked-tools';
 import { chatDebug, createTools, truncateForLog } from './create-tools';
 import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MAX_STEPS, chatIpLimitBody, chatUserLimitBody, cutShortFrom } from '@/lib/ai/limits';
 import { CHAT_LIMITS, CONVERSATION_FULL_MESSAGE } from '@convex/lib/chatLimits';
@@ -373,6 +373,7 @@ export async function POST(req: Request) {
         // question that took a few reads used up a model's allowance for the minute.
         prepareStep: ({ steps }) => {
           if (steps.some(stepShowedCard)) return { toolChoice: 'none' as const };
+          if (timeToAnswer(said, steps, Date.now() - startedAt)) return { toolChoice: 'none' as const, instructions: `${systemPrompt}\n\n${ANSWER_FROM_WHAT_WAS_READ}` };
           return {
             activeTools: toolsForStep(Object.keys(tools), said, steps),
             ...(steps.length === 0 && readOwnCase ? { toolChoice: { type: 'tool' as const, toolName: 'myRoad' } } : {}),

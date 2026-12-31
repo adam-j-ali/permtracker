@@ -723,6 +723,8 @@ export default defineSchema({
     caseId: v.optional(v.id("cases")), // Optional - system notifications don't have case
 
     // Notification content
+    /** Where on the case's page the note points, when not its top. */
+    opensAt: v.optional(v.literal("updates")),
     type: v.union(
       v.literal("deadline_reminder"),
       v.literal("status_change"),
@@ -946,7 +948,8 @@ export default defineSchema({
       v.literal("status"),
       v.literal("pwdFiled"),
       v.literal("etaFiled"),
-      v.literal("i140Filed")
+      v.literal("i140Filed"),
+      v.literal("uscisUpdate")
     ),
     baseSortOrder: v.union(v.literal("asc"), v.literal("desc")),
     // Timestamps

@@ -4,6 +4,7 @@
  */
 
 import type { CaseBasis } from "./perm/greenCard";
+import type { LastUpdate } from "./lastUpdates";
 import type { FilingInHand } from "./filingInHand";
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./dashboardTypes";
@@ -28,6 +29,7 @@ export type CaseListSortField =
   | "pwdFiled"
   | "etaFiled"
   | "i140Filed"
+  | "uscisUpdate"
   | "custom"
   | "favorites";
 
@@ -48,6 +50,7 @@ export const CASE_LIST_SORT_FIELDS = [
   "pwdFiled",
   "etaFiled",
   "i140Filed",
+  "uscisUpdate",
   "custom",
   "favorites",
 ] as const satisfies readonly CaseListSortField[];
@@ -88,6 +91,7 @@ export interface CaseListFilters {
   readonly progressStatus?: ProgressStatus;
   readonly searchQuery?: string;
   readonly favoritesOnly?: boolean;
+  readonly uscisUpdates?: UscisUpdateFilter; // By the last USCIS update saved or shown (./lastUpdates.ts)
   readonly duplicatesOnly?: boolean; // Show only cases marked as duplicates
   readonly atNvc?: boolean; // Show only cases waiting on the National Visa Center
   readonly group?: string; // One of the firm's groups (./groups.ts)
@@ -96,6 +100,10 @@ export interface CaseListFilters {
   /** One kind of case, or a group of them (matchesKind, ./road/caseRoadView.ts); a stage filter reads green card cases only. */
   readonly kind?: CaseKindFilter;
 }
+
+/** Updated in the last 7 or 30 days, or with no update saved. */
+export const USCIS_UPDATE_FILTERS = ["week", "month", "none"] as const;
+export type UscisUpdateFilter = (typeof USCIS_UPDATE_FILTERS)[number];
 
 // ============================================================================
 // SORT TYPES
@@ -227,6 +235,8 @@ export type ClosedReason =
  * MUST be created via createCaseCardData() factory function.
  */
 export interface CaseCardData {
+  /** The last USCIS account update on it, when an account is saved or shown for it (convex/firmUpdates.ts). */
+  readonly uscisUpdate?: LastUpdate;
   readonly _id: Id<"cases">;
   readonly employerName: string;
   readonly beneficiaryIdentifier: string;

@@ -215,6 +215,8 @@ export function CaseListView({
   onArchiveRequest,
 }: CaseListViewProps) {
   const groups = useMemo(() => groupCases(cases, sortBy), [cases, sortBy]);
+  // The last USCIS update takes a column only while a shown case has one.
+  const showUpdate = cases.some((c) => c.uscisUpdate);
 
   return (
     <div className="border-x border-t border-border bg-card" onKeyDown={onCaseArrowKeys}>
@@ -238,6 +240,7 @@ export function CaseListView({
               onSelect={onSelect}
               selectionMode={selectionMode}
               columns={columns}
+              showUpdate={showUpdate}
               onDeleteRequest={onDeleteRequest}
               onArchiveRequest={onArchiveRequest}
             />

@@ -570,6 +570,8 @@ describe("the functions that let a colleague in", () => {
         "documents.saveDocument",
         "documents.setDocumentCategory",
         "documents.setDocumentStep",
+        "firmUpdates.lastUpdatesFor",
+        "firmUpdates.lastUpdatesForFirm",
         "groups.change",
         "groups.names",
         "notifications.getNotifications",

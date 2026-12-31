@@ -1918,7 +1918,12 @@ export default function PrivacyPage() {
               <li>
                 Case data referenced in conversations (employer names, position
                 titles, beneficiary identifiers, wage information, case numbers,
-                status, dates, and notes)
+                status, dates, notes, and the day, code and meaning of the last
+                update you saved from a case&apos;s USCIS account)
+              </li>{" "}
+              <li>
+                Your settings and the job descriptions you&apos;ve saved, when you ask the assistant about them or to
+                change them
               </li>{" "}
               <li>
                 System-generated context (the date and time, whether you’re waiting on a case or managing cases, and the

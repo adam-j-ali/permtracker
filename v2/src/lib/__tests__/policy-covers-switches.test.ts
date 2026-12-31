@@ -77,6 +77,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("we save with it how you first reached the site", "switching usage analytics off in Settings removes everything but your answer"),
   },
   {
+    name: "accountUpdates (the assistant reads each case's last saved USCIS update)",
+    on: readFileSync(join(process.cwd(), "src/app/api/chat/create-tools.ts"), "utf8").includes("accountUpdates: true"),
+    heading: "What Data Is Shared",
+    says: phrase("the day, code and meaning of the last update you saved from a case's USCIS account"),
+  },
+  {
     name: "FOLLOW_PUSH_ON (browser notifications for a filing month, a posted time and policy changes)",
     on: FOLLOW_PUSH_ON,
     heading: "Without an Account",

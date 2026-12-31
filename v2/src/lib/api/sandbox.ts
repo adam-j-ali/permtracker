@@ -666,7 +666,7 @@ const SAMPLE_NEXT_CODES = {
   ],
 };
 
-const SAMPLE_MIDDLE = { n: 100, p25: 10, median: 14, p75: 30 };
+const SAMPLE_SPREAD = { n: 100, p25: 10, median: 14, p75: 30 };
 const SAMPLE_ACCOUNT_UPDATES = {
   group: { form: "I-485" },
   words: "on the I-485",
@@ -677,8 +677,8 @@ const SAMPLE_ACCOUNT_UPDATES = {
     floor: 5,
     perPerson: { n: 100, p25: 1, median: 2, p75: 4 },
     untilApproval: null,
-    first: SAMPLE_MIDDLE,
-    gap: SAMPLE_MIDDLE,
+    first: SAMPLE_SPREAD,
+    gap: SAMPLE_SPREAD,
     days: [{ day: "2026-09-30", people: 10 }],
     byMonth: [{ month: 1, of: 100, had: 40 }],
     next: [{ step: "approved", n: 60, median: 30, in14: 0.1, in30: 0.2 }],

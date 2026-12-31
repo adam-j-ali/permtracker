@@ -13,6 +13,7 @@ import { TeamLoad } from "@/components/dashboard/TeamLoad";
 import RecentActivityWidget from "@/components/dashboard/RecentActivityWidget";
 import MyWatchesWidget from "@/components/dashboard/MyWatchesWidget";
 import MyReceiptsWidget from "@/components/dashboard/MyReceiptsWidget";
+import UscisUpdatesWidget from "@/components/dashboard/UscisUpdatesWidget";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { DashboardHeading, DashboardSkeleton } from "@/components/dashboard/DashboardShell";
 import AutoClosureAlertBanner from "@/components/dashboard/AutoClosureAlertBanner";
@@ -53,6 +54,11 @@ const PARTS: Record<DashboardPart, ReactNode> = {
   decisions: (
     <ErrorBoundary fallback={<></>}>
       <DecisionsAhead />
+    </ErrorBoundary>
+  ),
+  uscisUpdates: (
+    <ErrorBoundary fallback={<></>}>
+      <UscisUpdatesWidget />
     </ErrorBoundary>
   ),
   team: (

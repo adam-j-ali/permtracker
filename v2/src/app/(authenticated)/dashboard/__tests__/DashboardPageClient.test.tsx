@@ -33,6 +33,7 @@ vi.mock("@/components/greenCard/WaitingHome", () => ({ WaitingHome: part("home")
 vi.mock("@/components/dashboard/DeadlineHeroWidget", () => ({ default: part("deadlines") }));
 vi.mock("@/components/dashboard/CountCasesAsk", () => ({ CountCasesAsk: part("countAsk") }));
 vi.mock("@/components/dashboard/MyReceiptsWidget", () => ({ default: part("receipts") }));
+vi.mock("@/components/dashboard/UscisUpdatesWidget", () => ({ default: () => null }));
 vi.mock("@/components/dashboard/MyWatchesWidget", () => ({ default: part("watches") }));
 vi.mock("@/components/cases/shared/SharedWithYouList", () => ({ SharedWithYouList: part("shared") }));
 vi.mock("@/components/onboarding/OnboardingChecklist", () => ({ OnboardingChecklist: part("onboarding") }));

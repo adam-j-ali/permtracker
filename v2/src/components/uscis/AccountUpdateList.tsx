@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -11,6 +11,7 @@ import { nextCode } from "@/lib/uscis/nextCodes";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import type { AccountUpdateLine } from "@/lib/uscis/accountUpdates";
+import { UPDATES_HASH } from "@/lib/notificationPath";
 import { deviceStore, keepSeen, lineKey, newLines, readSeen, UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { cn } from "@/lib/utils";
 
@@ -65,13 +66,21 @@ export function AccountUpdateList({
   useEffect(() => {
     if (marked && lines.length > 0) keepSeen(marked, lines, deviceStore());
   }, [marked, lines]);
-  if (lines.length === 0) return null;
+  // A notification about an update lands here once the list has loaded: the first list on the page takes it.
+  const section = useRef<HTMLElement>(null);
+  const drawn = lines.length > 0;
+  useEffect(() => {
+    if (drawn && window.location.hash === UPDATES_HASH && document.querySelector("[data-account-updates]") === section.current) {
+      section.current?.scrollIntoView({ block: "start" });
+    }
+  }, [drawn]);
+  if (!drawn) return null;
   const shown = all ? lines : lines.slice(0, SHOWN);
   const fresh = newLines(lines, seen);
   const title = `${thing} updates from ${whose} USCIS account`;
   const newestCode = lines.find((l) => l.code)?.code;
   return (
-    <section aria-labelledby={`${id}-h`} className={cn("mt-3", className)}>
+    <section ref={section} data-account-updates="" aria-labelledby={`${id}-h`} className={cn("mt-3 scroll-mt-24", className)}>
       <H id={`${id}-h`} className="text-base font-semibold">
         <KeepWhole>{title}</KeepWhole>
       </H>{" "}

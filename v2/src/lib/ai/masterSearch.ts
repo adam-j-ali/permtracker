@@ -259,7 +259,9 @@ function answerOf(body: Record<string, unknown>, counted: boolean): Record<strin
 }
 
 /** The address one ask makes, and whether its rows may be shown. */
-export function addressFor(ask: MasterSearchInput & { list: string }): { params: URLSearchParams; refused: string[]; counted: boolean } {
+export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { list: string }): { params: URLSearchParams; refused: string[]; counted: boolean } {
+  // "-employees" is how most searches write "highest first".
+  const sort = sortSaid?.trim().replace(/^-(\w+)$/, "$1-desc").replace(/^\+(\w+)$/, "$1-asc");
   const refused: string[] = [];
   const typed = new URLSearchParams(ask.filters ?? "");
   // The view, the page and its size are the ask's own, never a filter's.
@@ -277,22 +279,24 @@ export function addressFor(ask: MasterSearchInput & { list: string }): { params:
   const set = recordSet(ask.list);
   if (set) {
     if (ask.by) typed.set("by", ask.by);
-    if (ask.sort) typed.set("sort", ask.sort);
+    if (sort) typed.set("sort", sort);
     return view(ask.compare ? "record-compare" : ask.period ? "record-series" : "records", searchAddress(set, typed, refused));
   }
   refused.push(...unknownFilters(ask.list, typed));
   typed.set("programs", ask.list);
   if (ask.list === "courts") {
-    if (ask.sort) typed.set("court_sort", ask.sort);
+    if (sort) typed.set("court_sort", sort);
     if (ask.by) typed.set("group_by", ask.by);
     return view(ask.words && !ask.by ? "court-names" : "courts", typed);
   }
-  if (ask.sort) typed.set("sort", ask.sort);
+  if (sort) typed.set("sort", sort);
   // One field at a time: the site's case search counts by one filter within the others.
   const by = ask.by?.split(",")[0]?.trim();
   if (by) typed.set("field", by);
   return view(by ? "facets" : ask.compare ? "compare" : ask.period ? "series" : "list", typed, ask.list === "uscis");
 }
+
+const UNREAD = "The search couldn't be read just now.";
 
 /** `ip` is the visitor's address, which the route counts these reads against, with the searches they make on the site. */
 export async function masterSearch(ask: MasterSearchInput, ip: string | null): Promise<Record<string, unknown>> {
@@ -312,7 +316,9 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
   const { GET } = await import("@/app/api/search/route");
   const res = await GET(new Request(`${SITE_URL}/api/search?${params}`, { headers: ip ? { "x-real-ip": ip } : {} }));
   const body = (await res.json()) as Record<string, unknown>;
-  if (!res.ok) return { error: String(body.error ?? "The search couldn't be read just now."), fields: describe(known), suggestion: "Fix what it names and ask again, or tell the person." };
+  // Another list doesn't hold the same figure: one question went through six of them and ran out of time.
+  if (res.status >= 500) return { error: String(body.error ?? UNREAD), suggestion: "Narrow it once if it says to. Otherwise say it couldn't be read and give the search page: don't look for the same figure in another list." };
+  if (!res.ok) return { error: String(body.error ?? UNREAD), fields: describe(known), suggestion: "Fix what it names and ask again, or tell the person." };
   const said = [...refused, ...((body.refused as string[] | undefined) ?? [])];
   // A filter that wasn't used would leave a figure for more than was asked, so none is given: the ask is made again.
   if (said.some((s) => s.includes("left out")))

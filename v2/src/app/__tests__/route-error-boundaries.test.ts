@@ -56,7 +56,7 @@ describe("route error boundaries", () => {
     );
     expect(src).toContain("flag.dol.gov");
     expect(src).toContain("dol.gov/agencies/eta/foreign-labor");
-    expect(src).toContain("travel.state.gov");
+    expect(src).toContain("STATE_BULLETIN_PAGE");
   });
 
   it("the public screens report to Sentry without a static import", () => {

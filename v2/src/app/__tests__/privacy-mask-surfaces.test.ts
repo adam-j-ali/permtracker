@@ -119,7 +119,7 @@ describe("the privacy mask's surfaces", () => {
   it("every signed-in part that prints a case's name marks it", () => {
     // A part that names a case through caseTitle() and draws it (JSX) carries the mark, or hands the name to a part
     // that does (WidgetRow marks its own title).
-    const HANDS_IT_ON = new Set(["components/dashboard/RecentActivityCard.tsx", "components/dashboard/DeadlineItem.tsx"]);
+    const HANDS_IT_ON = new Set(["components/dashboard/RecentActivityCard.tsx", "components/dashboard/DeadlineItem.tsx", "components/dashboard/UscisUpdatesWidget.tsx"]);
     const roots = ["app/(authenticated)", "components/cases", "components/calendar", "components/dashboard", "components/timeline",
       "components/notifications", "components/settings", "components/search", "components/onboarding", "components/greenCard"];
     const files: string[] = [];

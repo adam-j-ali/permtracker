@@ -6,6 +6,7 @@
  * and create-tools.ts reads those. Tool names: convex/lib/chatTools.ts.
  */
 
+import { USCIS_UPDATE_FILTERS } from "@convex/lib/caseListTypes";
 import { DATE_CALCULATION_NAMES } from '@/lib/api/dateCalculations';
 import { QUARTERLY_FAMILIES } from '@/lib/api/quarterlyFamilies';
 import { tool } from 'ai';
@@ -122,6 +123,7 @@ const LIST_FILTER_SHAPE = {
   favoritesOnly: z.boolean().optional().describe('Bookmarked cases only'),
   duplicatesOnly: z.boolean().optional().describe('Only cases marked as duplicates'),
   atNvc: z.boolean().optional().describe('Only cases waiting on the National Visa Center'),
+  uscisUpdates: z.enum(USCIS_UPDATE_FILTERS).optional().describe('By the last USCIS account update saved or shown: in the last 7 days, 30 days, or none saved'),
   visaStatus: z
     .enum(VISA_STATUSES.map((s) => s.key) as [VisaStatusKey, ...VisaStatusKey[]])
     .optional()
@@ -1678,7 +1680,7 @@ export const AccountNextCodesInputSchema = z.object({
   code: z.string().max(8).optional().describe('The account code the person saw, like FTA0.'),
 });
 export const AccountUpdatesInputSchema = z.object({
-  form: z.string().max(12).optional().describe('I-485, I-765 or I-140. Send what fits their case: the narrowest group with figures is given, and it says which.'),
+  form: z.string().max(12).optional().describe('I-485, I-765 or I-140. Asked about everyone, send the form alone. Asked about their own case, send what it holds too: the narrowest group with figures is given, and it says which.'),
   office: z.string().max(60).optional().describe("A USCIS office's three-letter code."),
   center: z.string().max(3).optional().describe('NSC or TSC.'),
   category: z.string().max(40).optional().describe('A green card category, like eb2 or eb2-niw.'),

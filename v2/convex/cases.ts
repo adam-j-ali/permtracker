@@ -1,4 +1,6 @@
 import { nvcWaitOf } from "../src/lib/nvcOwnDay";
+import { lastUpdatesFor } from "./firmUpdates";
+import { matchesUpdates, type LastUpdate } from "./lib/lastUpdates";
 import { CASE_KIND_GROUPS, cleanRoadName, matchesKind, matchesStage } from "./lib/road/caseRoadView";
 import { query, mutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
@@ -26,6 +28,7 @@ import {
   type CaseListResponse,
   isCaseListSortField,
   isSortOrder,
+  USCIS_UPDATE_FILTERS,
 } from "./lib/caseListTypes";
 import { filterBySearch, listedCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
 import { accountGroups, groupsOf, groupsToStore, importedGroups, inGroup } from "./lib/groups";
@@ -3604,6 +3607,7 @@ const caseListFilterArgs = {
   progressStatus: v.optional(v.string()),
   searchQuery: v.optional(v.string()),
   favoritesOnly: v.optional(v.boolean()),
+  uscisUpdates: v.optional(v.union(...USCIS_UPDATE_FILTERS.map((f) => v.literal(f)))),
   duplicatesOnly: v.optional(v.boolean()),
   /** Waiting on the National Visa Center: a case not made yet, or documents not reviewed yet (src/lib/nvcOwnDay.ts). */
   atNvc: v.optional(v.boolean()),
@@ -3623,6 +3627,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
   cases: T[],
   args: ObjectType<typeof caseListFilterArgs>,
   visas: ReadonlyMap<Id<"cases">, ListedVisaStatus>,
+  updates: ReadonlyMap<Id<"cases">, LastUpdate>,
 ): T[] {
   const today = easternDay();
   return cases.filter((c) => {
@@ -3636,6 +3641,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
     if (args.atNvc === true && nvcWaitOf(c, today) === null) return false;
     if (args.visaStatus !== undefined && visas.get(c._id)?.status !== args.visaStatus) return false;
     if (args.activeOnly === true && !isCaseOpen(c)) return false;
+    if (args.uscisUpdates !== undefined && !matchesUpdates(updates.get(c._id), args.uscisUpdates)) return false;
     return true;
   });
 }
@@ -3695,7 +3701,8 @@ export const listFiltered = query({
 
     // 4-6. Stage, progress, favourites, duplicates and active-only
     const visas = await visaStatusByCase(ctx, account.accountId);
-    filteredCases = applyCaseListFilters(filteredCases, args, visas);
+    const updates = await lastUpdatesFor(ctx, account, filteredCases);
+    filteredCases = applyCaseListFilters(filteredCases, args, visas, updates);
 
     // 7. Project each case to CaseCardData using helper function
     const todayISO = easternDay();
@@ -3704,7 +3711,8 @@ export const listFiltered = query({
       const visa = visas.get(caseDoc._id);
       const holder = caseHolder(caseDoc, read.people);
       const groups = groupsOf(caseDoc);
-      return { ...card, ...(visa ? { visa } : {}), ...(read.people.length > 0 && holder ? { holder } : {}), ...(groups.length > 0 ? { groups } : {}) };
+      const uscisUpdate = updates.get(caseDoc._id);
+      return { ...card, ...(uscisUpdate ? { uscisUpdate } : {}), ...(visa ? { visa } : {}), ...(read.people.length > 0 && holder ? { holder } : {}), ...(groups.length > 0 ? { groups } : {}) };
     });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)
@@ -3800,7 +3808,8 @@ export const listFilteredIds = query({
     let filteredCases = shown;
 
     // 4-7. Stage, progress, favourites, duplicates and active-only
-    filteredCases = applyCaseListFilters(filteredCases, args, await visaStatusByCase(ctx, account.accountId));
+    const updates = args.uscisUpdates ? await lastUpdatesFor(ctx, account, filteredCases) : new Map<Id<"cases">, LastUpdate>();
+    filteredCases = applyCaseListFilters(filteredCases, args, await visaStatusByCase(ctx, account.accountId), updates);
 
     // 8. The list's own search, so "select all" and "export what's shown" pick
     // exactly the cases the list shows, fuzzy matches included.

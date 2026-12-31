@@ -15,12 +15,13 @@ import { casesTable } from "./lib/casesTable";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
+import { savedUpdates } from "./firmUpdates";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { sideOf } from "./lib/audience";
-import { withoutCourtDetails } from "./lib/courtHearings";
 import { pendingFiling } from "./lib/filingInHand";
 import { filedWithoutDay } from "./lib/perm/filed";
+import { lastUpdate } from "./lib/lastUpdates";
 import { ownCaseDeadlineLabel } from "./lib/perm/deadlines/ownCaseWords";
 import { EMPLOYER_KEPT_FIELDS } from "./lib/perm/recruitment/employerKept";
 import { cantFileLine } from "./lib/perm/recruitment/filingShut";
@@ -30,6 +31,7 @@ import { buildDeadlineInput, DEADLINE_LABELS, extractActiveDeadlines, isDolRevie
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
 import { withoutFirmDetails } from "./lib/firmDetails";
+import { caseForAssistant, filesInWords } from "./lib/caseForAssistant";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
@@ -197,10 +199,11 @@ const HIDDEN_FIELDS = new Set<string>([
   ...PERSONAL_ONLY_FIELDS,
 ]);
 
-/** A case's files as the assistant reads them: what each is, never where it opens or how storage names it. */
-function filesInWords(documents: CaseDoc["documents"] | undefined) {
-  return (documents ?? []).map(({ name, category, step, uploadedAt }) => ({ name, category, step, uploadedAt }));
-}
+/**
+ * Fields never said to be empty, on any case: some cases hold theirs back, and "not saved" on the others would tell the
+ * two apart.
+ */
+const NEVER_CALLED_EMPTY = new Set<string>([...HIDDEN_FIELDS, "caseBasis", "tags", ...LATER_DECISION_FIELDS, ...EMPLOYER_KEPT_FIELDS]);
 
 /** The import's placeholder reads "Name needed" to the assistant too. */
 const workerAsShown = <T extends Record<string, unknown>>(out: T): T =>
@@ -219,11 +222,7 @@ function projectFields(
   };
 
   if (returnAllFields || !fields || fields.length === 0) {
-    // Every field but the owner, the calendar's own ids, the employer's FEIN
-    // (it's stored encrypted, and the assistant has no use for a tax id), and
-    // the immigration court and its hearings.
-    const { userId: _userId, employerFein: _fein, ...rest } = read;
-    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(read.documents) };
+    return { ...caseForAssistant(caseData), documents: filesInWords(read.documents) };
   }
 
   // Return only requested fields, a later decision never on a case whose kind is the person's own business
@@ -299,6 +298,10 @@ export const queryCases = query({
 
     // The agency a case waits on, for the furthest filing with no decision yet
     waitingAt: v.optional(v.union(v.literal("DOL"), v.literal("USCIS"))),
+
+    // Each case's last update from the USCIS account its owner saved. The site asks for it, so an answer carries it only
+    // from a release whose Privacy Policy names it.
+    accountUpdates: v.optional(v.boolean()),
 
     // Deadline filters
     hasOverdueDeadline: v.optional(v.boolean()),
@@ -521,6 +524,14 @@ export const queryCases = query({
       ];
     }
 
+    const savedOn = args.accountUpdates ? await savedUpdates(ctx, userId) : null;
+    /** The newest update the person saved, never one a client only showed, and none on a case whose kind is their own business. */
+    const lastSaved = (c: CaseDoc) => {
+      const last = savedOn && !isPersonalKind(c) ? lastUpdate(savedOn(withoutPersonalOnlyDetails(c)), null, todayISO) : null;
+      if (!last?.lastOn) return null;
+      return { on: last.lastOn, update: last.code ? `${last.code}: ${last.meaning}` : last.meaning };
+    };
+
     // The answer names the same progress the filter and the card go by.
     const projectedCases = limitedCases.map((c) => {
       const out = workerAsShown(projectFields(c, fieldsToProject, returnAllFields));
@@ -530,7 +541,12 @@ export const queryCases = query({
       // The case page's own sentence, so the answer never calls a window open that isn't. A closed case has no next filing.
       const cantFile = c.caseStatus === "closed" ? null : cantFileLine(c);
       const pending = waitsOn(c);
+      const uscis = lastSaved(c);
+      const asked = (args.fields ?? []).filter((f) => f in casesTable.validator.fields);
+      const empty = asked.filter((f) => !NEVER_CALLED_EMPTY.has(f) && (c as Record<string, unknown>)[f] == null);
       const filed = {
+        ...(empty.length > 0 ? { notSavedYet: empty } : {}),
+        ...(uscis ? { lastUscisUpdate: uscis } : {}),
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
         deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),
         ...(undated.length > 0 ? { filedWithoutDay: undated } : {}),

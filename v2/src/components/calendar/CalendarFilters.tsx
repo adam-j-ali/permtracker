@@ -170,6 +170,7 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "consularInterview", label: "Consular interview" },
       ...laterFilter("eadDenialDate", "apDenialDate"),
       { value: "ownDate", label: "Other cases' filings and appointments" },
+      { value: "uscisUpdate", label: "USCIS account updates" },
       // A pending I-485's work permit and travel document, each named as the central list names it
       ...RENEWAL_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: RENEWAL_DEADLINE_LABELS[t] })),
     ],

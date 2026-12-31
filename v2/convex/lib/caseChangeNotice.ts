@@ -28,6 +28,8 @@ export interface CaseNotice {
   caseNumber?: string;
   /** The day USCIS's notice gives for an answer, when the account reading held one. */
   answerBy?: string;
+  /** Where on the case's page the in-app note points, when not its top. */
+  opensAt?: "updates";
 }
 
 export async function raiseCaseNotice(ctx: MutationCtx, caseDoc: Doc<"cases">, n: CaseNotice): Promise<{ emailed: boolean }> {
@@ -38,6 +40,7 @@ export async function raiseCaseNotice(ctx: MutationCtx, caseDoc: Doc<"cases">, n
     type: "status_change",
     title: titleForCase(n.title, caseDoc),
     message: n.message,
+    ...(n.opensAt ? { opensAt: n.opensAt } : {}),
     priority: n.isFinal ? "high" : "normal",
     isRead: false,
     emailSent: false,

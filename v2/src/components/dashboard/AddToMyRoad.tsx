@@ -174,7 +174,7 @@ function OtherForm(): ReactNode {
 /** A second way in: its picture on its own ground, the question it answers, and its one button. */
 function Way({ picture, title, line, children }: { picture: BoldPictureName; title: string; line?: string; children: ReactNode }) {
   return (
-    <div className="object grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)]">
+    <div className="object grid grid-cols-[6.5rem_minmax(0,1fr)] [&>*]:min-w-0 sm:grid-cols-[10rem_minmax(0,1fr)]">
       <span className="flex items-center border-r-2 border-foreground bg-(--ground) p-2 dark:bg-(--ground-dark) sm:p-4" style={pictureGround(picture)}>
         <BoldPicture name={picture} className="w-full" />
       </span>{" "}

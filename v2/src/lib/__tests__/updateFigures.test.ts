@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 
 import { numberQuestions } from "../updateQuestions";
-import { afterWords, moreJustBefore, nextWords, parseUpdateFigures, parseUpdatesAsk, spanWords, updatesKey, updatesQuery } from "../updateFigures";
+import {
+  afterWords,
+  betweenWords,
+  moreJustBefore,
+  nearestUpdates,
+  nextWords,
+  parseNearestAsk,
+  parseUpdateFigures,
+  parseUpdatesAsk,
+  spanWords,
+  updateCategory,
+  updatesKey,
+  updatesQuery,
+  type UpdateFigures,
+  type UpdatesGroup,
+} from "../updateFigures";
 
 /** The shape update_view stores (scripts/lib_reported_summary.py), with figures that are made up. */
 const STORED = {
@@ -14,6 +29,7 @@ const STORED = {
   untilApproval: { n: 40, p25: 1, median: 3, p75: 5 },
   first: null,
   gap: { n: 210, p25: 6, median: 14, p75: 29 },
+  between: [{ stage: "biometrics", of: 30, had: 18, median: 2 }],
   days: [{ day: "2026-12-29", people: 2 }],
   byMonth: [{ month: 1, of: 100, had: 30 }],
   next: [{ step: "approved", n: 60, median: 18, in14: 0.11, in30: null }],
@@ -72,6 +88,48 @@ describe("what the figures say", () => {
     expect(nextWords({ step: "approved", n: 60, median: 18, in14: 0.116, in30: null })).toBe("Middle wait 18 days · 12 in 100 within 14 days");
     expect(nextWords({ step: "interview", n: 34, median: null, in14: 0.001, in30: 0 })).toBe("fewer than 1 in 100 within 14 days · 0 in 100 within 30 days");
     expect(afterWords({ days: 30, of: 300, share: 0.1719 })).toBe("About 17 in 100 updates were followed by an approval within 30 days.");
+  });
+});
+
+describe("the nearest group to one case", () => {
+  const people = (by: Record<string, number>) => async (group: UpdatesGroup) => {
+    const n = by[updatesKey(group)];
+    return n === undefined ? null : ({ people: n } as UpdateFigures);
+  };
+  const at = { office: "SFV", category: "eb2", form: "I-485" };
+
+  it("takes the closest one with 20 people", async () => {
+    const got = await nearestUpdates(at, people({ "updates:office-category:SFV:eb2": 19, "updates:office:SFV": 20, "updates:all": 900 }));
+    expect(got?.group).toEqual({ office: "SFV" });
+  });
+
+  it("goes category, then form, then everyone", async () => {
+    expect((await nearestUpdates(at, people({ "updates:category:eb2": 25 })))?.group).toEqual({ category: "eb2" });
+    expect((await nearestUpdates(at, people({ "updates:form:I-485": 25, "updates:all": 900 })))?.group).toEqual({ form: "I-485" });
+    expect((await nearestUpdates({}, people({ "updates:all": 900 })))?.group).toBe("all");
+    expect(await nearestUpdates(at, people({ "updates:all": 19 }))).toBeNull();
+  });
+
+  it("spells a case's category as the stored groups do", () => {
+    expect(["EB-2-NIW", "EB-3-other", "EB-3-skilled", "EB-1A", "F2A"].map(updateCategory)).toEqual(["eb2-niw", "eb3-ew", "eb3", "eb1a", undefined]);
+  });
+
+  it("refuses a value it can't be", () => {
+    expect(parseNearestAsk(new URLSearchParams("office=SFV&category=eb2&form=I-485"))).toEqual(at);
+    expect(parseNearestAsk(new URLSearchParams("office=sf v"))).toBeNull();
+  });
+});
+
+describe("between two steps", () => {
+  it("speaks only of stages the case has reached, in the order a case goes", () => {
+    const between = [
+      { stage: "interview" as const, of: 20, had: 10, median: 1 },
+      { stage: "biometrics" as const, of: 30, had: 18, median: 2 },
+      { stage: "rfe" as const, of: 10, had: 5, median: null },
+    ];
+    expect(betweenWords(between, new Set(["filed", "biometrics"]))).toEqual([
+      { stage: "biometrics", words: "After biometrics and before the next step, 6 in 10 noted an update, 2 each." },
+    ]);
   });
 });
 

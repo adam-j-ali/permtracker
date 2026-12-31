@@ -1,3 +1,5 @@
+import { CHAT_MAX_STEPS } from "@/lib/ai/limits";
+
 /**
  * The page a person is on picks which of the assistant's tools go with each message, to keep the message small. What
  * they ask for picks more: "close all my PWD cases" or "turn off email reminders" works from any page, not only from
@@ -60,6 +62,17 @@ export function toolsForStep(tools: readonly string[], words: string, steps: rea
   if (!tools.includes(FORM_OPENER)) return undefined;
   const open = CHANGES_A_CASE.test(words) || steps.some((s) => s.toolCalls.some((c) => c.toolName === FORM_OPENER));
   return tools.filter((name) => (open ? name !== FORM_OPENER : !CASE_FORMS.has(name)));
+}
+
+/** Looking things up stops here, and the reply is written from what was read: the rest of its time is for the words. */
+const LAST_LOOKUP_MS = 30_000;
+export const ANSWER_FROM_WHAT_WAS_READ =
+  "Answer now from what the tools have already given you: there's no time for another look-up in this reply. Give every figure you have, say plainly which part you couldn't find, and name the page where it can be looked up.";
+
+/** A question that has looked long enough is answered with what it has. A change to a case keeps its steps, so its card still comes. */
+export function timeToAnswer(words: string, steps: readonly Step[], sinceMs: number): boolean {
+  if (steps.length === 0 || CHANGES_A_CASE.test(words) || steps.some((s) => s.toolCalls.some((c) => c.toolName === FORM_OPENER))) return false;
+  return sinceMs >= LAST_LOOKUP_MS || steps.length >= CHAT_MAX_STEPS - 1;
 }
 
 /** How many of the person's latest messages are read: "yes, do that" follows the message that named the change. */

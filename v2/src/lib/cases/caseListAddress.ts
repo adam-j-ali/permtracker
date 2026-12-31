@@ -17,7 +17,7 @@ export type ListPanel = (typeof LIST_PANELS)[number];
 export const DEFAULT_SORT: CaseListSort = { sortBy: "deadline", sortOrder: "asc" };
 
 /** What the list can be ordered by, for the assistant. "custom" is the order a person dragged, theirs alone to pick. */
-export const LIST_SORTS = ["deadline", "updated", "employer", "status", "pwdFiled", "etaFiled", "i140Filed", "favorites"] as const satisfies readonly CaseListSortField[];
+export const LIST_SORTS = ["deadline", "updated", "employer", "status", "pwdFiled", "etaFiled", "i140Filed", "uscisUpdate", "favorites"] as const satisfies readonly CaseListSortField[];
 
 export function caseListParams(filters: CaseListFilters, sort: CaseListSort = DEFAULT_SORT, page = 1): URLSearchParams {
   const params = new URLSearchParams();
@@ -27,6 +27,7 @@ export function caseListParams(filters: CaseListFilters, sort: CaseListSort = DE
   if (filters.favoritesOnly) params.set("favorites", "true");
   if (filters.duplicatesOnly) params.set("duplicates", "true");
   if (filters.atNvc) params.set("nvc", "true");
+  if (filters.uscisUpdates) params.set("updates", filters.uscisUpdates);
   if (filters.visaStatus) params.set("visa", filters.visaStatus);
   if (filters.kind) params.set("kind", filters.kind);
   // True is the default: only the All tab is written.
