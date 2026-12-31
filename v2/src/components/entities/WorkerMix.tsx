@@ -33,11 +33,12 @@ const PANELS: { facet: WorkerFacet; title: string }[] = [
 
 const OLDER_YEARS = "FY2016 to FY2023";
 
-function Panel({ title, rows, years }: { title: string; rows: Rows; years: string }) {
+/** `dated` names the years in the heading: the older cases' lists sit under the newer ones of the same names. */
+function Panel({ title, rows, years, dated }: { title: string; rows: Rows; years: string; dated: boolean }) {
   const top = rows[0]?.n ?? 0;
   return (
-    <section >
-      <h4 className="text-base font-bold">{title}</h4>{" "}
+    <section>
+      <h4 className="text-base font-bold">{dated ? `${title}, ${years}` : title}</h4>{" "}
       <ChartTips label={`${title}, ${years} cases`} className="mt-3">
       <ul className="space-y-2.5">
         {rows.map((r, i) => (
@@ -65,11 +66,11 @@ function Panel({ title, rows, years }: { title: string; rows: Rows; years: strin
 
 const panelsOf = (facets: Facets) => PANELS.filter((p) => (facets[p.facet]?.length ?? 0) > 0);
 
-function Panels({ facets, years }: { facets: Facets; years: string }) {
+function Panels({ facets, years, dated = false }: { facets: Facets; years: string; dated?: boolean }) {
   return (
     <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 md:grid-cols-2 xl:grid-cols-3">
       {panelsOf(facets).map((p) => (
-        <Panel key={p.facet} title={p.title} rows={facets[p.facet]!} years={years} />
+        <Panel key={p.facet} title={p.title} rows={facets[p.facet]!} years={years} dated={dated} />
       ))}
     </div>
   );
@@ -103,7 +104,7 @@ export function WorkerMix({
       <Panels facets={latest?.facets ?? facets} years={years} />{" "}
       {latest && older ? (
         <ChapterFold summary={`Older cases, ${OLDER_YEARS}`} hint="Citizenship, visa, education, schools and fields of study">
-          <Panels facets={facets} years={OLDER_YEARS} />
+          <Panels facets={facets} years={OLDER_YEARS} dated />
         </ChapterFold>
       ) : null}
     </section>
