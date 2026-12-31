@@ -10,6 +10,7 @@ import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 import { readerToday } from "@/lib/readerToday";
 
 const Context = createContext<FirstReads | null>(null);
+const NONE: Readonly<Record<string, unknown>> = {};
 
 /** Hands the server's first reads (lib/firstReads.ts) to the page under it. The Suspense above shows the skeleton meanwhile. */
 export function FirstReadsProvider({ reads, children }: { reads: PromiseLike<FirstReads | null>; children: ReactNode }) {
@@ -34,6 +35,11 @@ export function useFirstQuery<Query extends FunctionReference<"query">>(
   }, [reads, name, answered, signingOut]);
   if (answered || args === "skip" || signingOut) return live;
   return firstValue(reads, name, me === undefined ? undefined : (me?._id ?? null)) as FunctionReturnType<Query> | undefined;
+}
+
+/** Every such value, for a part whose keys come from a list. */
+export function useSeededValues(): Readonly<Record<string, unknown>> {
+  return useContext(Context)?.values ?? NONE;
 }
 
 /** A value the server read beside the queries (public figures), for the part that would fetch it. */

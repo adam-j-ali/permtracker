@@ -58,6 +58,9 @@ export function visaCurrentOf(c: object, reading: LineReading | null): boolean |
   return finalActionOf(c, reading)?.isCurrent ?? null;
 }
 
+/** Where the server's first read of a line's bulletin sits among the first reads (lib/firstReadKey.ts). */
+export const lineReadKey = (line: string): string => `bulletin-line:${line}`;
+
 /** The line a case is read in, as /api/bulletin-line's key: "employment|EB2|india". Null when it can't be named. */
 export function lineKeyOf(c: object): string | null {
   const line = bulletinLineOf(c as CaseFields);

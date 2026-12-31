@@ -262,7 +262,14 @@ export function useCaseStepEstimate(caseData: Omit<CaseEstimateSectionCase, "_id
 /** Where the road's own estimate links to for how it was worked out. */
 export const DOL_CARD_ID = "dol-decision";
 
-export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectionCase }) {
+export function CaseEstimateSection({
+  caseData,
+  opening = false,
+}: {
+  caseData: CaseEstimateSectionCase;
+  /** In a page's first drawing (CaseOpening): no switch, no number search and no fold, only their room. */
+  opening?: boolean;
+}) {
   const corpus = useCaseCorpus();
   const today = easternDay();
   const result = useCaseStepEstimate(caseData);
@@ -303,7 +310,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
   // No number to watch and nothing to estimate: the card holds only the suggestion of DOL's record, so it's drawn only
   // when there is one. It stood as a heading over nothing whenever the search found no match.
   if (!watched && !est && !pwd && !unread && suggest) {
-    return (
+    return opening ? null : (
       <CaseNumberSuggestion
         caseId={caseData._id}
         employerName={suggest.employerName}
@@ -350,11 +357,15 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
               "Not seen on DOL yet."
             )}
           </span>{" "}
-          {caseData.colleague ? null : <WatchToggle caseId={caseData._id} enabled={!watchOff} />}
+          {caseData.colleague ? null : opening ? (
+            <span className="h-6 w-28" aria-hidden="true" />
+          ) : (
+            <WatchToggle caseId={caseData._id} enabled={!watchOff} />
+          )}
         </div>
       ) : null}
 
-      {suggest ? (
+      {suggest && !opening ? (
         <div className="px-5 pt-4 empty:hidden">
           <CaseNumberSuggestion
             caseId={caseData._id}
@@ -459,7 +470,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
 
       {est || pwd ? (
         <div className="border-t border-border px-5 py-3">
-          <FinePrint summary="How this is worked out">
+          {opening ? <div className="min-h-11" aria-hidden="true" /> : <FinePrint summary="How this is worked out">
             {est && est.kind === "date" ? (
               <>
                 <p>
@@ -510,7 +521,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
               <NewTabLink inline href="/tools/perm-timeline-calculator">the timeline calculator</NewTabLink>, and how each is
               computed on <NewTabLink inline href="/methodology">the methodology page</NewTabLink>.
             </p>
-          </FinePrint>
+          </FinePrint>}
         </div>
       ) : null}
     </section>

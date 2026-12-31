@@ -16,7 +16,12 @@ import { calculateNextAction, calculateNextDeadline } from "@/components/cases/d
 import { workVisaLines } from "@/components/cases/detail/WorkVisaSteps";
 import { caseHeading } from "@/components/cases/detail/CaseHeader";
 import { caseHiddenTabs } from "@/components/cases/detail/CaseDetailTabs";
-import { caseRoadView, nowStepLabel } from "@/lib/caseRoadView";
+import { caseRoadView, formOfStep, needsStepFigures, nowStepLabel } from "@/lib/caseRoadView";
+import { caseStepInputOf } from "@/lib/caseStepEstimate";
+import { myCaseRoad } from "@/lib/myCase/road";
+import { stepAskQuery } from "@/lib/greenCard/stepAsk";
+import { lineKeyOf } from "@/lib/visaAvailability";
+import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
 import { caseRoadOf, caseTypeOf, petitionFormOf, shownProgress, workVisaDeadlines } from "@/lib/perm";
 import { caseSubtitle } from "@convex/lib/caseLabel";
@@ -144,6 +149,15 @@ function view(c: never, mine: boolean) {
       : mine ? [na(() => roadDeadlines(c, T))]
       : [na(() => { const a = calculateNextAction(c); return a && [a.action, a.description]; }), na(() => calculateNextDeadline(c)), na(() => caseRoadView(c))],
     mine ? na(() => caseRoadView(c).map((s) => [s.id, s.state])) : null,
+    // And what a person's own answer card is worked from: the road, the figures and bulletin line asked for, the dates.
+    mine
+      ? [
+          na(() => myCaseRoad(c).steps.map((s) => [s.key, s.state, s.title, s.date])), na(() => needsStepFigures(c)), na(() => lineKeyOf(c)),
+          na(() => stepAskQuery((c as { i485FieldOffice?: unknown }).i485FieldOffice, (c as { caseBasis?: unknown }).caseBasis, c)),
+          // DOL's own steps have their own card, so its two numbers count here only as held or not.
+          na(() => ({ ...caseStepInputOf(c, null, T), pwdCaseNumber: null, eta9089CaseNumber: null })), (c as { watchEnabled?: unknown }).watchEnabled, na(() => formOfStep(c, "i485")), na(() => [workPermitOnAsylum(c), travelDocumentOnAsylum(c)]),
+        ]
+      : null,
   ]);
 }
 

@@ -7,7 +7,11 @@ import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { RoadWindow, WindowStepId } from "@/lib/caseRoadView";
+import { datedByEstimate, roadStepLines, type RoadWindow, type WindowStepId } from "@/lib/caseRoadView";
+import { longDate } from "@convex/lib/months";
+import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { waitingSince, type MyRoadStep } from "@/lib/myCase/road";
+import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { stepAnswer, stepWindow } from "@/lib/greenCard/answer";
 import { cn } from "@/lib/utils";
 import { RoadStepEstimate } from "./RoadStepEstimate";
@@ -23,7 +27,26 @@ export function StepAnswerRoom(): ReactNode {
   return <Skeleton variant="block" className="h-[26rem] sm:h-96" aria-hidden="true" />;
 }
 
+/**
+ * The road step the estimate dates and what its card says, or null when no step under way has one. `key` is the road's
+ * own step. DOL's steps (PERM, the wage request) have their own card.
+ */
+export function datedAnswer(
+  caseData: Record<string, unknown>,
+  steps: readonly MyRoadStep[],
+  w: RoadWindow | null,
+  figures: StepFiguresPayload | null,
+  today: string,
+) {
+  if (!w || w.step === "perm" || w.step === "pwd") return null;
+  const at = steps.find((s) => s.state === "now" && s.key === WINDOW_STEP[w.step]);
+  const line = at ? roadStepLines(figures, caseData, (d) => longDate(d) ?? d, today)[w.step] : undefined;
+  if (!at || !line) return null;
+  return { key: at.key, card: { step: { id: w.step, name: datedByEstimate(caseData, w.step) ?? at.title }, window: w, line, started: waitingSince([...steps], w.step) } };
+}
+
 export function StepAnswerCard({
+  opening = false,
   caseData,
   step,
   window: w,
@@ -31,6 +54,8 @@ export function StepAnswerCard({
   started,
   today,
 }: {
+  /** In a page's first drawing, the fold under an I-485's answer is only its room. */
+  opening?: boolean;
   caseData: Record<string, unknown>;
   step: { id: WindowStepId; name: string };
   window: RoadWindow;
@@ -63,7 +88,9 @@ export function StepAnswerCard({
         </div>{" "}
         <RoadStepEstimate caseData={caseData} step={step.id} answered className="flex-1 basis-full lg:basis-0" />
       </div>{" "}
-      {step.id === "i485" ? (
+      {step.id !== "i485" ? null : opening ? (
+        <div className="mt-3 min-h-11" aria-hidden="true" />
+      ) : (
         <details className="group/fold mt-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
             <FoldCaret className="size-4" /> Where this comes from
@@ -72,7 +99,7 @@ export function StepAnswerCard({
             <StepEstimatesCard caseData={caseData as never} />
           </div>
         </details>
-      ) : null}
+      )}
     </section>
   );
 }

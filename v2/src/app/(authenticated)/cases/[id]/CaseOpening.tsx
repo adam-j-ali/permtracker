@@ -9,17 +9,23 @@
 import type { ReactNode } from "react";
 
 import { useReaderDay, useSeeded } from "@/components/app/FirstReads";
+import { CaseEstimateSection } from "@/components/cases/detail/CaseEstimateSection";
 import { CaseHeader } from "@/components/cases/detail/CaseHeader";
 import { CaseTabsShape, caseHiddenTabs } from "@/components/cases/detail/CaseDetailTabs";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { NextUp } from "@/components/cases/detail/NextUp";
 import { calculateNextAction, calculateNextDeadline } from "@/components/cases/detail/next-up-section.utils";
 import { RoadNow } from "@/components/cases/detail/RoadNow";
+import { datedAnswer, StepAnswerCard, StepAnswerRoom } from "@/components/cases/detail/StepAnswerCard";
 import { ToDoNow } from "@/components/cases/detail/ToDoNow";
 import { WorkVisaAhead } from "@/components/cases/detail/WorkVisaOverview";
+import { useRoadEstimate } from "@/components/cases/useRoadWindow";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
+import { myCaseRoad } from "@/lib/myCase/road";
+import { easternDay } from "@/lib/time";
 import { sideOf } from "@/lib/audience";
-import { caseRoadView } from "@/lib/caseRoadView";
+import { caseRoadView, isAtDol } from "@/lib/caseRoadView";
 import { isOwnCaseMarked } from "@convex/lib/caseWhose";
 import { firstReadKey } from "@/lib/firstReadKey";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
@@ -29,6 +35,20 @@ import { CaseDetailSkeleton } from "./CaseDetailSkeleton";
 
 /** Where a button goes on the live page. */
 const Button = ({ className }: { className: string }) => <Skeleton variant="block" className={className} />;
+
+/** A person's own case, first on its page: what to do now, then when the step it's at should end, as MyCaseDetails draws them. */
+function MineAhead({ caseData, today, atDol }: { caseData: CaseDetailData; today: string; /** A PERM's card, while DOL has it. */ atDol: boolean }) {
+  const roadData = useVisaCurrent([caseData])(caseData) as unknown as Record<string, unknown>;
+  const { window: estimate, figures, pending } = useRoadEstimate(roadData, false);
+  const answered = datedAnswer(roadData, myCaseRoad(roadData as never).steps, estimate, figures, easternDay());
+  return (
+    <div className="space-y-8">
+      <ToDoNow deadlines={roadDeadlines(caseData as never, today)} today={today} />
+      {atDol ? <CaseEstimateSection opening caseData={caseData as never} /> : null}
+      {answered ? <StepAnswerCard opening caseData={roadData} today={easternDay()} {...answered.card} /> : pending ? <StepAnswerRoom /> : null}
+    </div>
+  );
+}
 
 export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: unknown }) {
   const today = useReaderDay();
@@ -40,6 +60,7 @@ export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: un
   const mine = waiting && read.isSample !== true;
   const road = caseRoadOf(read);
   const kind = caseTypeOf(read);
+  const atDol = road === "perm" && isAtDol(caseRoadView(read as never));
 
   let top: ReactNode = null;
   if (kind !== "green-card") {
@@ -47,7 +68,7 @@ export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: un
       <WorkVisaAhead caseId={read._id} kind={kind} caseData={read} today={today} mine={mine} />
     );
   } else if (mine) {
-    top = <ToDoNow deadlines={roadDeadlines(read as never, today)} today={today} />;
+    top = <MineAhead caseData={read} today={today} atDol={atDol} />;
   } else if (!PERSONAL_ONLY_BASES.has(caseBasisOf(read))) {
     const action = read.caseStatus === "closed" ? null : calculateNextAction(read);
     top = (
@@ -66,7 +87,7 @@ export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: un
         waiting={waiting}
         casesHref="/cases"
         today={today}
-        liveChipHidden={mine && road === "perm" && caseRoadView(read as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead")}
+        liveChipHidden={mine && atDol}
         nameEditor={mine ? <Skeleton variant="line" className="mt-1 h-11 w-32" /> : null}
         actions={
           <div className="flex flex-wrap items-center gap-1">
