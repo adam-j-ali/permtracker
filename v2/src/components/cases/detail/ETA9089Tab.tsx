@@ -23,6 +23,7 @@ import { PublicNumber } from "./PublicNumber";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { LayoffCheckCard } from "./LayoffCheckCard";
 import { CardEditLink } from "./CardEditLink";
+import { StepNotStarted } from "./StepNotStarted";
 import { Fact } from "./Fact";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
 
@@ -105,6 +106,10 @@ export function ETA9089Tab({
   // The case's own letter places it at supervised recruitment until DOL's status says otherwise.
   const underSupervision = !!caseData.supervisedNoticeDate && !isCertified && !isDenied && !audit && (dolStatus ?? SUPERVISED) === SUPERVISED;
 
+  // Nothing typed about the form yet: the card says what goes on it in place of a grid of dashes.
+  const notStarted =
+    !isFiled && !isCertified && !isDenied && !caseData.eta9089CaseNumber && !caseData.eta9089AuditDate && !caseData.supervisedNoticeDate && supervised.length === 0;
+
   return (
     <div className="space-y-6">
       {/* Filing Window Card — only shown when recruitment is complete or ETA already filed */}
@@ -137,6 +142,13 @@ export function ETA9089Tab({
                 {isCertified ? "Certified" : isDenied ? "Denied" : isFiled ? "Filed" : "Pending"}
               </span>
             </div>
+            {notStarted ? (
+              <StepNotStarted
+                picture="queue"
+                words="The ETA 9089 goes here: the day it's filed, its case number and DOL's decision."
+                href={buildEditSectionUrl(caseData._id, "eta9089")}
+              />
+            ) : (
             <div className="field-grid">
               <Fact caseData={caseData} field="eta9089FilingDate" label="Filing date">
                 <div className={`fc-val num ${!caseData.eta9089FilingDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089FilingDate)}</div>
@@ -207,6 +219,7 @@ export function ETA9089Tab({
                 </div>
               </div>
             </div>
+            )}
             {!isCertified && (
               <div className="detail-status-bar">
                 <ClockIcon className="h-4 w-4 shrink-0" style={{ color: "var(--stage-eta9089-ink)" }} />

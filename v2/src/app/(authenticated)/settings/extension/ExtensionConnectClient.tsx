@@ -8,7 +8,9 @@ import { CheckCircleIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { EXTENSION_ID_RE, redirectFor } from "@convex/lib/extensionIds";
+import { ExtensionCollage } from "@/components/greenCard/PageCollages";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { cn } from "@/lib/utils";
 
 import { PageHeading } from "../../components/PageHeading";
@@ -21,29 +23,6 @@ const CAN = [
   "Watch a case or a receipt you look up, by email to this account's address, and turn a saved case's watch on or off.",
 ];
 const CANNOT = "It can't edit or delete a case, read your notes or documents, or see your password.";
-
-/** What a connected browser can do and can't, in a card under the page's words. */
-function WhatItDoes({ title }: { title: string }) {
-  return (
-    <section aria-labelledby="ext-can" className="mt-6 border-2 border-border bg-card p-5 sm:p-6">
-      <h2 id="ext-can" className={CARD_TITLE}>
-        {title}
-      </h2>{" "}
-      <ul className="mt-3 space-y-2 text-base leading-relaxed">
-        {CAN.map((line) => (
-          <li key={line} className="flex gap-2">
-            <CheckCircleIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0 text-primary-text" />{" "}
-            <span>{line}</span>
-          </li>
-        ))}
-      </ul>{" "}
-      <p className="mt-4 text-base leading-relaxed text-muted-foreground">{CANNOT}</p>{" "}
-      <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-        It stays signed in for 180 days, or until you sign it out here or in the extension.
-      </p>
-    </section>
-  );
-}
 
 /**
  * With `?connect=<extension id>`: the yes for one browser. Without it: how many browsers are signed in, and a way to
@@ -101,7 +80,23 @@ export function ExtensionConnectClient() {
           title="Connect the Chrome extension"
           lede="The PERM Tracker extension in this browser is asking to sign in to your account."
         />{" "}
-        <WhatItDoes title="Once connected, it can" />{" "}
+        <section aria-labelledby="ext-can" className="mt-6 border-2 border-border bg-card p-5 sm:p-6">
+          <h2 id="ext-can" className={CARD_TITLE}>
+            Once connected, it can
+          </h2>{" "}
+          <ul className="mt-3 space-y-2 text-base leading-relaxed">
+            {CAN.map((line) => (
+              <li key={line} className="flex gap-2">
+                <CheckCircleIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0 text-primary-text" />{" "}
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>{" "}
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">{CANNOT}</p>{" "}
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+            It stays signed in for 180 days, or until you sign it out here or in the extension.
+          </p>
+        </section>{" "}
         <div className="mt-6 flex flex-wrap gap-3">
           <Button type="button" onClick={() => void onConnect()} disabled={busy} className="min-h-11">
             {busy ? "Connecting…" : "Connect this browser"}
@@ -121,29 +116,36 @@ export function ExtensionConnectClient() {
 
   const browsers = mine?.browsers ?? 0;
   return (
-    <div className="mx-auto max-w-2xl">
-      <PageHeading
-        title="Chrome extension"
-        picture="plug"
-        meta={mine === undefined ? "Checking…" : browsers === 1 ? "Signed in on 1 browser" : `Signed in on ${browsers} browsers`}
-        lede="Look up a case, a receipt, an employer or the visa bulletin from your toolbar, and see your saved cases there once you sign in."
-      />{" "}
-      <WhatItDoes title={browsers > 0 ? "It can" : "Once you sign in, it can"} />{" "}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Link href="/extension" className={cn(buttonVariants(), "min-h-11")}>
-          <PuzzlePieceIcon aria-hidden="true" weight="bold" className="size-5" /> About the extension
-        </Link>{" "}
-        {browsers > 0 ? (
-          <Button type="button" variant="outline" onClick={() => void onSignOutAll()} disabled={busy} className="min-h-11">
-            Sign out every browser
-          </Button>
+    <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+      <div>
+        <PageHeading
+          title="Chrome extension"
+          picture="plug"
+          meta={mine === undefined ? "Checking…" : browsers === 1 ? "Signed in on 1 browser" : `Signed in on ${browsers} browsers`}
+          lede="Look up a case, a receipt, an employer or the visa bulletin from your toolbar, and see your saved cases there once you sign in."
+        />{" "}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          {CHROME_STORE_URL && browsers === 0 ? (
+            <a href={CHROME_STORE_URL} target="_blank" rel="noopener" className={cn(buttonVariants(), "min-h-11")}>
+              Add to Chrome
+            </a>
+          ) : null}{" "}
+          <Link href="/extension" className={cn(buttonVariants({ variant: CHROME_STORE_URL && browsers === 0 ? "outline" : "default" }), "min-h-11")}>
+            <PuzzlePieceIcon aria-hidden="true" weight="bold" className="size-5" /> About the extension
+          </Link>{" "}
+          {browsers > 0 ? (
+            <Button type="button" variant="outline" onClick={() => void onSignOutAll()} disabled={busy} className="min-h-11">
+              Sign out every browser
+            </Button>
+          ) : null}
+        </div>{" "}
+        {message ? (
+          <p role="status" className="mt-4 text-base">
+            {message}
+          </p>
         ) : null}
       </div>{" "}
-      {message ? (
-        <p role="status" className="mt-4 text-base">
-          {message}
-        </p>
-      ) : null}
+      <ExtensionCollage />
     </div>
   );
 }

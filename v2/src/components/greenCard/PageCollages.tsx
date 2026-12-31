@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { BellIcon, CheckIcon, EnvelopeSimpleIcon, FlagIcon } from "@phosphor-icons/react/ssr";
 
 import { CARD, MUTED } from "@/components/greenCard/GreenCardCollage";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { codeWithMeaning } from "@/lib/uscis/accountCodes";
 import { cn } from "@/lib/utils";
 
 /*
@@ -155,6 +157,69 @@ export function NoticesCollage({ className }: { className?: string }): ReactNode
               <span className="block text-base font-bold leading-snug">{title}</span>{" "}
               <span className={cn("block text-sm", MUTED)}>{when}</span>
             </span>
+          </li>
+        ))}
+      </ul>
+    </Sample>
+  );
+}
+
+/** What the extension reads: a case's status at DOL, and an update from the person's own USCIS account. */
+export function ExtensionCollage({ className }: { className?: string }): ReactNode {
+  return (
+    <Sample title="In your toolbar" label="A sample of the extension's panel: a PERM case in analyst review at DOL, and a USCIS account update with what its code means." className={className}>
+      <ul className="mt-3 space-y-3">
+        <li className="border-2 border-[#141414] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-base font-bold leading-snug">Sample PERM case</span>{" "}
+            <span className="shrink-0 border-2 border-[#141414] bg-[#FFD43B] px-2 py-0.5 text-sm font-bold">Analyst review</span>
+          </div>{" "}
+          <span className={cn("mt-1 block text-sm", MUTED)}>DOL&apos;s status, and the next deadline</span>
+        </li>{" "}
+        <li className="border-2 border-[#141414] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-base font-bold leading-snug"><KeepWhole>{"Sample I-485"}</KeepWhole></span>{" "}
+            <span className="shrink-0 border-2 border-[#141414] bg-[#2563EB] px-2 py-0.5 text-sm font-bold text-white">USCIS account</span>
+          </div>{" "}
+          <span className={cn("mt-1 block text-sm", MUTED)}>{codeWithMeaning("FTA0", ", ")}</span>
+        </li>
+      </ul>
+    </Sample>
+  );
+}
+
+/** A case's documents, each labelled with what it is. */
+export function DocumentsCollage({ className }: { className?: string }): ReactNode {
+  return (
+    <Sample title="Documents" label="A sample of a case's documents, each named and labelled by step: a wage determination, a newspaper ad and a notice of filing." className={className}>
+      <ul className="mt-3 space-y-2">
+        {[
+          ["Wage determination.pdf", "PWD", STAGE.pwd],
+          ["Sunday ad.pdf", "Recruitment", STAGE.recruitment],
+          ["Notice of filing.pdf", "Recruitment", STAGE.recruitment],
+        ].map(([name, step, color]) => (
+          <li key={name} className="flex items-center justify-between gap-2 border-2 border-[#141414] p-2">
+            <span className="min-w-0 truncate text-sm font-semibold">{name}</span>{" "}
+            <span className="shrink-0 border-2 border-[#141414] px-2 text-sm font-bold text-white" style={{ background: color }}>{step}</span>
+          </li>
+        ))}
+      </ul>
+    </Sample>
+  );
+}
+
+/** A case's notes, each with its day. */
+export function NotesCollage({ className }: { className?: string }): ReactNode {
+  return (
+    <Sample title="Notes" label="A sample of a case's notes, each with its day: a reminder to ask for the signed offer letter and a note that the job order is posted." className={className}>
+      <ul className="mt-3 space-y-2">
+        {[
+          ["Ask the employer for the signed offer letter", "Due Friday"],
+          ["Job order posted with the state", "Monday"],
+        ].map(([text, day]) => (
+          <li key={text} className="border-2 border-[#141414] p-2">
+            <span className="block text-sm font-semibold">{text}</span>{" "}
+            <span className={cn("block text-sm", MUTED)}>{day}</span>
           </li>
         ))}
       </ul>

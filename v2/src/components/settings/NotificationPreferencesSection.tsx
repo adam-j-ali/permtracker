@@ -621,7 +621,7 @@ export default function NotificationPreferencesSection({
   return (
     <div className="space-y-8">
       {/* Email Notifications Section */}
-      <SettingsCard picture="email" title="Email notifications" description="Control which email notifications you receive">
+      <SettingsCard boxed picture="email" title="Email notifications" description="Control which email notifications you receive">
         <div className="space-y-5">
           <ToggleRow
             id="email-notifications-enabled"
@@ -750,8 +750,11 @@ export default function NotificationPreferencesSection({
           </div>
         </div>
 
+      </SettingsCard>
+
+      <SettingsCard boxed title="Your cases on DOL">
         {/* DOL live-status watch for saved cases */}
-        <div className="border-t border-border pt-5">
+        <div>
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 space-y-0.5">
               <Label htmlFor="watch-saved-cases" className="text-sm font-medium">
@@ -772,132 +775,10 @@ export default function NotificationPreferencesSection({
           </div>
         </div>
 
-        {/* Marketing / Product Updates */}
-        <div className="border-t border-border pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex-1 space-y-0.5">
-              <Label htmlFor="marketing-updates" className="text-sm font-medium">
-                Product updates and announcements
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                Occasional emails about new features and improvements
-              </p>
-            </div>
-            {marketingLoading ? (
-              <CircleNotchIcon className="size-4 animate-spin text-muted-foreground" aria-label="Loading" />
-            ) : marketingSubscribed === null ? (
-              <span className="text-sm text-muted-foreground">Not available</span>
-            ) : (
-              <Switch
-                id="marketing-updates"
-                checked={marketingSubscribed}
-                onCheckedChange={handleMarketingToggle}
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="border-t border-border pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium text-foreground">Test email</p>{" "}
-              <p className="text-sm text-muted-foreground">
-                Send a test email to <span data-private>{userEmail}</span>
-              </p>
-            </div>
-            <TestButton
-              onClick={handleSendTestEmail}
-              disabled={isSendingTestEmail || !emailEnabled}
-              loading={isSendingTestEmail}
-              justSent={justSentTestEmail}
-              label="Send test"
-            />
-          </div>
-        </div>
-      </SettingsCard>
-
-      <MailSubscriptionsCard email={userEmail} />
-
-      {/* The app on this device: the browser's own install prompt or its steps (the /app page's box). On an
-          iPhone it comes before push, which iOS delivers only to a site on the home screen. */}
-      <SettingsCard title="On your home screen" description="Add PERM Tracker to this device, so it opens like an app">
-        <InstallPanel where="settings" />
-      </SettingsCard>
-
-      {/* Push Notifications Section */}
-      <SettingsCard
-        title="Push notifications"
-        description="Receive notifications directly in your browser"
-        headerRight={<PushStatusBadge status={pushStatus} enabled={pushEnabled} />}
-      >
-        <div className="space-y-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex-1 space-y-0.5">
-              {/* The card's own title and line already say what this is; the switch says whether it's on here. */}
-              <Label
-                htmlFor="push-notifications-enabled"
-                className={cn("text-sm font-medium", (!pushStatus?.supported || isUpdatingPush) && "text-muted-foreground")}
-              >
-                Push notifications in this browser
-              </Label>
-            </div>
-            <Switch
-              id="push-notifications-enabled"
-              checked={pushEnabled && pushStatus?.subscribed === true}
-              onCheckedChange={handlePushToggle}
-              disabled={!pushStatus?.supported || pushStatus?.permission === "denied" || isUpdatingPush}
-            />
-          </div>
-
-          <WarningBanner visible={pushStatus?.permission === "denied"}>
-            Push notifications are blocked. Enable them in your browser settings.
-          </WarningBanner>
-
-          <WarningBanner visible={pushStatus?.supported === false} variant="muted">
-            {needsHomeScreen
-              ? "On an iPhone or iPad, notifications work only once PERM Tracker is on your home screen. Add it above, then open it from there."
-              : "Push notifications aren’t supported in this browser. Try using Chrome, Firefox, or Edge."}
-          </WarningBanner>
-        </div>
-
-        <div className="border-t border-border pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium text-foreground">Test push notification</p>{" "}
-              <p className="text-sm text-muted-foreground">Send a test notification to this browser</p>
-            </div>
-            <TestButton
-              onClick={handleSendTestPush}
-              disabled={isSendingTestPush || !pushEnabled || !pushStatus?.subscribed}
-              loading={isSendingTestPush}
-              justSent={justSentTestPush}
-              label="Send test"
-            />
-          </div>
-        </div>
-
-        {pushStatus?.supported ? (
-          <>
-            <div className="border-t border-border pt-5">
-              <QuietPushRow />
-            </div>
-            <div className="border-t border-border pt-5">
-              <PageBrowserAlertsRow />
-            </div>
-          </>
-        ) : null}
-
-        {TELEGRAM_ON ? (
-          <div className="space-y-0.5 border-t border-border pt-5">
-            <p className="text-sm font-medium text-foreground">Telegram alerts</p>{" "}
-            <p className="text-sm text-muted-foreground">{TELEGRAM_STOP_LINE}</p>{" "}
-            <TelegramAccountRow />
-          </div>
-        ) : null}
       </SettingsCard>
 
       {/* Reminder Settings Section */}
-      <SettingsCard title="Reminder settings" description="Configure when you receive deadline reminders">
+      <SettingsCard boxed title="Reminder settings" description="Configure when you receive deadline reminders">
         <div className="space-y-4">
           <div>
             <Label className="text-sm font-medium text-foreground">Remind me before deadlines</Label>
@@ -962,6 +843,135 @@ export default function NotificationPreferencesSection({
           </div>
         </div>
       </SettingsCard>
+      {/* Push Notifications Section */}
+      <SettingsCard
+        boxed
+        title="Push notifications"
+        description="Receive notifications directly in your browser"
+        headerRight={<PushStatusBadge status={pushStatus} enabled={pushEnabled} />}
+      >
+        <div className="space-y-5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex-1 space-y-0.5">
+              {/* The card's own title and line already say what this is; the switch says whether it's on here. */}
+              <Label
+                htmlFor="push-notifications-enabled"
+                className={cn("text-sm font-medium", (!pushStatus?.supported || isUpdatingPush) && "text-muted-foreground")}
+              >
+                Push notifications in this browser
+              </Label>
+            </div>
+            <Switch
+              id="push-notifications-enabled"
+              checked={pushEnabled && pushStatus?.subscribed === true}
+              onCheckedChange={handlePushToggle}
+              disabled={!pushStatus?.supported || pushStatus?.permission === "denied" || isUpdatingPush}
+            />
+          </div>
+
+          <WarningBanner visible={pushStatus?.permission === "denied"}>
+            Push notifications are blocked. Enable them in your browser settings.
+          </WarningBanner>
+
+          <WarningBanner visible={pushStatus?.supported === false} variant="muted">
+            {needsHomeScreen
+              ? "On an iPhone or iPad, notifications work only once PERM Tracker is on your home screen. Add it at the foot of this page, then open it from there."
+              : "Push notifications aren’t supported in this browser. Try using Chrome, Firefox, or Edge."}
+          </WarningBanner>
+        </div>
+
+        {pushStatus?.supported ? (
+          <>
+            <div className="border-t border-border pt-5">
+              <QuietPushRow />
+            </div>
+            <div className="border-t border-border pt-5">
+              <PageBrowserAlertsRow />
+            </div>
+          </>
+        ) : null}
+
+        {TELEGRAM_ON ? (
+          <div className="space-y-0.5 border-t border-border pt-5">
+            <p className="text-sm font-medium text-foreground">Telegram alerts</p>{" "}
+            <p className="text-sm text-muted-foreground">{TELEGRAM_STOP_LINE}</p>{" "}
+            <TelegramAccountRow />
+          </div>
+        ) : null}
+      </SettingsCard>
+
+      <MailSubscriptionsCard email={userEmail} />
+
+      <SettingsCard boxed title="News from PERM Tracker">
+        {/* Marketing / Product Updates */}
+        <div>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex-1 space-y-0.5">
+              <Label htmlFor="marketing-updates" className="text-sm font-medium">
+                Product updates and announcements
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Occasional emails about new features and improvements
+              </p>
+            </div>
+            {marketingLoading ? (
+              <CircleNotchIcon className="size-4 animate-spin text-muted-foreground" aria-label="Loading" />
+            ) : marketingSubscribed === null ? (
+              <span className="text-sm text-muted-foreground">Not available</span>
+            ) : (
+              <Switch
+                id="marketing-updates"
+                checked={marketingSubscribed}
+                onCheckedChange={handleMarketingToggle}
+              />
+            )}
+          </div>
+        </div>
+
+      </SettingsCard>
+
+      <SettingsCard boxed title="Send a test">
+        <div>
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium text-foreground">Test email</p>{" "}
+              <p className="text-sm text-muted-foreground">
+                Send a test email to <span data-private>{userEmail}</span>
+              </p>
+            </div>
+            <TestButton
+              onClick={handleSendTestEmail}
+              disabled={isSendingTestEmail || !emailEnabled}
+              loading={isSendingTestEmail}
+              justSent={justSentTestEmail}
+              label="Send test"
+            />
+          </div>
+        </div>
+        <div className="border-t border-border pt-5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium text-foreground">Test push notification</p>{" "}
+              <p className="text-sm text-muted-foreground">Send a test notification to this browser</p>
+            </div>
+            <TestButton
+              onClick={handleSendTestPush}
+              disabled={isSendingTestPush || !pushEnabled || !pushStatus?.subscribed}
+              loading={isSendingTestPush}
+              justSent={justSentTestPush}
+              label="Send test"
+            />
+          </div>
+        </div>
+
+      </SettingsCard>
+
+      {/* The app on this device: the browser's own install prompt or its steps (the /app page's box). On an
+          iPhone it comes before push, which iOS delivers only to a site on the home screen. */}
+      <SettingsCard boxed title="On your home screen" description="Add PERM Tracker to this device, so it opens like an app">
+        <InstallPanel where="settings" />
+      </SettingsCard>
+
     </div>
   );
 }

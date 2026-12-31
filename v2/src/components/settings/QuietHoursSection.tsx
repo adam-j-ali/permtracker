@@ -29,6 +29,7 @@ import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { QuietDayBar } from "./QuietDayBar";
 import { SettingsCard } from "./SettingsCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -248,6 +249,17 @@ export default function QuietHoursSection({
           disabled={isToggling}
         />
       </div>
+
+      <QuietDayBar
+        start={quietHoursStart}
+        end={quietHoursEnd}
+        on={quietHoursEnabled}
+        label={
+          quietHoursEnabled
+            ? `Push is held from ${formatTime12h(quietHoursStart)} to ${formatTime12h(quietHoursEnd)} and arrives the rest of the day.`
+            : "Push can arrive at any hour of the day."
+        }
+      />
 
       {quietHoursEnabled ? (
         <div className="space-y-4">

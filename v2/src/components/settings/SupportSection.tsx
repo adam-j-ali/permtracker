@@ -41,7 +41,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { DownloadIcon } from "@phosphor-icons/react/ssr";
+import { DownloadIcon, EnvelopeSimpleIcon, BugIcon, LightbulbIcon, SignpostIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
@@ -195,29 +195,40 @@ export default function SupportSection({ profile }: SupportSectionProps) {
     }
   };
 
-  const helpRow =
-    "flex min-h-11 items-center justify-between gap-4 border-b border-border py-3 text-sm last:border-b-0 hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const helpCard =
+    "flex h-full min-h-11 w-full items-start gap-3 border-2 border-border bg-card p-4 text-left text-sm shadow-hard-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const helpText = "min-w-0 [overflow-wrap:anywhere]";
+  const icon = "flex size-10 shrink-0 items-center justify-center border-2 border-foreground bg-tint";
 
   return (
     <div className="space-y-8">
       <SettingsCard picture="compass" title="Help and support" description="Get help, report issues, or suggest new features">
-        <ul className="border-y border-border">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
           <li>
-            <a href={`mailto:${SUPPORT_EMAIL}`} target="_blank" rel="noopener noreferrer" className={helpRow}>
-              <span className="font-medium">Contact support</span>{" "}
-              <span className="text-muted-foreground">{SUPPORT_EMAIL}</span>
+            <a href={`mailto:${SUPPORT_EMAIL}`} target="_blank" rel="noopener noreferrer" className={helpCard}>
+              <span className={icon}><EnvelopeSimpleIcon aria-hidden="true" className="size-5" /></span>{" "}
+              <span className={helpText}>
+                <span className="block text-base font-bold">Contact support</span>{" "}
+                <span className="block text-muted-foreground">{SUPPORT_EMAIL}</span>
+              </span>
             </a>
           </li>{" "}
           <li>
-            <a href={BUG_REPORT_URL} target="_blank" rel="noopener noreferrer" className={helpRow}>
-              <span className="font-medium">Report a bug</span>{" "}
-              <span className="text-muted-foreground">By email</span>
+            <a href={BUG_REPORT_URL} target="_blank" rel="noopener noreferrer" className={helpCard}>
+              <span className={icon}><BugIcon aria-hidden="true" className="size-5" /></span>{" "}
+              <span className={helpText}>
+                <span className="block text-base font-bold">Report a bug</span>{" "}
+                <span className="block text-muted-foreground">By email</span>
+              </span>
             </a>
           </li>{" "}
           <li>
-            <a href={FEATURE_REQUEST_URL} target="_blank" rel="noopener noreferrer" className={helpRow}>
-              <span className="font-medium">Request feature</span>{" "}
-              <span className="text-muted-foreground">By email</span>
+            <a href={FEATURE_REQUEST_URL} target="_blank" rel="noopener noreferrer" className={helpCard}>
+              <span className={icon}><LightbulbIcon aria-hidden="true" className="size-5" /></span>{" "}
+              <span className={helpText}>
+                <span className="block text-base font-bold">Request feature</span>{" "}
+                <span className="block text-muted-foreground">By email</span>
+              </span>
             </a>
           </li>{" "}
           <li>
@@ -233,16 +244,20 @@ export default function SupportSection({ profile }: SupportSectionProps) {
                 }
               }}
               disabled={isRestarting}
-              className={`${helpRow} w-full text-left disabled:cursor-not-allowed disabled:text-muted-foreground`}
+              className={`${helpCard} disabled:cursor-not-allowed disabled:text-muted-foreground`}
             >
-              <span className="font-medium">{isRestarting ? "Starting..." : "Replay tour"}</span>{" "}
-              <span className="text-muted-foreground">Product walkthrough</span>
+              <span className={icon}><SignpostIcon aria-hidden="true" className="size-5" /></span>{" "}
+              <span className={helpText}>
+                <span className="block text-base font-bold">{isRestarting ? "Starting..." : "Replay tour"}</span>{" "}
+                <span className="block text-muted-foreground">Product walkthrough</span>
+              </span>
             </button>
           </li>
         </ul>
       </SettingsCard>
 
       <SettingsCard
+        boxed
         title="Your data"
         description="Download all your account data as a JSON file, including your profile, cases, conversations, notifications, and audit logs."
       >

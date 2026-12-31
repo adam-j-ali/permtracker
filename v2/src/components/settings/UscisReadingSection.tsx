@@ -10,6 +10,7 @@ import { shortDate } from "@convex/lib/months";
 import { checkedLabel } from "@convex/lib/time";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { BoldPicture } from "@/components/ui/bold-picture";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { codeWithMeaning } from "@/lib/uscis/accountCodes";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -65,22 +66,25 @@ export default function UscisReadingSection() {
       {mine.reads.length > 0 ? (
         <ul className="clear-both mt-3 divide-y divide-border border-y-2 border-border">
           {mine.reads.map((r) => (
-            <li key={r.receipt} className="py-2 text-base">
-              <span className="font-bold">
-                {r.form ?? "Receipt"} {r.receipt}
-              </span>
-              {r.status ? `, ${r.status}` : ""}
-              {r.lastUpdate
-                ? `, newest update ${r.lastUpdate.code ? codeWithMeaning(r.lastUpdate.code, ", ") : "without a code"}${r.lastUpdate.code ? "," : ""} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`
-                : ""}
-              <span className="block text-sm text-muted-foreground">Saved {checkedLabel(r.readAt)}</span>{" "}
-              {r.caseId ? (
-                <Link href={`/cases/${r.caseId}`} className="link inline-flex min-h-11 items-center">
-                  See it on the case
-                </Link>
-              ) : (
-                <span className="block text-sm text-muted-foreground">Not on a case.</span>
-              )}
+            <li key={r.receipt} className="flex items-start gap-3 py-3 text-base">
+              <Badge className="mt-0.5 shrink-0 bg-foreground text-background">{r.form ?? "Receipt"}</Badge>{" "}
+              <div className="min-w-0 flex-1">
+                <span data-private className="block font-mono font-bold [overflow-wrap:anywhere]">{r.receipt}</span>{" "}
+                {r.status ? <span className="block">{r.status}</span> : null}{" "}
+                {r.lastUpdate ? (
+                  <span className="block font-semibold">
+                    {`Newest update ${r.lastUpdate.code ? `${codeWithMeaning(r.lastUpdate.code, ", ")},` : "without a code,"} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`}
+                  </span>
+                ) : null}{" "}
+                <span className="block text-sm text-muted-foreground">Saved {checkedLabel(r.readAt)}</span>{" "}
+                {r.caseId ? (
+                  <Link href={`/cases/${r.caseId}`} className="link inline-flex min-h-11 items-center">
+                    See it on the case
+                  </Link>
+                ) : (
+                  <span className="block text-sm text-muted-foreground">Not on a case.</span>
+                )}
+              </div>
             </li>
           ))}
         </ul>

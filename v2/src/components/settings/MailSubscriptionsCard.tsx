@@ -49,6 +49,7 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
 
   return (
     <SettingsCard
+      boxed
       title="Alerts and digests"
       description={
         <>
