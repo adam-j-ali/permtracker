@@ -5,6 +5,7 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 
 const reads = {
   readAccountUpdates: vi.fn(),
+  readUscisDecisions: vi.fn(),
   readUscisI140: vi.fn(),
   readCourt: vi.fn(),
   readCourts: vi.fn(),
@@ -123,6 +124,14 @@ describe("figures that come with an answer so none is made up", () => {
     reads.readTimelines.mockResolvedValue(ok({ steps: [] }));
     const r = await citizenshipWaits({ office: "Houston" });
     expect(r.ok && r.data).toMatchObject({ office: "Houston", howLongEachStepTook: { covers: "The whole country, no one office.", form: "N-400" } });
+  });
+
+  it("keeps the I-140's categories beside a count asked over a time", async () => {
+    reads.readUscisDecisions.mockResolvedValue(ok({ decided: 9 }));
+    reads.readUscisI140.mockResolvedValue(ok({ quarter: { subtypes: [{ code: "NIW", approved: 3714, denied: 4727 }] } }));
+    reads.readTimelines.mockResolvedValue(ok({ i140: [] }));
+    const r = await uscisFigures({ form: "I-140", time: "12" });
+    expect(r.ok && r.data).toMatchObject({ decided: 9, newestQuarterByCategory: { subtypes: [{ code: "NIW" }] }, evidenceRequests: { says: expect.stringContaining("No figure") } });
   });
 
   it("gives the I-140's denied share, and people's evidence requests only where enough were asked", async () => {

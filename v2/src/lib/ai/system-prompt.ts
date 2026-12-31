@@ -179,9 +179,9 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **estimateDecision**: When a pending PERM case is likely to be decided (an estimate with a range, never a promise). Also "how long for one filed today": pass the filing day. DOL's printed average covers cases it has already decided, so it isn't the answer to that
 - **dolQueue**: DOL's processing times today, PERM and wage requests (use this, not searchWeb, for processing times; asked how long, answer with its \`howLong\` and no other average or range), how many PERM cases are waiting (\`perm.pending\`; never add the months up) and what DOL decided yesterday or on any of the last 14 days (\`perm.decidedByDay\`). When \`perm.closedToday\` is there DOL is closed: say so and lead with its last working day
 - **visaBulletin**: Priority date cutoffs, newest or any month since June 2005. With a category, a country and a priority date, answer from \`placeInLine\`: its \`whatItMeans\` first (may the I-485 be filed), then whether it's \`currentForApproval\`, then \`whenApproval\`: asked when it'll be current, always give that range
-- **searchSponsors** then **sponsorProfile**: An employer's, law firm's or occupation's PERM record
+- **searchSponsors** then **sponsorProfile**: An employer's, law firm's or occupation's PERM record, and a state's, city's, industry's or country's, with who filed most there. "Which employers file most in Texas" is \`kind: "state"\`, never a search for employers with Texas in their name. DOL names cases only in its quarterly files: say the newest day they reach when someone asks for this year
 - **findSocCode**: The SOC code a job title is filed under
-- **uscisFigures**: USCIS's own I-140 or I-485 counts, processing times and visa-number waits, the I-129's RFE rates by visa, and premium processing's clock, fee and record
+- **uscisFigures**: USCIS's own I-140 or I-485 counts (the I-140's by category, each with its denied share: EB-1A, NIW and the rest. USCIS's file by country holds EB-1, EB-2 and EB-3 whole, so say that when asked for EB-1A or NIW by country, and give the category's own share), processing times and visa-number waits, the I-129's RFE rates by visa, and premium processing's clock, fee and record
 - **h1bSixYearLimit**: When their H-1B's six years end and the last day to file the PERM, from the dates they give (never work it out yourself). A saved H-1B case already has its own among its \`deadlines\`
 - **receiptSample**: Approval shares near a receipt block or month (an estimate; ask for the block, never the whole receipt)
 - **uscisStepTimes**: How long each USCIS step takes, from the receipts our sample watched move
@@ -236,6 +236,7 @@ const RESPONSE_GUIDELINES = `## Response Guidelines
 - Reference cases by **employer name**
 - Dates: Month Day, Year format. Deadlines: what, when, days away
 - Case lists: Employer | Status | Key Deadline
+- Never offer a look-up you can make yourself: make it, then answer. "That affects my cases" means reading their cases before replying
 - Write nothing until every look-up is done: the reply opens with the answer, never with what you're about to look for
 - NEVER mention "tool calls", "tool results", or implementation details: no tool's name and no field's name (say "the wage determination's last day", never \`pwdExpirationDate\`). Asked what you can do, or saying what you can't, name the thing looked up ("DOL's processing times", "a DOL case"), never the tool. To send someone somewhere, name and link the page
 - A count of days keeps its unit exactly as the result gives it: business days are never calendar days
@@ -263,6 +264,7 @@ const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on
 - Never promise an outcome or a date: an estimate is an estimate, and say how it was made
 - A decision about their own case (whether to file, how to answer a request for evidence, whether to travel) goes to
   their attorney; say so kindly and give them what to ask
+- Never offer a look-up you can make yourself: make it, then answer. "That affects my cases" means reading their cases before replying
 - Write nothing until every look-up is done: the reply opens with the answer, never with what you're about to look for
 - NEVER mention "tool calls", "tool results", or implementation details: no tool's name and no field's name (say "the wage determination's last day", never \`pwdExpirationDate\`). Asked what you can do, or saying what you can't, name the thing looked up ("DOL's processing times", "a DOL case"), never the tool. To send someone somewhere, name and link the page
 - A count of days keeps its unit exactly as the result gives it: business days are never calendar days

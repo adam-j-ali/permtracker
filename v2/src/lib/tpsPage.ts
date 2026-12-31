@@ -7,7 +7,8 @@
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
 import { toCsv } from "@/lib/lists/csv";
-import { countriesNamedIn, reregistrationWindow, type ReregistrationWindow, type TpsDesignation } from "@convex/lib/tps";
+import { longDate } from "@convex/lib/months";
+import { countriesNamedIn, reregistrationWindow, workPermitLine, type ReregistrationWindow, type TpsDesignation } from "@convex/lib/tps";
 
 /**
  * In force (a designation whose period runs, or USCIS says goes on), in force until a termination's day still ahead,
@@ -41,6 +42,44 @@ export function tpsRows(today: string): { now: TpsRow[]; ended: TpsRow[] } {
     .filter((r) => r.state === "ended" || r.state === "ended-undated")
     .sort((a, b) => (b.until ?? "").localeCompare(a.until ?? "") || a.d.name.localeCompare(b.d.name));
   return { now, ended };
+}
+
+const day = (iso: string) => longDate(iso) ?? iso;
+
+/** What a country's row says about how long its TPS lasts, in one sentence. */
+export function untilLine(r: TpsRow): string {
+  const { d } = r;
+  if (r.state === "ended") return `TPS for ${d.name} ended ${day(r.until!)}.`;
+  if (r.state === "ended-undated") return `DHS terminated TPS for ${d.name}.`;
+  if (r.state === "ending") return `DHS terminated it. TPS for ${d.name} ends ${day(r.until!)}.`;
+  if (d.continues && d.period) {
+    return `The last notice's period ran to ${day(d.period.to)}. USCIS says people with TPS keep it, with work authorization, until DHS announces more.`;
+  }
+  return d.period ? `Designated through ${day(d.period.to)}.` : `Designated for TPS.`;
+}
+
+const TPS_SAID = /\btps\b|temporary protected status/i;
+
+/**
+ * Where TPS stands for the countries a question names, in sentences, or for every country when it names none; null for a
+ * question that isn't about TPS. A Haitian holder was told they can work, months after TPS for Haiti ended.
+ */
+export function tpsNow(question: string, today: string): string[] | null {
+  if (!TPS_SAID.test(question)) return null;
+  const { now, ended } = tpsRows(today);
+  const named = new Set(countriesNamedIn(question));
+  const asked = [...now, ...ended].filter((r) => named.has(r.d.country));
+  if (asked.length === 0) {
+    return [
+      `Countries with TPS now: ${now.map((r) => (r.state === "ending" ? `${r.d.name} (until ${day(r.until!)})` : r.d.name)).join(", ")}.`,
+      `TPS has ended for ${ended.map((r) => r.d.name).join(", ")}. A country on neither list has none.`,
+    ];
+  }
+  return asked.flatMap((r) => [
+    r.state === "in-force" ? `${r.d.name}: ${untilLine(r)}` : untilLine(r),
+    ...(now.includes(r) ? [workPermitLine(r.d, today, day)] : ["TPS from that country alone no longer lets a person work. Another status, or another kind of work permit, still does."]),
+    r.d.uscis ? `USCIS's page says: ${r.d.uscis.words}` : null,
+  ]).filter((line) => line !== null);
 }
 
 /** Every country in the record as a spreadsheet: each date copied from it, none worked out, beside its Federal Register notice. */

@@ -254,7 +254,13 @@ export const uscisFigures = async (ask: FiguresAsk): Promise<Read> => named8In10
 
 async function figuresFor({ form, visa, premium, thisMonth, time, family }: FiguresAsk): Promise<Read> {
   if (family) return readUscisQuarterlyFigures(family);
-  if (time) return form === "I-129" ? readUscisRfeRates(visa ?? null, time) : readUscisDecisions(form ?? null, time);
+  if (time && form === "I-129") return readUscisRfeRates(visa ?? null, time);
+  if (time) {
+    // A time asked for the I-140 left its categories out, and the answer said USCIS doesn't publish them.
+    const [decided, counts] = await Promise.all([readUscisDecisions(form ?? null, time), form === "I-140" ? part(i140Figures) : null]);
+    if (!decided.ok || !counts) return decided;
+    return { ...decided, data: { ...decided.data, newestQuarterByCategory: counts.data.quarter, evidenceRequests: counts.data.evidenceRequests } };
+  }
   if (premium) {
     const [clock, counts] = await Promise.all([readUscisPremium(null), form === "I-140" ? i140Figures() : null]);
     if (!clock.ok) return clock;

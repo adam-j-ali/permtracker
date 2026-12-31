@@ -31,7 +31,7 @@ import { api } from "@convex/_generated/api";
 import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 import { TpsFollowForm } from "@/components/policy/TpsFollowForm";
-import { courtOrderGroups, newerNotices, openWindows, tpsCsv, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
+import { courtOrderGroups, newerNotices, openWindows, tpsCsv, tpsNews, type TpsRow, tpsRows, untilLine } from "@/lib/tpsPage";
 import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
@@ -69,16 +69,6 @@ export const revalidate = 3600;
 
 const day = (iso: string) => longDate(iso) ?? iso;
 const EXTERNAL = { target: "_blank", rel: "noopener noreferrer" } as const;
-
-/** What a country's row says about how long its TPS lasts, in one sentence. */
-function untilLine(r: TpsRow): string {
-  const { d } = r;
-  if (r.state === "ending") return `DHS terminated it. TPS for ${d.name} ends ${day(r.until!)}.`;
-  if (d.continues && d.period) {
-    return `The last notice's period ran to ${day(d.period.to)}. USCIS says people with TPS keep it, with work authorization, until DHS announces more.`;
-  }
-  return d.period ? `Designated through ${day(d.period.to)}.` : `Designated for TPS.`;
-}
 
 /** What a country's row says about re-registering, in one sentence. */
 function windowLine(r: TpsRow): string {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import { workPermitLine } from "@convex/lib/tps";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
-import { newerNotices, openWindows, tpsRow, tpsRows } from "@/lib/tpsPage";
+import { newerNotices, openWindows, tpsNow, tpsRow, tpsRows } from "@/lib/tpsPage";
 
 const byCode = (code: string) => DESIGNATIONS.find((d) => d.country === code)!;
 
@@ -67,5 +67,19 @@ describe("a newer Federal Register notice than the record's", () => {
   it("never takes South Sudan's for Sudan's", () => {
     expect(codes(notice({ title: "Designation of South Sudan for Temporary Protected Status" }))).toEqual(["SS"]);
     expect(codes(notice({ title: "Designation of Sudan for Temporary Protected Status" }))).toEqual(["SD"]);
+  });
+});
+
+describe("TPS said to a question", () => {
+  it("opens with a country's ended TPS, and that it no longer gives permission to work", () => {
+    const said = tpsNow("My client's TPS from Haiti: can they work?", "2026-12-31")!;
+    expect(said[0]).toBe("TPS for Haiti ended July 27, 2026.");
+    expect(said[1]).toContain("no longer lets a person work");
+  });
+
+  it("says a termination still ahead as ending, lists every country when none is named, and leaves other questions alone", () => {
+    expect(tpsNow("TPS for Lebanon", "2026-12-31")![0]).toContain("ends February 12, 2027");
+    expect(tpsNow("which countries have TPS", "2026-12-31")![0]).toContain("Lebanon (until February 12, 2027)");
+    expect(tpsNow("Haiti green card interview", "2026-12-31")).toBeNull();
   });
 });
