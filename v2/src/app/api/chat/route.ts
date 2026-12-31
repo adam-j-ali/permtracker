@@ -37,6 +37,8 @@ import { chatModel, PRIMARY_MODEL_NAME, reportMidStreamFailure } from '@/lib/ai/
 import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
 import { sideOf } from '@convex/lib/audience';
+import { asksTheirCases, holdsToday } from '@/lib/ai/holdsToday';
+import { easternDay } from '@/lib/time';
 import { getSystemPrompt } from '@/lib/ai/system-prompt';
 import { asksOwnCase, nowInZone, savedTurns, siteAnswer, stepShowedCard } from '@/lib/ai/chatTurn';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
@@ -329,17 +331,19 @@ export async function POST(req: Request) {
     const side = userProfile ? sideOf(userProfile) : undefined;
     const ownRecruitmentReminders =
       side === 'waiting' && (await fetchQuery(api.myRoad.ownRecruitmentRemindersOpen, {}, { token }).catch(softFail("api/chat/route.ownRecruitmentReminders", false)));
+    const said = latestWords(messages);
     const systemPrompt = getSystemPrompt({
       side,
       ownRecruitmentReminders,
       actionMode,
       currentDate: `${currentDate} at ${currentTime}`,
       answeredAt: siteAnswer(lastMessage),
+      holdsToday: holdsToday(said, easternDay()),
+      aboutTheirCases: side !== 'waiting' && asksTheirCases(said),
       pageContext,
     });
 
     // Create tools for this request (pass pageContext for context-aware tools)
-    const said = latestWords(messages);
     const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, said, getClientIp(req) ?? null);
 
     const readOwnCase = 'myRoad' in tools && asksOwnCase(lastMessage);

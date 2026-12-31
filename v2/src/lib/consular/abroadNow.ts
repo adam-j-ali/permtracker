@@ -10,6 +10,14 @@ import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, type ConsularPause } from ".
 
 const ABROAD = /\b(consula\w*|embass(y|ies)|immigrant visas?|visa interviews?|nvc|national visa center|ds ?260|abroad|overseas)\b/;
 
+/** "Their I-130 was approved, when is the interview?" names no consulate and is about one. */
+const RELATIVE = /\b(i ?130|parents?|mother|father|spouse|wife|husband|fiancee?|brother|sister|siblings?|relatives?|family)\b/;
+const VISA_STEP = /\b(interviews?|visas?|green cards?)\b/;
+/** Filed and decided inside the US, or no visa at all. */
+const INSIDE = /\b(i ?485|adjust\w*|i ?751|n ?400|naturali[sz]\w*|citizenship|oath|asylum)\b/;
+const aboutAVisaAbroad = (text: string, countryNamed: boolean) =>
+  ABROAD.test(text) || (!INSIDE.test(text) && VISA_STEP.test(text) && (countryNamed || (RELATIVE.test(text) && /\binterviews?\b/.test(text))));
+
 const plain = (country: string) => normalizeText(country).replace(/^the /, "");
 /** Countries whose name holds another country's: "Papua New Guinea" never reads as Guinea. */
 const LONGER = ["Papua New Guinea", "Equatorial Guinea", "Guinea-Bissau", "Democratic Republic of the Congo", "South Sudan"];
@@ -18,14 +26,14 @@ const COUNTRIES = [...new Set([...LONGER, ...TRAVEL_BAN_COUNTRIES.map((c) => c.n
 /** Null for a question that isn't about a visa abroad. */
 export function abroadNow(question: string, pause: ConsularPause = CONSULAR_PAUSE): string[] | null {
   const text = normalizeText(question);
-  if (!ABROAD.test(text)) return null;
   const said = COUNTRIES.filter((c) => ` ${text} `.includes(` ${c} `));
+  if (!aboutAVisaAbroad(text, said.length > 0)) return null;
   const names = (country: string) => said.includes(plain(country)) && !said.some((c) => c !== plain(country) && ` ${c} `.includes(` ${plain(country)} `));
   const listed = TRAVEL_BAN_COUNTRIES.find((c) => names(c.name));
   const caution = listed ? travelBanCaution({ countryOfBirth: listed.code, consular: true }) : null;
   const refused = SEVENTY_FIVE.countries.find(([name]) => names(name));
   const lines = [
-    pauseActive(pause) ? `${pause.summary} It began ${pause.sinceLabel}, as last checked ${longDate(pause.checked)}.` : null,
+    pauseActive(pause) ? `${pause.summary} It began ${pause.sinceLabel}, as last checked ${longDate(pause.checked)}. It doesn't reach an I-485 filed inside the US, or a work, student or visitor visa.` : null,
     caution ? `${caution.listed} It took effect ${longDate(TRAVEL_BAN.effective)}, as last checked ${longDate(TRAVEL_BAN.checked)}.` : null,
     refused ? `State refused immigrant visas to nationals of 75 countries, ${refused[0]} among them, from ${longDate(SEVENTY_FIVE.effective)} until a court ended it on ${longDate(SEVENTY_FIVE.vacated)}.` : null,
   ].filter((line) => line !== null);

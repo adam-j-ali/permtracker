@@ -119,8 +119,6 @@ import { settingsInWords } from '@/lib/ai/settingWords';
 import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
-import { abroadNow } from '@/lib/consular/abroadNow';
-import { tpsNow } from '@/lib/tpsPage';
 import { readUscisForm } from '@/lib/api/formReads';
 import { findCases, findGroups, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
@@ -687,9 +685,7 @@ export function createTools(
         chatDebug(`[Chat API] searchKnowledge result (${duration}ms):`, preview);
         chatDebug(`[Chat API] searchKnowledge context preview:`, truncateForLog(typedResult?.context || ''));
         const [guided, howLongEachStepTook] = await Promise.all([withGuides(result, params.query), stepTimesNamed(params.query)]);
-        const sayFirst = [...(tpsNow(params.query, easternDay()) ?? []), ...(abroadNow(params.query) ?? [])];
-        if ((!howLongEachStepTook && !sayFirst.length) || !guided || typeof guided !== 'object') return guided;
-        return { ...(sayFirst.length ? { sayFirst } : {}), ...guided, ...(howLongEachStepTook ? { howLongEachStepTook: asTables(howLongEachStepTook) } : {}) };
+        return howLongEachStepTook && guided && typeof guided === 'object' ? { ...guided, howLongEachStepTook: asTables(howLongEachStepTook) } : guided;
       },
     },
 

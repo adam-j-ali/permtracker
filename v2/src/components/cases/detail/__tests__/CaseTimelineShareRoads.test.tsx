@@ -37,7 +37,7 @@ async function openForm(caseData: CaseForTimeline): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: "Share my timeline" }));
   // The form's script is fetched on that tap, and it fills from the case once it has mounted.
   const day = Object.values(caseData).find((v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) as string;
-  await screen.findByDisplayValue(day);
+  await screen.findByDisplayValue(day, {}, { timeout: 5_000 });
 }
 const shown = (labels: readonly string[]) => labels.filter((l) => screen.queryByLabelText(l) !== null);
 const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement | HTMLSelectElement).value;

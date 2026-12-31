@@ -172,7 +172,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **queryCases**: User's specific cases (list, count, search, deadlines, RFI/RFE). When its answer says the cases are on a team's account, say whose they are
 - **sharedCases**: Cases a firm or another account shares with them to read. Call every date in one the firm's, and link its page. Nothing in it can be changed from here
 - **myAlerts**: What they follow by email, with each case's or receipt's newest status: read it for any question about the emails they get, beside their settings. Never put a receipt number in a link
-- **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them. How long each step took comes with it under \`howLongEachStepTook\`: the only times to give for those steps. Never give a usual time from a guide or from memory. When it brings \`sayFirst\`, the answer opens with those lines in your own words, before any step
+- **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them. How long each step took comes with it under \`howLongEachStepTook\`: the only times to give for those steps. Never give a usual time from a guide or from memory
 - **searchWeb**: What the records below don't hold. What the agencies changed lately is in masterSearch's \`policy-notices\`: read that first
 - **lookupDolCase**: Any DOL case by number, in DOL's own record (not only the person's cases here)
 - **findDolCase**: A DOL case found without its number, from the employer's name and the filing day
@@ -430,6 +430,10 @@ export function buildSystemPromptWithContext(context?: {
   actionMode?: 'off' | 'confirm' | 'auto';
   /** The site's own answer to what was just asked (convex/lib/questions.ts). */
   answeredAt?: { question: string; url: string; answer?: string };
+  /** What holds today for what was asked, from our own record (src/lib/ai/holdsToday.ts). */
+  holdsToday?: readonly string[];
+  /** They asked how something bears on the cases they manage. */
+  aboutTheirCases?: boolean;
   pageContext?: {
     path?: string;
     pageType?: string;
@@ -481,6 +485,13 @@ export function buildSystemPromptWithContext(context?: {
     contextLines.push(
       `- PERM Tracker answers this on its own page: [${context.answeredAt.question}](${context.answeredAt.url}). ${context.answeredAt.answer ? `The site's own rule works it out, so give this and no other date: ${context.answeredAt.answer} Then` : 'Answer in your own words first, from a tool where one fits, then'} link that page once.`,
     );
+  }
+
+  if (context.holdsToday?.length) {
+    contextLines.push(`- What holds today for what they asked, from PERM Tracker's own record. Open with it in your own words, and let nothing you find or remember contradict it: ${context.holdsToday.join(' ')}`);
+  }
+  if (context.aboutTheirCases) {
+    contextLines.push('- They asked about their own cases: read those before replying, and say which ones it touches. Never offer to look.');
   }
 
   // Add page context section
@@ -572,6 +583,10 @@ export function getSystemPrompt(context?: {
   actionMode?: 'off' | 'confirm' | 'auto';
   /** The site's own answer to what was just asked (convex/lib/questions.ts). */
   answeredAt?: { question: string; url: string; answer?: string };
+  /** What holds today for what was asked, from our own record (src/lib/ai/holdsToday.ts). */
+  holdsToday?: readonly string[];
+  /** They asked how something bears on the cases they manage. */
+  aboutTheirCases?: boolean;
   pageContext?: {
     path?: string;
     pageType?: string;
