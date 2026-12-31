@@ -29,6 +29,13 @@ describe("the top list", () => {
     expect(base(questionFor(question)?.page ?? "")).toBe(base(page));
   });
 
+  it("holds each question once, and one question for each page", () => {
+    const repeated = (xs: string[]) => xs.filter((x, i) => xs.indexOf(x) !== i);
+    expect(questionMap.questions.length).toBeGreaterThan(20);
+    expect(repeated(questionMap.questions.map((q) => q.question.toLowerCase()))).toEqual([]);
+    expect(repeated(questionMap.questions.map((q) => q.page))).toEqual([]);
+  });
+
   it("sends an NVC interview question to the consulate page", () => {
     expect(id("When will NVC schedule my interview after the DS-260?")).toBe("visa-interview");
   });
