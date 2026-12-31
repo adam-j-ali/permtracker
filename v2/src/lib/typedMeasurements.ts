@@ -314,7 +314,6 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("convex/lib/uptime.ts", DESIGN, "CHECKED_SHARE", "PERCENT_FROM_DAYS"),
   ...not("src/components/uscis/WaiverFigures.tsx", FLOOR, "SHARE_MIN_DECIDED"),
   ...not("src/components/content/JourneyNow.tsx", DESIGN, "VISA_SHARE", "UNREAD_SHARE"),
-  ...not("src/components/reference/PayBands.tsx", DESIGN, "MIN_ROW_SHARE"),
   ...not("src/components/settings/CalendarSyncSection.tsx", OUR_WORK, "SYNC_MS_PER_CASE", "CLEAR_MS_PER_EVENT", "CLEAR_MIN_MS"),
   ...not("src/components/tools/CaseStatusResult.tsx", FLOOR, "MIN_RATE_SAMPLE"),
   ...not("src/components/tools/QueueMonthChart.tsx", DESIGN, "DONE_PCT"),

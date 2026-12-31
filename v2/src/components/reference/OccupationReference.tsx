@@ -27,7 +27,8 @@ import {
 import { socGroup } from "@/lib/socCode";
 import { SHOWN_TASKS } from "@/lib/socProfile";
 import { predecessorNote } from "@/lib/socCrosswalk";
-import { PayBands, type PayBand } from "./PayBands";
+import { PayBars, type PayBar } from "@/components/data/PayBars";
+import { payBars, type PayRow } from "./payRows";
 import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -58,21 +59,14 @@ async function filingAreas(cities: FacetRow[], n: number) {
   return [...seen.values()].sort((a, b) => b.filings - a.filings).slice(0, n);
 }
 
-function band(key: string, label: string, sub: string | undefined, pay: MarketPay | null, levels: (number | null)[] | null, perm?: number | null): PayBand | null {
-  if (!pay && !levels) return null;
-  return {
-    key,
-    label,
-    sub,
-    tipLabel: label,
-    p10: pay?.p10 ?? null,
-    p25: pay?.p25 ?? null,
-    median: pay?.median ?? null,
-    p75: pay?.p75 ?? null,
-    p90: pay?.p90 ?? null,
-    levels,
-    perm: perm ?? null,
-  };
+const areaRow = (key: string, label: string, note: string | undefined, pay: MarketPay | null, levels: (number | null)[] | null): PayRow | null =>
+  pay || levels ? { key, label, note, pay, levels } : null;
+
+/** The median PERM offer as a bar of its own, after the national one. */
+function withPermOffer(bars: PayBar[], permMedian: number | null): PayBar[] {
+  if (permMedian == null || bars.length === 0) return bars;
+  const offer = { key: "perm", label: "Median PERM offer", pay: permMedian, tip: `Median PERM offer\n${formatDollars(permMedian)}` };
+  return bars[0]?.key === "us" ? [bars[0], offer, ...bars.slice(1)] : [offer, ...bars];
 }
 
 /**
@@ -123,14 +117,14 @@ export async function OccupationReference({
   };
 
   const bands = [
-    band("us", "United States", national ? `${formatInt(national.employment ?? 0)} jobs` : undefined, national, null, permMedian),
+    areaRow("us", "United States", national ? `${formatInt(national.employment ?? 0)} jobs` : undefined, national, null),
     ...areas.map((a, i) =>
-      band(a.area, a.name, a.cities.join(", "), payByArea.get(a.area) ?? null, newestLevels(i)?.levels ?? null),
+      areaRow(a.area, a.name, a.cities.join(", "), payByArea.get(a.area) ?? null, newestLevels(i)?.levels ?? null),
     ),
-  ].filter((b): b is PayBand => b !== null);
+  ].filter((b): b is PayRow => b !== null);
   const levelYear = areas.map((_, i) => newestLevels(i)?.year).find((y) => y != null) ?? null;
   // BLS publishes no figure for some areas; a column empty in every row is left out.
-  const anyBlsMedian = bands.some((b) => b.median != null);
+  const anyBlsMedian = bands.some((b) => b.pay?.median != null);
   const main = onet?.occupations[0] ?? null;
   const zone = main?.jobZone != null ? onet?.zones[String(main.jobZone)] : undefined;
   const series = national?.series ?? areaPay[0]?.series ?? null;
@@ -148,17 +142,15 @@ export async function OccupationReference({
           caption={
             <>
               <KeepWhole>
-                {"The block is the middle half of what employers report paying everyone in this job, citizen or " +
-                  "not. The ticks under it are DOL's four prevailing wage levels for that metro, the floors a PERM " +
-                  "or H-1B offer is held to."}
+                {"Each bar is the middle pay employers report for everyone in this job, citizen or not. The table " +
+                  "adds DOL's four prevailing wage levels for each metro, the floors a PERM or H-1B offer is held to."}
               </KeepWhole>
-              {permMedian != null ? " The marker on the national line is the median PERM offer above." : ""}
             </>
           }
           source="BLS Occupational Employment and Wage Statistics; DOL OFLC wage tables"
           className="mt-10"
         >
-          <PayBands bands={bands} label={`${name}: market pay and DOL wage levels`} />
+          <PayBars rows={withPermOffer(payBars(bands), permMedian)} label={`${name}: median pay by area`} />
           <PagedTable
             label="Market pay and DOL wage levels, by area"
             className="mt-6"
@@ -167,8 +159,8 @@ export async function OccupationReference({
             headClassName="border-b-2 border-border text-sm text-muted-foreground"
             noun="areas"
             columns={[
-              { label: "Area", className: "py-2 pr-4 font-bold", keys: bands.map((b) => String(b.label)) },
-              ...(anyBlsMedian ? [{ label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.median ?? null), descending: true }] : []),
+              { label: "Area", className: "py-2 pr-4 font-bold", keys: bands.map((b) => b.label) },
+              ...(anyBlsMedian ? [{ label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.pay?.median ?? null), descending: true }] : []),
               ...LEVELS.map((l, i) => ({ label: `Level ${l}`, className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.levels?.[i] ?? null), descending: true, fold: anyBlsMedian || i > 0 })),
             ]}
             rows={bands.map((b) => (
@@ -180,7 +172,7 @@ export async function OccupationReference({
                       />
                     </td>
                     {anyBlsMedian ? (
-                      <td className="py-2 pr-4 text-right tabular-nums">{b.median != null ? formatDollars(b.median) : "—"}{" "}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums">{b.pay?.median != null ? formatDollars(b.pay.median) : "—"}{" "}</td>
                     ) : null}
                     {LEVELS.map((l, i) => (
                       <td key={l} className={`py-2 pr-4 text-right tabular-nums ${anyBlsMedian || i > 0 ? "max-sm:hidden" : ""}`}>
