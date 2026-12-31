@@ -119,6 +119,7 @@ export function OfficeTimelines({
   view,
   steps = null,
   familySteps = null,
+  bare = false,
 }: {
   office: UscisOffice;
   view: OfficeTimelineView | null;
@@ -131,6 +132,8 @@ export function OfficeTimelines({
   steps?: readonly StepFigure[] | null;
   /** The office's family-based steps, the same way: listed while none has a figure, null when the page shows them. */
   familySteps?: readonly StepFigure[] | null;
+  /** Inside a part that already shows the title and the count. */
+  bare?: boolean;
 }) {
   const sharePath = `/i485-by-field-office/${office.slug}#timelines`;
   const rows = view?.rows ?? [];
@@ -155,6 +158,7 @@ export function OfficeTimelines({
       id="timelines"
       title={`Timelines people shared from ${place(office)}`}
       className="scroll-mt-24"
+      bare={bare}
       foldOnPhone
       foldLine={view === null ? undefined : view.total === 0 ? "None shared yet." : `${formatInt(view.total)} ${view.total === 1 ? "timeline" : "timelines"} so far.`}
     >

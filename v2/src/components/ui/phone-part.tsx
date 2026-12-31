@@ -23,7 +23,7 @@ export function PhonePart({ title, line, className, row = false, shutOn = "phone
       className={cn(
         shutOn !== "wide" && "fold-row",
         shutOn !== "wide" && row && "max-sm:mt-3",
-        shutOn !== "phone" && "fold-row-wide sm:mt-6 sm:[&>summary]:py-2",
+        shutOn !== "phone" && cn("fold-row-wide sm:[&>summary]:py-2", row ? "sm:mt-1" : "sm:mt-6"),
         className,
       )}
       title={

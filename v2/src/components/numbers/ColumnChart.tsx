@@ -27,12 +27,13 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * (Oct 31 2026: the wait charts drew both and said what neither meant).
  */
 
-export type ColumnTone = "yellow" | "blue" | "green";
+export type ColumnTone = "yellow" | "blue" | "green" | "red";
 
 const FILL: Record<ColumnTone, string> = {
   yellow: "col-yellow",
   blue: "col-blue",
   green: "col-green",
+  red: "col-red",
 };
 
 export interface ColumnPart {

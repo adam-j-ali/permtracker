@@ -2,6 +2,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import type { ShutOn } from "@/components/ui/phone-fold";
 import { PhonePart } from "@/components/ui/phone-part";
 import { longDate } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
@@ -30,6 +31,7 @@ export function OfficeBeside({
   quarterEnd,
   compareHref,
   kind,
+  shutOn,
 }: {
   group: keyof typeof GROUPS;
   /** What the others are called: "office", or "center" among the service centers. */
@@ -40,6 +42,8 @@ export function OfficeBeside({
   name: string;
   quarterEnd: string;
   compareHref: string;
+  /** Where it starts shut: on a phone unless said. */
+  shutOn?: ShutOn;
 }) {
   const { approved, pending, name: groupName, id } = GROUPS[group];
   const title = `${groupName}, beside other offices`;
@@ -68,8 +72,8 @@ export function OfficeBeside({
     ...busiest.map((o) => row(o, "blue")),
   ];
   return (
-    <PhonePart row title={title} line={`${name}: ${per100Words(own)} approved for every 100 waiting. The middle ${kind}: ${per100Words(middle)}.`}>
-      <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+    <PhonePart row shutOn={shutOn} title={title} line={`For every 100 waiting, ${name} approved ${per100Words(own)} in three months. A typical ${kind} approved ${per100Words(middle)}.`}>
+      <div className={shutOn === "both" ? "[&>section]:mt-3 [&>section>h2]:sr-only" : "max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only"}>
         <section id={id} className="mt-8 max-w-3xl scroll-mt-24" aria-labelledby={`${id}-h`}>
           <h2 id={`${id}-h`} className={SECTION_TITLE}>
             {title}

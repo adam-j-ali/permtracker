@@ -21,6 +21,7 @@ export function PageSection({
   foldOnPhone = false,
   foldLine,
   foldOnWide = false,
+  bare = false,
 }: {
   title: ReactNode;
   /** One sentence under the heading saying what the section shows. */
@@ -36,6 +37,8 @@ export function PageSection({
   foldLine?: string;
   /** With `foldOnPhone` and a `foldLine`: shut on a computer too, its line under the heading there as well. */
   foldOnWide?: boolean;
+  /** Inside a part that already shows this title: the heading is for a screen reader, with no rule or gap of its own. */
+  bare?: boolean;
 }) {
   const headingId = id ? `${id}-title` : undefined;
   const lined = foldOnPhone && Boolean(foldLine);
@@ -50,6 +53,16 @@ export function PageSection({
       <div className="mt-5">{children}</div>
     </>
   );
+  if (bare) {
+    return (
+      <section id={id} aria-labelledby={headingId} className="scroll-mt-24">
+        <h2 id={headingId} className="sr-only">
+          {keepWhole(title)}
+        </h2>{" "}
+        {body}
+      </section>
+    );
+  }
   return (
     <section id={id} aria-labelledby={headingId} className={cn("relative mt-10 border-t-4 border-border pt-6 sm:mt-14 sm:pt-7", lined && "max-sm:mt-3 max-sm:border-t-0 max-sm:pt-0", className)}>
       <span aria-hidden="true" className={cn("absolute -top-1 left-0 h-1 w-16 bg-primary", lined && "max-sm:hidden")} />

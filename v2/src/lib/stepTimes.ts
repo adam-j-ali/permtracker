@@ -113,18 +113,19 @@ export type WaitFigure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "open
 
 /**
  * One reported step's figure in everyday sentences, the only words it's said in: `done` over the people who finished,
- * `waiting` over the people who aren't in the figure. Either is null where the count is too small to say.
+ * `waiting` over the people who aren't in the figure. Either is null where the count is too small to say. `span` says a
+ * length its own way where the figure beside it is in months (officeWait.ts `waitWords`).
  */
-export function waitSentences(s: WaitFigure): { done: string | null; waiting: string | null } {
+export function waitSentences(s: WaitFigure, span: (days: number) => string = (days) => `${formatInt(days)} days`): { done: string | null; waiting: string | null } {
   const done =
     s.median === null || s.p25 === null || s.p75 === null
       ? null
-      : `Half of the ${formatInt(s.n)} people who finished waited ${formatInt(s.median)} days or less, ${typicalWords(s.p25, s.p75)}.`;
+      : `Half of the ${formatInt(s.n)} people who finished waited ${span(s.median)} or less, ${typicalWords(s.p25, s.p75)}.`;
   const waiting = !s.open
     ? null
     : [
         `${formatInt(s.open)} more people are still waiting, or haven't posted that they finished.`,
-        s.openLonger && s.p75 !== null ? `${formatInt(s.openLonger)} of them have waited longer than ${formatInt(s.p75)} days.` : null,
+        s.openLonger && s.p75 !== null ? `${formatInt(s.openLonger)} of them have waited longer than ${span(s.p75)}.` : null,
       ]
         .filter(Boolean)
         .join(" ");

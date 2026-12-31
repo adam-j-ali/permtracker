@@ -38,10 +38,13 @@ export function OfficeReportedCases({
   cases,
   builtAt,
   officeName,
+  bare = false,
 }: {
   cases: readonly ReportedCase[];
   builtAt: number | null;
   officeName: string;
+  /** Inside a part that already shows the title. */
+  bare?: boolean;
 }) {
   if (cases.length === 0) return null;
   const approved = cases.filter((c) => c.approvalDate).length;
@@ -50,6 +53,7 @@ export function OfficeReportedCases({
   return (
     <PageSection
       id="reported-cases"
+      bare={bare}
       title="Cases people reported here"
       lede={`${formatInt(cases.length)} employment-based I-485s at ${officeName}, reported by the people themselves. ${formatInt(approved)} say they were approved.`}
     >

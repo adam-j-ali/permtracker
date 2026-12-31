@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  * Who isn't in a step's figure, drawn and said: a bar of the finished against the still waiting, the sentence, and how
  * sure it is under a fold. Nothing where too few are waiting to count.
  */
-export function StillWaiting({ s, className }: { s: WaitFigure; className?: string }) {
-  const { waiting } = waitSentences(s);
+export function StillWaiting({ s, span, className }: { s: WaitFigure; /** How a wait is said; in days unless the part around it says months. */ span?: (days: number) => string; className?: string }) {
+  const { waiting } = waitSentences(s, span);
   if (!waiting || !s.open) return null;
   return (
     <div data-still-waiting="" className={cn("space-y-1.5", className)}>

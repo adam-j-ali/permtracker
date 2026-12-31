@@ -7,6 +7,7 @@
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
+import type { ShutOn } from "@/components/ui/phone-fold";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { YearsCharts } from "@/components/uscis/YearsCharts";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -25,6 +26,7 @@ export function YearsOfCases({
   rowsHref,
   form,
   row = false,
+  shutOn,
 }: {
   /** A page with two of these names them apart. */
   id?: string;
@@ -43,6 +45,8 @@ export function YearsOfCases({
   rowsHref: string;
   /** It follows another closed part on a phone. */
   row?: boolean;
+  /** Where it starts shut: on a phone unless said. */
+  shutOn?: ShutOn;
   /** The form, where USCIS once counted it another way. */
   form?: string;
 }) {
@@ -58,9 +62,9 @@ export function YearsOfCases({
   // The first year counted the new way, where the years before it are counted another.
   const changed = decisionsOnly(years) && rows.some((y) => y.approved !== null) ? rows.find(notSplit) : undefined;
   return (
-    <PhonePart row={row} title={title} line={line}>
-      <section id={id} className="mt-12 scroll-mt-24 max-sm:mt-4" aria-labelledby={`${id}-h`}>
-        <h2 id={`${id}-h`} className={SECTION_TITLE}>
+    <PhonePart row={row} title={title} line={line} shutOn={shutOn}>
+      <section id={id} className={shutOn === "both" ? "mt-4 scroll-mt-24" : "mt-12 scroll-mt-24 max-sm:mt-4"} aria-labelledby={`${id}-h`}>
+        <h2 id={`${id}-h`} className={shutOn === "both" ? "sr-only" : SECTION_TITLE}>
           <KeepWhole>{title}</KeepWhole>
         </h2>{" "}
         {answer ? (
