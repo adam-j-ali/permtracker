@@ -64,8 +64,8 @@ export function CaseTabsShape({ hidden, petitionForm = "I-140", mine, children }
   return (
     <div className={cn("w-full", mine && MINE_FOLDER)}>
       <div className="section-tab-bar" aria-hidden="true">
-        {tabsFor(hidden, petitionForm).map((tab) => (
-          <span key={tab.id} className="section-tab">
+        {tabsFor(hidden, petitionForm).map((tab, i) => (
+          <span key={tab.id} className="section-tab" data-open={i === 0 || undefined}>
             <tab.icon className="size-4 shrink-0" />
             {keepWhole(tab.label)}
           </span>

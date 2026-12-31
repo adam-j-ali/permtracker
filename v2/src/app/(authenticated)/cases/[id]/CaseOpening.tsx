@@ -20,6 +20,7 @@ import { WorkVisaAhead } from "@/components/cases/detail/WorkVisaOverview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sideOf } from "@/lib/audience";
 import { caseRoadView } from "@/lib/caseRoadView";
+import { isOwnCaseMarked } from "@convex/lib/caseWhose";
 import { firstReadKey } from "@/lib/firstReadKey";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
 import { caseRoadOf, caseTypeOf, petitionFormOf } from "@/lib/perm";
@@ -29,9 +30,10 @@ import { CaseDetailSkeleton } from "./CaseDetailSkeleton";
 /** Where a button goes on the live page. */
 const Button = ({ className }: { className: string }) => <Skeleton variant="block" className={className} />;
 
-export function CaseOpening({ caseData }: { caseData: unknown }) {
+export function CaseOpening({ caseId, caseData }: { caseId: string; caseData: unknown }) {
   const today = useReaderDay();
   const profile = useSeeded<Parameters<typeof sideOf>[0]>(firstReadKey("users:currentUserProfile"));
+  const team = useSeeded<object>(firstReadKey("teamCases:people", { caseId }));
   if (!caseData) return <CaseDetailSkeleton />;
   const read = caseData as CaseDetailData;
   const waiting = sideOf(profile) === "waiting";
@@ -42,9 +44,7 @@ export function CaseOpening({ caseData }: { caseData: unknown }) {
   let top: ReactNode = null;
   if (kind !== "green-card") {
     top = (
-      <WorkVisaAhead caseId={read._id} kind={kind} caseData={read} today={today} mine={mine}>
-        <Skeleton variant="line" className="mt-3 h-6 w-64 max-w-full" />
-      </WorkVisaAhead>
+      <WorkVisaAhead caseId={read._id} kind={kind} caseData={read} today={today} mine={mine} />
     );
   } else if (mine) {
     top = <ToDoNow deadlines={roadDeadlines(read as never, today)} today={today} />;
@@ -81,7 +81,16 @@ export function CaseOpening({ caseData }: { caseData: unknown }) {
             <Button className="size-11" />
           </div>
         }
-        staffChips={mine || read.isSample ? null : <Button className="h-11 w-36" />}
+        staffChips={
+          mine || read.isSample ? null : (
+            <>
+              {team && !isOwnCaseMarked(read) ? <Button className="h-11 w-52" /> : null}
+              <Button className="h-11 w-36" />
+            </>
+          )
+        }
+        // The step a person's own case names waits for the visa bulletin once the road is at it.
+        nowPending={mine && caseRoadView(read as never).some((s) => s.id === "visa" && s.state === "now")}
       />
       <CaseTabsShape hidden={caseHiddenTabs(road, kind, mine)} petitionForm={petitionFormOf(read)} mine={mine}>
         <div className="space-y-8">

@@ -187,6 +187,12 @@ describe("a case page's opening", () => {
     }
   });
 
+  it("says only that a firm has a team, never who is on it", async () => {
+    fetchQuery.mockImplementation(async (q: Query) => (getFunctionName(q) === "users:currentUser" ? { _id: "u" } : getFunctionName(q) === "teamCases:people" ? { me: "u", people: [{ id: "u", name: "Pat" }] } : {}));
+    const got = await readFirstScreen({ managing: [api.teamCases.people], waiting: [] }, { "teamCases:people": { caseId: "c" } });
+    expect(got?.values[firstReadKey("teamCases:people", { caseId: "c" })]).toEqual({ people: "set" });
+  });
+
   it("carries no tax number, note, document, wage, job description or person's id, and only that a number is held", async () => {
     const sent = await opening({
       _id: "c", userId: "u9", assignedTo: "u8", employerName: "Acme", employerFein: "12-3456789", notes: [{ content: "private words" }],

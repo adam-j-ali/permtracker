@@ -1111,7 +1111,8 @@ details:not([open]) > summary .fold-caret,
 }
 .section-tab:hover { color: var(--foreground); }
 .section-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.section-tab[aria-selected="true"] {
+.section-tab[aria-selected="true"],
+.section-tab[data-open] {
   position: relative;
   z-index: 1;
   color: var(--foreground);

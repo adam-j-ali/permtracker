@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { offeredWageWarning } from "@convex/lib/offeredWage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRightIcon, CaretDownIcon, ChartBarHorizontalIcon, FlagIcon } from "@phosphor-icons/react";
+import { ChartBarHorizontalIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
 import { calculateNextAction, calculateNextDeadline, nextUpSection, withNvcDay } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
@@ -169,13 +169,6 @@ export function OverviewTab({
                     </button>
                   )
                 : undefined
-            }
-            trailing={
-              canExpand ? (
-                <CaretDownIcon className={"fold-caret size-5 shrink-0 text-muted-foreground"} aria-hidden="true" />
-              ) : navigateUrl ? (
-                <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-              ) : null
             }
           >
             {isNextUpExpanded && canExpand ? (

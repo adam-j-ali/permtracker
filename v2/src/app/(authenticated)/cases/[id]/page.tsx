@@ -23,7 +23,10 @@ export const dynamic = "force-dynamic";
 
 export default function CaseDetailPage({ params }: Props) {
   // Not awaited, and it never rejects: the case the page's opening draws while the live one loads (CaseOpening).
-  const first = params.then(({ id }) => readFirstScreen({ managing: [api.cases.get], waiting: [api.cases.get] }, { "cases:get": { id } }));
+  const first = params.then(({ id }) => readFirstScreen(
+    { managing: [api.cases.get, api.teamCases.people], waiting: [api.cases.get] },
+    { "cases:get": { id }, "teamCases:people": { caseId: id } },
+  ));
   return (
     <CaseCorpus page="cases/[id]/page" stream>
       <Suspense fallback={<CaseDetailSkeleton />}>

@@ -817,7 +817,7 @@ export function CaseDetailPageClient({ params }: CaseDetailPageProps) {
 
   // Loading state
   if (caseData === undefined) {
-    return <CaseOpening caseData={opening} />;
+    return <CaseOpening caseId={caseId} caseData={opening} />;
   }
 
   // Not found state

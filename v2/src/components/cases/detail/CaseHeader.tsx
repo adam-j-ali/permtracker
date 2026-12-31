@@ -8,6 +8,7 @@ import { CaseStageBadge } from "@/components/status/case-stage-badge";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { Badge, ToneBadge } from "@/components/ui/badge";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { Skeleton } from "@/components/ui/skeleton";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { nowStepLabel } from "@/lib/caseRoadView";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
@@ -40,6 +41,7 @@ export function CaseHeader({
   employerLine = null,
   actions,
   staffChips = null,
+  nowPending = false,
 }: {
   caseData: CaseDetailData;
   /** The case with its visa bulletin read (useVisaCurrent), for the step a person's own case names. */
@@ -58,6 +60,8 @@ export function CaseHeader({
   actions: ReactNode;
   /** Who has the case and which groups it's in, for a firm. */
   staffChips?: ReactNode;
+  /** The person's own step isn't known yet (the visa bulletin is unread): a grey shape holds its place. */
+  nowPending?: boolean;
 }) {
   const { title, crumb } = caseHeading(caseData, mine);
   const road = caseRoadOf(caseData);
@@ -108,7 +112,9 @@ export function CaseHeader({
             </span>
           )
         ) : null}
-        {kind !== "green-card" ? null : mine ? (
+        {kind !== "green-card" ? null : nowPending ? (
+          <Skeleton variant="line" className="h-7 w-40" />
+        ) : mine ? (
           // The person's own case: the step their road is on, never the case manager's stored stage (nowStepLabel).
           (() => {
             const label = nowStepLabel(roadData as never);

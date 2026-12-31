@@ -153,6 +153,8 @@ export const DRAWN: Readonly<Record<"managing" | "waiting", Readonly<Record<stri
     "dashboard:getDeadlines": "all",
     "cases:list": fields("isSample"),
     "cases:get": OPENING,
+    // Only whether there's a team, for the place of "Who has it".
+    "teamCases:people": { people: "set" },
   },
   waiting: {
     "users:currentUser": fields(PERSON),

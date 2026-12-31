@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowCircleRightIcon } from "@phosphor-icons/react/ssr";
+import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { URGENCY_FILL } from "@/components/cases/DeadlineCountdown";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { lowerFirst } from "@convex/lib/format";
 import { fmtISODate, windowUse } from "./case-detail-utils";
 import type { Deadline, NextAction } from "./next-up-section.utils";
+import { isComplexAction, isEditableAction } from "./quick-edit";
 import { WindowGauge } from "./WindowGauge";
 
 /**
@@ -19,15 +20,12 @@ export function NextUp({
   deadline,
   petitionForm,
   main = (content) => <div className="next-up-main max-[359px]:flex-wrap">{content}</div>,
-  trailing,
   children,
 }: {
   action: NextAction;
   deadline: Deadline | null;
   petitionForm: string;
   main?: (content: ReactNode) => ReactNode;
-  /** The arrow or caret at the end of the first part, when pressing it does something. */
-  trailing?: ReactNode;
   /** What opens under the box. */
   children?: ReactNode;
 }) {
@@ -46,7 +44,12 @@ export function NextUp({
               <h2>{keepWhole(action.action.replace("I-140", petitionForm))}</h2>{" "}
               <p>{keepWhole(action.description)}</p>
             </span>{" "}
-            {trailing}
+            {/* The caret or arrow of a box that does something when pressed, drawn by the opening too so its words wrap alike. */}
+            {isEditableAction(action.action) ? (
+              <CaretDownIcon className="fold-caret size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            ) : isComplexAction(action.action) ? (
+              <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            ) : null}
           </>,
         )}
         {deadline?.window && use ? (
