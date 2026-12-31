@@ -1801,10 +1801,11 @@ def _entry_ok(entry) -> bool:
     return True
 
 
-def check_blocks(bundle, *, last_as_of: str | None) -> None:
-    """Raises SampleError for a blocks file the site mustn't show: no day or time made, no blocks or too many, a name
-    that isn't an online block, an entry not shaped as the estimate makes it, any receipt number, or a day older than
-    the last full load's."""
+def check_blocks(bundle, *, last_as_of: str | None) -> list[str]:
+    """The blocks whose own figures can't be right (not shaped as the estimate makes them, or more numbers checked than
+    a block has), to be set aside while the rest load: one refused every block in its file for half an hour (Dec 31
+    2026). Raises SampleError for a file the site mustn't show at all: no day or time made, no blocks or too many, a name
+    that isn't an online block, any receipt number, a day older than the last full load's, or not one block to load."""
     if not isinstance(bundle, dict) or not isinstance(bundle.get("as_of"), str) or not DAY.match(bundle["as_of"]):
         raise SampleError(f"{BLOCKS_FILE} names no day")
     try:
@@ -1818,13 +1819,15 @@ def check_blocks(bundle, *, last_as_of: str | None) -> None:
         raise SampleError(f"{BLOCKS_FILE} holds no blocks, or more than {BLOCKS_MAX}")
     if ANY_RECEIPT.search(json.dumps(bundle)):
         raise SampleError(f"{BLOCKS_FILE} holds a receipt number; only a number's own lookup may show one")
-    for block, entry in by.items():
+    for block in by:
         if not ONLINE_BLOCK.match(str(block)):
             raise SampleError(f"{BLOCKS_FILE} names {str(block)[:12]!r}, not an online block")
-        if not _entry_ok(entry):
-            raise SampleError(f"{block}'s figures aren't shaped as the sample's estimate makes them")
     if last_as_of and bundle["as_of"] < last_as_of:
         raise SampleError(f"the blocks are for {bundle['as_of']}, older than the last load's {last_as_of} (out of order)")
+    odd = sorted(b for b, entry in by.items() if not _entry_ok(entry))
+    if len(odd) == len(by):
+        raise SampleError(f"{', '.join(odd)}: figures not shaped as the sample's estimate makes them")
+    return odd
 
 
 def _counted(entry: dict) -> int:
@@ -1919,7 +1922,7 @@ def load_blocks(folder: str, after_load: bool = False) -> int:
     """block-figures.json's blocks put in place (put_blocks), written.json naming them for the pages and the block
     update. --after-load: loaded/blocks-recent.json's blocks put back where a full load just wrote an older reading,
     with nothing named (the full load refreshes every page and tells Convex itself). A refused file changes nothing and
-    exits 1; a block held for its cases is named in a failed run row, the rest written."""
+    exits 1; a block held for its cases, or set aside for its own figures, is named in a failed run row, the rest written."""
     from lib_db import Database, note_pages_changed, read_doc, record_run
 
     started = time.time()
@@ -1927,6 +1930,7 @@ def load_blocks(folder: str, after_load: bool = False) -> int:
     recent_path = os.path.join(folder, LOADED, BLOCKS_RECENT)
     written_path = os.path.join(folder, BLOCKS_WRITTEN)
     last = read_doc(db, "uscis_sample") or {}
+    odd: list[str] = []
     if after_load:
         try:
             with open(recent_path, encoding="utf-8") as f:
@@ -1948,13 +1952,13 @@ def load_blocks(folder: str, after_load: bool = False) -> int:
         try:
             with open(path, encoding="utf-8") as f:
                 bundle = json.load(f)
-            check_blocks(bundle, last_as_of=str(last.get("as_of") or "") or None)
+            odd = check_blocks(bundle, last_as_of=str(last.get("as_of") or "") or None)
         except (SampleError, ValueError) as exc:
             record_run(db, f"{SCRIPT}:blocks", status="failed", rows_written=0, note=f"refused: {exc}"[:500],
                        started_at=started)
             print(f"refused: {exc}", file=sys.stderr)
             return 1
-        entries = bundle["by_block"]
+        entries = {b: e for b, e in bundle["by_block"].items() if b not in odd}
         days = {b: bundle["as_of"] for b in entries}
     if not entries:
         print("no asked blocks to put back")
@@ -1974,11 +1978,12 @@ def load_blocks(folder: str, after_load: bool = False) -> int:
             _keep_recent(recent_path, bundle, online)
     note = (f"{'after a full load: ' if after_load else ''}{len(online)} block estimates and {len(cards)} cards written"
             + (f" ({', '.join(sorted(online))})" if online else "")
-            + (f"; held for their cases, not yet in the table: {', '.join(held)}" if held else ""))
+            + (f"; held for their cases, not yet in the table: {', '.join(held)}" if held else "")
+            + (f"; set aside, figures not shaped as the sample's estimate makes them: {', '.join(odd)}" if odd else ""))
     print(note)
     if online or cards:
         note_pages_changed(f"{len(online)} block estimates put back" if after_load else f"{len(online)} asked blocks")
-    landed = record_run(db, f"{SCRIPT}:blocks", status="failed" if held else "ok", rows_written=len(online) + len(cards),
+    landed = record_run(db, f"{SCRIPT}:blocks", status="failed" if held or odd else "ok", rows_written=len(online) + len(cards),
                         note=note[:500], started_at=started)
     return 0 if landed else 1
 

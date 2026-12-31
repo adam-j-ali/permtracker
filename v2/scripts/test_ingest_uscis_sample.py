@@ -1756,9 +1756,9 @@ def test_decisions_by_receipt_letters():
 def test_an_asked_blocks_load():
     """An asked block's figures in minutes (Dec 14 2026): block-figures.json's blocks get their estimate row and a card
     counted from their own cases in the table, every other block's rows stay, and written.json names what was written.
-    A block whose walk's cases haven't reached the table waits; a file with a receipt number, a malformed entry, a block
-    that isn't online or an older day is refused whole; and a full load that read a block before its walk was over
-    gets the newer reading put back."""
+    A block whose walk's cases haven't reached the table waits, and one whose own figures can't be right is set aside
+    while the rest load; a file with a receipt number, a block that isn't online, an older day or no block to load is
+    refused whole; and a full load that read a block before its walk was over gets the newer reading put back."""
     import json
     import lib_db
     import ingest_uscis_sample as m
@@ -1820,6 +1820,15 @@ def test_an_asked_blocks_load():
                             ("no day", {k: v for k, v in bundle.items() if k != "as_of"}),
                             ("a day older than the last load's", {**bundle, "as_of": "2026-12-12"})):
                 check(send(b) == 1 and rows(db) == before, f"{name} is refused, nothing written")
+            m.write_block_rows(db, "2026-12-14", {"online": {"IOE00000": entry(90_000, 30)}})
+            check(send({**bundle, "by_block": {"IOE00000": entry(100_000, 30), "IOE09676": entry(100_005, 40)}}) == 0,
+                  "a block with more numbers checked than it has doesn't stop the one beside it")
+            got = rows(db)
+            check(got[("online", "IOE00000")][1]["_checked"] == 100_000 and ("online", "IOE09676") not in got,
+                  "... which loads, while the odd one is left out")
+            run = lib_db.query_rows(db, "SELECT status, note FROM ingest_runs WHERE script = ? ORDER BY id DESC LIMIT 1",
+                                    [f"{m.SCRIPT}:blocks"])[0]
+            check(run[0] == "failed" and "set aside" in run[1] and "IOE09676" in run[1], f"... and the run names it, red: {run}")
             # A full load whose export read the block before its walk was over writes its older reading ...
             m.write_block_rows(db, "2026-12-15", {"online": {"IOE00000": entry(60_000, 12)},
                                                   "mix": {"IOE00000": {"I-129": [["approved", "", 12]]}}})
