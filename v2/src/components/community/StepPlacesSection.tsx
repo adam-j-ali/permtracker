@@ -11,7 +11,7 @@ function spanLine(data: PackedStepPlaces, start?: string): string | undefined {
   const medians = step?.rows.flatMap(([, , median]) => (median === null ? [] : [median])) ?? [];
   if (!step || medians.length === 0) return undefined;
   const [low, high] = [Math.min(...medians), Math.max(...medians)];
-  return low === high ? `${step.label}: a median of ${formatDays(low)}.` : `${step.label}: medians from ${formatInt(low)} to ${formatDays(high)}, by place.`;
+  return low === high ? `${step.label}: half within ${formatDays(low)}.` : `${step.label}: from ${formatInt(low)} to ${formatDays(high)}, by place.`;
 }
 
 /** "Pick a step, see every place": drawn only where one of the page's steps has a place with a figure. `foldOnWide` shuts it on a computer too. */

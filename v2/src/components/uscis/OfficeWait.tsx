@@ -34,16 +34,31 @@ function Flag({ at, under = false, icon, figure, words }: { at: number; under?: 
 }
 
 /** The whole wait as one line from the day of filing: people's half in green, on to USCIS's 8 in 10 in yellow, then the long tail. */
-function WaitLine({ wait, waited }: { wait: OfficeWait; waited: number | null }) {
+export function WaitLine({
+  wait,
+  waited,
+  halfFrom = "people",
+  mostWords = "8 in 10, says USCIS",
+  halfFigure,
+}: {
+  wait: OfficeWait;
+  waited: number | null;
+  /** Whose the half-way mark is: people who posted their dates, or USCIS's own quarterly figure. */
+  halfFrom?: "people" | "uscis";
+  mostWords?: string;
+  /** The half-way figure as the card above says it, so the two can't differ by rounding. */
+  halfFigure?: string;
+}) {
   const { people, posted } = wait;
   const end = lineEnd(wait);
   const at = (months: number) => Math.min(100, (months / end) * 100);
+  const halfSaid = halfFigure ?? (people ? waitWords(people.median) : "");
   const half = people ? at(inMonths(people.median)) : 0;
   const most = posted ? at(posted.months) : people ? at(inMonths(people.p75 ?? people.median)) : 0;
   const step = end > 24 ? 12 : end > 12 ? 6 : 3;
   const ticks = Array.from({ length: Math.floor(end / step) + 1 }, (_, i) => i * step);
   const label = [
-    people ? `Half of the people who posted were done in ${waitWords(people.median)}` : null,
+    people ? (halfFrom === "uscis" ? `USCIS decided half within ${halfSaid}` : `Half of the people who posted were done in ${waitWords(people.median)}`) : null,
     posted ? `USCIS decides 8 in 10 within ${monthsPhrase(posted.months)}` : null,
   ]
     .filter(Boolean)
@@ -53,14 +68,14 @@ function WaitLine({ wait, waited }: { wait: OfficeWait; waited: number | null })
       <div>
         {people ? (
           <div className="relative h-16">
-            <Flag at={half} icon={<UsersIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />} figure={waitWords(people.median)} words="half were done" />
+            <Flag at={half} icon={halfFrom === "uscis" ? <BankIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" /> : <UsersIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />} figure={halfSaid} words="half were done" />
           </div>
         ) : null}{" "}
         <div className="relative h-9 border-2 border-foreground bg-card text-input sm:h-10">
           <span aria-hidden="true" className="absolute inset-0 bg-hatch opacity-50" data-tip={`After ${waitWords((most / 100) * end * 30.44)}\nStill waiting: fewer people`} />
           <span aria-hidden="true" className="absolute inset-y-0 left-0 border-r-2 border-foreground bg-chart-yellow" style={{ width: `${most}%` }} data-tip={posted ? `Within ${monthsPhrase(posted.months)}\nUSCIS decides 8 in 10` : undefined} />
           {people && half < most ? (
-            <span aria-hidden="true" className="absolute inset-y-0 left-0 border-r-2 border-foreground bg-chart-green" style={{ width: `${half}%` }} data-tip={`Within ${waitWords(people.median)}\nHalf of ${formatInt(people.n)} people were done`} />
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 border-r-2 border-foreground bg-chart-green" style={{ width: `${half}%` }} data-tip={halfFrom === "uscis" ? `Within ${halfSaid}\nUSCIS decided half` : `Within ${waitWords(people.median)}\nHalf of ${formatInt(people.n)} people were done`} />
           ) : null}
           {waited !== null ? (
             <span className="absolute -inset-y-1.5 flex w-1.5 -translate-x-1/2 items-center justify-center bg-primary ring-2 ring-foreground" style={{ left: `${at(waited)}%` }}>
@@ -77,7 +92,7 @@ function WaitLine({ wait, waited }: { wait: OfficeWait; waited: number | null })
         </div>{" "}
         {posted ? (
           <div className="relative h-16">
-            <Flag under at={most} icon={<BankIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />} figure={monthsPhrase(posted.months)} words="8 in 10, says USCIS" />
+            <Flag under at={most} icon={<BankIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />} figure={monthsPhrase(posted.months)} words={mostWords} />
           </div>
         ) : null}
       </div>
