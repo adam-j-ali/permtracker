@@ -1,4 +1,5 @@
-import { addDays, differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, format } from "date-fns";
+import { parseRealDay } from "../dates/dateUtils";
 
 /**
  * The 90 days a K-1 has to marry the citizen who petitioned, counted from the day of entry. Read on Dec 22 2026 from:
@@ -25,16 +26,8 @@ export interface K1MarriageResult {
   stage: "open" | "late";
 }
 
-function day(name: string, v: string): Date {
-  const d = parseISO(v);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !isValid(d) || format(d, "yyyy-MM-dd") !== v) {
-    throw new Error(`${name}: expected a real date as YYYY-MM-DD, got ${JSON.stringify(v)}`);
-  }
-  return d;
-}
-
 export function k1MarriageDeadline({ entered, today }: { entered: string; today: string }): K1MarriageResult {
-  const by = addDays(day("entered", entered), K1_MARRIAGE_DAYS - 1);
-  const left = differenceInCalendarDays(by, day("today", today));
+  const by = addDays(parseRealDay("entered", entered), K1_MARRIAGE_DAYS - 1);
+  const left = differenceInCalendarDays(by, parseRealDay("today", today));
   return { marryBy: format(by, "yyyy-MM-dd"), daysLeft: left, stage: left >= 0 ? "open" : "late" };
 }

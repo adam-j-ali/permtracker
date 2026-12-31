@@ -22,13 +22,14 @@ import { APP_TRACKERS, APPS_NAME, APPS_PATH, appCards, appRows, appsFaq, monthly
 import { APP_PICKS } from "@/lib/compare/finder";
 import { STORES_READ } from "@/lib/compare/phones";
 import { money, PLANS } from "@/lib/compare/plans";
-import { checkedPhrase, nameList, PERM_TRACKER, readingDays } from "@/lib/compare/trackers";
+import { checkedPhrase, PERM_TRACKER, readingDays } from "@/lib/compare/trackers";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { SITE_URL } from "@/lib/constants/site";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate } from "@convex/lib/months";
+import { andWords } from "@convex/lib/format";
 
 const COUNT = APP_TRACKERS.length + 1;
 // The count is typed so the title reads as one line in a search result; categories.test.ts holds it to the list.
@@ -124,7 +125,7 @@ export default function UscisAppsPage() {
             </div>{" "}
             <div className="border-l-4 border-chart-yellow pl-4">
               <h3 className="font-heading text-lg font-bold">Paid parts, no monthly price posted</h3>{" "}
-              <p className="mt-1">{nameList(unposted.map((r) => r.name))}</p>
+              <p className="mt-1">{andWords(unposted.map((r) => r.name))}</p>
             </div>
           </div>
         </div>

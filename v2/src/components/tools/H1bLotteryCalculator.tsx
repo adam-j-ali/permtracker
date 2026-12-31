@@ -38,6 +38,7 @@ import { dataFetch } from "@/lib/net/dataFetch";
 import { failureFromError, failureFromResponse, FetchFailureError } from "@/lib/fetchFailure";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
+import { longDayOf } from "@convex/lib/months";
 
 /**
  * The weighted H-1B lottery for one job: the OEWS level an offer meets in
@@ -59,9 +60,6 @@ const STATES = Object.entries(US_STATE_NAMES)
 
 const usd = (n: number, unit: PayUnit) =>
   `${n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: unit === "hour" ? 2 : 0, minimumFractionDigits: unit === "hour" ? 2 : 0 })}${unit === "hour" ? " an hour" : " a year"}`;
-
-const longDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 interface Site {
   key: number;
@@ -421,7 +419,7 @@ export function H1bLotteryCalculator() {
               <a target="_blank" href={LOTTERY_RULE.source} rel="noopener noreferrer" className="link">
                 {WEIGHTED_ESTIMATE.citation}
               </a>
-              , in effect from {longDate(LOTTERY_RULE.effective)}, read {longDate(LOTTERY_RULE.read)}. DHS worked them out from past petitions assuming
+              , in effect from {longDayOf(LOTTERY_RULE.effective)}, read {longDayOf(LOTTERY_RULE.read)}. DHS worked them out from past petitions assuming
               employers keep their wages, before any weighted lottery had run. USCIS hasn&apos;t published results by level.
               A person registered by several employers is entered at the lowest level among them.
             </p>

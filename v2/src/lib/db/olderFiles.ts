@@ -7,6 +7,7 @@ import type { LcaOlderRow } from "../lcaProfile";
 import { one } from "./client";
 import { employerMatch } from "./employerSlugs";
 import { beforeFirstLoad } from "./firstLoad";
+import { numberOrZero } from "@convex/lib/readValues";
 
 /**
  * What DOL's older yearly files hold for one employer: its PERM decisions FY2008 to FY2023 and its LCAs FY2008 to
@@ -61,11 +62,6 @@ export function olderFilesSql(where: string): string {
   );
 }
 
-const num = (v: unknown): number => {
-  const n = Number(v ?? 0);
-  return Number.isFinite(n) ? n : 0;
-};
-
 export const employerOlderFiles = cache(async (slug: string): Promise<OlderFiles | null> => {
   const match = await employerMatch(slug);
   if (!match) return null;
@@ -78,8 +74,8 @@ export const employerOlderFiles = cache(async (slug: string): Promise<OlderFiles
     },
   );
   if (row === undefined) return null;
-  const lca = num(row?.filings);
+  const lca = numberOrZero(row?.filings);
   if (!row) return { perm: 0, lca: 0, lcaRow: null };
   const { perm_n, ...lcaRow } = row;
-  return { perm: num(perm_n), lca, lcaRow: lca > 0 ? lcaRow : null };
+  return { perm: numberOrZero(perm_n), lca, lcaRow: lca > 0 ? lcaRow : null };
 });

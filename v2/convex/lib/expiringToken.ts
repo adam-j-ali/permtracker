@@ -17,15 +17,11 @@
  * denies cryptographic RANDOMNESS there, not hashing).
  */
 
+import { safeEqual, toBase64Url } from "./bytes";
+
 export type ExpiringPurpose = "firm-confirm" | "firm-edit" | "bulletin-start";
 
 const encoder = new TextEncoder();
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
 
 function fromBase64Url(value: string): string | null {
   try {
@@ -45,13 +41,6 @@ async function sign(message: string, secret: string): Promise<string> {
     "sign",
   ]);
   return toBase64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message))));
-}
-
-function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
 }
 
 function message(email: string, purpose: ExpiringPurpose, expiresAt: number): string {

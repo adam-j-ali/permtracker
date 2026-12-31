@@ -6,11 +6,11 @@ import {
   apiKeyChecksum,
   buildApiKey,
   displayKeyId,
-  hashApiKey,
   parseApiKey,
   randomBase62,
   SANDBOX_KEY_PREFIX,
 } from "./apiKeyFormat";
+import { sha256Hex } from "./bytes";
 
 const realRandom = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
@@ -61,7 +61,7 @@ describe("API key format", () => {
   });
 
   it("hashes with SHA-256, lowercase hex", async () => {
-    expect(await hashApiKey("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    expect(await sha256Hex("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 
   it("shows a key by its prefix and id only", () => {

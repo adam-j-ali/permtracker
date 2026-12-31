@@ -13,6 +13,7 @@ import { daysBetween } from "../../convex/lib/time";
 import { PETITION_KINDS } from "../../convex/lib/petitionKind";
 import { isOpenGroup } from "./uscisSample";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category, type I140Subtype } from "./processing-times/i140ProcessingTimes";
+import { finiteOrNull } from "@convex/lib/readValues";
 
 export interface PostedRow {
   form: string;
@@ -61,7 +62,6 @@ export const POSTED_PROJECT = "https://github.com/jzebedee/uscis";
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 export function parseUscisPosted(json: string): UscisPosted | null {
   let raw: unknown;
@@ -76,7 +76,7 @@ export function parseUscisPosted(json: string): UscisPosted | null {
     const subtype = str(r.subtype);
     const office = str(r.office);
     if (!form || !subtype || !office) return [];
-    return [{ form, subtype, office, posted: num(r.posted), postedText: str(r.postedText),
+    return [{ form, subtype, office, posted: finiteOrNull(r.posted), postedText: str(r.postedText),
       requestDate: typeof r.requestDate === "string" && ISO.test(r.requestDate) ? r.requestDate : null,
       label: str(r.label), officeLabel: str(r.officeLabel) }];
   });
@@ -86,11 +86,11 @@ export function parseUscisPosted(json: string): UscisPosted | null {
     const office = str(s.office);
     if (!form || !subtype || !office) return [];
     const points = (Array.isArray(s.points) ? s.points : []).flatMap((p): [string, number][] =>
-      Array.isArray(p) && typeof p[0] === "string" && ISO.test(p[0]) && num(p[1]) !== null ? [[p[0], p[1] as number]] : []);
+      Array.isArray(p) && typeof p[0] === "string" && ISO.test(p[0]) && finiteOrNull(p[1]) !== null ? [[p[0], p[1] as number]] : []);
     return [{ form, subtype, office, label: str(s.label), officeLabel: str(s.officeLabel), points }];
   });
   const postings = (Array.isArray(raw.postings) ? raw.postings : []).filter((d): d is string => typeof d === "string" && ISO.test(d));
-  return { published: raw.published, postings, newest, series, longestGapDays: num(raw.longestGapDays),
+  return { published: raw.published, postings, newest, series, longestGapDays: finiteOrNull(raw.longestGapDays),
     project: str(raw.project) ?? POSTED_PROJECT };
 }
 

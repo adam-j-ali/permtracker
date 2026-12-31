@@ -6,6 +6,7 @@ import { daysBetween } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { RemindDate } from "@/components/tools/RemindDate";
+import { shortDayOf } from "@convex/lib/months";
 
 /**
  * A deadline drawn as a ruler: the date that starts the clock at one end, the
@@ -35,14 +36,6 @@ export interface RulerBand {
   to: string;
   label: string;
 }
-
-const short = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 const TICK: Record<NonNullable<RulerMark["tone"]>, string> = {
   ink: "bg-foreground",
@@ -119,12 +112,12 @@ export function DateRuler({
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{fromLabel}{" "}</p>{" "}
-          <p className="mt-0.5 font-heading text-lg font-bold tabular-nums">{ready ? short(from) : placeholder}{" "}</p>
+          <p className="mt-0.5 font-heading text-lg font-bold tabular-nums">{ready ? shortDayOf(from) : placeholder}{" "}</p>
         </div>{" "}
         {/* ml-auto: on a phone the end date wraps under the start, and stays at the ruler's right end. */}
         <div className="ml-auto min-w-0 text-right">
           <p className="text-sm text-muted-foreground">{toLabel}{" "}</p>{" "}
-          <p className="mt-0.5 font-heading text-2xl font-bold tabular-nums sm:text-3xl">{ready ? short(to) : placeholder}{" "}</p>
+          <p className="mt-0.5 font-heading text-2xl font-bold tabular-nums sm:text-3xl">{ready ? shortDayOf(to) : placeholder}{" "}</p>
         </div>
       </div>{" "}
 
@@ -168,7 +161,7 @@ export function DateRuler({
         <p className="mt-2 text-sm">
           <span aria-hidden="true" className="mr-1.5 inline-block size-3 border border-border bg-data-info align-middle" />
           {keepWhole(usual.label)}{" "}
-          <span className="font-bold tabular-nums">{`${short(usual.from)} to ${short(usual.to)}`}</span>
+          <span className="font-bold tabular-nums">{`${shortDayOf(usual.from)} to ${shortDayOf(usual.to)}`}</span>
         </p>
       ) : null}{" "}
       {shown.length > 0 ? (
@@ -178,7 +171,7 @@ export function DateRuler({
               {" "}
               <li className="text-sm">
                 <span aria-hidden="true" className={cn("mr-1.5 inline-block size-2.5 align-middle", TICK[m.tone ?? "ink"])} />
-                {keepWhole(m.label)} <span className="font-bold tabular-nums">{short(m.at)}</span>{" "}
+                {keepWhole(m.label)} <span className="font-bold tabular-nums">{shortDayOf(m.at)}</span>{" "}
               </li>
             </Fragment>
           ))}

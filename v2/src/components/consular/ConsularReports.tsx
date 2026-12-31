@@ -19,6 +19,7 @@ import { monthYear, shortDate } from "@convex/lib/months";
 import { ConsularReportForm } from "./ConsularReportForm";
 import { ReportMonthsPick } from "./ReportMonthsPick";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { countWords } from "@convex/lib/format";
 
 /**
  * "What people report": interviews at one consulate, as the people who went report them (sent through
@@ -45,10 +46,6 @@ const OUTCOME_TONE: Record<string, BarRow["tone"]> = {
   refused: "blue",
   cancelled: "blue",
 };
-
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${formatInt(n)} ${n === 1 ? one : many}`;
-}
 
 /** Each outcome as it reads inside a sentence. */
 const OUTCOME_SHORT: Record<string, string> = {
@@ -79,7 +76,7 @@ function outcomeRows(counts: readonly ReportCount[], total: number): BarRow[] {
     value: c.count,
     text: formatInt(c.count),
     tone: OUTCOME_TONE[c.id] ?? "blue",
-    tip: `${c.label}\n${plural(c.count, "report")} of ${formatInt(total)}\n${SELF_REPORTED}`,
+    tip: `${c.label}\n${countWords(c.count, "report")} of ${formatInt(total)}\n${SELF_REPORTED}`,
   }));
 }
 
@@ -95,7 +92,7 @@ function weekColumns(view: ReportView): Column[] {
     tip:
       w.count === null
         ? `Week of ${shortDate(w.start)}\n${TOO_FEW}`
-        : `Week of ${shortDate(w.start)}\n${plural(w.count, "interview")} reported held${w.partial ? ", the week still filling" : ""}\n${SELF_REPORTED}`,
+        : `Week of ${shortDate(w.start)}\n${countWords(w.count, "interview")} reported held${w.partial ? ", the week still filling" : ""}\n${SELF_REPORTED}`,
   }));
 }
 
@@ -115,9 +112,9 @@ function afterRow(c: ReportCategoryCell): BarRow {
     sub: counts,
     value: a.median,
     nullText: "Too few finished yet",
-    text: a.median !== null ? plural(a.median, "day") : "Too few finished yet",
+    text: a.median !== null ? countWords(a.median, "day") : "Too few finished yet",
     tone: "green",
-    tip: `${c.label}\n${a.median !== null ? `Median ${plural(a.median, "day")} to the approval or the visa` : "Too few finished yet"}\n${counts}\n${SELF_REPORTED}`,
+    tip: `${c.label}\n${a.median !== null ? `Median ${countWords(a.median, "day")} to the approval or the visa` : "Too few finished yet"}\n${counts}\n${SELF_REPORTED}`,
   };
 }
 
@@ -239,13 +236,13 @@ export function ConsularReports({
               icon={<HourglassMediumIcon weight="bold" />}
               label="Ended in 221(g)"
               value={share}
-              note={`${formatInt(view.results.g221!)} of ${plural(view.results.n!, "interview")} with a result, last ${view.results.days} days${allShare ? `. Every consulate: ${allShare}` : ""}.`}
+              note={`${formatInt(view.results.g221!)} of ${countWords(view.results.n!, "interview")} with a result, last ${view.results.days} days${allShare ? `. Every consulate: ${allShare}` : ""}.`}
             /> : null}{" "}
             {immigrant && view.wait.median !== null ? <Figure kind="community"
               icon={<ClockCountdownIcon weight="bold" />}
               label="NVC complete to interview, in reports here"
               value={`${formatInt(view.wait.median)} days`}
-              note={`Median of ${plural(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${averageWords(view.wait) ? `: ${averageWords(view.wait)}` : ""}${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}.`}
+              note={`Median of ${countWords(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${averageWords(view.wait) ? `: ${averageWords(view.wait)}` : ""}${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}.`}
             /> : null}
           </FigureRow>
 
@@ -263,7 +260,7 @@ export function ConsularReports({
                   icon={<CalendarCheckIcon weight="bold" />}
                   label="Newest open appointment slot reported"
                   value={monthYear(view.slots.newest.slice(0, 7)) ?? ""}
-                  note={view.slots.count > 0 ? `${plural(view.slots.count, "report")} of an open slot ${lastDays(view.slots.days)}.` : ""}
+                  note={view.slots.count > 0 ? `${countWords(view.slots.count, "report")} of an open slot ${lastDays(view.slots.days)}.` : ""}
                 />
               ) : null}{" "}
               {view.expedites ? (
@@ -273,7 +270,7 @@ export function ConsularReports({
                   label="Expedited appointments approved"
                   value={expediteShare(view.expedites) || "Not yet"}
                   note={[
-                    `Of ${plural(view.expedites.asked, "request")} ${lastDays(view.expedites.days)}: ${view.expedites.byAnswer.map((a) => `${formatInt(a.count)} ${EXPEDITE_SHORT[a.id] || a.label.toLowerCase()}`).join(", ")}.`,
+                    `Of ${countWords(view.expedites.asked, "request")} ${lastDays(view.expedites.days)}: ${view.expedites.byAnswer.map((a) => `${formatInt(a.count)} ${EXPEDITE_SHORT[a.id] || a.label.toLowerCase()}`).join(", ")}.`,
                     expediteShare(view.expedites) !== null
                       ? `The share is over the ${formatInt(view.expedites.answered)} answered.${expediteShare(all?.expedites) ? ` Every consulate: ${expediteShare(all?.expedites)}.` : ""}`
                       : `The share shows once ${MIN_REPORTS} requests have an answer.`,
@@ -327,7 +324,7 @@ export function ConsularReports({
             </div>
             {view.moved.n !== null && view.moved.byWho.length ? (
               <p className="mt-6 text-base">
-                Of {plural(view.moved.n, "interview")} cancelled or moved in the last {view.moved.days} days,{" "}
+                Of {countWords(view.moved.n, "interview")} cancelled or moved in the last {view.moved.days} days,{" "}
                 {view.moved.byWho.map((c) => `${formatInt(c.count)} by ${c.id === "me" ? "the applicant" : "the consulate"}`).join(" and ")}
                 {view.moved.byWho.reduce((t, c) => t + c.count, 0) < view.moved.n ? "; the rest didn't say" : ""}.
               </p>
@@ -348,9 +345,9 @@ export function ConsularReports({
                   key: c.id,
                   label: c.label,
                   value: c.count,
-                  text: plural(c.count, "report"),
+                  text: countWords(c.count, "report"),
                   tone: c.id === "public-charge" ? "blue" : "yellow",
-                  tip: `${c.label}\n${plural(c.count, "report")} of ${formatInt(view.results.g221!)} 221(g)\n${SELF_REPORTED}`,
+                  tip: `${c.label}\n${countWords(c.count, "report")} of ${formatInt(view.results.g221!)} 221(g)\n${SELF_REPORTED}`,
                 }))}
                 label={`Why interviews in ${name} ended in 221(g), last ${view.results.days} days`}
               />
@@ -370,7 +367,7 @@ export function ConsularReports({
                     <p className="font-heading text-lg font-bold">Why a visa was refused</p>{" "}
                     <BarRows
                       className="mt-3"
-                      rows={said.grounds.map((c) => ({ key: c.id, label: c.label, value: c.count, text: plural(c.count, "report"), sub: c.kinds.map((k) => `${k.label} ${formatInt(k.count)}`).join(", ") || undefined, tone: "red" as const, tip: `${c.label}\n${plural(c.count, "report")}\n${SELF_REPORTED}` }))}
+                      rows={said.grounds.map((c) => ({ key: c.id, label: c.label, value: c.count, text: countWords(c.count, "report"), sub: c.kinds.map((k) => `${k.label} ${formatInt(k.count)}`).join(", ") || undefined, tone: "red" as const, tip: `${c.label}\n${countWords(c.count, "report")}\n${SELF_REPORTED}` }))}
                       label={`Why visas were refused in ${name}, last ${said.days} days`}
                     />
                   </div>
@@ -380,7 +377,7 @@ export function ConsularReports({
                     <p className="font-heading text-lg font-bold">The colour of the 221(g) slip</p>{" "}
                     <BarRows
                       className="mt-3"
-                      rows={said.slips.map((c) => ({ key: c.id, label: c.label, value: c.count, text: plural(c.count, "report"), sub: `${formatInt(c.cleared)} cleared so far`, tone: "yellow" as const, tip: `${c.label}\n${plural(c.count, "report")}, ${formatInt(c.cleared)} cleared so far\n${SELF_REPORTED}` }))}
+                      rows={said.slips.map((c) => ({ key: c.id, label: c.label, value: c.count, text: countWords(c.count, "report"), sub: `${formatInt(c.cleared)} cleared so far`, tone: "yellow" as const, tip: `${c.label}\n${countWords(c.count, "report")}, ${formatInt(c.cleared)} cleared so far\n${SELF_REPORTED}` }))}
                       label={`221(g) slip colours in ${name}, last ${said.days} days`}
                     />
                   </div>
@@ -407,7 +404,7 @@ export function ConsularReports({
                   key: c.id,
                   label: c.label,
                   value: c.count,
-                  text: plural(c.count ?? 0, "report"),
+                  text: countWords(c.count ?? 0, "report"),
                   sub: [
                     outcomeLine(c.byOutcome),
                     c.byLine.length ? `By category: ${countLine(c.byLine)}` : null,

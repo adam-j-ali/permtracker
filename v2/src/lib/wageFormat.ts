@@ -142,3 +142,11 @@ export const ANNUAL_WAGE_SQL = `CASE ${[
   ),
   ...PAY_PERIODS.map((p) => `WHEN wage_unit IN (${spellingList(p)}) THEN ${p.perYear === 1 ? "wage" : `wage * ${p.perYear}`}`),
 ].join(" ")} END`;
+
+/** A stored wage as a line reads it, with the note a figure that can't be pay for its unit carries; null for none. */
+export function wageLabelWithNote(wage: number | null, unit: string | null): string | null {
+  const w = wage === null || wage === undefined ? null : Number(wage);
+  const text = formatWage(w, unit);
+  if (!text) return null;
+  return withWageNote(text, w, unit);
+}

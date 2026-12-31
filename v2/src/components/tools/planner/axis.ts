@@ -1,4 +1,4 @@
-import { MONTH_ABBR } from "@convex/lib/months";
+import { MONTH_ABBR, monthIndex } from "@convex/lib/months";
 
 /** One labelled mark on the plan's time axis. */
 export interface Tick {
@@ -14,8 +14,6 @@ export interface Tick {
 const MONTH_STEPS = [1, 2, 3, 6, 12, 24, 60, 120, 240] as const;
 export const TICKS_MAX = 12;
 
-const indexOf = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
-
 /**
  * The labelled months between two days: every month on a short plan, every quarter or half
  * year on a longer one, whole years (every 5th, 10th, 20th) on a decades-long one. Months fall on
@@ -23,8 +21,8 @@ const indexOf = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice
  * carries its year so the axis never shows months with no year.
  */
 export function axisTicks(fromIso: string, toIso: string): Tick[] {
-  const first = indexOf(fromIso) + 1;
-  const last = indexOf(toIso);
+  const first = monthIndex(fromIso) + 1;
+  const last = monthIndex(toIso);
   if (last < first) return [];
   const step = MONTH_STEPS.find((n) => Math.ceil((last - first + 1) / n) <= TICKS_MAX) ?? MONTH_STEPS[MONTH_STEPS.length - 1]!;
   const out: Tick[] = [];

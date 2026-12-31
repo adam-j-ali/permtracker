@@ -1,4 +1,5 @@
-import { classifyMove, cutoffLabel, moveLabel, type MoveKind } from "@/lib/bulletinNext";
+import { classifyMove, moveLabel, type MoveKind } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { parseCutoff, type BulletinMonth, type CountryKey } from "@/lib/perm";
 import { shiftMonth } from "@convex/lib/months";
 import { DAYS_PER_MONTH, dayFromNumber, dayNumber } from "@convex/lib/time";

@@ -4,8 +4,8 @@
  */
 import { VISA_READING_CONSENT_TEXT } from "../../../convex/lib/visaReadingConsent";
 import { visaStatus } from "../../../convex/lib/visaStatus";
-import { el } from "../view";
 import { RETRY_TIMES, type VisaPending, type VisaUnsaved } from "./control";
+import { el } from "../view";
 
 export interface VisaReading {
   open: boolean;

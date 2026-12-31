@@ -383,7 +383,7 @@ interface EntityDbRow {
   recent_12m: number | null;
 }
 
-function toEntityRow(r: EntityDbRow): EntityRow {
+export function toEntityRow(r: EntityDbRow): EntityRow {
   return {
     slug: r.slug,
     name: r.name,

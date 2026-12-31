@@ -1,15 +1,15 @@
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { FAMILY_PAROLE } from "@/lib/consular/facts";
-import { andList } from "@/lib/describe";
 import { formatAsOf } from "@/lib/dolFormat";
+import { andWords } from "@convex/lib/format";
 
 const F = FAMILY_PAROLE;
 const day = (iso: string) => formatAsOf(iso) ?? iso;
 
 export const FAMILY_PAROLE_ID = "family-reunification-parole";
 export const FAMILY_PAROLE_QUESTION = "Did family reunification parole end?";
-export const FAMILY_PAROLE_ANSWER = `Yes. DHS ended it on ${day(F.since)} for people from ${andList(F.countries)}. If USCIS received your properly filed I-485 by that day, the notice doesn't end your parole.`;
+export const FAMILY_PAROLE_ANSWER = `Yes. DHS ended it on ${day(F.since)} for people from ${andWords(F.countries)}. If USCIS received your properly filed I-485 by that day, the notice doesn't end your parole.`;
 
 /** DHS's end of family reunification parole, on the page its beneficiaries' I-130s are read on. */
 export function FamilyParoleEnded() {

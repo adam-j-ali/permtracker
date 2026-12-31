@@ -19,7 +19,6 @@ import "server-only";
 import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
-import { hashApiKey } from "@convex/lib/apiKeyFormat";
 import { isFamilyLine, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, linePath } from "@convex/lib/bulletinLineNames";
 import { uscisChartSentence } from "@convex/lib/bulletinChartWords";
 import { SESSION_TOKEN_RE } from "@convex/lib/extensionIds";
@@ -39,6 +38,7 @@ import type { CountryKey } from "@/lib/perm";
 import { softFail } from "@/lib/softRead";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 import { blockFromInput, monthFigures, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { sha256Hex } from "@convex/lib/bytes";
 
 const STATE_SOURCE = "U.S. Department of State, Visa Bulletin";
 const EOIR_SOURCE = "Justice Department, immigration court case data";
@@ -76,7 +76,7 @@ export async function extensionSession(request: Request): Promise<SessionOutcome
   if (token.length > 80 || !SESSION_TOKEN_RE.test(token)) {
     return { ok: false, response: apiError(401, "signed_out", "Sign in from the extension to see your cases.", { headers: cors }) };
   }
-  const tokenHash = await hashApiKey(token);
+  const tokenHash = await sha256Hex(token);
   const minute = takeMinute(`extension-session:${tokenHash}`, SESSION_PER_MINUTE);
   if (!minute.ok) {
     return {

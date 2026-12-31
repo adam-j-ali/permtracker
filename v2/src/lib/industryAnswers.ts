@@ -13,6 +13,7 @@ import { approvedShareOfDecisions } from "@convex/lib/approval";
 
 import { formatApprovalRate, formatInt } from "@/lib/format";
 import { GROUP_FLOOR } from "@/lib/groupFloor";
+import { andWords } from "@convex/lib/format";
 
 
 export type IndustryAnswerId = "what" | "rate" | "sponsors" | "jobs";
@@ -49,12 +50,7 @@ export interface IndustryAnswerFacts {
 const cases = (n: number, verb?: [string, string]) =>
   `${formatInt(n)} PERM ${n === 1 ? "case" : "cases"}${verb ? ` ${n === 1 ? verb[0] : verb[1]}` : ""}`;
 
-function list(items: readonly string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
-
-const counted = (rows: ReadonlyArray<{ label: string; n: number }>) => list(rows.map((r) => `${r.label} (${formatInt(r.n)})`));
+const counted = (rows: ReadonlyArray<{ label: string; n: number }>) => andWords(rows.map((r) => `${r.label} (${formatInt(r.n)})`));
 
 export function industryAnswers(f: IndustryAnswerFacts): IndustryAnswer[] {
   const out: IndustryAnswer[] = [];

@@ -223,7 +223,3 @@ export function visaYears(rows: readonly RfeMonth[]): Array<{ key: string; label
   return RFE_VISAS.map((v) => ({ ...v, years: yearsFor(rows, v.key) })).filter((v) => v.years.length > 0);
 }
 
-/** Every fiscal year held, oldest first. */
-export function fiscalYears(rows: readonly RfeMonth[]): number[] {
-  return [...new Set(rows.map((r) => r.fy))].sort((a, b) => a - b);
-}

@@ -8,6 +8,7 @@ import { longDate } from "../months";
 import { REQUEST_NOTICE_NAMES, requestNoticeOf, rfeEntriesOn, type RequestNotice } from "../perm/rfeForms";
 import { petitionRevokedOn } from "../laterDecisions";
 import { h1bDeniedOn } from "../perm/workVisa";
+import { nonBlankString } from "../readValues";
 
 export type H1bStepState = "done" | "now" | "ahead";
 export interface H1bStep {
@@ -19,7 +20,6 @@ export interface H1bStep {
   started: string | null;
 }
 
-const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 /** DOL prints its statuses in capitals: read as a sentence. */
 const sentence = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 
@@ -28,8 +28,8 @@ export function h1bRequests(c: Record<string, unknown>): { received: string; due
   const entries = Array.isArray(c.rfeEntries) ? (c.rfeEntries as { form?: string; notice?: string; receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }[]) : [];
   return rfeEntriesOn(entries, "I-129")
     .flatMap((e) => {
-      const received = text(e.receivedDate);
-      return received ? [{ received, due: text(e.responseDueDate), answered: text(e.responseSubmittedDate), notice: requestNoticeOf(e) }] : [];
+      const received = nonBlankString(e.receivedDate);
+      return received ? [{ received, due: nonBlankString(e.responseDueDate), answered: nonBlankString(e.responseSubmittedDate), notice: requestNoticeOf(e) }] : [];
     })
     .sort((a, b) => a.received.localeCompare(b.received));
 }
@@ -44,16 +44,16 @@ function requestNote(c: Record<string, unknown>): string | null {
 }
 
 export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
-  const lca = text(c.lcaCaseNumber);
-  const receipt = text(c.h1bReceiptNumber);
-  const certified = text(c.lcaCertificationDate);
-  const filed = text(c.h1bFilingDate);
+  const lca = nonBlankString(c.lcaCaseNumber);
+  const receipt = nonBlankString(c.h1bReceiptNumber);
+  const certified = nonBlankString(c.lcaCertificationDate);
+  const filed = nonBlankString(c.h1bFilingDate);
   const denied = h1bDeniedOn(c);
   const revoked = petitionRevokedOn(c);
-  const approved = denied || revoked ? null : text(c.h1bApprovalDate);
-  const start = text(c.h1bStartDate);
-  const end = text(c.h1bEndDate);
-  const lcaStatus = text(c.liveStatus);
+  const approved = denied || revoked ? null : nonBlankString(c.h1bApprovalDate);
+  const start = nonBlankString(c.h1bStartDate);
+  const end = nonBlankString(c.h1bEndDate);
+  const lcaStatus = nonBlankString(c.liveStatus);
   // USCIS takes no H-1B petition without a certified LCA, so a case with a petition is past it, unless DOL's own status
   // for the number says otherwise (a new LCA beside an older petition).
   const begun = !!start && start <= today;
@@ -63,7 +63,7 @@ export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
   // approved is a later petition (an extension, a new employer), and stays open beside it.
   const grantedBefore = begun && !receipt && !filed && !denied && !revoked;
   const raw = [
-    { key: "lca" as const, name: "LCA", done: lcaDone, open: !!lca && !lcaDone, started: text(c.lcaFilingDate),
+    { key: "lca" as const, name: "LCA", done: lcaDone, open: !!lca && !lcaDone, started: nonBlankString(c.lcaFilingDate),
       note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lcaDone ? "Before the petition" : lca ? "Filed" : "Its number starts it" },
     { key: "petition" as const, name: "I-129 petition", done: !!approved || grantedBefore, open: !approved && (!!receipt || !!filed || !!denied || !!revoked), started: denied || revoked ? null : filed,
       note: revoked ? `Approval revoked ${longDate(revoked)}` : denied ? `Denied ${longDate(denied)}` : approved ? `Approved ${longDate(approved)}` : grantedBefore ? "Before the stay began" : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },

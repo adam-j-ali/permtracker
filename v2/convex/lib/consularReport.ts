@@ -30,6 +30,7 @@ import { MIN_CASE_REPORTERS } from "./communityTimeline";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { monthDay } from "./months";
 import { MS_PER_DAY } from "./time";
+import { isBlank } from "./readValues";
 
 /**
  * The kind of visa. Every kind, because everyone goes through the same posts and one person's report tells
@@ -391,17 +392,15 @@ export function latestAllowedDay(today: string = isoToday()): string {
   return addDays(today, 1);
 }
 
-const blank = (raw: unknown) => raw === undefined || raw === null || raw === "";
-
 function pick<T extends { id: string }>(list: readonly T[], raw: unknown): T["id"] | undefined | null {
-  if (blank(raw)) return undefined;
+  if (isBlank(raw)) return undefined;
   if (typeof raw !== "string" || raw.length > 24) return null;
   const hit = list.find((x) => x.id === raw);
   return hit ? hit.id : null;
 }
 
 function day(raw: unknown, latest: string): string | undefined | null {
-  if (blank(raw)) return undefined;
+  if (isBlank(raw)) return undefined;
   if (typeof raw !== "string" || !ISO_DAY.test(raw)) return null;
   // Date.parse rolls "2026-02-30" into March, so the day must print back as itself.
   const ms = Date.parse(`${raw}T00:00:00Z`);
@@ -410,7 +409,7 @@ function day(raw: unknown, latest: string): string | undefined | null {
 }
 
 function month(raw: unknown, latest: string): string | undefined | null {
-  if (blank(raw)) return undefined;
+  if (isBlank(raw)) return undefined;
   if (typeof raw !== "string" || !ISO_MONTH.test(raw)) return null;
   const m = Number(raw.slice(5, 7));
   if (m < 1 || m > 12) return null;

@@ -30,11 +30,7 @@ import { approvalsByReceived, permStepsOf, topCertifiers } from "@/lib/telegramD
 import { easternDay } from "@/lib/time";
 import { SITE_URL } from "@/lib/constants/site";
 import type { ChangeProgram } from "@/lib/changeProgram";
-
-/** The Eastern day before `day`, "YYYY-MM-DD". */
-function previousDay(day: string): string {
-  return new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-}
+import { previousDay } from "@convex/lib/dateValidation";
 
 export async function POST(request: Request): Promise<NextResponse> {
   if (!(await secretMatches(request.headers.get("x-revalidate-secret"), process.env.REVALIDATE_SECRET))) {

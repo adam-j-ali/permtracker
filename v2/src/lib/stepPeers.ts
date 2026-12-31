@@ -10,7 +10,7 @@
  * (scripts/lib_step_peers.py) and, for the 15-day premium I-140, our count of premium approvals. The browser does the
  * matching, so no date, category or country leaves the page.
  */
-import { addDaysToISO } from "@convex/lib/dateValidation";
+import { addDaysToISO, leadingDayOrNull } from "@convex/lib/dateValidation";
 import { formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
@@ -122,8 +122,7 @@ export interface StepComparison {
   } | null;
 }
 
-const isDay = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
-const either = (a: unknown, b: unknown): string | null => isDay(a) ?? isDay(b);
+const either = (a: unknown, b: unknown): string | null => leadingDayOrNull(a) ?? leadingDayOrNull(b);
 
 /** What a step counts between on this case, and which people it's set beside. */
 interface Track {
@@ -149,19 +148,19 @@ function trackOf(step: PeerStep, c: PeerCase): Track | null {
   const i485 = either(c.i485FilingDate, c.i485ReceiptDate);
   switch (step) {
     case "pwd":
-      return { from: isDay(c.pwdFilingDate), to: isDay(c.pwdDeterminationDate), unit: "day", people: { from: "dol", doc: "pwd" } };
+      return { from: leadingDayOrNull(c.pwdFilingDate), to: leadingDayOrNull(c.pwdDeterminationDate), unit: "day", people: { from: "dol", doc: "pwd" } };
     case "recruitment":
       return {
-        from: isDay(recruitmentBegan(c)),
-        to: isDay(c.eta9089FilingDate),
+        from: leadingDayOrNull(recruitmentBegan(c)),
+        to: leadingDayOrNull(c.eta9089FilingDate),
         unit: "day",
         counted: "Counted from the first recruitment step to the day the PERM was filed.",
         people: { from: "recruitment" },
       };
     case "perm":
-      return { from: isDay(c.eta9089FilingDate), to: either(c.eta9089CertificationDate, c.eta9089DenialDate), unit: "day", people: { from: "dol", doc: "perm" } };
+      return { from: leadingDayOrNull(c.eta9089FilingDate), to: either(c.eta9089CertificationDate, c.eta9089DenialDate), unit: "day", people: { from: "dol", doc: "perm" } };
     case "petition": {
-      if (c.caseBasis === "family") return reports("i130", "whose I-130 was approved", either(c.i130FilingDate, c.i130ReceiptDate), isDay(c.i130ApprovalDate));
+      if (c.caseBasis === "family") return reports("i130", "whose I-130 was approved", either(c.i130FilingDate, c.i130ReceiptDate), leadingDayOrNull(c.i130ApprovalDate));
       if (petitionFormOf({ ebCategory: c.ebCategory as never }) !== "I-140") return null;
       // A PERM ends in EB-2 or EB-3, so a road that has one needs no category to know which kind its petition is.
       const kind = I140_KIND[c.ebCategory ?? ""] ?? I140_KIND[c.i140Category ?? ""] ?? (c.eta9089FilingDate || c.eta9089CertificationDate ? "perm" : null);
@@ -169,31 +168,31 @@ function trackOf(step: PeerStep, c: PeerCase): Track | null {
       const filed = either(c.i140FilingDate, c.i140ReceiptDate);
       const premium = i140PremiumCounts(c);
       // Premium asked for later counts from the day USCIS received the request, as those people's days do.
-      const asked = isDay(c.i140I907ReceivedDate);
+      const asked = leadingDayOrNull(c.i140I907ReceivedDate);
       const later = Boolean(premium && asked && filed && asked > filed);
       const from = later ? asked : filed;
       const counted = later ? { counted: "Counted from the day USCIS received the premium request." } : {};
-      const to = isDay(c.i140ApprovalDate);
+      const to = leadingDayOrNull(c.i140ApprovalDate);
       if (premium && (kind === "perm" || kind === "eb1a" || kind === "eb1b")) return { from, to, unit: "business day", ...counted, people: { from: "sample" } };
       return { ...reports(`i140-${premium ? "premium" : "regular"}-${kind}`, `whose ${KIND_WORDS[kind]}I-140 was decided ${premium ? "with" : "without"} premium processing`, from, to), ...counted };
     }
     case "adjustment":
-      return reports("i485-gc", "I-485 was approved", i485, isDay(c.i485ApprovalDate), "office");
+      return reports("i485-gc", "I-485 was approved", i485, leadingDayOrNull(c.i485ApprovalDate), "office");
     case "biometrics":
-      return reports("i485-bio", "who had their fingerprints taken for an I-485", i485, isDay(c.i485BiometricsDate), "office");
+      return reports("i485-bio", "who had their fingerprints taken for an I-485", i485, leadingDayOrNull(c.i485BiometricsDate), "office");
     case "ead":
-      return reports("i485-ead", "whose work permit was approved with an I-485 pending", i485, isDay(c.eadApprovalDate), "office");
+      return reports("i485-ead", "whose work permit was approved with an I-485 pending", i485, leadingDayOrNull(c.eadApprovalDate), "office");
     case "ap":
-      return reports("i485-ap", "whose travel document was approved with an I-485 pending", i485, isDay(c.apApprovalDate), "office");
+      return reports("i485-ap", "whose travel document was approved with an I-485 pending", i485, leadingDayOrNull(c.apApprovalDate), "office");
     case "interview":
-      return reports("i485-interview", "who had their I-485 interview", i485, isDay(c.i485InterviewDate), "office");
+      return reports("i485-interview", "who had their I-485 interview", i485, leadingDayOrNull(c.i485InterviewDate), "office");
     case "consulate":
       return {
-        ...reports("nvc-interview", "who had their visa interview", isDay(c.nvcDocumentarilyCompleteDate), isDay(c.consularInterviewDate), "post"),
+        ...reports("nvc-interview", "who had their visa interview", leadingDayOrNull(c.nvcDocumentarilyCompleteDate), leadingDayOrNull(c.consularInterviewDate), "post"),
         counted: "Counted from the day NVC accepted the documents to the interview.",
       };
     case "card":
-      return reports("gc-card", CARD_MAILED, isDay(c.i485ApprovalDate), isDay(c.cardReceivedDate), "office");
+      return reports("gc-card", CARD_MAILED, leadingDayOrNull(c.i485ApprovalDate), leadingDayOrNull(c.cardReceivedDate), "office");
     // A road's other steps (the visa in the passport, citizenship) have no one to be set beside.
     default:
       return null;

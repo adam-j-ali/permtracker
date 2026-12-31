@@ -26,13 +26,14 @@ import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { isProgramApproval } from "@/lib/flagCaseNumber";
 import { getStatusMeaning } from "@/lib/permStatus";
 import { formatInt } from "@/lib/format";
-import { type ActivityDay, nextDay, weekStart, weekdayIndex } from "@/lib/activityStats";
+import { type ActivityDay, weekStart, weekdayIndex } from "@/lib/activityStats";
 import { dolDayOf } from "@/lib/dolDay";
 import { BULK_WRITE_ROWS } from "@/lib/employerCaseMoves";
 import { isDolWorkday } from "@/lib/pulseStats";
 import { weekdayName } from "@convex/lib/months";
 import type { DayCase } from "@/lib/filingDay";
 import type { FigureTrend } from "@/components/data/FigureRow";
+import { nextDay } from "@convex/lib/dateValidation";
 
 type Outcome = "certified" | "denied" | "withdrawn";
 

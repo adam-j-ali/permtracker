@@ -5,6 +5,8 @@
  * The queries live in src/lib/db/activity.ts. Everything here is pure.
  */
 
+import { nextDay } from "@convex/lib/dateValidation";
+
 export interface ActivityDay {
   /** ISO date, "YYYY-MM-DD". */
   date: string;
@@ -35,13 +37,6 @@ export function isWeekend(iso: string): boolean {
 export function weekStart(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - weekdayIndex(iso));
-  return d.toISOString().slice(0, 10);
-}
-
-/** The next day, as "YYYY-MM-DD". */
-export function nextDay(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
 

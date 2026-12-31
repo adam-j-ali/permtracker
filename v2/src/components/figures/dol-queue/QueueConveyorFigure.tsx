@@ -16,10 +16,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@/components/iso/iso.css";
 import { longDate, monthYear } from "@convex/lib/months";
 import { HEIGHT, WIDTH, buildConveyor } from "./geometry";
-import { frontMonth, queueReading, remainingAt, type QueueRun } from "./model";
+import { queueReading, type QueueRun } from "./model";
+import { frontMonth } from "../queueRun";
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
 import { FoldCaret } from "@/components/data/Fold";
+import { remainingAt } from "@/components/figures/queueRun";
+import { smoothstep } from "@/components/figures/motion";
 
 /** Real seconds for the whole run, the hold at the picked month's arrival and at its end. */
 const RUN_S = 11;
@@ -30,8 +33,6 @@ const FADE_S = 0.4;
 const ROLL_DAYS = 1.2;
 const RESUME_MS = 1000;
 const DAYS_PER_SCROLL_PX = 0.08;
-
-const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 export default function QueueConveyorFigure({ run, census }: { run: QueueRun; census: string }) {
   const art = useMemo(() => buildConveyor(run), [run]);
@@ -96,7 +97,7 @@ export default function QueueConveyorFigure({ run, census }: { run: QueueRun; ce
       const left = remainingAt(run, t);
       let places = 0;
       run.months.forEach((_, i) => {
-        const gone = ease((t - emptyAt[i]!) / ROLL_DAYS);
+        const gone = smoothstep((t - emptyAt[i]!) / ROLL_DAYS);
         places += gone;
         const g = trays.current[i];
         if (!g) return;

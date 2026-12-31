@@ -84,7 +84,7 @@ import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { WorkPermitCategories } from "@/components/uscis/WorkPermitCategories";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
-import { MONTH_NAMES, shortDate } from "@convex/lib/months";
+import { MONTH_NAMES, shortDate, monthWords } from "@convex/lib/months";
 import { YEARS_ID, YearsOfCases } from "@/components/uscis/YearsOfCases";
 import { hasLongView, yearsAnswer, yearsTitle } from "@/lib/uscisYears";
 import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI765Categories, getI130Where, getOfficesByPending, getUscisFormRows, getUscisFormYears, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
@@ -505,7 +505,6 @@ const monthsOf = (slot: Slot) => quarterMonths(slot.fy, slot.quarter);
 /** The month a fiscal quarter ends in: FY2026 Q4 is "September 2026". */
 const quarterEnd = (slot: Slot) => `${MONTH_NAMES[[11, 2, 5, 8][slot.quarter - 1]!]} ${slot.quarter === 1 ? slot.fy - 1 : slot.fy}`;
 
-const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n));
 
 /**

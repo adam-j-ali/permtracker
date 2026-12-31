@@ -70,6 +70,7 @@ import { watchesFor, watchStateFor } from "./lib/uscisWatchStore";
 import { ROTATION_GRACE_MS } from "./apiKeys";
 import { KEEP_DAYS } from "./webhookDelivery";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
+import { apiAccountOf } from "./lib/apiAccount";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 /** Test events, resends and new secrets a person may ask for in an hour, together. */
@@ -103,13 +104,6 @@ const failure = v.object({
   retryAfterSeconds: v.optional(v.number()),
 });
 
-async function accountOf(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<Doc<"apiAccounts"> | null> {
-  return await ctx.db
-    .query("apiAccounts")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
-    .unique();
-}
-
 /**
  * The account behind a key's hash, when the key may manage webhooks right
  * now. Mutations only: it reads the clock, for the key's expiry and the end
@@ -130,7 +124,7 @@ async function keyAccount(ctx: MutationCtx, keyHash: string): Promise<{ userId: 
   if (!hasScope(key.scopes, "webhooks")) return { ok: false, message: 'This key needs the "webhooks" scope.', code: "refused" };
   const user = await ctx.db.get(key.userId);
   if (!user || user.deletedAt || (await lockedByAdmin(ctx, key.userId))) return denied;
-  const account = await accountOf(ctx, key.userId);
+  const account = await apiAccountOf(ctx, key.userId);
   if (!account) return denied;
   return { userId: key.userId, account };
 }
@@ -237,7 +231,7 @@ export const mine = query({
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return null;
-    const acct = await accountOf(ctx, userId);
+    const acct = await apiAccountOf(ctx, userId);
     const { plan } = entitlementFor(acct);
     const base = { endpointsAllowed: plan.webhookEndpoints, watchesAllowed: plan.webhookWatches, planLabel: plan.label };
     if (!acct) return { ...base, endpoints: [], watches: [], deliveries: [] };
@@ -345,7 +339,7 @@ export const insertEndpoint = internalMutation({
       if (!(await isEmailVerified(ctx, userId))) {
         return { ok: false, message: "Confirm your email address first: sign out and back in with the code we send." };
       }
-      acct = await accountOf(ctx, userId);
+      acct = await apiAccountOf(ctx, userId);
     } else {
       throw new Error("insertEndpoint needs a user or a key");
     }
@@ -450,7 +444,7 @@ export const replaceSecret = internalMutation({
       account = k.account.account;
     } else if (args.userId !== undefined) {
       if ((await signedInNow(ctx)) !== args.userId) return { ok: false, message: SIGN_IN_TO_CHANGE };
-      account = (await accountOf(ctx, args.userId))?.account;
+      account = (await apiAccountOf(ctx, args.userId))?.account;
     }
     const e = await accountEndpoint(ctx, account, args.endpointId);
     if ("ok" in e) return e;
@@ -691,7 +685,7 @@ export const insertWatch = internalMutation({
       if (!(await isEmailVerified(ctx, userId))) {
         return { ok: false as const, message: "Confirm your email address first: sign out and back in with the code we send." };
       }
-      acct = await accountOf(ctx, userId);
+      acct = await apiAccountOf(ctx, userId);
     } else {
       throw new Error("insertWatch needs a user or a key");
     }

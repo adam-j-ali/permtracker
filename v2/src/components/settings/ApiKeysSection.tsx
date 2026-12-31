@@ -42,6 +42,7 @@ import { ConnectedApps } from "./ConnectedApps";
 import { SettingsCard } from "./SettingsCard";
 import { PagedList } from "@/components/ui/paged-list";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { easternShortDay } from "@convex/lib/time";
 
 interface Usage {
   today: number;
@@ -76,10 +77,6 @@ function Meter({ label, used, limit, failed = false }: { label: string; used: nu
       <span className="text-base font-semibold">{label}</span>
     </div>
   );
-}
-
-function shortDate(ms: number): string {
-  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 }
 
 type KeyRow = NonNullable<FunctionReturnType<typeof api.apiKeys.mine>>["keys"][number];
@@ -268,11 +265,11 @@ export default function ApiKeysSection() {
                       Can: {k.scopes.map((s) => (s in SCOPE_LABELS ? SCOPE_LABELS[s as ApiScope] : s)).join(", ")}.
                     </p>{" "}
                     <p className="text-sm text-muted-foreground">
-                      Made {shortDate(k.createdAt)}.{" "}
+                      Made {easternShortDay(k.createdAt)}.{" "}
                       {state === "expired" && k.expiresAt !== null
-                        ? `Expired ${shortDate(k.expiresAt)}. `
+                        ? `Expired ${easternShortDay(k.expiresAt)}. `
                         : k.expiresAt !== null
-                          ? `Expires ${shortDate(k.expiresAt)}. `
+                          ? `Expires ${easternShortDay(k.expiresAt)}. `
                           : ""}
                       {state === "rotating" && k.graceUntil !== null
                         ? `Rotated: keeps working until ${checkedLabel(k.graceUntil)}. `

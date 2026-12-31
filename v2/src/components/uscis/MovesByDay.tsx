@@ -3,6 +3,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { MOVE_KINDS, movesDays, movesSentence, type DailyMovesDoc, type MoveKind } from "@/lib/uscisMoves";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { weekdayDayOf } from "@convex/lib/months";
 
 export const MOVES_BY_DAY_ID = "each-day";
 
@@ -16,8 +17,6 @@ const FILL: Record<MoveKind, string> = {
   moved: "bg-chart-blue",
   paper: "bg-card outline outline-1 -outline-offset-1 outline-input",
 };
-
-const words = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /**
  * The status changes the sample saw on each day, one kind at a time. Paperwork (a file moved between USCIS's systems, a
@@ -38,7 +37,7 @@ export function MovesByDay({ doc, form, className = "" }: { doc: DailyMovesDoc |
       </p>{" "}
       <MovesChart
         what={what}
-        days={days.map((d) => ({ day: d.day, words: words(d.day), settling: d.settling, counts: d.counts }))}
+        days={days.map((d) => ({ day: d.day, words: weekdayDayOf(d.day), settling: d.settling, counts: d.counts }))}
         kinds={seen.map((k) => ({ key: k.key, name: k.name, fill: FILL[k.key] }))}
       />
     </section>

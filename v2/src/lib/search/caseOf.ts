@@ -9,22 +9,13 @@ import { i140LastDay } from "@/lib/i140LastDay";
 import { easternDay } from "@/lib/time";
 import type { SearchRow } from "./engine";
 import { wageExpiresOn } from "./wageExpiry";
-
-/** A number the database may hand back as a string (libSQL), or null. */
-const numberOrNull = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
+import { finiteNumberOrNull, nonEmptyString } from "@convex/lib/readValues";
 
 /** A row's matching move ("from|to|day") as its parts; null for one that isn't three. */
 function movedOf(raw: string): { from: string; to: string; day: string } | null {
   const [from, to, day] = raw.split("|");
   return from && to && day ? { from, to, day } : null;
 }
-
-/** A text column a row may not have at all (a receipt's table has no employer): null either way. */
-const textOrNull = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 
 /**
  * A USCIS receipt's own fields (Dec 9 2026, the receipts' table): the month USCIS received it (kept as the month's first
@@ -34,14 +25,14 @@ const textOrNull = (v: unknown): string | null => (typeof v === "string" && v !=
  * publishes no employer, job, worksite, law firm or wage for a receipt, so those stay empty.
  */
 function receiptOf(r: SearchRow): Partial<SearchCase> {
-  const filed = textOrNull(r.filed_on);
-  const moved = textOrNull(r.moved_on);
-  const since = textOrNull(r.since_on);
+  const filed = nonEmptyString(r.filed_on);
+  const moved = nonEmptyString(r.moved_on);
+  const since = nonEmptyString(r.since_on);
   return {
     received: filed ? filed.slice(0, 7) : null,
-    receivedOn: textOrNull(r.received_on),
+    receivedOn: nonEmptyString(r.received_on),
     movedOn: moved,
-    block: textOrNull(r.block),
+    block: nonEmptyString(r.block),
     ...(since ? { since, sinceOrEarlier: !moved } : {}),
   };
 }
@@ -68,21 +59,21 @@ export function caseOf(r: SearchRow, at = 0): SearchCase {
     decidedSeen: Number(r.decided_seen) === 1,
     ...(r.program === "pwd" ? { expiresOn: wageExpiresOn(r) } : {}),
     ...i140ByOf(r),
-    employer: textOrNull(r.employer),
-    employerSlug: textOrNull(r.employer_slug),
-    jobTitle: textOrNull(r.job_title),
-    state: textOrNull(r.state),
-    wageYearly: numberOrNull(r.wage_yearly),
-    firm: textOrNull(r.firm),
-    firmSlug: textOrNull(r.firm_slug),
-    form: textOrNull(r.form),
+    employer: nonEmptyString(r.employer),
+    employerSlug: nonEmptyString(r.employer_slug),
+    jobTitle: nonEmptyString(r.job_title),
+    state: nonEmptyString(r.state),
+    wageYearly: finiteNumberOrNull(r.wage_yearly),
+    firm: nonEmptyString(r.firm),
+    firmSlug: nonEmptyString(r.firm_slug),
+    form: nonEmptyString(r.form),
     sources: r.sources ? r.sources.split(",") : [],
     soc: r.soc_group || null,
     visa: r.visa_class || null,
-    wage: numberOrNull(r.wage),
+    wage: finiteNumberOrNull(r.wage),
     wageUnit: r.wage_unit || null,
     ...(typeof r.moved === "string" ? { moved: movedOf(r.moved) } : {}),
     ...(r.program === "uscis" ? receiptOf(r) : {}),
-    ...(r.program === "report" ? { place: textOrNull(r.office) ?? textOrNull(r.post), premium: textOrNull(r.premium) } : {}),
+    ...(r.program === "report" ? { place: nonEmptyString(r.office) ?? nonEmptyString(r.post), premium: nonEmptyString(r.premium) } : {}),
   };
 }

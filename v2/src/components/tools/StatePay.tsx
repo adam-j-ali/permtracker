@@ -3,13 +3,14 @@
 import { PagedTable } from "@/components/ui/paged-table";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { SplitLadderNote } from "@/components/wages/SplitLadderNote";
-import { formatDollars, formatInt } from "@/lib/format";
+import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Ladder } from "@/lib/wageLadder";
 import { FoldCaret } from "@/components/data/Fold";
 import { stateName } from "@/lib/usStateNames";
 
 import { StatePayList } from "./StatePayList";
+import { formatDollarsOrNa } from "@convex/lib/format";
 
 /** One state's offered wages: the count, the average and the percentiles (the 10th and 90th when the row has them). */
 export interface StateSpreadRow {
@@ -36,7 +37,6 @@ function placesWords(rows: readonly StateSpreadRow[]): string {
   if (rows.some((r) => r.state === "DC")) return `${formatInt(rows.length - 1)} states and DC`;
   return `${formatInt(rows.length)} states`;
 }
-const usd = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : formatDollars(n));
 
 /**
  * What each state pays under the explorer's filters: a bar a state, and every percentile in the table under it (a tail
@@ -106,14 +106,14 @@ export function StatePay({ rows, nounPlural, minCases }: { rows: StateSpreadRow[
             const ends = r.n >= SPREAD_MIN;
             const cells = [
               formatInt(r.n),
-              ends ? usd(r.p5) : "n/a",
-              ...(tens ? [ends ? usd(r.p10) : "n/a"] : []),
-              usd(r.p25),
-              usd(r.p50),
-              usd(r.p75),
-              ...(tens ? [ends ? usd(r.p90) : "n/a"] : []),
-              ends ? usd(r.p95) : "n/a",
-              usd(r.avg),
+              ends ? formatDollarsOrNa(r.p5) : "n/a",
+              ...(tens ? [ends ? formatDollarsOrNa(r.p10) : "n/a"] : []),
+              formatDollarsOrNa(r.p25),
+              formatDollarsOrNa(r.p50),
+              formatDollarsOrNa(r.p75),
+              ...(tens ? [ends ? formatDollarsOrNa(r.p90) : "n/a"] : []),
+              ends ? formatDollarsOrNa(r.p95) : "n/a",
+              formatDollarsOrNa(r.avg),
             ];
             return (
               <tr key={r.state} className="border-t-2 border-border">

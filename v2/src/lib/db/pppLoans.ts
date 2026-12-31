@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { textOrNull, blankableNumber } from "@convex/lib/readValues";
 
 /**
  * SBA's Paycheck Protection Program loans matched to a PERM sponsor's page (scripts/ingest_ppp.py writes
@@ -23,8 +24,6 @@ export interface PppLoan {
 }
 
 type Row = Record<string, string | number | null>;
-const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
-const n = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
 
 /** A sponsor page's loans, oldest first. [] for none or before the first load; any other failure throws. */
 export const pppForSlug = cache(async (slug: string): Promise<PppLoan[]> => {
@@ -35,8 +34,8 @@ export const pppForSlug = cache(async (slug: string): Promise<PppLoan[]> => {
       [slug],
     );
     return got.map((r) => ({
-      loan: String(r.loan), name: String(r.name ?? ""), city: s(r.city), state: s(r.state), approved: s(r.approved),
-      amount: n(r.amount), forgiven: n(r.forgiven), jobs: n(r.jobs), draw: s(r.draw),
+      loan: String(r.loan), name: String(r.name ?? ""), city: textOrNull(r.city), state: textOrNull(r.state), approved: textOrNull(r.approved),
+      amount: blankableNumber(r.amount), forgiven: blankableNumber(r.forgiven), jobs: blankableNumber(r.jobs), draw: textOrNull(r.draw),
     }));
   } catch (e) {
     if (/no such table/i.test(String(e))) return [];

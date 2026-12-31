@@ -5,6 +5,7 @@ import type { DecidedRecord } from "@/lib/decidedTimeline";
 import { typicalEmployerSize, SIZE_SAMPLE, type EmployerSize, type EmployerSizeRow } from "@/lib/employerSize";
 
 import { one, rows } from "./client";
+import { finiteNumberOrNull, nonBlankString } from "@convex/lib/readValues";
 
 /**
  * One decided case's own dates from DOL's current published file, joined to the wage request it
@@ -18,17 +19,10 @@ export interface DecidedTimelineRead {
   employer: { employees: number | null; since: number | null };
 }
 
-const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
-const num = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
-
 /** The employer's headcount and founding year as typed on a form; 0 employees is its own answer, a year before 1700 a slip. */
 function employerFacts(payroll: unknown, year: unknown): DecidedTimelineRead["employer"] {
-  const employees = num(payroll);
-  const since = num(year);
+  const employees = finiteNumberOrNull(payroll);
+  const since = finiteNumberOrNull(year);
   return { employees: employees !== null && employees >= 0 ? employees : null, since: since && since >= 1700 ? since : null };
 }
 
@@ -43,32 +37,32 @@ export async function getDecidedTimeline(caseNumber: string): Promise<DecidedTim
     [caseNumber],
   );
   if (!r) return null;
-  const pwdCase = str(r.pwd_case);
+  const pwdCase = nonBlankString(r.pwd_case);
   return {
     record: {
-      receivedDate: str(r.received_date),
-      decisionDate: str(r.decision_date),
-      status: str(r.status),
-      jobOrderStart: str(r.job_order_start),
-      jobOrderEnd: str(r.job_order_end),
-      paper1: str(r.paper1),
-      ad1: str(r.ad1),
-      paper2: str(r.paper2),
-      ad2: str(r.ad2),
-      sundayEdition: str(r.sunday_edition),
-      secondAdType: str(r.ad_type),
-      recrSteps: str(r.recr_steps),
+      receivedDate: nonBlankString(r.received_date),
+      decisionDate: nonBlankString(r.decision_date),
+      status: nonBlankString(r.status),
+      jobOrderStart: nonBlankString(r.job_order_start),
+      jobOrderEnd: nonBlankString(r.job_order_end),
+      paper1: nonBlankString(r.paper1),
+      ad1: nonBlankString(r.ad1),
+      paper2: nonBlankString(r.paper2),
+      ad2: nonBlankString(r.ad2),
+      sundayEdition: nonBlankString(r.sunday_edition),
+      secondAdType: nonBlankString(r.ad_type),
+      recrSteps: nonBlankString(r.recr_steps),
       pwd: pwdCase
         ? {
             number: pwdCase,
-            filed: str(r.pwd_filed),
+            filed: nonBlankString(r.pwd_filed),
             // The first determination; DOL's newest decision date where the file predates the column.
-            determined: str(r.determined_on) ?? str(r.pwd_decided),
-            level: str(r.wage_level),
+            determined: nonBlankString(r.determined_on) ?? nonBlankString(r.pwd_decided),
+            level: nonBlankString(r.wage_level),
             // The wage request's file prints the determined wage in `wage`; `pw_*` is the LCA file's column set.
-            wage: num(r.pwd_wage),
-            unit: str(r.pwd_unit),
-            expires: str(r.pw_expires),
+            wage: finiteNumberOrNull(r.pwd_wage),
+            unit: nonBlankString(r.pwd_unit),
+            expires: nonBlankString(r.pw_expires),
           }
         : null,
     },
@@ -94,9 +88,9 @@ export async function getPermsNamingPwd(pwdNumber: string): Promise<PermNamingPw
     [pwdNumber],
   );
   return got.flatMap((r) => {
-    const caseNumber = str(r.case_number);
-    const status = str(r.status);
-    return caseNumber && status ? [{ caseNumber, status, decisionDate: str(r.decision_date) }] : [];
+    const caseNumber = nonBlankString(r.case_number);
+    const status = nonBlankString(r.status);
+    return caseNumber && status ? [{ caseNumber, status, decisionDate: nonBlankString(r.decision_date) }] : [];
   });
 }
 
@@ -113,5 +107,5 @@ export async function getEmployerSize(slug: string): Promise<(EmployerSize & { a
     [slug],
   );
   const size = typicalEmployerSize(found);
-  return size ? { ...size, asOf: str(found[0]?.decision_date) } : null;
+  return size ? { ...size, asOf: nonBlankString(found[0]?.decision_date) } : null;
 }

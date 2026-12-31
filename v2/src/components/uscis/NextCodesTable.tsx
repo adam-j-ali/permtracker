@@ -1,11 +1,10 @@
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
-import { andList } from "@/lib/describe";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { accountCode } from "@/lib/uscis/accountCodes";
 import { NEXT_CODES_AS_OF, NEXT_CODE_ROWS } from "@/lib/uscis/nextCodes";
-import { formatInt } from "@convex/lib/format";
+import { formatInt, andWords } from "@convex/lib/format";
 
 const HEAD = "py-2 pr-4 font-semibold";
 
@@ -45,7 +44,7 @@ export function NextCodesTable() {
             <td className="py-2 pr-4 text-right font-mono tabular-nums">{formatInt(r.people)}{" "}</td>
             <td className="py-2 pr-4">
               <span className="font-semibold">{r.lead}</span>{" "}
-              <span className="block text-sm text-soft">{`${andList(r.rows.map((n) => `${n.label} ${formatInt(n.people)}`))}`}</span>{" "}
+              <span className="block text-sm text-soft">{`${andWords(r.rows.map((n) => `${n.label} ${formatInt(n.people)}`))}`}</span>{" "}
             </td>
           </tr>
         ))}

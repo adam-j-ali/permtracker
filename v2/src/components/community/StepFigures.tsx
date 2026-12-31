@@ -19,6 +19,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
 import { STAGE_GROUPS, waitingLine } from "@/lib/stepStages";
 import { shortMonthName } from "@/lib/dolFormat";
+import { countWords } from "@convex/lib/format";
 
 /** A list's page on a phone, where `pages` asks for one. */
 const PHONE_STEPS = 5;
@@ -65,13 +66,12 @@ export interface AgencyMark {
   steps: readonly string[];
 }
 
-const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
 const monthLine = (m: StepMonth) =>
   m.median !== null
-    ? `${shortMonthName(m.month)}: ${formatDays(m.median)}, ${cases(m.n)}`
+    ? `${shortMonthName(m.month)}: ${formatDays(m.median)}, ${countWords(m.n, "case")}`
     : m.n === 0
       ? `${shortMonthName(m.month)}: none finished`
-      : `${shortMonthName(m.month)}: ${cases(m.n)}, too few for a median`;
+      : `${shortMonthName(m.month)}: ${countWords(m.n, "case")}, too few for a median`;
 
 /** One month's line, or one for a run of months with nobody. */
 function runLine(run: readonly StepMonth[]): string {
@@ -210,7 +210,7 @@ function StepRow({
           <Head
             s={s}
             countInFold
-            count={`${cases(s.n)}${s.verified ? ", DOL's record" : ""}`}
+            count={`${countWords(s.n, "case")}${s.verified ? ", DOL's record" : ""}`}
             figure={
               <>
                 <span className="whitespace-nowrap">
@@ -222,7 +222,7 @@ function StepRow({
             }
           />{" "}
           <span className={cn(BAR_LINE, "mt-2")}>
-            <WaitTrack days={s.median!} top={top} tip={`${s.label}\nHalf done within ${formatDays(s.median!)}\nMiddle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}\n${cases(s.n)}`} onTint />{" "}
+            <WaitTrack days={s.median!} top={top} tip={`${s.label}\nHalf done within ${formatDays(s.median!)}\nMiddle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}\n${countWords(s.n, "case")}`} onTint />{" "}
             <MonthBars months={s.months} />
           </span>{" "}
           {under.map((m) => (
@@ -237,13 +237,13 @@ function StepRow({
         </summary>{" "}
         <div className={FOLD}>
           <DaysColumns bins={s.bins} />{" "}
-          <p>{`${cases(s.n)} finished ${when ?? `in ${windowText(s.windowDays)}`}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
+          <p>{`${countWords(s.n, "case")} finished ${when ?? `in ${windowText(s.windowDays)}`}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
           {/* A phone's closed row leaves the average out, so it's said here. */}
           {average ? <p className="tabular-nums sm:hidden">{`${average[0]!.toUpperCase()}${average.slice(1)}.`}</p> : null}{" "}
           {"note" in s && s.note ? <p>{keepNote(s.note)}</p> : null}{" "}
           {most ? (
             <p>
-              {`${formatInt(most.n)} of the ${cases(s.n)} are at ${most.name}, so this figure is mostly that consulate's wait.`}{" "}
+              {`${formatInt(most.n)} of the ${countWords(s.n, "case")} are at ${most.name}, so this figure is mostly that consulate's wait.`}{" "}
               <IntentLink href={`/consular-posts/${most.post}`} className="link">
                 {`The figures for ${most.name} alone`}
               </IntentLink>
@@ -252,7 +252,7 @@ function StepRow({
           ) : null}{" "}
           <p>{`Median ${formatDays(s.median!)}, the middle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}.`}</p>{" "}
           {withinWords(s) ? <p>{withinWords(s)}</p> : null}{" "}
-          {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${formatDays(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
+          {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${formatDays(s.before!.median)}, ${countWords(s.before!.n, "case")}).`}</p> : null}{" "}
           {/* A figure shared by several rows is said once, over the list. */}
           {under.map((m) => (
             <Fragment key={m.name}>

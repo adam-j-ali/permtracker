@@ -11,7 +11,8 @@
  */
 import table from "../../scripts/data/uscis_steps.json";
 import { daysBetween } from "./time";
-import { MONTH_ABBR } from "./months";
+import { monthDayShort } from "./months";
+import { plainCountWords } from "./format";
 
 export type StepKey =
   | "received"
@@ -142,9 +143,6 @@ export function receiptRoad(visits: readonly RoadVisit[], receivedOn: string | n
   };
 }
 
-const short = (day: string) => `${MONTH_ABBR[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
-const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
-
 /**
  * The road in one line, for an email or a share ("Received Nov 3, biometrics 24 days later, waiting 41 days since"):
  * each dated step after received with its days from the one before, then how long the newest has lasted by `today`.
@@ -157,13 +155,13 @@ export function roadLine(road: Road, today: string): string | null {
   let before: string | null = null;
   for (const s of dated) {
     const word = s.step === "received" ? "Received" : s.label.toLowerCase();
-    if (before === null) parts.push(`${s.step === "received" ? word : `${s.label}`} ${short(s.on!)}`);
-    else parts.push(`${word} ${days(Math.max(0, daysBetween(before, s.on!)))} later`);
+    if (before === null) parts.push(`${s.step === "received" ? word : `${s.label}`} ${monthDayShort(s.on!)}`);
+    else parts.push(`${word} ${plainCountWords(Math.max(0, daysBetween(before, s.on!)), "day")} later`);
     before = s.on;
   }
   const last = road.steps[road.steps.length - 1];
   if (before && last && !FINAL_STEPS.has(last.step) && isDay(today) && daysBetween(before, today) > 0) {
-    parts.push(`waiting ${days(daysBetween(before, today))} since`);
+    parts.push(`waiting ${plainCountWords(daysBetween(before, today), "day")} since`);
   }
   return parts.join(", ");
 }

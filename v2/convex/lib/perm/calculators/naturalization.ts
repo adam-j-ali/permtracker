@@ -1,4 +1,5 @@
-import { addDays, addYears, format, isValid, parseISO } from "date-fns";
+import { addDays, addYears, format } from "date-fns";
+import { parseRealDay } from "../dates/dateUtils";
 
 /**
  * The first day a green card holder can file the N-400, read on Nov 25 2026 from:
@@ -54,14 +55,7 @@ export interface N400EarlyFilingResult {
   leapDay: boolean;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
-
-function day(name: string, v: string): Date {
-  const d = parseISO(v);
-  if (!DATE_RE.test(v) || !isValid(d) || iso(d) !== v) throw new Error(`${name}: expected a real date as YYYY-MM-DD, got ${JSON.stringify(v)}`);
-  return d;
-}
 
 /** The anniversary `years` on, with a February 29 that has none counted on March 1 (the later day). */
 export function anniversary(d: Date, years: number): { at: Date; leapDay: boolean } {
@@ -71,15 +65,15 @@ export function anniversary(d: Date, years: number): { at: Date; leapDay: boolea
 }
 
 export function n400EarliestFiling(input: N400EarlyFilingInput): N400EarlyFilingResult {
-  const since = day("residentSince", input.residentSince);
+  const since = parseRealDay("residentSince", input.residentSince);
   const residence = anniversary(since, NATURALIZATION_RESIDENCE_YEARS[input.path]);
   const earlyFilingOpens = iso(addDays(residence.at, -N400_EARLY_FILING_DAYS));
 
   let marriageComplete: string | null = null;
   let leapDay = residence.leapDay;
   if (input.path === "three" && input.marriedOn) {
-    const married = day("marriedOn", input.marriedOn);
-    const citizen = input.spouseCitizenSince ? day("spouseCitizenSince", input.spouseCitizenSince) : null;
+    const married = parseRealDay("marriedOn", input.marriedOn);
+    const citizen = input.spouseCitizenSince ? parseRealDay("spouseCitizenSince", input.spouseCitizenSince) : null;
     // The three years count from whichever came later: the wedding, or the spouse's citizenship.
     const unionStart = citizen && citizen > married ? citizen : married;
     const union = anniversary(unionStart, NATURALIZATION_RESIDENCE_YEARS.three);

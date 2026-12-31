@@ -41,7 +41,6 @@ import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { CaveatBox } from "@/components/ui/note";
-import { andList } from "@/lib/describe";
 import {
   getBlockMixes,
   getMixBlockTotals,
@@ -83,6 +82,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { andWords } from "@convex/lib/format";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
 const DESCRIPTION =
@@ -322,7 +322,7 @@ export default async function UscisReceiptBlocksPage() {
                     <p className="mt-2 text-base">
                       <KeepWhole>
                         {`New IOE receipt numbers USCIS issued in the week to ${formatMonthDay(issued.to)}${
-                          issued.forms.length ? `, most for the ${andList(issued.forms.map((f) => f.form))}` : ""
+                          issued.forms.length ? `, most for the ${andWords(issued.forms.map((f) => f.form))}` : ""
                         }.`}
                       </KeepWhole>
                     </p>

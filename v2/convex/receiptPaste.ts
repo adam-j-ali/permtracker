@@ -8,7 +8,7 @@ import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { accountEmail, turnOnWatch } from "./caseReceipts";
+import { turnOnWatch, accountEmail } from "./caseReceipts";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { receiptsOfCase } from "./lib/caseReceipts";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";

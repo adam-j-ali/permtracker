@@ -4,11 +4,11 @@
  */
 import type { MutationCtx } from "../_generated/server";
 import { POLICY_BASELINE_VERSION, POLICY_CONSENT_VERSION } from "./policyConsent";
+import { sha256Hex } from "./bytes";
 
 /** One key per address: SHA-256 of it trimmed and lowercased, the same key `raterKeyFor` makes (a test holds it). */
 export async function consentKey(email: string): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.trim().toLowerCase()));
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(email.trim().toLowerCase());
 }
 
 /** Records `version` as accepted for an address (once), keyed by its hash. Returns false when it already was. */

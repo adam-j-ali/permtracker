@@ -18,8 +18,9 @@
  */
 
 import { daysBetweenOrNull, easternDay } from "@/lib/time";
-import { findFront, monthsBetween, type CohortMonth } from "./liveQueue";
+import { findFront, type CohortMonth } from "./liveQueue";
 import { inLine } from "./queueAhead";
+import { monthsBetween } from "@convex/lib/months";
 
 /** One filing month drawn on the wall. */
 export interface WallSegment {

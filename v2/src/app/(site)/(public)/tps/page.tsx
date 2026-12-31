@@ -40,6 +40,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { andWords } from "@convex/lib/format";
 
 /**
  * "Which countries have TPS, and until when?" Every country with a TPS designation in force at any time since January
@@ -132,12 +133,6 @@ function CourtMark({ row }: { row: TpsRow }) {
   );
 }
 
-/** A list of names in a sentence: "A, B and C". */
-function listed(names: readonly string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
 export default async function TpsPage() {
   const today = easternDay();
   const { now, ended } = tpsRows(today);
@@ -160,8 +155,8 @@ export default async function TpsPage() {
   const nowNames = now.map((r) => (r.state === "ending" ? `${r.d.name} (until ${day(r.until!)})` : r.d.name));
   // A country with a newer notice than the one its dates came from is named beside the answer, never left as current.
   const unread = [...now, ...ended].filter((r) => newer.has(r.d.country));
-  const unreadLine = unread.length > 0 ? ` A newer Federal Register notice names ${listed(unread.map((r) => r.d.name))}, and its dates aren't on this page yet: read the notice below first.` : "";
-  const answer = `${now.length} countries have TPS today: ${listed(nowNames)}.${unreadLine}`;
+  const unreadLine = unread.length > 0 ? ` A newer Federal Register notice names ${andWords(unread.map((r) => r.d.name))}, and its dates aren't on this page yet: read the notice below first.` : "";
+  const answer = `${now.length} countries have TPS today: ${andWords(nowNames)}.${unreadLine}`;
   const windowAnswer =
     open.length === 0
       ? "No re-registration window is open."
@@ -197,7 +192,7 @@ export default async function TpsPage() {
       ? [
           {
             q: "Did a court change any TPS dates?",
-            a: `The newest order here is from ${day(newestOrder.day)}: ${newestOrder.court} (${newestOrder.cites}), on ${listed(newestOrder.countries.map((c) => c.name))}. Every order the sources name is listed on this page with its date.`,
+            a: `The newest order here is from ${day(newestOrder.day)}: ${newestOrder.court} (${newestOrder.cites}), on ${andWords(newestOrder.countries.map((c) => c.name))}. Every order the sources name is listed on this page with its date.`,
           },
         ]
       : []),
@@ -246,7 +241,7 @@ export default async function TpsPage() {
           <div className="mt-4">
             <DateTimeline rows={dated} today={today} noun="countries" label="Countries by the day TPS ends" phonePerPage={5} />
           </div>{" "}
-          {undated.length > 0 ? <p className="mt-2 text-base text-soft">{`No end day, so not drawn: ${listed(undated)}.`}</p> : null}
+          {undated.length > 0 ? <p className="mt-2 text-base text-soft">{`No end day, so not drawn: ${andWords(undated)}.`}</p> : null}
         </section>
       ) : null}{" "}
       <section id="now" className="mt-10 scroll-mt-24" aria-labelledby="now-title">
@@ -401,7 +396,7 @@ export default async function TpsPage() {
                     {" · "}
                     {o.court}
                     {" · "}
-                    {listed(o.countries.map((c) => c.name))}
+                    {andWords(o.countries.map((c) => c.name))}
                   </p>{" "}
                   <p className="mt-1 text-base leading-relaxed">
                     {o.words ? <KeepWhole>{`“${o.words}”`}</KeepWhole> : <KeepWhole>{"USCIS's page for each country cites it beside the day TPS ended there."}</KeepWhole>}
@@ -466,7 +461,7 @@ export default async function TpsPage() {
           )}{" "}
           {eadTimes.length > 0 ? (
             <p>
-              <KeepWhole>{`USCIS's posted time for a TPS work permit (I-765): ${listed(eadTimes)}, posted ${day(posted!.published)}.`}</KeepWhole>
+              <KeepWhole>{`USCIS's posted time for a TPS work permit (I-765): ${andWords(eadTimes)}, posted ${day(posted!.published)}.`}</KeepWhole>
             </p>
           ) : null}{" "}
           {/* A bill, and said to be one. Read on congress.gov December 22, 2026. */}

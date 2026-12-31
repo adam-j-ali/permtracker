@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
 
 import { Gauge } from "@/components/data/Gauge";
 import { RingFigure } from "@/components/data/RingChart";
@@ -28,6 +27,8 @@ import { checkStemCip, STEM_LIST } from "@convex/lib/stemCipList";
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
+import { longDayOf } from "@convex/lib/months";
+import { CalculatorNote } from "@/components/tools/CalculatorNote";
 
 const STEM_CHOICES = [
   { value: "no", label: "No: post-completion OPT" },
@@ -42,18 +43,8 @@ const STEM_CHOICES = [
  */
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const long = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 const INPUT =
   "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-
-function Note({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-4 flex items-start gap-2 bg-tint p-3 text-sm border-2 border-border">
-      <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {children}
-    </p>
-  );
-}
 
 export function CapGapPart() {
   const ids = { opt: useId(), start: useId(), filed: useId(), approved: useId() };
@@ -108,14 +99,14 @@ export function CapGapPart() {
       />{" "}
       {r ? (
         <div className="mt-4">
-          {!r.gap ? <Note><KeepWhole>{CAP_GAP_NOTES.noGap}</KeepWhole></Note> : null}
+          {!r.gap ? <CalculatorNote><KeepWhole>{CAP_GAP_NOTES.noGap}</KeepWhole></CalculatorNote> : null}
           {!r.optValidAtFiling ? (
-            <Note>
+            <CalculatorNote>
               <KeepWhole>{CAP_GAP_NOTES.optEnded}</KeepWhole>
-            </Note>
+            </CalculatorNote>
           ) : null}
           <p className="mt-4 text-base leading-relaxed">
-            For the fiscal year {r.fiscalYear} cap, the extension runs until <strong>{long(r.until)}</strong>
+            For the fiscal year {r.fiscalYear} cap, the extension runs until <strong>{longDayOf(r.until)}</strong>
             {r.byApproval
               ? ", the approved petition's start date, which comes before April 1."
               : " while the petition is pending. Once it's approved, it runs until the approved start date if that's earlier."}{" "}
@@ -173,7 +164,7 @@ function DaysFigure({
               <strong>Over the limit</strong> by {formatInt(r.used - r.limit)} {r.used - r.limit === 1 ? "day" : "days"}
               {r.firstDayOver ? (
                 <>
-                  , since <strong>{long(r.firstDayOver)}</strong>.
+                  , since <strong>{longDayOf(r.firstDayOver)}</strong>.
                 </>
               ) : (
                 "."
@@ -184,7 +175,7 @@ function DaysFigure({
               <span className="font-heading text-3xl font-bold tabular-nums">{formatInt(r.left)}</span> {r.left === 1 ? "day" : "days"} left
               {r.lastDay ? (
                 <>
-                  . Without work from here on, day {formatInt(r.limit)} is <strong>{long(r.lastDay)}</strong>.
+                  . Without work from here on, day {formatInt(r.limit)} is <strong>{longDayOf(r.lastDay)}</strong>.
                 </>
               ) : (
                 "."
@@ -294,7 +285,7 @@ export function OptJobDaysPart() {
           </Button>
         ) : null}
       </fieldset>{" "}
-      {backwards >= 0 ? <Note>Job {backwards + 1} ends before it starts. Check its dates.</Note> : null}{" "}
+      {backwards >= 0 ? <CalculatorNote>Job {backwards + 1} ends before it starts. Check its dates.</CalculatorNote> : null}{" "}
       <div aria-live="polite">
         <DaysFigure r={r} emptyHint="Enter the OPT start date" />
       </div>{" "}
@@ -361,7 +352,7 @@ export function OptDaysPart() {
           <p className="mt-1 text-sm text-muted-foreground">The first day of a stretch going on now.</p>
         </div>
       </div>{" "}
-      {bad ? <Note>Days must be a whole number from 0 to 400.</Note> : null}{" "}
+      {bad ? <CalculatorNote>Days must be a whole number from 0 to 400.</CalculatorNote> : null}{" "}
       <DaysFigure r={r} emptyHint="Enter the days used" />{" "}
       {r ? (
         <div className="mt-4">
@@ -423,7 +414,7 @@ export function StemListPart() {
             </p>
           </div>
         ) : r.kind === "invalid" ? (
-          <Note>A CIP code is six digits with a dot after the second, such as 11.0701.</Note>
+          <CalculatorNote>A CIP code is six digits with a dot after the second, such as 11.0701.</CalculatorNote>
         ) : null}
       </div>{" "}
       {r.kind === "listed" || r.kind === "not-listed" ? (
@@ -432,7 +423,7 @@ export function StemListPart() {
           <NewTabLink href={STEM_LIST.file} inline>
             DHS&apos;s list
           </NewTabLink>{" "}
-          dated {long(STEM_LIST.lastUpdated)}, read on {long(STEM_LIST.read)}.
+          dated {longDayOf(STEM_LIST.lastUpdated)}, read on {longDayOf(STEM_LIST.read)}.
         </p>
       ) : null}{" "}
       <div className="mt-4">
@@ -454,10 +445,10 @@ function reportName(r: StemOptReport): string {
 }
 
 function reportFrom(r: StemOptReport): string {
-  if (r.kind === "validation") return `Reporting date ${long(r.from)}. Due within 10 business days.`;
+  if (r.kind === "validation") return `Reporting date ${longDayOf(r.from)}. Due within 10 business days.`;
   return r.month === 12
-    ? `Covers the first 12 months, through ${long(r.from)}. Due 10 days after.`
-    : `Covers the training through its last day, ${long(r.from)}. Due 10 days after.`;
+    ? `Covers the first 12 months, through ${longDayOf(r.from)}. Due 10 days after.`
+    : `Covers the training through its last day, ${longDayOf(r.from)}. Due 10 days after.`;
 }
 
 /** The STEM OPT reports' due days from the extension's start and end: stemOptReports in `@/lib/perm`. */
@@ -491,15 +482,15 @@ export function StemReportsPart() {
           <p id={ids.endHint} className="mt-1 text-sm text-muted-foreground">The card&apos;s end date, about 24 months later.</p>
         </div>
       </div>{" "}
-      {backwards ? <Note>The end date comes before the start. Check the dates.</Note> : null}{" "}
-      {r?.longerThan24Months ? <Note>These dates are more than 24 months apart, and a STEM extension runs 24. Check the card.</Note> : null}{" "}
+      {backwards ? <CalculatorNote>The end date comes before the start. Check the dates.</CalculatorNote> : null}{" "}
+      {r?.longerThan24Months ? <CalculatorNote>These dates are more than 24 months apart, and a STEM extension runs 24. Check the card.</CalculatorNote> : null}{" "}
       <div aria-live="polite">
         {r ? (
           <div className="mt-5 border-t-2 border-border pt-4">
             {next ? (
               <p className="text-lg leading-relaxed">
                 Next: the <KeepWhole>{reportName(next).replace(/^\w/, (c) => c.toLowerCase())}</KeepWhole>, due by{" "}
-                <strong>{long(next.dueBy)}</strong>.
+                <strong>{longDayOf(next.dueBy)}</strong>.
               </p>
             ) : (
               <p className="text-lg leading-relaxed">Every report&apos;s due date has passed.</p>
@@ -519,7 +510,7 @@ export function StemReportsPart() {
                       <p className="text-sm text-muted-foreground">{reportFrom(x)}</p>
                     </div>{" "}
                     <p className="tabular-nums sm:text-right">
-                      <span className={cn("font-bold", passed && "text-muted-foreground")}>{long(x.dueBy)}</span>
+                      <span className={cn("font-bold", passed && "text-muted-foreground")}>{longDayOf(x.dueBy)}</span>
                       {passed ? <span className="block text-sm text-muted-foreground">Passed</span> : null}
                     </p>
                   </li>
@@ -622,7 +613,7 @@ export function CptPart() {
           </Button>
         ) : null}
       </fieldset>{" "}
-      {backwards >= 0 ? <Note>CPT {backwards + 1} ends before it starts. Check its dates.</Note> : null}{" "}
+      {backwards >= 0 ? <CalculatorNote>CPT {backwards + 1} ends before it starts. Check its dates.</CalculatorNote> : null}{" "}
       <div aria-live="polite">
         <LimitGauge name="Full-time CPT days" count={r ? { used: r.fullTimeDays, limit: CPT_ONE_YEAR_DAYS, full: r.reachesOneYear } : null} emptyHint="Enter a CPT authorization's dates">
           {r ? (
@@ -631,7 +622,7 @@ export function CptPart() {
                 <>
                   <Verdict direction="bad">A year reached</Verdict>{" "}
                   <p className="mt-2">
-                    Full-time CPT reached a year on <strong>{long(r.yearReachedOn)}</strong>. One year or more of it ends
+                    Full-time CPT reached a year on <strong>{longDayOf(r.yearReachedOn)}</strong>. One year or more of it ends
                     eligibility for post-completion OPT at this degree level.
                   </p>
                 </>

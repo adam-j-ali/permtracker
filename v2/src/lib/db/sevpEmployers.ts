@@ -5,6 +5,7 @@ import { cache } from "react";
 import { one, rows } from "./client";
 import { tableColumns } from "./tableColumns";
 import { softFail } from "@/lib/softRead";
+import { blankableNumber } from "@convex/lib/readValues";
 
 /**
  * ICE's top-200 OPT and CPT employer lists, as scripts/ingest_sevp_top_employers.py
@@ -30,8 +31,6 @@ export interface SevpList {
   asPrinted: string[];
 }
 
-const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
-
 export const getSevpLists = cache(async (): Promise<SevpList[]> => {
   if (!(await tableColumns("sevp_top_employers")).has("year")) return [];
   const [data, doc] = await Promise.all([
@@ -56,9 +55,9 @@ export const getSevpLists = cache(async (): Promise<SevpList[]> => {
       rank: Number(r.rank),
       employer: String(r.employer),
       total: Number(r.total),
-      opt: num(r.opt),
-      stemOpt: num(r.stem_opt),
-      cpt: num(r.cpt),
+      opt: blankableNumber(r.opt),
+      stemOpt: blankableNumber(r.stem_opt),
+      cpt: blankableNumber(r.cpt),
     });
   }
   return [...out.values()];

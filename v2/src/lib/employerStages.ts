@@ -19,6 +19,8 @@
 import { formatDays, formatInt } from "../../convex/lib/format";
 import { longDate as formatLongDate, monthYear } from "../../convex/lib/months";
 import { daysBetween, MS_PER_DAY } from "../../convex/lib/time";
+import { isNonNegativeInt } from "@convex/lib/readValues";
+import { andWords } from "@convex/lib/format";
 
 export const QUEUE_STATUS = "ANALYST REVIEW";
 export const HOLD_STATUS = "APPLICATION ON HOLD";
@@ -111,10 +113,10 @@ function readBehind(v: unknown): BehindMonths | null {
   const row = (x: unknown): x is BehindRow => {
     const r = x as Record<string, unknown> | null;
     return typeof r === "object" && r !== null && typeof r.name === "string" && (r.slug === null || typeof r.slug === "string") &&
-      isInt(r.filed) && isInt(r.waiting) && r.waiting <= r.filed && typeof r.expected === "number" && r.expected >= 0;
+      isNonNegativeInt(r.filed) && isNonNegativeInt(r.waiting) && r.waiting <= r.filed && typeof r.expected === "number" && r.expected >= 0;
   };
   if (typeof b.front !== "string" || !MONTH.test(b.front) || typeof b.from !== "string" || !MONTH.test(b.from)) return null;
-  if (!isInt(b.filed) || !isInt(b.waiting) || !Array.isArray(b.employers) || !b.employers.every(row)) return null;
+  if (!isNonNegativeInt(b.filed) || !isNonNegativeInt(b.waiting) || !Array.isArray(b.employers) || !b.employers.every(row)) return null;
   return { front: b.front, from: b.from, filed: b.filed, waiting: b.waiting, employers: b.employers };
 }
 
@@ -139,10 +141,9 @@ export interface EmployerStagesDoc {
   behind: BehindMonths | null;
 }
 
-const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const isIso = (v: unknown): v is string => typeof v === "string" && ISO.test(v);
-const optInt = (v: unknown) => v === undefined || isInt(v);
+const optInt = (v: unknown) => v === undefined || isNonNegativeInt(v);
 
 function isRow(v: unknown): v is EmployerStageRow {
   if (typeof v !== "object" || v === null) return false;
@@ -150,12 +151,12 @@ function isRow(v: unknown): v is EmployerStageRow {
   return (
     typeof r.name === "string" &&
     (r.slug === null || typeof r.slug === "string") &&
-    isInt(r.pending) &&
-    isInt(r.review) &&
+    isNonNegativeInt(r.pending) &&
+    isNonNegativeInt(r.review) &&
     typeof r.share === "number" &&
     typeof r.byStatus === "object" &&
     r.byStatus !== null &&
-    Object.values(r.byStatus as Record<string, unknown>).every(isInt) &&
+    Object.values(r.byStatus as Record<string, unknown>).every(isNonNegativeInt) &&
     (r.holdSince === undefined || r.holdSince === null || isIso(r.holdSince)) &&
     (r.lastCertified === undefined || isIso(r.lastCertified)) &&
     optInt(r.holdSinceCases) &&
@@ -174,7 +175,7 @@ function isMove(v: unknown): v is HoldMove {
     (m.slug === null || typeof m.slug === "string") &&
     (m.dir === "on" || m.dir === "off") &&
     typeof m.to === "string" &&
-    isInt(m.n) &&
+    isNonNegativeInt(m.n) &&
     isWorked(m.worked)
   );
 }
@@ -213,7 +214,7 @@ function isDecision(v: unknown): v is DecisionMove {
     (m.slug === null || typeof m.slug === "string") &&
     typeof m.to === "string" &&
     DECISIONS.has(m.to) &&
-    isInt(m.n) &&
+    isNonNegativeInt(m.n) &&
     isWorked(m.worked)
   );
 }
@@ -231,11 +232,11 @@ export function parseEmployerStagesDoc(json: string, computedAt: number, now: nu
   const d = parsed as Record<string, unknown>;
   if (
     !isIso(d.asOf) ||
-    !isInt(d.pendingTotal) ||
+    !isNonNegativeInt(d.pendingTotal) ||
     typeof d.nationwide !== "object" ||
     d.nationwide === null ||
-    !Object.values(d.nationwide as Record<string, unknown>).every(isInt) ||
-    !isInt(d.minPending) ||
+    !Object.values(d.nationwide as Record<string, unknown>).every(isNonNegativeInt) ||
+    !isNonNegativeInt(d.minPending) ||
     !Array.isArray(d.employers) ||
     !d.employers.every(isRow)
   ) {
@@ -578,9 +579,6 @@ export function movesByDay(moves: readonly HoldMove[]): HoldDay[] {
     .map(([date, ms]) => ({ date, moves: [...ms].sort((a, b) => b.n - a.n) }));
 }
 
-const listWords = (xs: string[]) =>
-  xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
-
 /**
  * A day's moves as one or two plain sentences: the holds first, then the
  * releases, each naming DOL as the one acting, with no reason (DOL gives none).
@@ -592,7 +590,7 @@ export function dayHoldSentence(day: HoldDay): string {
   if (on.length === 1) {
     out.push(`DOL put ${formatInt(on[0]!.n)} PERM cases at ${on[0]!.name} on hold.`);
   } else if (on.length > 1) {
-    out.push(`DOL put PERM cases on hold at ${listWords(on.map((m) => `${m.name} (${formatInt(m.n)})`))}.`);
+    out.push(`DOL put PERM cases on hold at ${andWords(on.map((m) => `${m.name} (${formatInt(m.n)})`))}.`);
   }
   off.forEach((m, i) => {
     const lead = i === 0 && on.length === 0 ? "DOL took" : "It took";

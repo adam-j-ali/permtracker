@@ -4,6 +4,7 @@ import { shownApprovalRate, shownMedian } from "@/lib/entityPayload";
 import { ANY, finderSql, type FinderFilters } from "../sponsorFinder";
 import { one, rows } from "./client";
 import { occupationChoices, type OccupationChoice } from "./nameSuggest";
+import { textOrNull, blankableNumber } from "@convex/lib/readValues";
 
 /**
  * The sponsor finder's reads: the job a reader typed, then a count and one
@@ -64,9 +65,6 @@ export interface FinderRow {
   medianDays: number | null;
 }
 
-const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
-const str = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
-
 export async function findSponsors(f: FinderFilters, soc: string): Promise<{ total: number; rows: FinderRow[] } | null> {
   const q = finderSql(f, soc);
   try {
@@ -81,21 +79,21 @@ export async function findSponsors(f: FinderFilters, soc: string): Promise<{ tot
         return {
           slug: String(r.slug),
           name: String(r.name),
-          state: str(r.state === ANY ? r.home_state : r.state),
-          sector: str(r.sector_label),
+          state: textOrNull(r.state === ANY ? r.home_state : r.state),
+          sector: textOrNull(r.sector_label),
           capExempt: Number(r.cap_exempt) === 1,
           debarred: Number(r.debarred) === 1,
           liveOnly: Number(r.live_only) === 1,
           recent: Number(r.perm_recent ?? 0),
           waiting: Number(r.pending_now ?? 0),
-          latestFiled: str(r.latest_filed),
+          latestFiled: textOrNull(r.latest_filed),
           lca24m: Number(r.lca_24m ?? 0),
-          transferShare: num(r.transfer_share),
+          transferShare: blankableNumber(r.transfer_share),
           filed: Number(r.filed ?? 0),
           decided: tally.certified + tally.denied,
           rate: shownApprovalRate(tally),
-          medianWage: shownMedian(num(r.median_wage), tally),
-          medianDays: shownMedian(num(r.median_days), tally),
+          medianWage: shownMedian(blankableNumber(r.median_wage), tally),
+          medianDays: shownMedian(blankableNumber(r.median_days), tally),
         };
       }),
     };

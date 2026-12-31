@@ -40,6 +40,7 @@ import { easternDay } from "@/lib/time";
 import { flagFilingDay } from "@convex/lib/filingDay";
 import { shiftMonth } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
+import { daysEarlier } from "@convex/lib/dateValidation";
 
 /**
  * The automatic scorecard: record a day's predictions, grade the ones DOL has
@@ -229,12 +230,6 @@ async function insertPredictions(recordedOn: string, preds: NewPrediction[]): Pr
   return written;
 }
 
-const dayBefore = (day: string, n: number): string => {
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - n);
-  return d.toISOString().slice(0, 10);
-};
-
 /**
  * Today's H-2A, H-2B and CW-1 predictions: pending applications filed in the
  * last SEASONAL_RECENT_DAYS and never recorded, dated by `timingView` with the
@@ -245,7 +240,7 @@ const dayBefore = (day: string, n: number): string => {
 export async function predictSeasonal(recordedOn: string): Promise<NewPrediction[]> {
   const timing = await getSeasonalTiming().catch(softFail("predictions.getSeasonalTiming", null));
   if (!timing) return [];
-  const since = dayBefore(recordedOn, SEASONAL_RECENT_DAYS);
+  const since = daysEarlier(recordedOn, SEASONAL_RECENT_DAYS);
   type Picked = { case_number: string; submitted_date: string | null; filing_date: string | null };
   const picked: { case_number: string; filed: string | null; countedFrom: string | null }[] = [];
   for (const prefix of SEASONAL_FORMS) {

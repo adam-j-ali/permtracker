@@ -2,12 +2,12 @@
 
 import { yearAhead, yearSpeed, type N400Line, type PastAnswer } from "@/lib/n400Line";
 import { formatInt } from "@/lib/format";
-import { andList } from "@/lib/describe";
 import type { OfficeWait } from "@/lib/n400Offices";
 import type { FigureSpec } from "@/lib/shareSpecs";
 import { fieldOfficeName, officeByCode } from "@/lib/uscisOffices";
 import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { monthIndex, monthYear } from "@convex/lib/months";
+import { andWords } from "@convex/lib/format";
 
 /** Past this share decided, the reader's question isn't when: it's why theirs is still open. */
 const NEARLY_ALL = 0.85;
@@ -111,7 +111,7 @@ export function waitsWords(waits: readonly OfficeWait[], filed: string): string 
   if (!shortest || !longest || shortest.months === longest.months) return null;
   const at = (months: number) => {
     const level = waits.filter((w) => w.months === months);
-    return `in about ${monthsPhrase(months)} ${level.length > FEW_TIED ? `at ${level.length} offices` : `in ${andList(level.map((w) => shortPlace(w.code)))}`}`;
+    return `in about ${monthsPhrase(months)} ${level.length > FEW_TIED ? `at ${level.length} offices` : `in ${andWords(level.map((w) => shortPlace(w.code)))}`}`;
   };
   return `Of the people who filed in ${month(filed)}, half are decided ${at(shortest.months)}, the shortest wait of ${waits.length} field offices, and ${at(longest.months)}, the longest, if each office keeps its speed of the last 12 months.`;
 }

@@ -43,6 +43,7 @@ import { SITE_URL } from "./links";
 import { easternDay } from "./time";
 import { sharedSecretOk } from "../watchedCases";
 import { TELEGRAM_ON } from "../../src/lib/alertChannels";
+import { toBase64Url, sha256Hex } from "./bytes";
 
 /** The largest update this site reads: a text message is a few hundred bytes. */
 const WEBHOOK_BODY_MAX = 64 * 1024;
@@ -60,15 +61,10 @@ const LINK_ROUTES: { path: string; kind: TelegramKind; fields: Record<string, nu
 
 const NOT_READY = "Telegram alerts aren't ready right now. Email alerts work today.";
 
-async function sha256Hex(input: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 /** 32 characters of base64url from 24 random bytes: Telegram's start parameter allows A-Z, a-z, 0-9, _ and -. */
 function newCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return toBase64Url(bytes);
 }
 
 type Ask =

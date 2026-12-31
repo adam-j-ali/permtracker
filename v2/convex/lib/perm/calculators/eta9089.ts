@@ -1,10 +1,10 @@
 import { max } from 'date-fns';
-import { addDaysUTC } from '../dates';
 import {
   FILING_WINDOW_WAIT_DAYS,
   FILING_WINDOW_CLOSE_DAYS,
   ETA9089_EXPIRATION_DAYS,
 } from '../constants';
+import { addDaysUTC } from '../dates/dateUtils';
 
 /**
  * Filing window for ETA 9089 application.

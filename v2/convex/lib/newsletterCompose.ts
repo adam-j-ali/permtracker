@@ -13,7 +13,7 @@
  */
 import { SITE_URL } from "./links";
 import { formatInt } from "./format";
-import { MONTH_NAMES, shiftMonth, shortDate } from "./months";
+import { MONTH_NAMES, shiftMonth, shortDate, monthLabel } from "./months";
 import type { RuleStepKind } from "./ruleSteps";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { programOf } from "../../src/lib/flagCaseNumber";
@@ -290,11 +290,6 @@ export const SIGNUP_URL = `${SITE_URL}/signup`;
 /** The live lookup for one case number, on the public site. */
 export function caseLookupUrl(caseNumber: string): string {
   return `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
-}
-
-export function monthLabel(ym: string): string {
-  const n = Number(ym.slice(5, 7));
-  return `${MONTH_NAMES[n - 1] ?? ym} ${ym.slice(0, 4)}`;
 }
 
 export function dateLabel(iso: string): string {

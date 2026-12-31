@@ -3,8 +3,9 @@
  * window calculateFilingWindow gives for it. Pure, so the server's render and the browser's
  * first render say the same thing.
  */
-import { addDaysUTC, calculateFilingWindow } from "@/lib/perm";
+import { calculateFilingWindow } from "@/lib/perm";
 import { monthDay, shortDate } from "@convex/lib/months";
+import { addDaysUTC } from "@convex/lib/perm/dates/dateUtils";
 
 export interface FilingWindowReading {
   /** The last recruitment step, ISO. */

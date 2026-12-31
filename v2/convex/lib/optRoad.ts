@@ -37,6 +37,8 @@ import { calculateCapGap, optUnemploymentFromJobs, STEM_OPT_UNEMPLOYMENT_DAYS, t
 import { isOptDeadlineType, isStemOpt, optDaysBefore, optJobsOf, type OptFacts } from "./perm/deadlines/optDeadlines";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import { dayFromNumber, dayNumber } from "./time";
+import { isoDayOrNull } from "./dateValidation";
+import { plainCountWords } from "./format";
 
 export { isStemOpt, optDaysBefore } from "./perm/deadlines/optDeadlines";
 
@@ -47,7 +49,6 @@ export const H1B_LOTTERY_PAGE = "/h1b-lottery-odds";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const get = (c: OptFacts, field: string): unknown => (c as Record<string, unknown>)[field];
-const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
 
 /**
  * Whether this deployment may remind about an OPT case's days ahead (perm/deadlines/optDeadlines.ts) and send them to a
@@ -84,9 +85,9 @@ export interface OptClock extends OptJobDaysResult {
  * with a day that isn't real.
  */
 export function optClock(c: OptFacts, today: string): OptClock | null {
-  const start = dayOf(get(c, "optStartDate"));
+  const start = isoDayOrNull(get(c, "optStartDate"));
   if (!start || !DAY.test(today)) return null;
-  const end = dayOf(get(c, "optEndDate"));
+  const end = isoDayOrNull(get(c, "optEndDate"));
   const stem = isStemOpt(c);
   const before = optDaysBefore(c);
   try {
@@ -111,9 +112,9 @@ export function optClock(c: OptFacts, today: string): OptClock | null {
  * the STEM extension starts. Null when there's no such case, so the number is typed instead.
  */
 export function firstOptDays<T extends OptFacts>(stem: OptFacts, others: readonly T[]): { used: number; from: T } | null {
-  const starts = dayOf(get(stem, "optStartDate"));
+  const starts = isoDayOrNull(get(stem, "optStartDate"));
   if (!isStemOpt(stem) || !starts) return null;
-  const from = others.find((o) => get(o, "caseBasis") === "opt" && !isStemOpt(o) && !dayOf(get(o, "optDenialDate")) && (dayOf(get(o, "optStartDate")) ?? starts) < starts);
+  const from = others.find((o) => get(o, "caseBasis") === "opt" && !isStemOpt(o) && !isoDayOrNull(get(o, "optDenialDate")) && (isoDayOrNull(get(o, "optStartDate")) ?? starts) < starts);
   const k = from ? optClock(from, dayFromNumber(dayNumber(starts) - 1)) : null;
   return from && k ? { used: Math.min(k.used, STEM_OPT_UNEMPLOYMENT_DAYS), from } : null;
 }
@@ -133,12 +134,12 @@ export interface CapGap {
  * last day for a start after it, isn't denied, and the day it carries on to hasn't passed.
  */
 export function capGapOf(opt: OptFacts, visa: OptFacts | null | undefined, today: string): CapGap | null {
-  if (!visa || get(opt, "caseBasis") !== "opt" || dayOf(get(opt, "optDenialDate")) || dayOf(get(visa, "h1bDenialDate"))) return null;
-  const optEnds = dayOf(get(opt, "optEndDate"));
-  const filed = dayOf(get(visa, "h1bFilingDate"));
-  const starts = dayOf(get(visa, "h1bStartDate"));
+  if (!visa || get(opt, "caseBasis") !== "opt" || isoDayOrNull(get(opt, "optDenialDate")) || isoDayOrNull(get(visa, "h1bDenialDate"))) return null;
+  const optEnds = isoDayOrNull(get(opt, "optEndDate"));
+  const filed = isoDayOrNull(get(visa, "h1bFilingDate"));
+  const starts = isoDayOrNull(get(visa, "h1bStartDate"));
   if (!optEnds || !filed || !starts) return null;
-  const approved = !!dayOf(get(visa, "h1bApprovalDate"));
+  const approved = !!isoDayOrNull(get(visa, "h1bApprovalDate"));
   try {
     const r = calculateCapGap({ requestedStart: starts, ...(approved ? { approvedStart: starts } : {}), filed, optEnds });
     // April 1 already gone by when the OPT ends carries nothing on.
@@ -161,13 +162,10 @@ export function capGapLines(g: CapGap, day: (iso: string) => string): string[] {
 /** The same for the Monday email, in one sentence, from the OPT's first day. */
 export function capGapWeekLines(opt: OptFacts, visa: OptFacts | null | undefined, today: string, day: (iso: string) => string): string[] {
   const g = capGapOf(opt, visa, today);
-  const start = dayOf(get(opt, "optStartDate"));
+  const start = isoDayOrNull(get(opt, "optStartDate"));
   if (!g || (start && today < start)) return [];
   return [`If your H-1B petition asked to change your status, the cap-gap carries your OPT to ${day(g.until)}${g.approved ? ", the day your H-1B starts" : ", or to the day your H-1B starts if that's sooner"}.`];
 }
-
-/** "1 day", "12 days". */
-const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /**
  * What the clock says, in sentences, for the case page and the home: how many unemployment days are used and left, the
@@ -182,14 +180,14 @@ export function optClockLines(c: OptFacts, today: string, day: (iso: string) => 
   if (today < k.start) {
     out.push(`Your OPT starts ${day(k.start)}. From then, every day without a job counts: ${k.limit} are allowed${k.stem ? " in all" : ""}.`);
   } else if (k.over) {
-    out.push(`You've used ${days(k.used)} without a job, past the ${k.limit} the rule allows. Talk to your designated school official (DSO) now.`);
+    out.push(`You've used ${plainCountWords(k.used, "day")} without a job, past the ${k.limit} the rule allows. Talk to your designated school official (DSO) now.`);
   } else if (ended) {
-    out.push(k.partial ? `You used ${days(k.used)} without a job on your STEM extension.` : `You used ${k.used} of your ${k.limit} unemployment days.`);
+    out.push(k.partial ? `You used ${plainCountWords(k.used, "day")} without a job on your STEM extension.` : `You used ${k.used} of your ${k.limit} unemployment days.`);
   } else if (k.partial) {
-    out.push(`You've used ${days(k.used)} without a job on your STEM extension, so at most ${days(k.left)} are left of the 150.`);
+    out.push(`You've used ${plainCountWords(k.used, "day")} without a job on your STEM extension, so at most ${plainCountWords(k.left, "day")} are left of the 150.`);
     out.push("Add the days you used on post-completion OPT: they count toward the 150.");
   } else {
-    out.push(`You've used ${k.used} of your ${k.limit} unemployment days, so ${days(k.left)} ${k.left === 1 ? "is" : "are"} left.`);
+    out.push(`You've used ${k.used} of your ${k.limit} unemployment days, so ${plainCountWords(k.left, "day")} ${k.left === 1 ? "is" : "are"} left.`);
   }
   if (!ended && k.lastDay && !k.partial) out.push(`Without a job from today, you reach ${k.limit} on ${day(k.lastDay)}.`);
   if (k.end) out.push(ended ? `Your OPT ended ${day(k.end)}.` : `Your OPT ends ${day(k.end)}.`);
@@ -208,6 +206,6 @@ export function optWeekLines(c: OptFacts, today: string, day: (iso: string) => s
     const ahead = dayNumber(k.start) - dayNumber(today);
     return ahead <= WEEK_NOTE_LEAD_DAYS ? [`Your OPT starts ${day(k.start)}.`] : [];
   }
-  const used = k.partial ? `${days(k.used)} without a job on your STEM extension, at most ${days(k.left)} left` : `${k.used} of your ${k.limit} unemployment days used, ${days(k.left)} left`;
+  const used = k.partial ? `${plainCountWords(k.used, "day")} without a job on your STEM extension, at most ${plainCountWords(k.left, "day")} left` : `${k.used} of your ${k.limit} unemployment days used, ${plainCountWords(k.left, "day")} left`;
   return [`${used.charAt(0).toUpperCase()}${used.slice(1)}.${k.end ? ` Your OPT ends ${day(k.end)}.` : ""}`];
 }

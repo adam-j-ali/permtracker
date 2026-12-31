@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * SAM.gov exclusions matched to a PERM sponsor's page (scripts/ingest_sam_exclusions.py writes `sam_exclusions`).
@@ -26,7 +27,6 @@ export interface SamExclusion {
 }
 
 type Row = Record<string, string | number | null>;
-const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
 
 /** A sponsor page's exclusions, newest first. [] for none or before the table's first load; any other failure throws. */
 export const samExclusionsForSlug = cache(async (slug: string): Promise<SamExclusion[]> => {
@@ -38,13 +38,13 @@ export const samExclusionsForSlug = cache(async (slug: string): Promise<SamExclu
     );
     return got.map((r) => ({
       name: String(r.name ?? ""),
-      city: s(r.city),
-      state: s(r.state),
+      city: textOrNull(r.city),
+      state: textOrNull(r.state),
       classification: String(r.classification ?? ""),
-      agency: s(r.agency),
-      kind: s(r.kind),
-      active: s(r.active),
-      ends: s(r.ends),
+      agency: textOrNull(r.agency),
+      kind: textOrNull(r.kind),
+      active: textOrNull(r.active),
+      ends: textOrNull(r.ends),
       indefinite: Number(r.indefinite ?? 0) === 1,
     }));
   } catch (e) {

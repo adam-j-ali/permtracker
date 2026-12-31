@@ -1,6 +1,7 @@
 import "server-only";
 
 import { rows } from "./client";
+import { textOrNull } from "@convex/lib/readValues";
 
 /** Numbers one statement asks about: well under SQLite's bound-parameter limit. */
 const CHUNK = 500;
@@ -54,8 +55,6 @@ export interface CaseCitingPwd {
   day: string | null;
 }
 
-const text = (v: unknown) => (v == null || v === "" ? null : String(v));
-
 /**
  * The LCAs and seasonal applications that cite this wage request, newest first, CITING_LIMIT of each: one keyed read
  * of each table on its partial index (idx_lca_cases_pw_case, idx_seasonal_postings_pwd, built Nov 21 2026; rows
@@ -78,15 +77,15 @@ export async function casesCitingPwd(pwdNumber: string): Promise<CaseCitingPwd[]
   ]);
   const out: CaseCitingPwd[] = [];
   for (const r of lcas) {
-    const caseNumber = text(r.case_number);
+    const caseNumber = textOrNull(r.case_number);
     if (caseNumber) {
-      out.push({ caseNumber, kind: "lca", program: text(r.visa_class), employerName: text(r.employer_name), status: text(r.case_status), day: text(r.decision_date)?.slice(0, 10) ?? null });
+      out.push({ caseNumber, kind: "lca", program: textOrNull(r.visa_class), employerName: textOrNull(r.employer_name), status: textOrNull(r.case_status), day: textOrNull(r.decision_date)?.slice(0, 10) ?? null });
     }
   }
   for (const r of seasonal) {
-    const caseNumber = text(r.case_number);
+    const caseNumber = textOrNull(r.case_number);
     if (caseNumber) {
-      out.push({ caseNumber, kind: "seasonal", program: text(r.visa), employerName: text(r.employer_name), status: null, day: text(r.accepted_date)?.slice(0, 10) ?? null });
+      out.push({ caseNumber, kind: "seasonal", program: textOrNull(r.visa), employerName: textOrNull(r.employer_name), status: null, day: textOrNull(r.accepted_date)?.slice(0, 10) ?? null });
     }
   }
   return out;

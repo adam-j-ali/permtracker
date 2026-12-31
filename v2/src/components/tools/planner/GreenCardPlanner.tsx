@@ -10,7 +10,6 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useUrlPatch, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import type { BulletinCheck } from "@/lib/bulletinCheck";
-import { cutoffLabel } from "@/lib/bulletinNext";
 import type { PlanReading } from "@/lib/db/planFigures";
 import { buildPlan, type OwnCosts, type Plan, type PlanInput, type Span } from "@/lib/perm";
 import { PLAN_QUEUE_FROM, planQueryHref, type PlanAnswer, type PlanQuery } from "@/lib/planQuery";
@@ -28,6 +27,7 @@ import { LENGTH_UNIT, type LengthKey } from "./format";
 import { DEFAULT_FEES, PlanCosts, type FeeChoices } from "./PlanCosts";
 import { PlanTimeline } from "./PlanTimeline";
 import { planPatch, reachedMilestone, readPlanUrl } from "./planUrl";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 
 /** How long the planner waits after the last keystroke before asking the queues. */
 const ASK_AFTER_MS = 400;

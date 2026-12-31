@@ -28,7 +28,8 @@ import {
   type LineCells,
   type PackedLine,
 } from "@/lib/bulletinLineHistory";
-import { bulletinMonthLabel, CATEGORY_LABEL, COUNTRY_LABEL, cutoffLabel } from "@/lib/bulletinNext";
+import { bulletinMonthLabel, CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import { spanWords } from "@/lib/dolFormat";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { dataFetch } from "@/lib/net/dataFetch";

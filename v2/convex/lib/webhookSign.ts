@@ -19,6 +19,8 @@
  * Pure, no Convex imports: the delivery action, the SDKs and the tests use it.
  */
 
+import { fromBase64, toBase64 } from "./bytes";
+
 export const WEBHOOK_SECRET_PREFIX = "whsec_";
 
 /**
@@ -68,19 +70,6 @@ export type BlockNewsKind = (typeof BLOCK_NEWS_KINDS)[number];
 export function normaliseEvents(asked: readonly string[]): WebhookEvent[] {
   const want = new Set(asked);
   return WEBHOOK_EVENTS.filter((e) => want.has(e));
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s);
-}
-
-function fromBase64(text: string): Uint8Array {
-  const bin = atob(text);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
 }
 
 /** A new secret: whsec_ plus 32 random bytes in base64. `randomBytes` is crypto.getRandomValues in production. */

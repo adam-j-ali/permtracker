@@ -29,9 +29,10 @@ import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull } fro
 import { SITE_URL } from "./lib/links";
 import { APPLICANTS_PER_CASE_MAX } from "./lib/perm/recruitment/applicantReport";
 import { sharedRecruitmentRecord } from "./lib/perm/recruitment/sharedRecord";
-import { hashShareToken, isShareToken, newShareToken, SHARE_RECRUITMENT_PATH, SHARE_TOKEN_HASH_RE } from "./lib/shareToken";
+import { isShareToken, newShareToken, SHARE_RECRUITMENT_PATH, SHARE_TOKEN_HASH_RE } from "./lib/shareToken";
 import { easternDay } from "./lib/time";
 import { contactV, outcomeV } from "./recruitmentApplicants";
+import { sha256Hex } from "./lib/bytes";
 
 /**
  * The most rows one case's links are read in. A case holds one link at a time, live or turned off (each new link
@@ -77,7 +78,7 @@ async function linksOf(ctx: QueryCtx | MutationCtx, caseId: Id<"cases">): Promis
 /** The live link a key opens, or null. Cheap checks first: a key of the wrong shape is never hashed. */
 async function liveLink(ctx: QueryCtx | MutationCtx, token: string): Promise<Doc<"recruitmentShares"> | null> {
   if (!isShareToken(token)) return null;
-  const tokenHash = await hashShareToken(token);
+  const tokenHash = await sha256Hex(token);
   const link = await ctx.db
     .query("recruitmentShares")
     .withIndex("by_tokenHash", (q) => q.eq("tokenHash", tokenHash))
@@ -101,7 +102,7 @@ export const create = action({
     const result: { ok: true; createdAt: number } | Failure = await ctx.runMutation(internal.recruitmentShares.insertLink, {
       userId,
       caseId: args.caseId,
-      tokenHash: await hashShareToken(token),
+      tokenHash: await sha256Hex(token),
     });
     if (!result.ok) return result;
     return { ok: true, url: `${SITE_URL}${SHARE_RECRUITMENT_PATH}${token}`, createdAt: result.createdAt };

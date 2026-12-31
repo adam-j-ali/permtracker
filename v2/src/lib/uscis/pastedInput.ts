@@ -20,6 +20,7 @@ import { MAX_SOURCE, problemOf, splitAnswers, type FoundAnswer, type PasteProble
 import { withDetails, type EstimateFound } from "./pastedDetails";
 import { PASTE_OFFICE_SAVE, officesFound, savesFound } from "./pastedOffice";
 import { caseBody, scrubAccount } from "./scrub";
+import { isPlainObject } from "@convex/lib/readValues";
 
 export interface PastedLetter {
   /** The Eastern day USCIS dated it. */
@@ -82,13 +83,12 @@ export interface PasteReading {
 }
 
 const mask = (receipt: string): string => `${receipt.slice(0, 3)}••••••${receipt.slice(-4)}`;
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Whether an answer is a case's documents: a list of files, each with a type and a day, naming no case itself. */
 function documentsOf(value: unknown): unknown[] | null {
-  const list = Array.isArray(value) ? value : isObject(value) ? (Array.isArray(value.data) ? value.data : Array.isArray(value.documents) ? value.documents : null) : null;
+  const list = Array.isArray(value) ? value : isPlainObject(value) ? (Array.isArray(value.data) ? value.data : Array.isArray(value.documents) ? value.documents : null) : null;
   if (!list || list.length === 0) return null;
-  const files = list.filter((d) => isObject(d) && typeof d.type === "string" && ("createDate" in d || "contentId" in d || "sourceType" in d) && !("eventCode" in d));
+  const files = list.filter((d) => isPlainObject(d) && typeof d.type === "string" && ("createDate" in d || "contentId" in d || "sourceType" in d) && !("eventCode" in d));
   return files.length > 0 ? files : null;
 }
 

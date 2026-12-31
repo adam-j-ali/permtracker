@@ -20,6 +20,7 @@ import { foldSliceRows, sliceCounts, sumBlockMixes, type MixRow, type SliceCaseR
 
 import { one, rows } from "./client";
 import { parsedOnce } from "./parsedOnce";
+import { isoDayOrNull } from "@convex/lib/dateValidation";
 
 /**
  * The reads behind the receipt-block pages and a receipt's last status (Batch 3): the USCIS sample's figures
@@ -218,7 +219,7 @@ export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLast
         status: String(r.status),
         checked_on: String(r.checked_on),
         since_on: String(r.since_on),
-        usc_on: dayOrNull(r.usc_on),
+        usc_on: isoDayOrNull(r.usc_on),
         month: r.month ? String(r.month) : null,
       }
     : null;
@@ -248,8 +249,6 @@ export interface ReceiptVisits {
   visits: RoadVisit[];
 }
 
-const dayOrNull = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
-
 /**
  * One receipt's statuses in order, for that receipt's own lookup only (as getReceiptLastStatus): its history once that
  * has loaded, else the moves the nightly load recorded, ended by the newest status the sample holds. One status is a
@@ -271,9 +270,9 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
           got.map((r) => ({
             status: String(r.status),
             grp: String(r.grp),
-            firstSeen: dayOrNull(r.first_seen),
-            lastSeen: dayOrNull(r.last_seen),
-            uscOn: dayOrNull(r.usc_on),
+            firstSeen: isoDayOrNull(r.first_seen),
+            lastSeen: isoDayOrNull(r.last_seen),
+            uscOn: isoDayOrNull(r.usc_on),
           })),
           newest,
         ),
@@ -292,8 +291,8 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
     {
       status: String(first.from_status ?? ""),
       grp: String(first.from_grp ?? "other"),
-      firstSeen: dayOrNull(first.from_first),
-      lastSeen: dayOrNull(first.from_last),
+      firstSeen: isoDayOrNull(first.from_first),
+      lastSeen: isoDayOrNull(first.from_last),
       uscOn: null,
     },
   ];
@@ -302,8 +301,8 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
     visits.push({
       status: String(m.to_status),
       grp: String(m.to_grp),
-      firstSeen: dayOrNull(m.on_day),
-      lastSeen: next ? dayOrNull(next.from_last) : newest && newest.status === String(m.to_status) ? newest.checked_on : null,
+      firstSeen: isoDayOrNull(m.on_day),
+      lastSeen: next ? isoDayOrNull(next.from_last) : newest && newest.status === String(m.to_status) ? newest.checked_on : null,
       uscOn: null,
     });
   });
@@ -570,7 +569,7 @@ export async function getReceiptsLastStatus(receipts: readonly string[]): Promis
   const out: Record<string, ReceiptLastStatus> = {};
   for (const r of got) {
     const { receipt, ...seen } = caseRow(r);
-    out[receipt] = { ...seen, usc_on: dayOrNull(r.usc_on) };
+    out[receipt] = { ...seen, usc_on: isoDayOrNull(r.usc_on) };
   }
   return out;
 }

@@ -42,7 +42,6 @@ import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
 import { CASE_ALERT_KEY, CONFIRMATION_COOLDOWN_MS, noteRefusal, windowFor } from "./lib/alertBudgets";
@@ -65,6 +64,7 @@ import type { FollowNewsProps } from "../src/emails/FollowNews";
 import { allLinks, receiptNextSteps } from "./lib/alertNextSteps";
 import { enqueueEvent } from "./lib/webhookQueue";
 import { overSignUpLimit } from "./lib/signUpLimit";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("BlockAlerts");
 

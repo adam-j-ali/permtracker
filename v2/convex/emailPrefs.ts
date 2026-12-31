@@ -65,7 +65,6 @@ import { followScope } from "../src/lib/employerCaseMoves";
 import { groupWords } from "./lib/policyAlerts";
 import { followWords } from "./lib/postedAlerts";
 import { isWaitTarget } from "./lib/visaWaitFollows";
-import type { ReactElement } from "react";
 
 import { v } from "convex/values";
 import {
@@ -93,28 +92,6 @@ import { followStopped } from "./lib/followRow";
 import { deleteWatch, watchStateFor } from "./lib/uscisWatchStore";
 import { openMoveFrom, stopsReach } from "./lib/movedFrom";
 
-/**
- * Render the React template, or fall back to text only.
- *
- * Same shape as the alert modules: a template that fails to render must not
- * cost the reader their email. `sendEmailWithRetry` sends the `text` body
- * regardless, so an undefined `html` degrades to exactly the plain-text
- * message this email used to be.
- */
-async function renderOrTextOnly(
-  ctx: Parameters<typeof recordError>[0],
-  where: string,
-  build: () => Promise<ReactElement>,
-): Promise<string | undefined> {
-  try {
-    const { render } = await import("react-email");
-    return await render(await build());
-  } catch (error) {
-    log.error("email render failed, sending text only", { where });
-    await recordError(ctx, "action", where, error);
-    return undefined;
-  }
-}
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { removeWaiting, waitingSignups } from "./lib/waitingSignups";
@@ -130,6 +107,7 @@ import {
 import { MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("EmailPrefs");
 

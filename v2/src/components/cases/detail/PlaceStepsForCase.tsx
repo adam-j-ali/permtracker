@@ -9,7 +9,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { heldUrl, useHeldFrames } from "@/hooks/useHeldFrames";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useSavedFactUse } from "@/hooks/useSavedFactUse";
-import { formatDays, formatInt } from "@/lib/format";
+import { formatDays } from "@/lib/format";
 import { placeStepsOf } from "@/lib/formSteps";
 import { windowText } from "@/lib/reportedSummary";
 import { stepFiguresRequestOf } from "@/lib/stepFiguresRequest";
@@ -17,6 +17,7 @@ import { placeName, type PlaceStanding, type StepAt } from "@/lib/stepPlaces";
 import { officeByCode, theOffice } from "@/lib/uscisOffices";
 import { cn } from "@/lib/utils";
 import { SavedFactAsk } from "./SavedFactAsk";
+import { countWords } from "@convex/lib/format";
 
 interface CasePlace {
   /** The place as /api/place-steps takes it. */
@@ -55,17 +56,15 @@ export function placeOfCase(c: Record<string, unknown>, consulates: boolean): Ca
   return null;
 }
 
-const people = (n: number) => `${formatInt(n)} ${n === 1 ? "person" : "people"}`;
-
 /** The one line: the lead step's middle wait there, or how many reported it when that's too few to time. */
 export function placeLine(steps: readonly StepAt[], lead: string): string {
   const step = steps.find((s) => s.id === lead);
   if (step && step.median !== null) {
     const nine = step.p90 === null ? "" : `, and 9 in 10 took ${formatDays(step.p90)} or less`;
-    return `${step.label}: ${formatDays(step.median)} for the middle person${nine}. ${people(step.n)} reported it in ${windowText(step.windowDays)}.`;
+    return `${step.label}: ${formatDays(step.median)} for the middle person${nine}. ${countWords(step.n, "person", "people")} reported it in ${windowText(step.windowDays)}.`;
   }
   if (steps.length === 0) return "Nobody has reported a case there yet.";
-  return step ? `${step.label}: only ${people(step.n)} reported it there, too few to time. Other steps are inside.` : "Nobody has reported a decision there yet. Other steps are inside.";
+  return step ? `${step.label}: only ${countWords(step.n, "person", "people")} reported it there, too few to time. Other steps are inside.` : "Nobody has reported a decision there yet. Other steps are inside.";
 }
 
 /**

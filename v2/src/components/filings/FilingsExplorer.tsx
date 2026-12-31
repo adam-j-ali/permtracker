@@ -20,7 +20,6 @@ import {
   periodTotal,
   PROGRAM_NAMES,
   RANGE_MAX_DAYS,
-  shiftDay,
   shortDay,
   shortMonth,
   type FilingDay,
@@ -34,6 +33,7 @@ import { readTableView, tableViewPatch, type TableAddressShape, type TableView }
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures, PhoneSortBox, sortWords } from "@/components/ui/phone-table";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 /**
  * The daily filings for any program and any period since FY2020 (the owner's call, Nov 5 2026). The page carries the
@@ -103,10 +103,10 @@ export function FilingsExplorer({
   const fromAsked = followed
     ? followed.start
     : custom
-      ? (day(params.get("from")) ?? shiftDay(to, -29))
-      : shiftDay(asOf, -((preset?.days ?? 30) - 1));
+      ? (day(params.get("from")) ?? addDaysToISO(to, -29))
+      : addDaysToISO(asOf, -((preset?.days ?? 30) - 1));
   // The route serves RANGE_MAX_DAYS at most, first day and last counted, so From goes back no further than that.
-  const reach = shiftDay(to, -(RANGE_MAX_DAYS - 1));
+  const reach = addDaysToISO(to, -(RANGE_MAX_DAYS - 1));
   const earliest = reach < FILINGS_FROM ? FILINGS_FROM : reach;
   const from = fromAsked < earliest ? earliest : fromAsked > to ? to : fromAsked;
 

@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { textOrNull, blankAsZero } from "@convex/lib/readValues";
 
 /**
  * OSHA inspections joined to a PERM sponsor's page (scripts/ingest_osha.py writes `osha_inspections`).
@@ -53,24 +54,21 @@ export interface OshaSummary {
 
 type Row = Record<string, string | number | null>;
 
-const n = (v: unknown) => (v === null || v === undefined || v === "" ? 0 : Number(v));
-const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
-
 function hydrate(r: Row): OshaInspection {
   return {
     activityNr: String(r.activity_nr),
     name: String(r.estab_name ?? ""),
-    city: s(r.city),
-    state: s(r.state),
-    type: s(r.insp_type),
+    city: textOrNull(r.city),
+    state: textOrNull(r.state),
+    type: textOrNull(r.insp_type),
     scope: r.safety_health === "S" ? "safety" : r.safety_health === "H" ? "health" : null,
     openDate: String(r.open_date),
-    closeDate: s(r.close_date),
-    violations: n(r.violations),
-    serious: n(r.serious),
-    willful: n(r.willful),
-    repeat: n(r.repeat),
-    penalty: n(r.current_penalty),
+    closeDate: textOrNull(r.close_date),
+    violations: blankAsZero(r.violations),
+    serious: blankAsZero(r.serious),
+    willful: blankAsZero(r.willful),
+    repeat: blankAsZero(r.repeat),
+    penalty: blankAsZero(r.current_penalty),
   };
 }
 
@@ -98,20 +96,20 @@ export const oshaForSlug = cache(async (slug: string, limit = 10): Promise<OshaS
       ),
     ]);
     const t = totals[0];
-    if (!t || n(t.inspections) === 0) return null;
+    if (!t || blankAsZero(t.inspections) === 0) return null;
     return {
-      inspections: n(t.inspections),
-      withViolations: n(t.with_v),
-      violations: n(t.v),
-      serious: n(t.serious),
-      willful: n(t.willful),
-      repeat: n(t.repeat),
-      penalty: n(t.pen),
-      initialPenalty: n(t.init_pen),
-      open: n(t.open_n),
-      afterHarm: n(t.harm),
-      firstOpen: s(t.first_open),
-      lastOpen: s(t.last_open),
+      inspections: blankAsZero(t.inspections),
+      withViolations: blankAsZero(t.with_v),
+      violations: blankAsZero(t.v),
+      serious: blankAsZero(t.serious),
+      willful: blankAsZero(t.willful),
+      repeat: blankAsZero(t.repeat),
+      penalty: blankAsZero(t.pen),
+      initialPenalty: blankAsZero(t.init_pen),
+      open: blankAsZero(t.open_n),
+      afterHarm: blankAsZero(t.harm),
+      firstOpen: textOrNull(t.first_open),
+      lastOpen: textOrNull(t.last_open),
       newest: newest.map(hydrate),
     };
   } catch (e) {

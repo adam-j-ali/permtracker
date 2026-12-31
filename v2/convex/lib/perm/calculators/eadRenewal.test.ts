@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addDaysUTC, formatUTC } from "../dates";
+import { formatUTC } from "../dates";
 import { daysBetween } from "../../time";
 import {
   EAD_RENEWAL_EARLIEST_DAYS,
@@ -8,6 +8,7 @@ import {
   EAD_RENEWAL_NOTE,
   eadRenewalOpens,
 } from "./eadRenewal";
+import { addDaysUTC } from "../dates/dateUtils";
 
 /** The central helpers' own answer: the expiry read as a UTC day, the 180 days taken off, written back as a day. */
 function expected(expiry: string): string {

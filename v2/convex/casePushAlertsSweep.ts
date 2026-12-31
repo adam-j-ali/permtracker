@@ -22,6 +22,7 @@ import { matchPush } from "./lib/matchWords";
 import { pushKeysReady, sendPush } from "./lib/pushDelivery";
 import { easternDay } from "./lib/time";
 import { MATCH_CHANNELS_ON } from "../src/lib/alertChannels";
+import { vapidReady } from "./lib/vapid";
 
 /**
  * The browser-push sweep. In its own file because `web-push` needs the Node
@@ -37,14 +38,6 @@ const MAX_PAGES = 20;
 
 function readPage(ctx: ActionCtx, cursor: string | null) {
   return ctx.runQuery(internal.casePushAlerts.activeRows, { cursor });
-}
-
-function vapidReady(): boolean {
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  if (!pub || !priv) return false;
-  webpush.setVapidDetails("mailto:support@permtracker.app", pub, priv);
-  return true;
 }
 
 const sweepResult = v.object({ checked: v.number(), seeded: v.number(), sent: v.number(), closed: v.number(), failed: v.number() });

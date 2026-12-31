@@ -1,4 +1,4 @@
-import { MONTH_NAMES, fiscalYearOf, fiscalYearSpan, monthFromIndex, monthIndex } from "@convex/lib/months";
+import { fiscalYearOf, fiscalYearSpan, monthFromIndex, monthIndex, daysInMonth } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
 /**
@@ -22,8 +22,6 @@ export interface DecidedYear {
   months: DecidedMonth[];
 }
 
-const lastDay = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
-
 /** Every month from the first day held to the last, in order. Each record's days run oldest to newest. */
 export function decidedMonths(records: readonly (readonly { date: string; total: number }[])[]): DecidedMonth[] {
   const held = records.filter((r) => r.length > 0);
@@ -37,7 +35,7 @@ export function decidedMonths(records: readonly (readonly { date: string; total:
   for (let i = monthIndex(from); i <= monthIndex(to); i++) {
     const month = monthFromIndex(i);
     let uncounted = 0;
-    for (let day = 1; day <= lastDay(month); day++) {
+    for (let day = 1; day <= daysInMonth(month); day++) {
       const iso = `${month}-${String(day).padStart(2, "0")}`;
       if (iso >= from && iso <= to && !spans.some((s) => iso >= s.from && iso <= s.to)) uncounted++;
     }
@@ -57,7 +55,7 @@ export function decidedYears(months: readonly DecidedMonth[], from: string, thro
       total: held.reduce((a, m) => a + m[1], 0),
       uncounted: held.reduce((a, m) => a + m[2], 0),
       // A record's first or last working day can fall a few days inside the year's own ends.
-      partial: daysBetween(`${span.from}-01`, from) > 7 || daysBetween(through, `${span.to}-${lastDay(span.to)}`) > 7,
+      partial: daysBetween(`${span.from}-01`, from) > 7 || daysBetween(through, `${span.to}-${daysInMonth(span.to)}`) > 7,
       months: held,
     };
   });
@@ -74,5 +72,3 @@ export function decidedYearSaid(years: readonly DecidedYear[], count: (n: number
   return `${said}, against ${count(before.total)} in FY${before.fy}.`;
 }
 
-/** "October 2025" for a packed month. */
-export const decidedMonthName = (month: string) => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;

@@ -1,3 +1,6 @@
+import { escapeMarkup } from "@convex/lib/format";
+
+
 /**
  * The isometric drawing kit from the anatomy skill (~/.claude/skills/anatomy/kit/iso-kit.ts, Oct 21 2026):
  * camera, solids, parts and SVG string builders, without its standalone page, card and CSS (the site
@@ -411,12 +414,10 @@ export function fitProjection(points: Point3[], width: number, height: number, {
   };
 }
 
-const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 const attrs = (pairs: Record<string, string | number | undefined | false>) =>
   Object.entries(pairs)
     .filter(([, value]) => value !== undefined && value !== false)
-    .map(([key, value]) => ` ${key}="${escape(String(value))}"`)
+    .map(([key, value]) => ` ${key}="${escapeMarkup(String(value))}"`)
     .join("");
 
 export interface SolidStyle {
@@ -492,10 +493,14 @@ export function wireSvg(from: Flat, to: Flat, { via = [], tone = "lo", dotted = 
 }
 
 export function faceTextSvg(transform: string, text: string, { size = 3, tone = "mid", anchor = "start" }: { size?: number; tone?: Tone; anchor?: "start" | "middle" | "end" } = {}) {
-  return `<text class="iso-face-text" data-tone="${tone}" transform="${transform}" font-size="${size}" text-anchor="${anchor}">${escape(text)}</text>`;
+  return `<text class="iso-face-text" data-tone="${tone}" transform="${transform}" font-size="${size}" text-anchor="${anchor}">${escapeMarkup(text)}</text>`;
 }
 
 export function groupSvg(children: string | string[], extra: Record<string, string | number | undefined | false> = {}) {
   return `<g${attrs(extra)}>${Array.isArray(children) ? children.join("") : children}</g>`;
 }
 
+
+/** Flat points from the furthest to the nearest, the order to draw them in. */
+export const byDepth = (points: Flat[], projection: Projection): Flat[] =>
+  [...points].sort((a, b) => depthOf([a[0], a[1], 0], projection) - depthOf([b[0], b[1], 0], projection));

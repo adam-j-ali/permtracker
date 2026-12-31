@@ -8,7 +8,6 @@ import {
   marketPayForArea,
   priceParity,
   wageLevelsForArea,
-  wageYearLabel,
 } from "@/lib/db/reference";
 
 import { socGroup } from "@/lib/socCode";
@@ -16,6 +15,7 @@ import { PayBands, type PayBand } from "./PayBands";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { wageYearLabel } from "@convex/lib/months";
 
 /**
  * Where a worksite city sits and what the jobs filed there pay in its metro.

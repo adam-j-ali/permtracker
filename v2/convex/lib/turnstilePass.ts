@@ -20,6 +20,7 @@
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "../_generated/server";
 import { MS_PER_MINUTE } from "./time";
+import { toHex } from "./bytes";
 
 /** How long a pass stays good. The form sends it the moment the check passes. */
 export const PASS_TTL_MS = 10 * MS_PER_MINUTE;
@@ -33,20 +34,17 @@ export const PRUNE_PER_ISSUE = 25;
 export const PASS_REFUSED =
   "The security check expired. Refresh the page, complete the check again, and resubmit.";
 
-const hex = (bytes: Uint8Array) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-
 /** A fresh pass: 32 random bytes as hex. */
 export function newPass(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  return hex(bytes);
+  return toHex(bytes);
 }
 
 /** The only form of a pass that is ever stored. */
 export async function hashPass(pass: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
-  return hex(new Uint8Array(digest));
+  return toHex(new Uint8Array(digest));
 }
 
 /** Store a pass's hash and clear out expired ones. */

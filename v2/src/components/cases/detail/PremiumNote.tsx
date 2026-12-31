@@ -8,10 +8,10 @@ import { useStepFigures } from "@/hooks/useStepFigures";
 import { premiumUsualFor } from "@/lib/premiumSpeed";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
-import { formatInt } from "@/lib/format";
 import { casePremium, type CasePremiumFacts, type PremiumCountedFrom } from "@/lib/perm";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { CLOCK_FROM_WORDS, fromThePetition, LATER_I907, PREMIUM_REFUND_ASK } from "@convex/lib/premiumReminder";
+import { countWords } from "@convex/lib/format";
 
 /**
  * A premium case's clock on the case itself, for both sides and every form that has premium processing: an I-140, an
@@ -23,7 +23,6 @@ import { CLOCK_FROM_WORDS, fromThePetition, LATER_I907, PREMIUM_REFUND_ASK } fro
  */
 
 const on = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
-const bdays = (n: number) => `${formatInt(n)} business ${n === 1 ? "day" : "days"}`;
 
 /** The day it counts from, in a sentence, and what's uncertain about it. */
 function countedLine(kind: "i140" | "other", from: PremiumCountedFrom, startOpen: boolean): string {
@@ -71,22 +70,22 @@ export function premiumWords(caseData: Record<string, unknown>, today: string, s
   let counted = countedLine(kind === "i140" ? "i140" : "other", from, startOpen);
   if (phase === "running" && deadline) {
     const start = from === "answer" && periodStart ? `the day your answer went back, ${longDate(periodStart)}` : CLOCK_FROM_WORDS[from];
-    lead = `Premium processing: USCIS approves, denies or asks for evidence by ${on(deadline)}, ${bdays(days)} from ${start}. ${daysLeft === 0 ? "That's today." : `${bdays(daysLeft ?? 0)} left.`}`;
+    lead = `Premium processing: USCIS approves, denies or asks for evidence by ${on(deadline)}, ${countWords(days, "business day")} from ${start}. ${daysLeft === 0 ? "That's today." : `${countWords(daysLeft ?? 0, "business day")} left.`}`;
   } else if (phase === "stopped" && stoppedOn) {
-    lead = `Premium processing's clock is stopped for the request for evidence of ${longDate(stoppedOn)}. A new ${bdays(days)} start the day USCIS receives the answer.`;
+    lead = `Premium processing's clock is stopped for the request for evidence of ${longDate(stoppedOn)}. A new ${countWords(days, "business day")} start the day USCIS receives the answer.`;
   } else if (missed && missedStart && fromThePetition(missedFrom)) {
     // The fee is owed only if premium was asked for with the petition, and the case doesn't say it was.
     if (guessed) return null;
     owed = "if";
     const waiting = phase === "owed";
-    lead = `USCIS's ${bdays(days)} of premium processing ended on ${on(missed)}, counted from ${CLOCK_FROM_WORDS[missedFrom]}, ${longDate(missedStart)}, ${waiting ? "with no decision or evidence request on this case" : "before USCIS acted"}. If premium was asked for with the petition, the fee ${waiting ? "is" : "was"} owed back (8 CFR 106.4(f)(4)).`;
+    lead = `USCIS's ${countWords(days, "business day")} of premium processing ended on ${on(missed)}, counted from ${CLOCK_FROM_WORDS[missedFrom]}, ${longDate(missedStart)}, ${waiting ? "with no decision or evidence request on this case" : "before USCIS acted"}. If premium was asked for with the petition, the fee ${waiting ? "is" : "was"} owed back (8 CFR 106.4(f)(4)).`;
     counted = LATER_I907;
   } else if (phase === "owed" && deadline) {
     owed = "yes";
-    lead = `USCIS's ${bdays(days)} of premium processing ended on ${on(deadline)} with no decision or evidence request on this case. When that happens, USCIS refunds the premium fee and keeps working the case (8 CFR 106.4(f)(4)), unless it opened a fraud investigation.`;
+    lead = `USCIS's ${countWords(days, "business day")} of premium processing ended on ${on(deadline)} with no decision or evidence request on this case. When that happens, USCIS refunds the premium fee and keeps working the case (8 CFR 106.4(f)(4)), unless it opened a fraud investigation.`;
   } else if (phase === "decided" && missed) {
     owed = "yes";
-    lead = `USCIS acted after its ${bdays(days)} of premium processing ended on ${on(missed)}, so the premium fee was owed back (8 CFR 106.4(f)(4)).`;
+    lead = `USCIS acted after its ${countWords(days, "business day")} of premium processing ended on ${on(missed)}, so the premium fee was owed back (8 CFR 106.4(f)(4)).`;
     counted = countedLine(kind === "i140" ? "i140" : "other", missedFrom ?? from, startOpen);
   }
   if (!lead) return null;

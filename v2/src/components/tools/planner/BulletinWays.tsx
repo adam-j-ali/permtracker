@@ -3,7 +3,6 @@
 import { useId } from "react";
 
 import { bulletinCheckSentence, type BulletinCheck } from "@/lib/bulletinCheck";
-import { cutoffLabel } from "@/lib/bulletinNext";
 import type { BulletinMethod, PaceBasis, Plan } from "@/lib/perm";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { cn } from "@/lib/utils";
@@ -12,6 +11,7 @@ import { monthYear } from "@convex/lib/months";
 import { dayLabel, rangeLabel } from "./format";
 import { NumberBox } from "./NumberBox";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 
 export interface BulletinControls {
   method: BulletinMethod;

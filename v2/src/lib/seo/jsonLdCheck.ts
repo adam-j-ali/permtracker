@@ -27,6 +27,7 @@
  */
 
 import vocabulary from "../../../scripts/data/schema_org_properties.json";
+import { isPlainObject } from "@convex/lib/readValues";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Node = { [k: string]: Json };
@@ -55,7 +56,6 @@ function typesOf(node: Node): string[] {
   return [];
 }
 
-const isNode = (v: Json | undefined): v is Node => typeof v === "object" && v !== null && !Array.isArray(v);
 const asList = (v: Json | undefined): Json[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const present = (v: Json | undefined) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0);
 const label = (node: Node) => `${typesOf(node).join("/") || "node"}${typeof node["@id"] === "string" ? ` ${node["@id"]}` : ""}`;
@@ -75,7 +75,7 @@ export function googleRequired(node: Node, parentKey: string | null): string[] {
   };
   if (types.some((t) => APP_TYPES.has(t)) && isFullNode(node)) {
     need("name", "Google's Software App feature requires it");
-    const offers = asList(node.offers).filter(isNode);
+    const offers = asList(node.offers).filter(isPlainObject<Node>);
     if (offers.length === 0 || offers.some((o) => o.price === undefined || o.price === null || o.price === "")) {
       out.push(`${label(node)}: no offers.price (Google's Software App feature requires it)`);
     }
@@ -98,11 +98,11 @@ export function googleRequired(node: Node, parentKey: string | null): string[] {
     }
   }
   if (has("BreadcrumbList")) {
-    const items = asList(node.itemListElement).filter(isNode);
+    const items = asList(node.itemListElement).filter(isPlainObject<Node>);
     if (items.length === 0) out.push(`${label(node)}: no itemListElement (Google's breadcrumb feature requires it)`);
     items.forEach((it, i) => {
       if (typeof it.position !== "number") out.push(`${label(node)}: breadcrumb ${i + 1} has no numeric position`);
-      if (!present(it.name) && !(isNode(it.item) && present(it.item.name))) out.push(`${label(node)}: breadcrumb ${i + 1} has no name`);
+      if (!present(it.name) && !(isPlainObject<Node>(it.item) && present(it.item.name))) out.push(`${label(node)}: breadcrumb ${i + 1} has no name`);
       if (i < items.length - 1 && !present(it.item)) out.push(`${label(node)}: breadcrumb ${i + 1} has no item (only the last may omit it)`);
     });
   }
@@ -112,18 +112,18 @@ export function googleRequired(node: Node, parentKey: string | null): string[] {
     need("uploadDate", "Google's video feature requires it");
   }
   if (has("FAQPage")) {
-    const qs = asList(node.mainEntity).filter(isNode);
+    const qs = asList(node.mainEntity).filter(isPlainObject<Node>);
     if (qs.length === 0) out.push(`${label(node)}: no questions in mainEntity`);
     qs.forEach((q, i) => {
       const a = q.acceptedAnswer;
-      if (!present(q.name) || !isNode(a) || !present(a.text)) out.push(`${label(node)}: question ${i + 1} lacks its name or its answer's text`);
+      if (!present(q.name) || !isPlainObject<Node>(a) || !present(a.text)) out.push(`${label(node)}: question ${i + 1} lacks its name or its answer's text`);
     });
   }
   if (types.some((t) => ARTICLE_TYPES.has(t)) && isFullNode(node)) {
     need("headline", "recommended by Google, held here");
     need("datePublished", "recommended by Google, held here");
     const authors = asList(node.author);
-    if (authors.length === 0 || authors.some((a) => !(isNode(a) && (present(a.name) || present(a["@id"]))))) {
+    if (authors.length === 0 || authors.some((a) => !(isPlainObject<Node>(a) && (present(a.name) || present(a["@id"]))))) {
       out.push(`${label(node)}: no author with a name (recommended by Google, held here)`);
     }
   }
@@ -144,7 +144,7 @@ export function checkJsonLd(blocks: readonly unknown[]): string[] {
       for (const v of value) visit(v, parentKey);
       return;
     }
-    if (!isNode(value)) return;
+    if (!isPlainObject<Node>(value)) return;
     const types = typesOf(value);
     if (types.length > 0) {
       const allowed = allowedProperties(types);

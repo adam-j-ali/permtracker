@@ -188,7 +188,6 @@ import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from ".
 import { ratingLink, ratingsOn } from "./alertRatings";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { ReactElement } from "react";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
@@ -209,7 +208,7 @@ import {
   programNounWithArticle,
   programOf,
   statusTableFor,
-  type FlagProgram,
+  type FlagProgram, groupByProgram,
 } from "../src/lib/flagCaseNumber";
 import { caseStatusTint, prettyStatus } from "../src/lib/statusTone";
 import {
@@ -262,6 +261,8 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { caseChangeLines } from "./lib/alertChangeWords";
 import { overSignUpLimit } from "./lib/signUpLimit";
 import { CASES_PER_ADDRESS, LIST_ENTRIES_MAX, uniqueCaseNumbers } from "../src/lib/caseList";
+import { nonEmptyString } from "./lib/readValues";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("CaseAlerts");
 
@@ -347,24 +348,6 @@ function observedLabel(raw: string | number | null | undefined): string | null {
   const ms = typeof raw === "number" ? raw : typeof raw === "string" && /^\d{12,14}$/.test(raw) ? Number(raw) : NaN;
   if (!Number.isFinite(ms) || ms <= 0) return null;
   return formatAsOf(easternDay(ms));
-}
-
-/**
- * Case numbers bucketed by the program whose live status table holds them.
- *
- * Every read of a status table takes its name from `statusTableFor(program)`, never from a string a caller
- * typed: the name is interpolated into SQL and is safe to be, because it is one of four literals from a closed
- * map (`src/lib/flagCaseNumber.ts`), and a program added later cannot be half-wired.
- */
-function groupByProgram(caseNumbers: string[]): Map<FlagProgram, string[]> {
-  const out = new Map<FlagProgram, string[]>();
-  for (const caseNumber of caseNumbers) {
-    const program = programOf(caseNumber);
-    const held = out.get(program);
-    if (held) held.push(caseNumber);
-    else out.set(program, [caseNumber]);
-  }
-  return out;
 }
 
 /**
@@ -1010,35 +993,6 @@ export const clearConfirmationCooldown = internalMutation({
     return null;
   },
 });
-
-/**
- * Render a template to HTML, or return undefined and send text only.
- *
- * The renderer and the templates are imported DYNAMICALLY and that is
- * load-bearing. Convex loads a whole module for any function in it, and this
- * file also holds `subscribe`, the mutation behind an unauthenticated HTTP
- * route. A static `react-email` import (its render) makes every cold subscribe pay
- * for a React renderer it never uses.
- *
- * `render` is async and can throw. Inside the sweep a throw is caught by the
- * per-subscriber handler, which correctly does NOT stamp the row, so a template
- * fault would leave every subscriber permanently due and silently unmailed.
- * Degrading to the text part delivers the alert.
- */
-async function renderOrTextOnly(
-  ctx: Parameters<typeof recordError>[0],
-  where: string,
-  build: () => Promise<ReactElement>,
-): Promise<string | undefined> {
-  try {
-    const { render } = await import("react-email");
-    return await render(await build());
-  } catch (error) {
-    log.error("email render failed, sending text only", { where });
-    await recordError(ctx, "action", where, error);
-    return undefined;
-  }
-}
 
 /**
  * The mirror's own as-of date for ONE program's corpus, formatted, or null.
@@ -1742,10 +1696,6 @@ function num(v: string | number | null | undefined): number {
   return typeof v === "number" ? v : 0;
 }
 
-function str(v: string | number | null | undefined): string | null {
-  return typeof v === "string" && v.length > 0 ? v : null;
-}
-
 /**
  * Context for one case, in ONE round trip.
  *
@@ -1772,7 +1722,7 @@ async function caseContext(
   );
   if (!base) return null;
 
-  const filingDate = str(base.filing_date);
+  const filingDate = nonEmptyString(base.filing_date);
   const month = filingDate ? filingDate.slice(0, 7) : null;
 
   const statements = [
@@ -1812,9 +1762,9 @@ async function caseContext(
 
   return {
     filingMonth: month,
-    filingDay: filingDayOnRecord(str(base.submitted_date), filingDate),
-    employerName: str(base.employer_name),
-    jobTitle: str(base.job_title),
+    filingDay: filingDayOnRecord(nonEmptyString(base.submitted_date), filingDate),
+    employerName: nonEmptyString(base.employer_name),
+    jobTitle: nonEmptyString(base.job_title),
     nowInStatus: num(censusRow?.n),
     cohortTotal,
     cohortPending: cohortTotal - cohortDecided,
@@ -1968,8 +1918,8 @@ export const sweepCaseChanges = internalAction({
       { status: string; isFinal: boolean; observedAt: string | null }
     >();
     for (const row of mirror) {
-      const numKey = str(row.case_number);
-      const status = str(row.current_status);
+      const numKey = nonEmptyString(row.case_number);
+      const status = nonEmptyString(row.current_status);
       if (!numKey || !status) continue;
       nowByCase.set(numKey, {
         status: canonicalStatus(status),
@@ -2111,7 +2061,7 @@ export const sweepCaseChanges = internalAction({
              WHERE case_number = ?`,
           [sub.caseNumber],
         );
-        const employerRaw = str(base?.employer_name);
+        const employerRaw = nonEmptyString(base?.employer_name);
         const context = await caseContext(
           sub.caseNumber,
           program,

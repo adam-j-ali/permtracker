@@ -67,7 +67,7 @@ import { clientCaseView, sharedCasePath, sharedDatesOpen } from "./lib/clientCas
 import { casesSharedIn } from "./lib/clientCaseLinkStore";
 import { one, placeholders, rows } from "./lib/publicMirror";
 import { inquiryPostingOf, inquiryPostingValidator, readUscisPosted } from "./lib/uscisPosting";
-import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
+import { finalActionValidator, readFinalActionJson } from "./lib/road/finalActionRead";
 import { withFinalAction } from "./lib/road/visaFinalAction";
 import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src/lib/employerStages";
 import type { UscisPosted } from "../src/lib/uscisPosted";
@@ -110,6 +110,7 @@ import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
 import { emailedDeadlineSwitches, whileSwitchesOpen, type EmailedDeadlineSwitches } from "./lib/switchedDeadlines";
 import { accountFirstName } from "./lib/replyName";
+import { parseJsonObject } from "./lib/readValues";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
 const NOTIFICATION_CLEANUP_BATCH = 1000;
@@ -1226,7 +1227,7 @@ export const getDigestRoadsForUser = internalQuery({
       .take(DIGEST_ROAD_CASES_CAP);
     // The compact posting holds every field the inquiry rule reads (cutoffsFrom: published and each row's form,
     // subtype, office, label and request date).
-    return digestRoadRowsOf(withFinalAction(cases, parseFinalActionChart(finalAction)), new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? [], {
+    return digestRoadRowsOf(withFinalAction(cases, parseJsonObject(finalAction)), new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? [], {
       roadDays: roadDaysFor(await ctx.db.get("users", userId)),
       dolLines,
     });

@@ -10,7 +10,6 @@ import type * as React from "react";
 import type { DigestData, WatchedCase } from "../../../convex/lib/newsletterCompose";
 import {
   dateLabel,
-  monthLabel,
   monthsLabel,
   USCIS_MONTH_PATH,
   uscisIsNews,
@@ -24,6 +23,7 @@ import { BAR_FILL, BarList } from "./BarList";
 import { Facts, ItemList, LineLink, Para, PartTitle, Small } from "./EmailParts";
 import { FigureTiles } from "./FigureTiles";
 import { STATUS_BLOCK } from "./StatusRail";
+import { monthLabel } from "@convex/lib/months";
 
 const site = SITE_URL;
 

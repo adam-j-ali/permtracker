@@ -46,7 +46,6 @@ import {
   waitScaleDays,
   type SpanReading,
 } from "@/lib/board";
-import { cutoffLabel } from "@/lib/bulletinNext";
 import { decisionViews } from "@/lib/decisionPeriods";
 import { packViews } from "@/lib/decisionPeriodsPack";
 import { getActivitySeries } from "@/lib/db/activity";
@@ -81,6 +80,7 @@ import ShareButtons from "@/components/content/ShareButtons";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 
 /**
  * Where every step stands today: the one hub, one place with everything. It

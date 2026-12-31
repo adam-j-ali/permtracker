@@ -55,12 +55,11 @@ import { goalUnknown } from "@/lib/myCase/road";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { RoadAlerts } from "./YourAlerts";
 import { datesOf, SOON_DAYS, YourDates } from "./YourDates";
+import { nonBlankString } from "@convex/lib/readValues";
 
 type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownVisa?: boolean; caseType?: string };
 
 const NO_CASES: CaseRow[] = [];
-
-const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 
 /**
  * The waiting side's home, "Your journey" everywhere it's named (the heading, the menu, the browser tab, the
@@ -311,9 +310,9 @@ export function H1bCard({
 }): ReactNode {
   const H = inList ? "h3" : "h2";
   const today = useReaderDay();
-  const lca = text(c.lcaCaseNumber);
-  const receipt = text(c.h1bReceiptNumber);
-  const first = text(c.h1bFirstStatusDate);
+  const lca = nonBlankString(c.lcaCaseNumber);
+  const receipt = nonBlankString(c.h1bReceiptNumber);
+  const first = nonBlankString(c.h1bFirstStatusDate);
   const recaptured = typeof c.h1bRecapturedDays === "number" ? c.h1bRecapturedDays : 0;
   let limit: string | null = null;
   try {
@@ -368,7 +367,7 @@ export function H1bCard({
           <RoadStations steps={steps.map((s) => ({ key: s.key, name: s.name, state: s.done ? "done" : s.now ? "now" : "ahead" }))} label="Your H-1B, step by step" className="mt-5" />
         </>
       )}{" "}
-      <LcaClosedNote status={text(c.liveStatus)} className="mt-5" />{" "}
+      <LcaClosedNote status={nonBlankString(c.liveStatus)} className="mt-5" />{" "}
       {h1bPetitionWindow(c as unknown as Record<string, unknown>, today)?.filter((line) => line !== saidAbove).map((line) => (
         <Fragment key={line}>
           <p className="mt-4 text-base">

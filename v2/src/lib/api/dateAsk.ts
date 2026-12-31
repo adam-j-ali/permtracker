@@ -1,9 +1,9 @@
 /** The parts every date calculation shares: what it's sent, what it gives back and how a caller's mistake is said. */
 import { isValidISODate } from "@convex/lib/perm/dates";
 
-import { long } from "@/lib/cspaWords";
 
 import type { BulletinMonth } from "@convex/lib/perm";
+import { longDayOf } from "@convex/lib/months";
 
 /** What a calculation may be sent, by name. Dates are YYYY-MM-DD. */
 export type DateAsk = (name: string) => string;
@@ -73,7 +73,7 @@ export interface Asked {
 
 export function withinReach(name: string, what: string, day: string, today: string): string {
   const latest = `${Number(today.slice(0, 4)) + YEARS_AHEAD}${today.slice(4)}`;
-  if (day < EARLIEST_DAY || day > latest) throw new Unreadable(`Send ${name}, ${what}, between ${long(EARLIEST_DAY)} and ${long(latest)}.`);
+  if (day < EARLIEST_DAY || day > latest) throw new Unreadable(`Send ${name}, ${what}, between ${longDayOf(EARLIEST_DAY)} and ${longDayOf(latest)}.`);
   return day;
 }
 

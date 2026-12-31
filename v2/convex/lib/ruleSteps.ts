@@ -15,6 +15,7 @@
  */
 import { monthYear, shortDate } from "./months";
 import { daysBetween } from "./time";
+import { upperFirst } from "./format";
 
 export type RuleStepKind =
   | "agenda"
@@ -169,7 +170,6 @@ export function agendaOwner(rin: string): string {
 }
 
 const possessive = (who: string): string => `${who}'s`;
-const capital = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
 /** The agenda says the rule is still on its way (Python's `agenda_active`). */
 export function agendaActive(r: Pick<RuleRecord, "aStage" | "aNextAction">): boolean {
@@ -248,8 +248,8 @@ export function agendaNote(r: RuleRecord): string | null {
   if (!r.aEdition) return null;
   const who = possessive(agendaOwner(r.rin));
   const what = listingWords(listingOf(r), null);
-  if (r.aOnCurrent === false) return `${capital(who)} ${r.aEdition} agenda listed ${what}. The newest agenda doesn't list it`;
-  return `${capital(who)} ${r.aEdition} agenda lists ${what}`;
+  if (r.aOnCurrent === false) return `${upperFirst(who)} ${r.aEdition} agenda listed ${what}. The newest agenda doesn't list it`;
+  return `${upperFirst(who)} ${r.aEdition} agenda lists ${what}`;
 }
 
 /** A rule the record knows only from the agenda: nothing reviewed, filed or published yet. */
@@ -473,7 +473,7 @@ export function stepSentence(
   switch (e.kind) {
     case "agenda": {
       const l = parseAgendaDetail(e.detail);
-      const whose = capital(possessive(agendaOwner(r.rin)));
+      const whose = upperFirst(possessive(agendaOwner(r.rin)));
       if (!l) return `${whose} Unified Agenda lists ${t}.`;
       return `${whose} ${l.edition ? `${l.edition} ` : ""}Unified Agenda lists ${listingWords(l, t)}.`;
     }

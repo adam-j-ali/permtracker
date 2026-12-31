@@ -33,7 +33,8 @@ import { PackedPriorityDateEstimator } from "@/components/tools/PackedBulletins"
 import { packBulletins } from "@/lib/packBulletins";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { isAlertCategory, isFamilyLine } from "@convex/lib/bulletinLineNames";
-import { bulletinMonthLabel, cutoffGap, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
+import { bulletinMonthLabel, cutoffGap, gapLabel } from "@/lib/bulletinNext";
+import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
 import {
   FAMILY_WHO,
   LINE_CATEGORY_SHORT,

@@ -21,7 +21,6 @@ import { ownProvedAccount, startedReply, type SignUpReply } from "./lib/ownAddre
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
@@ -34,6 +33,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { cleanGroups, confirmWords, followsItem, i485FollowOpen, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
 import { overSignUpLimit } from "./lib/signUpLimit";
 import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("PolicyAlerts");
 

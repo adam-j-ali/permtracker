@@ -16,7 +16,6 @@ import { api } from "@convex/_generated/api";
 import { between, sourceWords } from "./elapsed";
 import { likelySoon, type TrackedCase } from "@/lib/likelySoon";
 import { formatDay, formatMonth } from "@/lib/dolFormat";
-import { EASTERN_TIMEZONE } from "@/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { upperFirst } from "@convex/lib/format";
 import { PagedList } from "@/components/ui/paged-list";
@@ -24,12 +23,10 @@ import { FoldCaret } from "@/components/data/Fold";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { easternZoneTime } from "@convex/lib/time";
 
 export type Signals = FunctionReturnType<typeof api.adminSignals.getSignals>;
 type Sub = FunctionReturnType<typeof api.adminSignals.getSubscriptions>["page"][number];
-
-const when = (ms: number) =>
-  new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: EASTERN_TIMEZONE, timeZoneName: "short" });
 
 const STATUS_CLASS: Record<string, string> = {
   confirmed: "bg-primary text-primary-foreground",
@@ -63,18 +60,18 @@ const heldWords = (n: number, done: boolean, noun: string) =>
  * used to print one unlabelled date and "alerted" beside it (Oct 7 2026).
  */
 function SubClock({ r }: { r: Sub }) {
-  const parts = [`Signed up ${when(r.createdAt)}`];
+  const parts = [`Signed up ${easternZoneTime(r.createdAt)}`];
   if (r.confirmedAt) parts.push(`confirmed ${between(r.createdAt, r.confirmedAt)} later`);
   if (r.lastNotifiedAt) {
     const n = r.alertCount ?? 1;
     parts.push(
-      `${n > 1 ? `${n} alerts, last` : "alerted"} ${when(r.lastNotifiedAt)}, ${between(r.createdAt, r.lastNotifiedAt)} after signing up`,
+      `${n > 1 ? `${n} alerts, last` : "alerted"} ${easternZoneTime(r.lastNotifiedAt)}, ${between(r.createdAt, r.lastNotifiedAt)} after signing up`,
     );
   } else if (r.status === "confirmed" && r.alertCount !== null) {
     parts.push("no alert yet");
   }
   if (r.lastSeen) parts.push(`last seen ${r.lastSeen}`);
-  if (r.unsubscribedAt) parts.push(`stopped ${when(r.unsubscribedAt)}`);
+  if (r.unsubscribedAt) parts.push(`stopped ${easternZoneTime(r.unsubscribedAt)}`);
   if (r.source) parts.push(`from ${sourceWords(r.source)}`);
   return <span className="basis-full text-sm tabular-nums text-muted-foreground">{parts.join(", ")}</span>;
 }
@@ -220,7 +217,7 @@ function CaseAdditions() {
                     <span className="min-w-0 font-medium [overflow-wrap:anywhere]" data-private>
                       {c.email}
                     </span>{" "}
-                    <span className="tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
+                    <span className="tabular-nums text-muted-foreground">{easternZoneTime(c.createdAt)}</span>
                   </p>{" "}
                   <p>
                     {c.kind}
@@ -273,7 +270,7 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
           <PagedList listClassName="mt-1 divide-y divide-border" items={signups.rows} noun="sign-ups" label="Latest signups" render={(u) => (
               <li key={`${u.email}-${u.createdAt}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
                 <span data-private className="min-w-0 font-medium [overflow-wrap:anywhere]">{u.email}</span>{" "}
-                <span className="text-sm tabular-nums text-muted-foreground">{when(u.createdAt)}</span>
+                <span className="text-sm tabular-nums text-muted-foreground">{easternZoneTime(u.createdAt)}</span>
               </li>
             )} />
         </div>
@@ -305,7 +302,7 @@ export function DigestPanel({ signals }: { signals: Signals }) {
           <summary className="min-h-[44px] cursor-pointer px-3 py-2 text-sm flex flex-wrap items-center gap-1.5">
             <span className="font-bold">{newsletter.latest.subject}</span>{" "}
             <span className="text-sm text-muted-foreground">
-              {`${newsletter.latest.status}${newsletter.latest.sentCount > 0 ? `, ${newsletter.latest.sentCount} sent` : ""}, built ${when(newsletter.latest.builtAt)}`}
+              {`${newsletter.latest.status}${newsletter.latest.sentCount > 0 ? `, ${newsletter.latest.sentCount} sent` : ""}, built ${easternZoneTime(newsletter.latest.builtAt)}`}
             </span>
             {" "}
             <FoldCaret />

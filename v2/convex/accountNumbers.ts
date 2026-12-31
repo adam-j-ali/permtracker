@@ -17,7 +17,7 @@ import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { openCaseRow } from "./casePushAlerts";
-import { accountEmail, decidedOn, ownCase, watchesByReceipt, watchValidator } from "./caseReceipts";
+import { decidedOn, watchesByReceipt, watchValidator, accountEmail, ownCase } from "./caseReceipts";
 import { disableForEmail } from "./emailPrefs";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { caseTitle, personThenJob } from "./lib/caseLabel";

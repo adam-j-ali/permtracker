@@ -7,7 +7,7 @@
 import { v } from "convex/values";
 
 import { one } from "../publicMirror";
-import type { FinalActionChart } from "./visaFinalAction";
+import { parseJsonObject } from "../readValues";
 
 /** The chart as a query argument: its JSON, as visa_bulletins stores each set (category, country, cell). */
 export const finalActionValidator = v.string();
@@ -20,7 +20,7 @@ export async function readFinalActionJson(): Promise<string | null> {
   try {
     const row = await one("SELECT final_action, family_final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1");
     const sets = [row?.final_action, row?.family_final_action]
-      .map((cell) => parseFinalActionChart(cell ? String(cell) : null))
+      .map((cell) => parseJsonObject(cell ? String(cell) : null))
       .filter((chart) => chart !== null);
     return sets.length > 0 ? JSON.stringify(Object.assign({}, ...sets)) : null;
   } catch (error) {
@@ -29,13 +29,3 @@ export async function readFinalActionJson(): Promise<string | null> {
   }
 }
 
-/** The chart from its JSON, or null for none or a broken one. */
-export function parseFinalActionChart(json: string | null | undefined): FinalActionChart | null {
-  if (!json) return null;
-  try {
-    const chart = JSON.parse(json) as unknown;
-    return chart && typeof chart === "object" ? (chart as FinalActionChart) : null;
-  } catch {
-    return null;
-  }
-}

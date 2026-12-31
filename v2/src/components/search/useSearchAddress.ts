@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 
 import { addressOf, addressWithPage, readAddress, type SearchView } from "@/lib/search/address";
 import type { SearchQuery } from "@/lib/search/query";
+import { onWindowEvents, PAGE_CHANGE } from "@/lib/windowEvents";
 
 /**
  * The master search's state, read from the address and written back to it, so every filter, sort, view and
@@ -22,16 +23,7 @@ import type { SearchQuery } from "@/lib/search/query";
  */
 
 /** The event the site's other address readers listen for (pagination.tsx's useQueryParam): one change, every reader. */
-const CHANGE = "pt:pagechange";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("popstate", onChange);
-  window.addEventListener(CHANGE, onChange);
-  return () => {
-    window.removeEventListener("popstate", onChange);
-    window.removeEventListener(CHANGE, onChange);
-  };
-}
+const subscribe = onWindowEvents("popstate", PAGE_CHANGE);
 
 const noop = () => () => {};
 
@@ -60,7 +52,7 @@ export function useSearchAddress(own?: string): SearchAddress {
     if (href === here) return;
     if (opts.replace) window.history.replaceState(window.history.state, "", href);
     else window.history.pushState(window.history.state, "", href);
-    window.dispatchEvent(new Event(CHANGE));
+    window.dispatchEvent(new Event(PAGE_CHANGE));
   }, [own]);
   return { ...parsed, ready, go };
 }

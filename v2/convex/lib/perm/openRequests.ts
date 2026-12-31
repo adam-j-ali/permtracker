@@ -10,7 +10,7 @@
  *
  * It reads the dates and changes nothing: the request stays on the case, unanswered.
  */
-import { isValidISODate } from '../dateValidation';
+import { validDayAt } from '../dateValidation';
 import { petitionRevokedOn } from '../laterDecisions';
 import { namedRfeForm, requestNoticeOf, rfeFormOf, type RfeEntryForm } from './rfeForms';
 import { caseTypeOf } from './workVisa';
@@ -21,11 +21,6 @@ interface Request {
   receivedDate?: string | null;
   responseSubmittedDate?: string | null;
 }
-
-const dayOf = (c: object, field: string): string | null => {
-  const v = (c as Record<string, unknown>)[field];
-  return typeof v === 'string' && isValidISODate(v) ? v : null;
-};
 
 /** The days each form's decision is on: its approval and denial, and the card only an approval gives. */
 const DECIDED: Record<Exclude<RfeEntryForm, 'I-765' | 'I-129'>, readonly string[]> = {
@@ -74,12 +69,12 @@ const endedBy = (e: Request, decided: readonly (string | null)[]): boolean =>
 /** Whether a decision ended a request or notice from USCIS, whatever its answer says. */
 export function rfeEnded(c: object, e: Request): boolean {
   if (requestNoticeOf(e) === 'revoke') return endedBy(e, [petitionRevokedOn(c)]);
-  return endedBy(e, decisionFields(c, e).map((f) => dayOf(c, f)));
+  return endedBy(e, decisionFields(c, e).map((f) => validDayAt(c, f)));
 }
 
 /** The same for DOL's request for information on the PERM. */
 export function rfiEnded(c: object, e: Request): boolean {
-  return endedBy(e, [dayOf(c, 'eta9089CertificationDate'), dayOf(c, 'eta9089DenialDate')]);
+  return endedBy(e, [validDayAt(c, 'eta9089CertificationDate'), validDayAt(c, 'eta9089DenialDate')]);
 }
 
 /** The entries `ended` doesn't close unanswered: the same list when that's all of them. */

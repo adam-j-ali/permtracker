@@ -18,7 +18,6 @@ import type { TimelineInput } from "@/lib/communityTimeline";
 import { easternDay } from "@/lib/time";
 import { exampleCard, pictureAlt, picturesFromAccount } from "@/lib/timelinePicture";
 import { layoutPicture } from "@/lib/timelinePictureLayout";
-import { andList } from "@/lib/describe";
 import { accountExamples } from "@/lib/uscis/accountExamples";
 import { timelineFrom } from "@/lib/uscis/accountReader";
 import type { GroupFigures } from "@/lib/uscis/accountWait";
@@ -28,6 +27,7 @@ import { detailWords } from "@/lib/uscis/pastedDetails";
 import { readPaste } from "@/lib/uscis/pastedInput";
 import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
+import { andWords } from "@convex/lib/format";
 
 /**
  * Two steps: open your case at USCIS from its receipt number (AccountAnswerLinks), then paste what it shows, or choose
@@ -218,7 +218,7 @@ export function UscisAccountReader({ help, group = null }: { help?: React.ReactN
                 {canSave ? (
                   <p className="mt-1 text-sm text-muted-foreground">
                     {keepWhole(
-                      `Save to my case puts ${andList(saves)} on your own case in a free account. If you have no case there yet, it starts one. You press Save there before anything is kept.`,
+                      `Save to my case puts ${andWords(saves)} on your own case in a free account. If you have no case there yet, it starts one. You press Save there before anything is kept.`,
                     )}
                   </p>
                 ) : null}{" "}

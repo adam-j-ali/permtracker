@@ -15,12 +15,13 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
 import { calculateCspa, CSPA_FINAL_ACTION_POLICY_FROM, parseCutoff, type ChartKind, type CountryKey } from "@/lib/perm";
-import { ageWords, cspaDateWarnings, cspaVerdict, long, type CspaTone } from "@/lib/cspaWords";
+import { ageWords, cspaDateWarnings, cspaVerdict, type CspaTone } from "@/lib/cspaWords";
 import { bulletinsOf, type BulletinLine, type LineChartSet } from "@/lib/bulletinLineHistory";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { longDayOf } from "@convex/lib/months";
 
 /** The Label component's look, for the rows that are a group rather than one field. */
 const LABEL = "block text-sm font-semibold leading-none";
@@ -178,14 +179,14 @@ export function CspaCalculator({
     if (!last) return null;
     const cutoff = parseCutoff((usedChart === "finalAction" ? last.finalAction : last.datesForFiling) ?? undefined);
     if (!cutoff) return null;
-    const words = cutoff.kind === "current" ? "Current (C)" : cutoff.kind === "unavailable" ? "Unavailable (U)" : long(cutoff.iso);
+    const words = cutoff.kind === "current" ? "Current (C)" : cutoff.kind === "unavailable" ? "Unavailable (U)" : longDayOf(cutoff.iso);
     return { month: last.month, words };
   }, [line.data, usedChart]);
   const found = r ? cspaVerdict(r, pd, DATE_RE.test(sought) ? sought : null, " If the child did file, enter the date above.") : null;
   // A frame hasn't read the chart, so it can't say the chart never reached the date.
   const v =
     found && framed && r?.status === "not-yet-available"
-      ? { ...found, body: `Enter the month above once the Final Action chart shows a priority date of ${long(pd)} as current. A bulletin month starting on or before ${long(r.lastQualifyingDay!)} keeps the child under 21. Then the child has a year to file.` }
+      ? { ...found, body: `Enter the month above once the Final Action chart shows a priority date of ${longDayOf(pd)} as current. A bulletin month starting on or before ${longDayOf(r.lastQualifyingDay!)} keeps the child under 21. Then the child has a year to file.` }
       : found;
 
   return (
@@ -331,7 +332,7 @@ export function CspaCalculator({
           <dl className="mt-4 grid grid-cols-1 border-y-2 border-border sm:grid-cols-3 [&>*]:min-w-0">
             <div className="border-b-2 border-border py-3 sm:border-b-0 sm:border-r-2 sm:pr-4">
               <dt className="text-sm text-muted-foreground">Turns 21</dt>{" "}
-              <dd className="font-heading text-lg font-bold tabular-nums">{long(r.turns21)}</dd>
+              <dd className="font-heading text-lg font-bold tabular-nums">{longDayOf(r.turns21)}</dd>
             </div>{" "}
             <div className="border-b-2 border-border py-3 sm:border-b-0 sm:border-r-2 sm:px-4">
               <dt className="text-sm text-muted-foreground">{r.pendingDays === null ? "Pending so far" : "Petition pending"}</dt>{" "}
@@ -369,8 +370,8 @@ export function CspaCalculator({
                       )}
                     >
                       <span>
-                        <span className="font-bold tabular-nums">{long(w.availableFrom)}</span> to{" "}
-                        <span className="font-bold tabular-nums">{w.open ? `${monthLong(r.newestBulletin!)} and on` : long(w.through)}</span>
+                        <span className="font-bold tabular-nums">{longDayOf(w.availableFrom)}</span> to{" "}
+                        <span className="font-bold tabular-nums">{w.open ? `${monthLong(r.newestBulletin!)} and on` : longDayOf(w.through)}</span>
                         {w.fullYear ? ", a full year or more" : w.open ? ", still current" : ", under a year"}
                         {w === r.counted ? ". The one that counts." : "."}{" "}
                       </span>{" "}

@@ -12,6 +12,7 @@ import { dolClosedWords } from "@/lib/perm";
 import { isDolWorkday, sameWeekdaysBefore, usualFor } from "@/lib/pulseStats";
 import { softFail } from "@/lib/softRead";
 import { wageDayWhole } from "@/lib/sweepSchedule";
+import { nextDay } from "@convex/lib/dateValidation";
 
 /**
  * Everything the daily page shows for one DOL day, read once on the server.
@@ -30,8 +31,6 @@ export type DailyLoad =
   | { kind: "day"; props: DailyUpdateViewProps }
   /** Before the first day our own record covers. */
   | { kind: "outside"; since: string | null };
-
-const nextOf = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /** The letters DOL sent on an ordinary one of these days: their mean, or null with none to compare. */
 async function usualLettersOn(days: readonly string[]): Promise<number | null> {
@@ -56,7 +55,7 @@ export async function loadDailyUpdate(asked: string | null): Promise<DailyLoad |
     if (!lead) return null;
     day = lead;
     // Every closed day between the lead and today, today included: a holiday is said even before a check has run.
-    for (let d = nextOf(lead); d <= today; d = nextOf(d)) {
+    for (let d = nextDay(lead); d <= today; d = nextDay(d)) {
       const name = dolClosedWords(d);
       if (name) closedAfter.push({ date: d, name });
     }

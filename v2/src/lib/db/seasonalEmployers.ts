@@ -4,6 +4,7 @@ import { seasonalForm } from "@/lib/seasonalForms";
 
 import { rows } from "./client";
 import type { EmployerMatch } from "./employerSlugs";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * One employer's H-2A, H-2B and CW-1 cases, for its page: the live status
@@ -21,7 +22,6 @@ const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 };
-const str = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
 
 /** One of the employer's cases, the live status beside what DOL published. */
 export interface SeasonalEmployerCase {
@@ -79,15 +79,15 @@ export async function seasonalEmployerCases(
       status: String(f.case_status ?? ""),
       isFinal: true,
       source: "file",
-      filed: str(f.received_date)?.slice(0, 10) ?? null,
-      decided: str(f.decision_date)?.slice(0, 10) ?? null,
-      jobTitle: str(f.job_title),
+      filed: textOrNull(f.received_date)?.slice(0, 10) ?? null,
+      decided: textOrNull(f.decision_date)?.slice(0, 10) ?? null,
+      jobTitle: textOrNull(f.job_title),
       workers: f.workers == null ? null : num(f.workers),
       workersCertified: f.workers_certified == null ? null : num(f.workers_certified),
       wage: f.wage == null ? null : num(f.wage),
-      wageUnit: str(f.wage_unit),
-      worksiteCity: str(f.worksite_city),
-      worksiteState: str(f.worksite_state),
+      wageUnit: textOrNull(f.wage_unit),
+      worksiteCity: textOrNull(f.worksite_city),
+      worksiteState: textOrNull(f.worksite_state),
     });
   }
   for (const l of live) {
@@ -104,9 +104,9 @@ export async function seasonalEmployerCases(
         status,
         isFinal,
         source: "live",
-        filed: str(l.filing_date)?.slice(0, 10) ?? null,
+        filed: textOrNull(l.filing_date)?.slice(0, 10) ?? null,
         decided: null,
-        jobTitle: str(l.job_title),
+        jobTitle: textOrNull(l.job_title),
         workers: null,
         workersCertified: null,
         wage: null,

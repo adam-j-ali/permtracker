@@ -1,9 +1,9 @@
 import type { BacklogMonth } from "@/lib/backlogMonths";
 import { HOLD_STATUS } from "@/lib/employerStages";
-import { shiftDay } from "@/lib/filingsByDay";
 import { countBusinessDays, dolDaysAfter, federalOfficesOpen } from "@/lib/perm";
 import { ANALYST_REVIEW } from "@/lib/searchStages";
 import { shiftMonth } from "@convex/lib/months";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 /**
  * When DOL starts deciding the next filing month, read from its own record.
@@ -280,7 +280,7 @@ export function gradeNextStarts(series: readonly MonthDay[], since: string = COU
   for (const start of findMonthStarts(series).filter((s) => s.day > since)) {
     const before = misses.length;
     for (const day of days) {
-      if (day >= start.day || day < shiftDay(start.day, -GRADE_DAYS) || !federalOfficesOpen(day)) continue;
+      if (day >= start.day || day < addDaysToISO(start.day, -GRADE_DAYS) || !federalOfficesOpen(day)) continue;
       const known = series.filter((r) => r.day <= day);
       const live = known.find((r) => r.day === day && r.month === start.previous) ?? null;
       const est = estimateNextStart({ series: known, starts: findMonthStarts(known), live });
@@ -309,14 +309,14 @@ function workingDaysAfter(from: string, to: string): number {
 /** The current month's decisions per working day since it began, over at most PACE_DAYS. */
 function currentPace(series: readonly MonthDay[], days: readonly string[], latest: MonthStart, asOf: string): number | null {
   const dayBeforeStart = days[days.indexOf(latest.day) - 1];
-  const weekAgo = days.find((d) => d >= shiftDay(asOf, -PACE_DAYS));
+  const weekAgo = days.find((d) => d >= addDaysToISO(asOf, -PACE_DAYS));
   const base = [dayBeforeStart, weekAgo].filter((d): d is string => !!d).sort().at(-1);
   if (!base) return null;
   const from = series.find((r) => r.day === base && r.month === latest.month);
   const to = series.find((r) => r.day === asOf && r.month === latest.month);
   if (!from || !to) return null;
   // Counted from the day after the base: the base's own figures are the end of that day.
-  const workdays = countBusinessDays(shiftDay(base, 1), asOf, federalOfficesOpen);
+  const workdays = countBusinessDays(addDaysToISO(base, 1), asOf, federalOfficesOpen);
   const gained = to.decided - from.decided;
   if (workdays < PACE_MIN_DAYS || gained <= 0) return null;
   return Math.round(gained / workdays);

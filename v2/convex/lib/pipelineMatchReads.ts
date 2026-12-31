@@ -25,6 +25,7 @@ import { pickCandidates, titlesMatch, type NextFiling } from "./pipelineMatch";
 import { placeholders, query, type Row } from "./publicMirror";
 import { programOf } from "../../src/lib/flagCaseNumber";
 import { awaitsNextStep, stepAfter, type StepAfter } from "../../src/lib/stepAfter";
+import { nonEmptyString } from "./readValues";
 
 const log = createLogger("PipelineMatchReads");
 
@@ -34,10 +35,6 @@ const FILINGS_READ = 200;
 const NAMED_READ = 5;
 /** Wage requests one channel's run asks the mirror about; the rest wait a day. */
 export const REQUESTS_PER_RUN = 300;
-
-function str(v: Row[string] | undefined): string | null {
-  return typeof v === "string" && v.length > 0 ? v : null;
-}
 
 /** A followed wage request DOL issued, or a job order. */
 export interface WageRequest {
@@ -93,7 +90,7 @@ async function requestsIn(program: keyof typeof LIVE_TABLES, caseNumbers: string
         { sql: `SELECT case_number, decision_date FROM pwd_cases WHERE case_number IN (${missingMarks})`, args: missing },
       ]);
       for (const r of decided) {
-        const d = str(r.decision_date);
+        const d = nonEmptyString(r.decision_date);
         if (d) filed.set(String(r.case_number), d.slice(0, 10));
       }
     } catch (error) {
@@ -102,15 +99,15 @@ async function requestsIn(program: keyof typeof LIVE_TABLES, caseNumbers: string
   }
   for (const r of rows) {
     const caseNumber = String(r.case_number);
-    const slug = str(r.employer_slug);
+    const slug = nonEmptyString(r.employer_slug);
     const at = seen.get(caseNumber);
     const actedOn = at && at > 0 ? dayDolActed(at) : filed.get(caseNumber);
     // A job order's last day may be a denial's or a withdrawal's: only an approval counts.
     const fromFiling = stepAfter(caseNumber)?.done === null;
     const acted = actedOn !== undefined && (!fromFiling || awaitsNextStep(caseNumber, String(r.current_status)));
-    const since = acted ? actedOn : fromFiling ? filingDayOnRecord(str(r.submitted_date), str(r.filing_date)) : null;
+    const since = acted ? actedOn : fromFiling ? filingDayOnRecord(nonEmptyString(r.submitted_date), nonEmptyString(r.filing_date)) : null;
     if (!slug || !since) continue;
-    out.set(caseNumber, { caseNumber, slug, employerName: str(r.employer_name), jobTitle: str(r.job_title), since, acted });
+    out.set(caseNumber, { caseNumber, slug, employerName: nonEmptyString(r.employer_name), jobTitle: nonEmptyString(r.job_title), since, acted });
   }
   return out;
 }
@@ -119,10 +116,10 @@ const FILING_COLUMNS = "case_number, filing_date, employer_name, job_title";
 
 function toFilings(rows: Row[]): NextFiling[] {
   return rows.flatMap((r): NextFiling[] => {
-    const caseNumber = str(r.case_number);
-    const filingDate = str(r.filing_date);
+    const caseNumber = nonEmptyString(r.case_number);
+    const filingDate = nonEmptyString(r.filing_date);
     return caseNumber && filingDate
-      ? [{ caseNumber, filingDate: filingDate.slice(0, 10), employerName: str(r.employer_name), jobTitle: str(r.job_title) }]
+      ? [{ caseNumber, filingDate: filingDate.slice(0, 10), employerName: nonEmptyString(r.employer_name), jobTitle: nonEmptyString(r.job_title) }]
       : [];
   });
 }
@@ -194,7 +191,7 @@ async function usedElsewhere(rows: readonly NextFiling[], request: WageRequest):
   const [named = []] = await query([
     { sql: `SELECT case_number, pwd_number FROM seasonal_postings WHERE case_number IN (${marks})`, args: rows.map((r) => r.caseNumber) },
   ]);
-  return new Set(named.filter((r) => str(r.pwd_number) && r.pwd_number !== request.caseNumber).map((r) => String(r.case_number)));
+  return new Set(named.filter((r) => nonEmptyString(r.pwd_number) && r.pwd_number !== request.caseNumber).map((r) => String(r.case_number)));
 }
 
 /**

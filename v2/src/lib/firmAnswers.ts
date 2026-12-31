@@ -14,6 +14,7 @@
 import { BIGGEST_CLIENT_MIN_CASES } from "@/lib/entityPayload";
 import { formatApprovalRate, formatInt } from "@/lib/format";
 import { CURRENT_PERIOD } from "@/lib/permEras";
+import { andWords } from "@convex/lib/format";
 
 export type FirmAnswerId = "reviews" | "cases" | "rate" | "alternatives";
 
@@ -48,11 +49,6 @@ export interface FirmAnswerFacts {
 }
 
 const cases = (n: number) => `${formatInt(n)} PERM ${n === 1 ? "case" : "cases"}`;
-
-function list(names: readonly string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
 
 export function firmAnswers(f: FirmAnswerFacts): FirmAnswer[] {
   const out: FirmAnswer[] = [];
@@ -99,7 +95,7 @@ export function firmAnswers(f: FirmAnswerFacts): FirmAnswer[] {
     out.push({
       id: "alternatives",
       question: `Which law firms file PERM cases like ${f.name}?`,
-      answer: `Firms${f.peersArea ? ` in ${f.peersArea}` : ""} filing a similar number of PERM cases: ${list(peers)}. Each has its own record on PERM Tracker.`,
+      answer: `Firms${f.peersArea ? ` in ${f.peersArea}` : ""} filing a similar number of PERM cases: ${andWords(peers)}. Each has its own record on PERM Tracker.`,
     });
   }
   return out;

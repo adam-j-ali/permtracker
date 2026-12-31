@@ -14,6 +14,7 @@ import { countRun } from "./channelSends";
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
+import { vapidReady } from "./lib/vapid";
 
 /**
  * The bulletin's browser-push sweep, in its own file because `web-push` needs the Node runtime and a Node file
@@ -28,14 +29,6 @@ const MAX_PAGES = 20;
 
 function readPage(ctx: ActionCtx, cursor: string | null) {
   return ctx.runQuery(internal.bulletinPushAlerts.activeRows, { cursor });
-}
-
-function vapidReady(): boolean {
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  if (!pub || !priv) return false;
-  webpush.setVapidDetails("mailto:support@permtracker.app", pub, priv);
-  return true;
 }
 
 const out = v.object({

@@ -8,8 +8,8 @@
 import { cutoffName, type AlertChart } from "./bulletinChartWords";
 import { cutoffWords } from "./bulletinPushWords";
 import { seriesLabel } from "./mailKinds";
-import { monthLabel } from "./newsletterCompose";
 import { parseCutoff } from "./perm/calculators/priorityDate";
+import { monthLabel } from "./months";
 
 /**
  * A bulletin cell in words: State's "C" and "U" spelled out, a date spelled as its browser notification spells it

@@ -33,8 +33,9 @@ import { ASYLUM_REPORTED_HREF } from "@/components/uscis/AsylumWaits";
 import { TimelineQuestions } from "./TimelineQuestions";
 import { TimelineStanding } from "./TimelineStanding";
 import { SHARE_BOX, SHARE_HEADING } from "./shareHeading";
-import { adoptKey, canShare, forgetKey, newKey, rememberKey, removeTimeline, rowSaid, saveTimeline, loadMine, statusNote, type Mine, EDIT_KEY_TEXT_MAX } from "./timelineClient";
+import { adoptKey, canShare, forgetKey, rememberKey, removeTimeline, rowSaid, saveTimeline, loadMine, statusNote, type Mine, EDIT_KEY_TEXT_MAX } from "./timelineClient";
 import { APART_KINDS, caseKey, isEditKey, kindKey, kindOf, ownKey, type TimelineKind } from "./timelineKeys";
+import { randomHexKey } from "@convex/lib/bytes";
 
 /**
  * THE share form: every way to share a timeline (a USCIS office's page, the timelines page, a PERM case's page, a
@@ -353,7 +354,7 @@ export function ShareTimeline({
       setState({ kind: "refused", message: "That isn't a PERM case number. Leave the box empty if the case has none." });
       return;
     }
-    const k = (saved ? key : null) ?? newKey();
+    const k = (saved ? key : null) ?? randomHexKey();
     const said = rowSaid(e.currentTarget);
     setState({ kind: "sending" });
     const ticked = asked !== null && tickedAt !== null ? tickedAt : added?.at;

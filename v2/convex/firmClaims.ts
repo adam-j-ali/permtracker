@@ -82,7 +82,6 @@ import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { createLogger } from "./lib/logging";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
-import { renderOrTextOnly } from "./lib/emailRender";
 import { firmClaimWords, type FirmClaimEmailKind } from "./lib/firmClaimWords";
 import {
   ROLE_MAX,
@@ -97,6 +96,7 @@ import {
 } from "../src/lib/firmProfile";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { EMAIL_MAX } from "./lib/emailShape";
+import { renderOrTextOnly } from "./lib/emailRender";
 
 const log = createLogger("FirmClaims");
 

@@ -19,7 +19,6 @@
 import { namedFollow } from "./lib/followKinds";
 import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator, type PaginationOptions } from "convex/server";
-import { monthLabel } from "./lib/newsletterCompose";
 import { summarizeNewsletter } from "./lib/newsletterSummary";
 import { adminSummaryValidator } from "./lib/newsletterValidators";
 
@@ -33,6 +32,7 @@ import { isAddedCase } from "./lib/liveCases";
 import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
 import type { DolQueue } from "./lib/mailKinds";
 import type { Doc } from "./_generated/dataModel";
+import { monthLabel } from "./lib/months";
 
 const QUEUE_SHORT: Record<DolQueue, string> = {
   perm: "PERM queue",

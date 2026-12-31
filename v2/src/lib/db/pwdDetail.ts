@@ -2,6 +2,7 @@ import "server-only";
 
 import { softFail } from "@/lib/softRead";
 import { rows } from "./client";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * The parts of a decided wage request DOL's file prints that the shared disclosed-row reader leaves out, because
@@ -26,7 +27,6 @@ export interface PwdDetail {
   naics: string | null;
 }
 
-const text = (v: unknown) => (v == null || v === "" ? null : String(v));
 const int = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export async function getPwdDetail(caseNumber: string): Promise<PwdDetail | null> {
@@ -43,17 +43,17 @@ export async function readPwdDetail(caseNumber: string): Promise<PwdDetail | nul
   );
   const r = got[0];
   if (!r) return null;
-  const acwia = text(r.acwia);
+  const acwia = textOrNull(r.acwia);
   return {
-    level: text(r.wage_level),
-    expires: text(r.pw_expires)?.slice(0, 10) ?? null,
-    determinedOn: text(r.determined_on)?.slice(0, 10) ?? null,
-    education: text(r.req_education),
+    level: textOrNull(r.wage_level),
+    expires: textOrNull(r.pw_expires)?.slice(0, 10) ?? null,
+    determinedOn: textOrNull(r.determined_on)?.slice(0, 10) ?? null,
+    education: textOrNull(r.req_education),
     experienceMonths: int(r.req_experience_months),
-    altEducation: text(r.alt_education),
+    altEducation: textOrNull(r.alt_education),
     altExperienceMonths: int(r.alt_experience_months),
-    acwia: acwia && /^(y|yes|true|1)$/i.test(acwia) ? text(r.acwia_kind) ?? "Yes" : null,
-    worksiteCity: text(r.worksite_city),
-    naics: text(r.naics),
+    acwia: acwia && /^(y|yes|true|1)$/i.test(acwia) ? textOrNull(r.acwia_kind) ?? "Yes" : null,
+    worksiteCity: textOrNull(r.worksite_city),
+    naics: textOrNull(r.naics),
   };
 }

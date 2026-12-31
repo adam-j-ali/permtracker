@@ -16,6 +16,7 @@ import { isDerivative } from "./derivative";
 import { formatDays } from "./format";
 import { k1MarriageDeadline, type K1MarriageResult } from "./perm/calculators/k1Marriage";
 import { isValidISODate } from "./perm/dates";
+import { validDayAt } from "./dateValidation";
 
 /** What the day to marry by is called wherever it's listed. */
 export const K1_MARRY_LABEL = "Marry by";
@@ -26,21 +27,16 @@ export const K1_MARRY_PAGE = "/guides/marrying-a-us-citizen#the-day-to-marry-by-
 /** A case, read for its K-1 facts: any object, its other fields ignored. */
 type K1Facts = object;
 
-const dayOf = (c: K1Facts, field: string): string | null => {
-  const v = (c as Record<string, unknown>)[field];
-  return typeof v === "string" && isValidISODate(v) ? v : null;
-};
-
 /** Where `today` sits against the day to marry by; null before the entry is in, once they've married, or on a K-2's case. */
 function waitingToMarry(c: K1Facts, today: string): K1MarriageResult | null {
-  const entered = dayOf(c, "k1EntryDate");
-  if (!entered || dayOf(c, "k1MarriageDate") || isDerivative(c) || !isValidISODate(today)) return null;
+  const entered = validDayAt(c, "k1EntryDate");
+  if (!entered || validDayAt(c, "k1MarriageDate") || isDerivative(c) || !isValidISODate(today)) return null;
   return k1MarriageDeadline({ entered, today });
 }
 
 /** The last day to marry; null when there's none to give (waitingToMarry). */
 export function k1MarryBy(c: K1Facts): string | null {
-  const entered = dayOf(c, "k1EntryDate");
+  const entered = validDayAt(c, "k1EntryDate");
   return entered ? (waitingToMarry(c, entered)?.marryBy ?? null) : null;
 }
 
@@ -73,6 +69,6 @@ export function k1MarryLines(c: K1Facts, today: string, day: (iso: string) => st
  */
 export function k1WeekLines(c: K1Facts, today: string, day: (iso: string) => string): string[] {
   const r = waitingToMarry(c, today);
-  const entered = dayOf(c, "k1EntryDate");
+  const entered = validDayAt(c, "k1EntryDate");
   return r?.stage === "open" && entered && today >= entered ? [`Your 90 days to marry are running. Marry by ${day(r.marryBy)}.`] : [];
 }

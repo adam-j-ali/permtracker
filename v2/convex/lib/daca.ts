@@ -22,6 +22,7 @@
  */
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import { dayFromNumber, dayNumber } from "./time";
+import { isoDayOrNull } from "./dateValidation";
 
 /** "between 120 and 150 days (4 to 5 months) before the expiration date": the window's first and last day. */
 export const RENEWAL_EARLIEST_DAYS = 150;
@@ -39,7 +40,6 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 type DacaFacts = object;
 const factsOf = (c: DacaFacts) =>
   c as { dacaExpirationDate?: unknown; dacaRenewalFilingDate?: unknown; i821dFilingDate?: unknown; i821dReceiptNumber?: unknown; i821dApprovalDate?: unknown; dacaRequestType?: unknown; i821dDenialDate?: unknown };
-const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
 const minusDays = (day: string, n: number) => dayFromNumber(dayNumber(day) - n);
 
 export type RenewalState = "upcoming" | "open" | "passed" | "ended";
@@ -60,7 +60,7 @@ export interface RenewalWindow {
  * person saved from their approval notice. Null with no end date saved.
  */
 export function dacaRenewalWindow(c: DacaFacts, today: string): RenewalWindow | null {
-  const ends = dayOf(factsOf(c).dacaExpirationDate);
+  const ends = isoDayOrNull(factsOf(c).dacaExpirationDate);
   if (!ends || !DAY.test(today)) return null;
   const opens = minusDays(ends, RENEWAL_EARLIEST_DAYS);
   const closes = minusDays(ends, RENEWAL_LATEST_DAYS);
@@ -74,9 +74,9 @@ export function dacaRenewalWindow(c: DacaFacts, today: string): RenewalWindow | 
  * saved, any renewal day counts: the app can't say it's for an older period.
  */
 export function dacaRenewalFiled(c: DacaFacts): boolean {
-  const filed = dayOf(factsOf(c).dacaRenewalFilingDate);
+  const filed = isoDayOrNull(factsOf(c).dacaRenewalFilingDate);
   if (!filed) return false;
-  const approved = dayOf(factsOf(c).i821dApprovalDate);
+  const approved = isoDayOrNull(factsOf(c).i821dApprovalDate);
   return approved ? filed >= approved : true;
 }
 
@@ -86,8 +86,8 @@ export function dacaRenewalFiled(c: DacaFacts): boolean {
  */
 function renewalWithUscis(c: DacaFacts): boolean {
   const f = factsOf(c);
-  const sent = !!dayOf(f.i821dFilingDate) || (typeof f.i821dReceiptNumber === "string" && f.i821dReceiptNumber.trim() !== "");
-  return f.dacaRequestType === "renewal" && sent && !dayOf(f.i821dApprovalDate) && !dayOf(f.i821dDenialDate);
+  const sent = !!isoDayOrNull(f.i821dFilingDate) || (typeof f.i821dReceiptNumber === "string" && f.i821dReceiptNumber.trim() !== "");
+  return f.dacaRequestType === "renewal" && sent && !isoDayOrNull(f.i821dApprovalDate) && !isoDayOrNull(f.i821dDenialDate);
 }
 
 /** Whether the period in force needs no renewal request from the person: one was filed after it, or is with USCIS now. */
@@ -95,7 +95,7 @@ export const dacaRenewalIn = (c: DacaFacts): boolean => dacaRenewalFiled(c) || r
 
 /** The window USCIS recommends, as two dated marks, while the person hasn't filed the renewal; none with no end date. */
 export function dacaWindowEvents(c: DacaFacts): { label: string; date: string }[] {
-  const ends = dayOf(factsOf(c).dacaExpirationDate);
+  const ends = isoDayOrNull(factsOf(c).dacaExpirationDate);
   if (!ends || dacaRenewalIn(c)) return [];
   return [
     { label: "Recommended renewal window opens", date: minusDays(ends, RENEWAL_EARLIEST_DAYS) },
@@ -108,7 +108,7 @@ export function dacaWindowEvents(c: DacaFacts): { label: string; date: string }[
  * deferred action ends. Never a stage of the road: they show beside the step's own dates.
  */
 export function dacaRenewalEvents(c: DacaFacts): { label: string; date: string }[] {
-  const ends = dayOf(factsOf(c).dacaExpirationDate);
+  const ends = isoDayOrNull(factsOf(c).dacaExpirationDate);
   return ends ? [...dacaWindowEvents(c), { label: "DACA ends", date: ends }] : [];
 }
 
@@ -153,5 +153,5 @@ export function dacaWeekLines(c: DacaFacts, today: string, day: (iso: string) =>
  */
 export function initialRequestWaiting(c: DacaFacts): boolean {
   const f = factsOf(c);
-  return f.dacaRequestType === "initial" && !dayOf(f.i821dApprovalDate) && !dayOf(f.i821dDenialDate);
+  return f.dacaRequestType === "initial" && !isoDayOrNull(f.i821dApprovalDate) && !isoDayOrNull(f.i821dDenialDate);
 }

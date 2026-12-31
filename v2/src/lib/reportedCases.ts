@@ -9,11 +9,12 @@
  * a page. Usernames, names and receipt numbers never reach this site. Everything but a reviewed timeline is unchecked,
  * so a page says where each case came from.
  */
-import { andWords } from "@convex/lib/format";
 import { spreadOf } from "@convex/lib/spread";
 import { sheetFor, SHEETS } from "./communitySheets";
 
 import { daysBetween } from "@/lib/time";
+import { textOrNull } from "@convex/lib/readValues";
+import { andWords } from "@convex/lib/format";
 
 /** The places reported cases come from, said once (./reportedPlaces.ts): "cases people reported in ${REPORTED_PLACES}". */
 export { REPORTED_COMMUNITY_PLACES, REPORTED_PLACES } from "./reportedPlaces";
@@ -125,7 +126,6 @@ export function sourcesIn(rows: readonly { sources: string[] }[]): string[] {
 }
 
 type Row = Record<string, string | number | null>;
-const text = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
 /** A stored JSON list of words; an unreadable one is empty. */
 export const list = (v: unknown): string[] => {
   try {
@@ -139,24 +139,24 @@ export const list = (v: unknown): string[] => {
 /** A `reported_cases` row as a case. libSQL hands integers back as strings, so "0" is read as false here. */
 export function fromRow(r: Row): ReportedCase {
   const sources = list(r.source_names).sort((a, b) => Number(isSheet(b)) - Number(isSheet(a)));
-  const avail = text(r.visa_available);
+  const avail = textOrNull(r.visa_available);
   return {
     id: String(r.case_id),
     sources,
-    category: text(r.category),
+    category: textOrNull(r.category),
     // Some sources write "None" where the person gave no country.
-    chargeability: text(r.chargeability) === "None" ? null : text(r.chargeability),
-    priorityDate: text(r.priority_date),
-    priorityNote: text(r.priority_note),
-    receiptDate: text(r.i485_receipt),
-    biometricsDate: text(r.biometrics),
-    transferDate: text(r.transfer),
-    noticeDate: text(r.interview_scheduled),
-    approvalDate: r.i485_decision === "approved" ? text(r.i485_decided) : null,
-    cardDate: text(r.card),
+    chargeability: textOrNull(r.chargeability) === "None" ? null : textOrNull(r.chargeability),
+    priorityDate: textOrNull(r.priority_date),
+    priorityNote: textOrNull(r.priority_note),
+    receiptDate: textOrNull(r.i485_receipt),
+    biometricsDate: textOrNull(r.biometrics),
+    transferDate: textOrNull(r.transfer),
+    noticeDate: textOrNull(r.interview_scheduled),
+    approvalDate: r.i485_decision === "approved" ? textOrNull(r.i485_decided) : null,
+    cardDate: textOrNull(r.card),
     visaAvailable: avail === null ? null : Number(avail) === 1,
-    status: text(r.nonimmigrant_status),
-    asOf: text(r.as_of),
+    status: textOrNull(r.nonimmigrant_status),
+    asOf: textOrNull(r.as_of),
     // A link to a row of a source this case already holds is a spouse or a batch-mate, never a repeat to flag.
     maybeRepeats: list(r.possible_dupes).filter((id) => !sources.includes(id.split(":")[0]!)).length,
   };
@@ -179,16 +179,16 @@ export interface PostReportedCase {
 /** A consulate row as a case; `categories` names each category code (scripts/data/reported_steps.json). */
 export function fromPostRow(r: Row, categories: Readonly<Record<string, string>>): PostReportedCase {
   const base = fromRow(r);
-  const code = text(r.category_code);
+  const code = textOrNull(r.category_code);
   return {
     sources: base.sources,
     category: code && code !== "unsaid" ? (categories[code] ?? null) : null,
     priorityDate: base.priorityDate,
-    nvcComplete: text(r.nvc_complete),
-    scheduledDate: text(r.consular_scheduled),
-    interviewDate: text(r.consular_interview),
-    visaDate: text(r.visa_issued),
-    outcome: text(r.consular_outcome),
+    nvcComplete: textOrNull(r.nvc_complete),
+    scheduledDate: textOrNull(r.consular_scheduled),
+    interviewDate: textOrNull(r.consular_interview),
+    visaDate: textOrNull(r.visa_issued),
+    outcome: textOrNull(r.consular_outcome),
     maybeRepeats: base.maybeRepeats,
   };
 }

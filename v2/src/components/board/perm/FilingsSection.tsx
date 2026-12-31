@@ -29,7 +29,6 @@ import {
   PAGE_WINDOW_DAYS,
   periodTotal,
   PROGRAM_NAMES,
-  shiftDay,
   usualFor,
   type FilingDay,
   type FilingProgram,
@@ -43,6 +42,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { FILINGS_DATASETS } from "./datasets";
 import { PendingLink } from "@/components/ui/pending-link";
 import { BAND_TITLE } from "@/lib/pageTitle";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 export { FILINGS_DATASETS };
 
 
@@ -79,16 +79,16 @@ export async function FilingsSection() {
   }
 
   const today = doc.asOf;
-  const yesterday = shiftDay(today, -1);
-  const windowFrom = shiftDay(today, -(PAGE_WINDOW_DAYS - 1));
+  const yesterday = addDaysToISO(today, -1);
+  const windowFrom = addDaysToISO(today, -(PAGE_WINDOW_DAYS - 1));
   const windowed = {} as Record<FilingProgram, FilingDay[]>;
   for (const p of FILING_PROGRAMS) windowed[p] = doc.programs[p].days.filter((d) => d.day >= windowFrom);
   const at = (p: FilingProgram, d: string) => doc.programs[p].days.find((x) => x.day === d)?.filed ?? 0;
   const summary = (p: FilingProgram) => ({
     today: at(p, today),
     yesterday: at(p, yesterday),
-    week: periodTotal(doc.programs[p].days, shiftDay(today, -6), today).filed,
-    month: periodTotal(doc.programs[p].days, shiftDay(today, -29), today).filed,
+    week: periodTotal(doc.programs[p].days, addDaysToISO(today, -6), today).filed,
+    month: periodTotal(doc.programs[p].days, addDaysToISO(today, -29), today).filed,
   });
   const perm = summary("perm");
   const permDays = doc.programs.perm.days;
@@ -97,8 +97,8 @@ export async function FilingsSection() {
   const tiles = [
     { key: "today", n: perm.today, claim: "PERM cases filed today so far", sub: `As of ${checked}. It grows as the day's filings are found.`, href: dayHref(today) },
     { key: "yesterday", n: perm.yesterday, claim: "Filed yesterday", sub: [weekdayName(yesterday), compare(perm.yesterday, usualFor(permDays, yesterday))].filter(Boolean).join(", "), href: dayHref(yesterday) },
-    { key: "week", n: perm.week, claim: "Filed in the last 7 days", sub: `${longDate(shiftDay(today, -6))} to today` },
-    { key: "month", n: perm.month, claim: "Filed in the last 30 days", sub: `${longDate(shiftDay(today, -29))} to today` },
+    { key: "week", n: perm.week, claim: "Filed in the last 7 days", sub: `${longDate(addDaysToISO(today, -6))} to today` },
+    { key: "month", n: perm.month, claim: "Filed in the last 30 days", sub: `${longDate(addDaysToISO(today, -29))} to today` },
   ];
 
   return (

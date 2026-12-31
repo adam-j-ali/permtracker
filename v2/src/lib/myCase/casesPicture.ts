@@ -12,6 +12,7 @@ import { asciiOnly, textWidth } from "@/lib/pictureFontMetrics";
 import { CHART_FILLS, CONTENT, FIGURE_FOOT, PICTURE_COLORS, SQUARE, framePicture, pen, wrapWords, type PictureLayout } from "@/lib/pictureFrame";
 
 import { WHOSE_WORDS, type CaseCard, type CaseCardTone } from "./caseCards";
+import { countWords } from "@convex/lib/format";
 
 const C = PICTURE_COLORS;
 /** The most lines a picture holds and stays readable in a chat; the rest are counted in one line. */
@@ -29,15 +30,12 @@ export interface CasesPictureChoices {
   dates: boolean;
 }
 
-/** "132 days" or "1 day". */
-const daysWords = (n: number): string => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
-
 /** The line under a case's status: how long it took, or how long it's been. Empty when no filing day is saved. */
 export function caseTimeWords(c: CaseCard, { dates }: CasesPictureChoices): string {
   const filed = dates && c.filed ? `Filed ${shortDate(c.filed)}` : "";
-  if (c.tone === "waiting") return c.days === null ? "" : filed ? `${filed}, ${daysWords(c.days)}` : `${daysWords(c.days)} so far`;
+  if (c.tone === "waiting") return c.days === null ? "" : filed ? `${filed}, ${countWords(c.days, "day")}` : `${countWords(c.days, "day")} so far`;
   if (!c.decided) return filed;
-  const after = c.days === null ? "" : `after ${daysWords(c.days)}`;
+  const after = c.days === null ? "" : `after ${countWords(c.days, "day")}`;
   if (dates) return [shortDate(c.decided), after].filter(Boolean).join(", ");
   return after && `A${after.slice(1)}`;
 }
@@ -46,7 +44,7 @@ export function caseTimeWords(c: CaseCard, { dates }: CasesPictureChoices): stri
 export function caseUpdateWords(c: CaseCard, today: string, { dates }: CasesPictureChoices): string {
   if (!c.update) return "";
   const ago = Math.max(0, daysBetween(c.update.on, today));
-  return dates ? `${c.update.code} on ${shortDate(c.update.on)}` : `${c.update.code}, ${ago === 0 ? "today" : `${daysWords(ago)} ago`}`;
+  return dates ? `${c.update.code} on ${shortDate(c.update.on)}` : `${c.update.code}, ${ago === 0 ? "today" : `${countWords(ago, "day")} ago`}`;
 }
 
 const formWords = (c: CaseCard): string => asciiOnly(`${WHOSE_WORDS[c.whose]}${c.form}`);

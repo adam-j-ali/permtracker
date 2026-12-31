@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import type { OtherEmployerCounts } from "../otherEmployers";
 import { one, rows } from "./client";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * Employers with no PERM page: those whose filings are H-1B LCAs, wage
@@ -39,7 +40,6 @@ const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 };
-const str = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
 
 function shape(r: Record<string, unknown>): OtherEmployerRecord {
   return {
@@ -52,8 +52,8 @@ function shape(r: Record<string, unknown>): OtherEmployerRecord {
     h2a: num(r.h2a),
     h2b: num(r.h2b),
     cw1: num(r.cw1),
-    firstFiled: str(r.first_filed),
-    lastChanged: str(r.last_changed),
+    firstFiled: textOrNull(r.first_filed),
+    lastChanged: textOrNull(r.last_changed),
   };
 }
 

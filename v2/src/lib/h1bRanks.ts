@@ -1,6 +1,7 @@
 import { slugify } from "@/lib/entitySlug";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
-import { MONTH_NAMES } from "@convex/lib/months";
+import { monthWords } from "@convex/lib/months";
+import { isoDayOrNull } from "@convex/lib/dateValidation";
 
 /**
  * The busiest H-1B employers by fiscal year and state: the pure half of
@@ -98,7 +99,6 @@ export interface H1bView {
 }
 
 const int = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
-const date = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 /** perm_docs['h1b_ranks_summary'], or null when it can't be read. */
 export function parseH1bSummary(json: string): H1bSummary | null {
@@ -130,7 +130,7 @@ export function parseH1bSummary(json: string): H1bSummary | null {
         uscisNew: int(o.uscisNew),
       };
     }
-    years.push({ fy, lcaThrough: date(y.lcaThrough), uscisThrough: date(y.uscisThrough), places });
+    years.push({ fy, lcaThrough: isoDayOrNull(y.lcaThrough), uscisThrough: isoDayOrNull(y.uscisThrough), places });
   }
   if (years.length === 0) return null;
   years.sort((a, b) => b.fy - a.fy);
@@ -169,14 +169,12 @@ export function defaultYear(s: H1bSummary, state: string = NATION): H1bYear {
   );
 }
 
-const monthOf = (iso: string) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
-
 /** "FY2025 (October 2024 to September 2025)", or "FY2026 so far (October 2025 to June 2026)". */
 export function fyLabel(y: H1bYear, by: H1bBasis): string {
   const start = `October ${y.fy - 1}`;
   if (yearComplete(y, by)) return `FY${y.fy} (${start} to September ${y.fy})`;
   const through = by === "lca" ? y.lcaThrough : y.uscisThrough;
-  return through ? `FY${y.fy} so far (${start} to ${monthOf(through)})` : `FY${y.fy}`;
+  return through ? `FY${y.fy} so far (${start} to ${monthWords(through)})` : `FY${y.fy}`;
 }
 
 /** The pick-list label: short, with "so far" on a year still in progress. */

@@ -8,10 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { hashApiKey } from "../lib/apiKeyFormat";
 import { DAILY_MOVES } from "../lib/blockUpdate";
 import { MAX_RECEIPTS_PER_ADDRESS, WATCHED_RECEIPTS_CAP } from "../lib/uscisWatch";
 import { FULL_REPLY } from "../uscisAlerts";
+import { sha256Hex } from "../lib/bytes";
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -37,7 +37,7 @@ async function keyFor(t: T, userId: Id<"users">, opts: { scopes?: string[] } = {
   // A key is made only by a proved address: prove it for the making, as the account did when it made its key.
   const made = await t.withIdentity({ subject: userId }).action(api.apiKeys.create, { name: "k", ...opts });
   if (!made.ok) throw new Error(made.message);
-  return await hashApiKey(made.key);
+  return await sha256Hex(made.key);
 }
 
 beforeEach(() => {

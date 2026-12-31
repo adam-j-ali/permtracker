@@ -4,14 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const one = vi.hoisted(() => vi.fn());
 vi.mock("../publicMirror", () => ({ one }));
 
-import { parseFinalActionChart, readFinalActionJson } from "../road/finalActionRead";
+import { readFinalActionJson } from "../road/finalActionRead";
 import { finalActionCurrent } from "../road/visaFinalAction";
+import { parseJsonObject } from "../readValues";
 
 const EB = JSON.stringify({ EB2: { worldwide: "C", india: "01NOV13" } });
 const FAMILY = JSON.stringify({ F2A: { worldwide: "22NOV26", mexico: "22MAY26" } });
 const spouse = { caseBasis: "family", familyCategory: "F2A", countryOfBirth: "MX", i130FilingDate: "2026-02-01" };
 const worker = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2012-06-01" };
-const read = async (c: object) => finalActionCurrent(c, parseFinalActionChart(await readFinalActionJson()));
+const read = async (c: object) => finalActionCurrent(c, parseJsonObject(await readFinalActionJson()));
 
 describe("the newest bulletin's Final Action chart", () => {
   beforeEach(() => one.mockReset());

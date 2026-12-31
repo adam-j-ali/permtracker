@@ -17,6 +17,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { shortMonthYearOf } from "@convex/lib/months";
+import { countWords } from "@convex/lib/format";
 
 /**
  * The Labor Department's Wage and Hour cases under the three visa programs, as DOL publishes them.
@@ -41,9 +43,6 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 86400;
 
 const money = (v: number) => v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const monthYear = (iso: string | null) =>
-  iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) : null;
-const plural = (k: number, one: string, many = `${one}s`) => `${formatInt(k)} ${k === 1 ? one : many}`;
 
 const ABOUT: Record<WhdBoardProgram["program"], string> = {
   "H-1B": "Specialty jobs. WHD enforces the promises on the LCA: the wage, the notice, the benching rules.",
@@ -60,7 +59,7 @@ function ProgramBlock({ p, first, last }: { p: WhdBoardProgram; first: number; l
       key: String(fy),
       value: y?.cases ?? 0,
       label: `FY${fy}`,
-      tip: `FY${fy}: ${plural(y?.cases ?? 0, "case")}${y && y.backWages > 0 ? `, ${money(y.backWages)} in back wages` : ""}`,
+      tip: `FY${fy}: ${countWords(y?.cases ?? 0, "case")}${y && y.backWages > 0 ? `, ${money(y.backWages)} in back wages` : ""}`,
       // The file holds concluded cases, and findings that ended this year are still being concluded.
       partial: fy === last,
     };
@@ -114,9 +113,9 @@ function ProgramBlock({ p, first, last }: { p: WhdBoardProgram; first: number; l
                 )}
                 {r.city || r.state ? `, ${[r.city, r.state].filter(Boolean).join(", ")}` : ""}.{" "}
                 <span className="text-muted-foreground">
-                  {r.workers > 0 ? `To ${plural(r.workers, "worker")}, ` : ""}
-                  {plural(r.violations, "violation")}
-                  {r.findingsEnd ? `, findings to ${monthYear(r.findingsEnd)}` : ""}.
+                  {r.workers > 0 ? `To ${countWords(r.workers, "worker")}, ` : ""}
+                  {countWords(r.violations, "violation")}
+                  {r.findingsEnd ? `, findings to ${shortMonthYearOf(r.findingsEnd)}` : ""}.
                 </span>{" "}
               </span>
             </li>

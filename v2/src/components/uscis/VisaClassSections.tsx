@@ -16,14 +16,13 @@ import { FormFacts } from "@/components/uscis/FormFacts";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { postName, postSlug } from "@convex/lib/consularReport";
 import { monthTick, monthYear, shortDate } from "@convex/lib/months";
-import { formatShareOf } from "@convex/lib/format";
+import { formatShareOf, andWords } from "@convex/lib/format";
 import { monthsTo, nivClass, rankPosts } from "@/lib/consular/niv";
 import { classesByPost, classMonths, nivSummary } from "@/lib/db/nivIssuances";
 import { getFormEditions } from "@/lib/db/formEditions";
 import { getRfeMonths } from "@/lib/db/uscisRfe";
 import { getPostedReadings } from "@/lib/db/uscisPosted";
 import { getVisaWaits } from "@/lib/db/visaWaits";
-import { andList } from "@/lib/describe";
 import { formatInt } from "@/lib/format";
 import { officeTimes, type OfficeTimes } from "@/lib/postedOffices";
 import { softFail } from "@/lib/softRead";
@@ -125,7 +124,7 @@ export async function VisasIssued({ def }: { def: VisaClassPageDef }) {
       tone: "blue",
     };
   });
-  const what = andList(names);
+  const what = andWords(names);
   return (
     <PageSection
       id="visas"

@@ -246,3 +246,28 @@ export function isFutureDate(dateStr: string, todayISO?: string): boolean {
 
   return dateStr >= today;
 }
+
+/** A string shaped like a day (YYYY-MM-DD), else null. It isn't checked against the calendar. */
+export const isoDayOrNull = (v: unknown): string | null => (typeof v === "string" && ISO_DATE_REGEX.test(v) ? v : null);
+
+/** The day a string starts with (a timestamp's, say), else null. */
+export const leadingDayOrNull = (v: unknown): string | null =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
+
+/** A record's field, when it holds a real calendar day. */
+export const validDayAt = (record: object, field: string): string | null => {
+  const v = (record as Record<string, unknown>)[field];
+  return typeof v === "string" && isValidISODate(v) ? v : null;
+};
+
+export const nextDay = (day: string): string => addDaysToISO(day, 1);
+
+export const daysEarlier = (day: string, days: number): string => addDaysToISO(day, -days);
+
+/** The earlier of two days, or whichever one there is. */
+export const earlierDay = (a: string | null, b: string | null): string | null => (a && b ? (a < b ? a : b) : (a ?? b));
+
+/** The later of two days, or whichever one there is. */
+export const laterDay = (a: string | null, b: string | null): string | null => (a && b ? (a > b ? a : b) : (a ?? b));
+
+export const previousDay = (day: string): string => daysEarlier(day, 1);

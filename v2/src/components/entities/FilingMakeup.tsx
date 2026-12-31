@@ -20,6 +20,7 @@ import { stateName } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { formatApprovalRate, formatInt, formatShareOf } from "@/lib/format";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { countWords } from "@convex/lib/format";
 
 /**
  * What an entity's filings are actually MADE OF.
@@ -124,8 +125,6 @@ function Shell({
   );
 }
 
-const filings = (n: number) => `${formatInt(n)} ${n === 1 ? "filing" : "filings"}`;
-
 /**
  * A row's filing count, linked to those filings when the page knows where they are: "3,420 filings" on
  * Microsoft's page opens Microsoft's Software Developers filings in the case search. 44px on a phone.
@@ -142,14 +141,14 @@ function Count({
   /** Inside a sentence: its tap area reaches past the line, where a 44px box would push the lines apart. */
   inLine?: boolean;
 }) {
-  const text = bare ? formatInt(row.n) : filings(row.n);
+  const text = bare ? formatInt(row.n) : countWords(row.n, "filing");
   const to = filingsOf(search, row);
   if (!to) return <>{text}</>;
   return (
     <IntentLink
       href={to}
       className={inLine ? "link relative after:absolute after:inset-x-0 after:-inset-y-3" : ROW_LINK}
-      aria-label={`${filings(row.n)} for ${row.label}, case by case`}
+      aria-label={`${countWords(row.n, "filing")} for ${row.label}, case by case`}
     >
       {text}
     </IntentLink>
@@ -531,7 +530,7 @@ export function IndustryMix({
     >
       <p className="font-heading text-xl font-bold leading-tight">{keepWhole(lead.label)}</p>{" "}
       <p className="mt-1.5 text-sm tabular-nums text-muted-foreground">
-        NAICS {lead.codes.join(", ")}, {filings(lead.n)}
+        NAICS {lead.codes.join(", ")}, {countWords(lead.n, "filing")}
       </p>
       {rest.length > 0 ? (
         <ul className="mt-4 space-y-2 border-t-2 border-border pt-3">

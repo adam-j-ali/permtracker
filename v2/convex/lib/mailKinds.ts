@@ -1,4 +1,3 @@
-import { monthLabel } from "./newsletterCompose";
 import { namedFollow } from "./followKinds";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
@@ -7,6 +6,7 @@ import { withIoeNumbers } from "./receiptWords";
 import { FILING_CHART, type AlertChart } from "./bulletinChartWords";
 import { LINE_COUNTRY_SHORT, lineName } from "./bulletinLineNames";
 import type { CountryKey } from "./perm/calculators/priorityDate";
+import { monthLabel } from "./months";
 
 /**
  * Every kind of email PERM Tracker sends to someone who asked for it.

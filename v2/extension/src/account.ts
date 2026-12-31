@@ -14,17 +14,18 @@
  */
 import { nextStepsFor } from "../../convex/lib/alertNextSteps";
 import { formatInt, formatShare } from "../../convex/lib/format";
-import { shortDate } from "../../convex/lib/months";
+import { shortDate, monthLabel } from "../../convex/lib/months";
 import { parseCutoff } from "../../convex/lib/perm/calculators/priorityDate";
 import { canonicalStatus } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, normaliseRecordCaseNumber } from "../../src/lib/flagCaseNumber";
 import { caseStatusTint, prettyStatus } from "../../src/lib/statusTone";
 import { API_ORIGIN } from "./api";
-import { asTint, cutoffLabel, monthWords, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
+import { asTint, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
 import { getJson, isNum, isObj, isStr, ours, sendJson, strOrNull, type Fetch, type Reply } from "./client";
 import { parseBlocks } from "./blocks";
 import type { UscisReading } from "./uscis/view";
 import type { VisaReading } from "./visa/view";
+import { cutoffLabel } from "../../convex/lib/perm/calculators/priorityDate";
 
 export const TOKEN_KEY = "pt-session";
 const TOKEN_RE = /^pt_ext_[0-9A-Za-z]{40}$/;
@@ -205,7 +206,7 @@ const ALERT_LISTS: { key: string; kind: AlertRow["kind"]; label: (row: Record<st
   },
   { key: "employerAlerts", kind: "employer", label: (r) => (isStr(r.employerName) ? `Employer: ${r.employerName}` : null) },
   { key: "blockAlerts", kind: "block", label: (r) => (isStr(r.block) ? `Receipt block ${r.block}${isStr(r.form) ? `, ${r.form}` : ""}` : null) },
-  { key: "queueAlerts", kind: "queue", label: (r) => (isStr(r.filingMonth) ? `DOL's line for ${monthWords(r.filingMonth)} filings` : null) },
+  { key: "queueAlerts", kind: "queue", label: (r) => (isStr(r.filingMonth) ? `DOL's line for ${monthLabel(r.filingMonth)} filings` : null) },
 ];
 
 function parseAlerts(a: unknown): AlertRow[] | null {
@@ -344,7 +345,7 @@ function receiptLine(r: { form: string; receipt: string }, saved: SavedReceipt |
   else parts.push(account ? `Your USCIS account showed: ${account}` : "Not in our sample yet");
   if (saved?.month) {
     parts.push(
-      `Received ${monthWords(saved.month.month)}: ${formatShare(saved.month.approved)} of that month's ${saved.form ?? r.form} cases approved, ${formatShare(saved.month.waiting)} waiting`,
+      `Received ${monthLabel(saved.month.month)}: ${formatShare(saved.month.approved)} of that month's ${saved.form ?? r.form} cases approved, ${formatShare(saved.month.waiting)} waiting`,
     );
   }
   return {
@@ -360,7 +361,7 @@ function bulletinWords(line: BulletinData | null | undefined): string | null {
   if (!line) return null;
   const fa = cutoffLabel(parseCutoff(line.finalAction ?? undefined));
   const df = line.datesForFiling === null ? "" : `, dates for filing ${cutoffLabel(parseCutoff(line.datesForFiling))}`;
-  return `${line.name}: final action ${fa}${df} in the ${monthWords(line.month)} bulletin`;
+  return `${line.name}: final action ${fa}${df} in the ${monthLabel(line.month)} bulletin`;
 }
 
 export function accountView(a: Account): AccountView {

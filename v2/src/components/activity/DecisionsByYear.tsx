@@ -4,9 +4,9 @@ import { useState } from "react";
 
 import { ColumnChart, axisNames, type Column } from "@/components/numbers/ColumnChart";
 import { ChoiceBox } from "@/components/ui/time-frame";
-import { decidedMonthName, decidedYearSaid, decidedYears, type DecidedMonth, type DecidedYear } from "@/lib/decidedByYear";
+import { decidedYearSaid, decidedYears, type DecidedMonth, type DecidedYear } from "@/lib/decidedByYear";
 import { formatDays, formatInt } from "@/lib/format";
-import { longDate, monthTick } from "@convex/lib/months";
+import { longDate, monthTick, monthWords } from "@convex/lib/months";
 
 /**
  * How many PERM cases DOL decided each fiscal year, and each month of any year a reader opens (a tap on its column, or
@@ -82,10 +82,10 @@ function monthColumns(year: DecidedYear, through: string): Column[] {
     const filling = month === through.slice(0, 7) && year.partial;
     return {
       key: month,
-      label: decidedMonthName(month),
+      label: monthWords(month),
       value: total,
       partial: filling,
-      tip: [`${decidedMonthName(month)}${filling ? " so far" : ""}`, `${formatInt(total)} decided`, ...short(uncounted)].join("\n"),
+      tip: [`${monthWords(month)}${filling ? " so far" : ""}`, `${formatInt(total)} decided`, ...short(uncounted)].join("\n"),
     };
   });
 }
@@ -93,5 +93,5 @@ function monthColumns(year: DecidedYear, through: string): Column[] {
 function yearSaid(year: DecidedYear, newest: DecidedYear, through: string): string {
   const most = year.months.reduce((a, m) => (m[1] > a[1] ? m : a));
   const total = year === newest && year.partial ? `${formatInt(year.total)} so far, through ${longDate(through)}` : formatInt(year.total);
-  return `FY${year.fy}: ${total}. The busiest month was ${decidedMonthName(most[0])}, with ${formatInt(most[1])}.`;
+  return `FY${year.fy}: ${total}. The busiest month was ${monthWords(most[0])}, with ${formatInt(most[1])}.`;
 }

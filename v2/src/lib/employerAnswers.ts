@@ -21,6 +21,7 @@ import { NEWER_FROM_FY, OLDER_FROM_FY, WAGE_FLOOR, type ProgramLine } from "@/li
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
 import { SPONSORS_NOW } from "@/lib/pastFilingsNote";
 import { leadYear, sum, type UscisH1bRecord } from "@/lib/uscisH1b";
+import { countWords } from "@convex/lib/format";
 
 export type EmployerAnswerId = "green-card" | "wait" | "pay" | "h1b";
 
@@ -75,8 +76,6 @@ const SINCE = `since FY${CURRENT_FIRST_FY}`;
 
 const PERM_IS = "A PERM is the employer's first step toward a worker's green card.";
 
-const plural = (n: number, one: string, many = `${one}s`) => `${formatInt(n)} ${n === 1 ? one : many}`;
-
 /** USCIS's approvals are quoted for this many fiscal years back: the hub publishes a year late, and older isn't now. */
 export const USCIS_RECENT_YEARS = 3;
 
@@ -91,12 +90,12 @@ export function greenCardAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   const parts =
     p.recent12m && p.recent12m > 0
       ? [
-          `${f.name} filed ${plural(p.recent12m, "PERM application")} in the last 12 months.`,
+          `${f.name} filed ${countWords(p.recent12m, "PERM application")} in the last 12 months.`,
           PERM_IS,
           `DOL decided ${formatInt(p.decided)} of its PERM filings ${SINCE}${rate ? `, and ${rate}` : ""}.`,
         ]
       : [
-          `DOL decided ${plural(p.decided, "PERM filing")} from ${f.name} ${SINCE}, ${p.decided === 1 ? "the" : "each one the"} employer's first step toward a worker's green card.`,
+          `DOL decided ${countWords(p.decided, "PERM filing")} from ${f.name} ${SINCE}, ${p.decided === 1 ? "the" : "each one the"} employer's first step toward a worker's green card.`,
           ...(rate ? [`${rate.charAt(0).toUpperCase()}${rate.slice(1)}.`] : []),
         ];
   return { id: "green-card", question: `Does ${f.name} sponsor green cards?`, answer: [...parts, SPONSORS_NOW].join(" ") };
@@ -108,12 +107,12 @@ export function h1bAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   if (!lca && !u) return null;
   const parts: string[] = [];
   if (lca) {
-    parts.push(`${f.name} filed ${plural(lca.filed, "labor condition application")} (LCAs) from FY${lca.fromFy} on.`);
+    parts.push(`${f.name} filed ${countWords(lca.filed, "labor condition application")} (LCAs) from FY${lca.fromFy} on.`);
     parts.push("An LCA is the filing DOL requires before an H-1B petition.");
   }
   if (u) {
     const who = lca ? "this employer" : f.name;
-    parts.push(fullStop(`On its first decisions in FY${u.fy}${u.partial ? " so far" : ""}, USCIS approved ${plural(u.approved, "H-1B worker")} for ${who}`));
+    parts.push(fullStop(`On its first decisions in FY${u.fy}${u.partial ? " so far" : ""}, USCIS approved ${countWords(u.approved, "H-1B worker")} for ${who}`));
   }
   parts.push(SPONSORS_NOW);
   return { id: "h1b", question: `Does ${f.name} sponsor H-1B visas?`, answer: parts.join(" ") };
@@ -125,10 +124,10 @@ export function payAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   if (!w && !l) return null;
   const parts: string[] = [];
   if (w) {
-    parts.push(`${f.name} offered a median wage of ${formatDollars(w.median!)} a year on ${plural(w.n, "PERM filing")} since FY${w.sinceFy}.`);
+    parts.push(`${f.name} offered a median wage of ${formatDollars(w.median!)} a year on ${countWords(w.n, "PERM filing")} since FY${w.sinceFy}.`);
   }
   if (l) {
-    const lcas = `${plural(l.wageN, "H-1B labor condition application")} from FY${l.medianFromFy} on`;
+    const lcas = `${countWords(l.wageN, "H-1B labor condition application")} from FY${l.medianFromFy} on`;
     parts.push(
       w
         ? `On ${lcas}, the median wage was ${formatDollars(l.median!)} a year.`
@@ -145,14 +144,14 @@ export function waitAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   const parts: string[] = [];
   const own = w.medianDays !== null && w.decided >= MIN_DECIDED_FOR_MEDIAN;
   if (own) {
-    parts.push(`PERM cases at ${f.name} decided ${SINCE} took a median of ${plural(Math.round(w.medianDays!), "day")} from filing to decision.`);
+    parts.push(`PERM cases at ${f.name} decided ${SINCE} took a median of ${countWords(Math.round(w.medianDays!), "day")} from filing to decision.`);
   }
   const days = w.field?.windowDays ?? 90;
   if (w.recent && w.recent.p50 !== null) {
-    parts.push(`Its ${plural(w.recent.n, "decision")} in the last ${days} days came a median of ${plural(w.recent.p50, "day")} after filing.`);
+    parts.push(`Its ${countWords(w.recent.n, "decision")} in the last ${days} days came a median of ${countWords(w.recent.p50, "day")} after filing.`);
   } else if (!own && w.field && w.field.p50 !== null) {
     parts.push(`Too few PERM cases at ${f.name} were decided for a median of their own.`);
-    parts.push(`Across every employer, decisions in the last ${days} days came a median of ${plural(w.field.p50, "day")} after filing.`);
+    parts.push(`Across every employer, decisions in the last ${days} days came a median of ${countWords(w.field.p50, "day")} after filing.`);
   }
   if (w.onHold && w.onHold.n > 0) {
     const h = w.onHold;

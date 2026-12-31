@@ -22,6 +22,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { PagedList } from "@/components/ui/paged-list";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { easternDayTime } from "@convex/lib/time";
 
 export type FirmClaimsData = FunctionReturnType<typeof api.firmClaims.listForAdmin>;
 type Claim = FirmClaimsData["review"][number];
@@ -42,17 +43,6 @@ const REASON: Record<string, string> = {
 
 const BTN =
   "inline-flex min-h-[44px] items-center border-2 border-border px-3 text-sm font-bold transition-transform focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:text-muted-foreground motion-reduce:transition-none shadow-hard-sm motion-safe:hover:-translate-y-0.5";
-
-function when(ms: number | undefined): string {
-  if (!ms) return "";
-  return new Date(ms).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/New_York",
-  });
-}
 
 function ClaimCard({ c }: { c: Claim }) {
   const approve = useMutation(api.firmClaims.approveClaim);
@@ -95,7 +85,7 @@ function ClaimCard({ c }: { c: Claim }) {
           {c.domainReason ? (REASON[c.domainReason] ?? c.domainReason) : "Tied to the firm by DOL's files"}
           {` (${c.domainFilings} filing${c.domainFilings === 1 ? "" : "s"} with ${c.domain})`}
         </dd>{" "}
-        <dt className="font-bold">Asked</dt> <dd>{when(c.createdAt)}{c.confirmedAt ? `; confirmed ${when(c.confirmedAt)}` : ""}</dd>{" "}
+        <dt className="font-bold">Asked</dt> <dd>{easternDayTime(c.createdAt)}{c.confirmedAt ? `; confirmed ${easternDayTime(c.confirmedAt)}` : ""}</dd>{" "}
         {c.draft.website ? (
           <>
             <dt className="font-bold">Website</dt> <dd className="[overflow-wrap:anywhere]">{c.draft.website}</dd>{" "}
@@ -233,7 +223,7 @@ function EditCard({ e }: { e: Edit }) {
         <span className="text-sm font-bold">{e.before ? "changes" : "first profile"}</span>
       </div>{" "}
       <p className="mt-1 text-sm">
-        Sent {when(e.submittedAt)} by <span className="[overflow-wrap:anywhere]">{e.email}</span>
+        Sent {easternDayTime(e.submittedAt)} by <span className="[overflow-wrap:anywhere]">{e.email}</span>
         {e.hidden ? "; the profile is down, so approving won't show it" : ""}
       </p>{" "}
       <dl className="mt-3 grid grid-cols-1 gap-y-2 text-sm [&>*]:min-w-0">

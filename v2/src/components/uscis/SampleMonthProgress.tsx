@@ -19,16 +19,14 @@ import {
   type SampleMonthsDoc,
 } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
-import { MONTH_NAMES } from "@convex/lib/months";
+import { monthWords } from "@convex/lib/months";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
+import { countWords } from "@convex/lib/format";
 
 /** How many columns the chart draws at most: the newest months that have a share to show. */
 const COLUMNS = 12;
 /** Under this decided share a month draws nothing: it's counted in one sentence instead. */
 const DRAWN_FROM = 0.01;
-
-const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
-const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
 
 /**
  * Why a month looks small beside its neighbours, for the reader who opened it. USCIS dates a case by the day it
@@ -52,7 +50,7 @@ const tip = (r: MonthProgress) =>
     `${shareOf(r.closed, r.counted)} denied or closed`,
     `${shareOf(r.withdrawn, r.counted)} withdrawn`,
     `${shareOf(r.open, r.counted)} still open`,
-    `${cases(r.counted)}${r.full ? ", every one checked" : " checked"}`,
+    `${countWords(r.counted, "case")}${r.full ? ", every one checked" : " checked"}`,
   ].join("\n");
 
 /** Whether the page draws a row for this month: it lists only the newest ones. */
@@ -165,8 +163,8 @@ export function SampleMonthProgress({
           {on && r.full ? null : (
             <p className="text-sm text-soft">
               {r.full
-                ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
-                : `${on ? "" : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. `}${paper ? "" : `Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}`}
+                ? `${shareOf(r.open, r.counted)} still open, of ${countWords(r.counted, "case")}, every one checked.`
+                : `${on ? "" : `${shareOf(r.open, r.counted)} still open, of ${countWords(r.counted, "case")} checked. `}${paper ? "" : `Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}`}
             </p>
           )}
         </div>{" "}

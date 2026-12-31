@@ -8,9 +8,10 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { DAYS_FOR_USUAL, WINDOW_DAYS, hourAnswer, pastDays, weekdayOf, type DayHours, type HourAnswer, type Passport } from "@/lib/airportDates";
-import { MIN_WEEKDAY_HOUR_PASSENGERS, dayWords } from "@/lib/airportWaits";
+import { MIN_WEEKDAY_HOUR_PASSENGERS } from "@/lib/airportWaits";
 import { hourWords, waitWords, weekdayWords } from "@/lib/clockWords";
-import { andList } from "@/lib/describe";
+import { monthDayShort } from "@convex/lib/months";
+import { andWords } from "@convex/lib/format";
 
 /** Non-US and US citizens' usual wait at each hour of each weekday (Sunday first), null where too few landed. */
 export type HourGrid = { non: (number | null)[][]; us: (number | null)[][] };
@@ -114,10 +115,10 @@ function DatedAnswer({ code, date, hour, who, usual, usualSpan }: { code: string
     );
   }
   const answer = hourAnswer(found.held, found.days, hour, who);
-  const years = andList([...new Set(found.days.map((d) => d.slice(0, 4)))]);
+  const years = andWords([...new Set(found.days.map((d) => d.slice(0, 4)))]);
   const like = found.holiday
     ? `the ${weekdayWords(weekday).slice(0, -1)} around ${found.holiday} in ${years}`
-    : `${weekdayWords(weekday)} within ${WINDOW_DAYS} days of ${dayWords(date)} in ${years}`;
+    : `${weekdayWords(weekday)} within ${WINDOW_DAYS} days of ${monthDayShort(date)} in ${years}`;
   const columns: Column[] = Array.from({ length: 24 }, (_, h) => {
     const a = hourAnswer(found.held, found.days, h, who);
     const known = enough(a);
@@ -130,7 +131,7 @@ function DatedAnswer({ code, date, hour, who, usual, usualSpan }: { code: string
       tip: `${hourWords(h)}\n${known ? `${waitWords(a.average)}, from ${a.days} ${a.days === 1 ? "day" : "days"}` : "Too few passengers to say"}`,
     };
   });
-  const landing = `${dayWords(date)} around ${hourWords(hour)} at ${code}`;
+  const landing = `${monthDayShort(date)} around ${hourWords(hour)} at ${code}`;
   return (
     <div className="mt-5">
       <div aria-live="polite">
@@ -151,7 +152,7 @@ function DatedAnswer({ code, date, hour, who, usual, usualSpan }: { code: string
           <p className="text-lg leading-relaxed">
             <KeepWhole>
               {found.days.length === 0
-                ? `No past day like ${dayWords(date)} is held for ${code} yet.${usual === null ? "" : ` Lately, ${weekdayWords(weekday)} at ${hourWords(hour)}: ${waitWords(usual)}.`}`
+                ? `No past day like ${monthDayShort(date)} is held for ${code} yet.${usual === null ? "" : ` Lately, ${weekdayWords(weekday)} at ${hourWords(hour)}: ${waitWords(usual)}.`}`
                 : `Too few ${WHO[who]} landed around ${hourWords(hour)} on those days to say.${usual === null ? "" : ` Lately, ${weekdayWords(weekday)} at that hour: ${waitWords(usual)}.`}`}
             </KeepWhole>
           </p>

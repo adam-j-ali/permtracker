@@ -4,6 +4,7 @@ import { softFail } from "@/lib/softRead";
 import { rows } from "./client";
 import { linkableSlugs } from "./entityLinks";
 import { getPwdDetail, type PwdDetail } from "./pwdDetail";
+import { textOrNull } from "@convex/lib/readValues";
 
 /**
  * The job-level fields DOL's PERM file prints for a decided case that its decision section didn't show: the law firm,
@@ -47,8 +48,6 @@ export interface OlderWageRequest {
   expires: string | null;
 }
 
-const text = (v: unknown) => (v == null || v === "" ? null : String(v));
-
 async function olderWageRequest(caseNumber: string): Promise<OlderWageRequest | null> {
   const got = await Promise.resolve(
     rows<Record<string, unknown>>(
@@ -60,11 +59,11 @@ async function olderWageRequest(caseNumber: string): Promise<OlderWageRequest | 
   if (!r) return null;
   const wage = r.pw_wage == null || r.pw_wage === "" ? null : Number(r.pw_wage);
   const out: OlderWageRequest = {
-    number: text(r.pw_number),
+    number: textOrNull(r.pw_number),
     wage: wage !== null && Number.isFinite(wage) && wage > 0 ? wage : null,
-    level: text(r.pw_level),
-    determined: text(r.pw_determined),
-    expires: text(r.pw_expires),
+    level: textOrNull(r.pw_level),
+    determined: textOrNull(r.pw_determined),
+    expires: textOrNull(r.pw_expires),
   };
   return Object.values(out).some((v) => v !== null) ? out : null;
 }
@@ -82,24 +81,24 @@ export async function getPermCaseDetail(caseNumber: string): Promise<PermCaseDet
       : null;
   const r = got?.[0] ?? older?.[0];
   if (!r) return null;
-  let attorneySlug = text(r.attorney_slug);
+  let attorneySlug = textOrNull(r.attorney_slug);
   if (attorneySlug) {
     const pages = await linkableSlugs("attorney", [attorneySlug]).catch(softFail("permCaseDetail.firmPage", null));
     if (pages && !pages.has(attorneySlug)) attorneySlug = null;
   }
   const olderPwd = older?.length ? await olderWageRequest(caseNumber) : null;
-  const pwdNumber = text(r.pwd_number);
-  const layoff = text(r.layoff);
+  const pwdNumber = textOrNull(r.pwd_number);
+  const layoff = textOrNull(r.layoff);
   return {
-    attorneyName: text(r.attorney_name),
+    attorneyName: textOrNull(r.attorney_name),
     attorneySlug,
-    naics: text(r.naics),
-    worksiteCity: text(r.worksite_city),
-    jobEducation: text(r.job_education),
+    naics: textOrNull(r.naics),
+    worksiteCity: textOrNull(r.worksite_city),
+    jobEducation: textOrNull(r.job_education),
     layoff: layoff === null ? null : /^(y|yes|true|1)$/i.test(layoff),
     pwdNumber,
     pwd: pwdNumber ? await getPwdDetail(pwdNumber) : null,
-    supervised: text(r.recr_supervised) === null ? null : /^(y|yes|true|1)$/i.test(String(r.recr_supervised)),
+    supervised: textOrNull(r.recr_supervised) === null ? null : /^(y|yes|true|1)$/i.test(String(r.recr_supervised)),
     olderPwd,
   };
 }
