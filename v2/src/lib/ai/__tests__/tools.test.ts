@@ -5,11 +5,13 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { EMPLOYER_KEPT_FIELDS } from '@convex/lib/perm/recruitment/employerKept';
 import {
   // Input schemas
   QueryCasesInputSchema,
   CreateCaseInputSchema,
   UpdateCaseInputSchema,
+  UpdateOwnCaseInputSchema,
   SearchKnowledgeInputSchema,
   SearchWebInputSchema,
   NavigateInputSchema,
@@ -175,6 +177,15 @@ describe('Input Schemas', () => {
       expect(UpdateCaseInputSchema.safeParse({ caseId: 'x', countryOfBirth: 'India' }).success).toBe(false);
       expect(UpdateCaseInputSchema.safeParse({ caseId: 'x', clearFields: ['cardReceivedDate', 'ebCategory'] }).success).toBe(true);
     });
+  });
+
+  it("neither sets nor empties the employer's own recruitment fields on a waiting person's case", () => {
+    for (const field of EMPLOYER_KEPT_FIELDS) {
+      expect(UpdateCaseInputSchema.shape).toHaveProperty(field);
+      expect(UpdateOwnCaseInputSchema.shape).not.toHaveProperty(field);
+      expect(UpdateOwnCaseInputSchema.safeParse({ caseId: 'x', clearFields: [field] }).success).toBe(false);
+    }
+    expect(UpdateOwnCaseInputSchema.safeParse({ caseId: 'x', clearFields: ['cardReceivedDate'] }).success).toBe(true);
   });
 
   describe('createCase and updateCase on the consular path', () => {

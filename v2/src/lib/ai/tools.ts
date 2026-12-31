@@ -1084,6 +1084,9 @@ export const CLEARABLE_CASE_FIELDS = [
   ...(LATER_DECISIONS_OPEN ? LATER_DECISION_FIELDS : []),
 ] as const;
 
+const clearFieldsInput = (fields: readonly (typeof CLEARABLE_CASE_FIELDS)[number][]) =>
+  z.array(z.enum(fields)).max(40).optional().describe('Fields to empty, when the person asks to remove a value');
+
 /**
  * Schema for updateCase tool input.
  *
@@ -1259,17 +1262,15 @@ export const UpdateCaseInputSchema = z.object({
     .optional()
     .describe('Mark notes done or deleted by their id'),
 
-  clearFields: z
-    .array(z.enum(CLEARABLE_CASE_FIELDS))
-    .max(40)
-    .optional()
-    .describe('Fields to empty, when the person asks to remove a value'),
+  clearFields: clearFieldsInput(CLEARABLE_CASE_FIELDS),
 });
 
 export type UpdateCaseInput = z.infer<typeof UpdateCaseInputSchema>;
 
 /** The same for someone waiting on their own case, without what stays with the employer (EMPLOYER_KEPT_FIELDS). */
-export const UpdateOwnCaseInputSchema = UpdateCaseInputSchema.omit(EMPLOYER_KEPT_OMIT);
+export const UpdateOwnCaseInputSchema = UpdateCaseInputSchema.omit(EMPLOYER_KEPT_OMIT).extend({
+  clearFields: clearFieldsInput(CLEARABLE_CASE_FIELDS.filter((field) => !(field in EMPLOYER_KEPT_OMIT))),
+});
 
 /** Opens the form for a new case or a change to one (src/app/api/chat/asked-tools.ts toolsForStep). */
 export const OpenCaseFormInputSchema = z.object({ to: z.enum(['add', 'change']).describe('add a new case, or change one they have') });
