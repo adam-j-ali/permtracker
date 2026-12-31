@@ -81,6 +81,12 @@ export const HUMANITARIAN_DATES: readonly { day: string; what: string; source: s
     sourceName: "PBS News",
   },
   {
+    day: "2026-08-24",
+    what: "A second federal court, in California, barred the two country memos and ordered pending cases decided as normal. USCIS says it follows that order too.",
+    source: "https://www.uscis.gov/newsroom/alerts/recent-court-order-on-hold-policies",
+    sourceName: "USCIS",
+  },
+  {
     day: "2026-06-05",
     what: "A federal court in Rhode Island ended the freeze on people from the listed countries. USCIS says it follows the order across the agency.",
     source: "https://www.uscis.gov/newsroom/alerts/court-order-on-hold-policies",
