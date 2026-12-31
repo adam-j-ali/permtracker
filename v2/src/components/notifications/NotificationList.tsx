@@ -25,6 +25,7 @@
 import { useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
+import { casePathFor } from "@/lib/notificationPath";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { MS_PER_DAY } from "@/lib/time";
 import { api } from "@convex/_generated/api";
@@ -64,6 +65,8 @@ interface Notification {
   _creationTime: number;
   userId: Id<"users">;
   caseId?: Id<"cases">;
+  /** Where on the case's page it points, when not its top. */
+  opensAt?: "updates";
   type: NotificationType;
   title: string;
   message: string;
@@ -161,7 +164,7 @@ function NotificationListItem({
   notification: Notification;
   onMarkRead: (id: Id<"notifications">) => void;
   onDelete: (id: Id<"notifications">) => void;
-  onNavigate: (caseId?: Id<"cases">) => void;
+  onNavigate: (notification: Notification) => void;
 }) {
   const caseLine = noticeCaseLine(notification.caseInfo);
 
@@ -170,7 +173,7 @@ function NotificationListItem({
       onMarkRead(notification._id);
     }
     if (isGoodNews(notification, Date.now())) goodNewsSeen();
-    onNavigate(notification.caseId);
+    onNavigate(notification);
   };
 
   const IconComponent = NOTIFICATION_ICONS[notification.type];
@@ -379,9 +382,9 @@ export default function NotificationList({
     }
   };
 
-  const handleNavigate = (caseId?: Id<"cases">) => {
+  const handleNavigate = ({ caseId, opensAt }: Notification) => {
     if (caseId) {
-      pushWithProgress(router, `/cases/${caseId}`);
+      pushWithProgress(router, casePathFor({ caseId, opensAt }));
     }
   };
 

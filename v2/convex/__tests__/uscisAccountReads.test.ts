@@ -512,6 +512,9 @@ describe("saving a pasted account history to your own case", () => {
     expect(told).toHaveLength(1);
     // A paste keeps the day alone, so no time is ever printed for it.
     expect(told[0]!.message).toContain("was updated on December 8, 2026 with no new notice");
+    // Which one on the receipt, and the note opens the case at its updates.
+    expect(told[0]!.message).toContain("It's the 2nd silent update saved on this receipt.");
+    expect(told[0]!.opensAt).toBe("updates");
   });
 
   it("an update typed in goes on a receipt the person's own case holds, a later read keeps it, and the firm's view never shows it as read", async () => {

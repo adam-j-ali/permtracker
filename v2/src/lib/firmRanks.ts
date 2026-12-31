@@ -9,6 +9,7 @@
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { formatInt } from "@/lib/format";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
+import { ordinal } from "@convex/lib/format";
 
 export type FirmProgram = "perm" | "lca";
 
@@ -72,11 +73,7 @@ export function rankedPlaces(summary: FirmRanksSummary, program: FirmProgram, fy
 }
 
 /** "1st", "2nd", "3rd", "11th", "22nd". */
-export function ordinal(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
-}
+export { ordinal };
 
 /**
  * Where a firm stood the year before, among every firm with filings there that

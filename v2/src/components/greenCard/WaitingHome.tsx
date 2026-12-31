@@ -2,6 +2,7 @@
 
 import { familyRoads } from "@convex/lib/ownRoad";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
+import { NewUpdates } from "@/components/updates/NewUpdates";
 import { LcaClosedNote } from "@/components/cases/detail/LcaClosedNote";
 import { Gauge } from "@/components/data/Gauge";
 import { RingFigure } from "@/components/data/RingChart";
@@ -183,6 +184,7 @@ export function WaitingHome(): ReactNode {
           </ErrorBoundary>
         ) : null}{" "}
         <div className="empty:hidden" onClickCapture={home.track}>{home.today}</div>{" "}
+        <NewUpdates cases={rows as never} />{" "}
         {unknown.map((c) => (
           <HomeGoalCard key={c._id} caseId={c._id as Id<"cases">} family={!!c.householdRole} />
         ))}{" "}

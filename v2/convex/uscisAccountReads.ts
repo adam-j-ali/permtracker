@@ -52,6 +52,7 @@ import { ACCOUNT_READING_SOURCE, stopReadingWatch } from "./lib/uscisWatchStore"
 import { readUserCases } from "./lib/userCases";
 import { addsRefusals, withoutDates } from "./lib/fillGuard";
 import { longDate } from "./lib/months";
+import { ordinal } from "./lib/format";
 import { easternDay } from "./lib/time";
 
 const result = v.object({ ok: v.boolean(), message: v.string() });
@@ -320,7 +321,8 @@ export async function saveReads(
       if (caseDoc && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
         await raiseCaseNotice(ctx, caseDoc, {
           title: "USCIS updated your case without a new notice",
-          message: `${ACCOUNT_NOTE_LEAD}${read.form ?? "the case"} ${maskedReceipt(read.receipt)} was updated on ${how.paste ? longDate(easternDay(Date.parse(silent))) : easternStamp(silent)} with no new notice or status. People call this a silent update; USCIS doesn't say what changed.`,
+          message: `${ACCOUNT_NOTE_LEAD}${read.form ?? "the case"} ${maskedReceipt(read.receipt)} was updated on ${how.paste ? longDate(easternDay(Date.parse(silent))) : easternStamp(silent)} with no new notice or status. It's the ${ordinal(silentNth(row, existing?.typed, silent))} silent update saved on this receipt. USCIS doesn't say what changed.`,
+          opensAt: "updates",
           previousStatus: read.status ?? existing!.status ?? "",
           newStatus: read.status ?? existing!.status ?? "",
           isFinal: false,
@@ -337,6 +339,16 @@ export async function saveReads(
   const quiet = silentCount === 0 ? "" : ` ${silentCount === 1 ? "1 silent update" : `${silentCount} silent updates`} found.`;
   const filledOffice = officesFilled === 0 ? "" : " Filled in your I-485's field office.";
   return { ok: true, message: `${saved}${moved}${quiet}${filledOffice}`, ...(how.paste ? { placed: placedOn } : {}) };
+}
+
+/** Which silent update on its receipt this one is, counting each one saved up to its day. */
+function silentNth(
+  row: { updates: { on: string; code?: string }[]; silentAt?: string[] },
+  typed: { on: string; code?: string }[] | undefined,
+  stamp: string,
+): number {
+  const day = easternDay(Date.parse(stamp));
+  return updateLines({ updates: row.updates, silentAt: row.silentAt, typed }).filter((l) => l.silent && l.on <= day).length;
 }
 
 /** How every in-app note reading raises begins; what a delete finds them by. */

@@ -15,7 +15,7 @@ vi.mock("convex/react", async () => {
   return {
     useQuery: (q: Parameters<typeof getFunctionName>[0]) => {
       const name = getFunctionName(q);
-      return name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : name === "emailPrefs:mine" ? state.prefs : name === "dashboard:getDeadlines" ? state.dates : state.cases;
+      return name === "uscisAccountReads:updatesMine" ? { doors: {}, receipts: [] } : name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : name === "emailPrefs:mine" ? state.prefs : name === "dashboard:getDeadlines" ? state.dates : state.cases;
     },
     useMutation: () => vi.fn(),
     useConvex: () => ({}),

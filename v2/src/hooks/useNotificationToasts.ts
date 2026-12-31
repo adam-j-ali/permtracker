@@ -23,6 +23,7 @@
 
 import { createElement, useEffect, useRef, useCallback } from "react";
 import { useQuery } from "convex/react";
+import { casePathFor } from "@/lib/notificationPath";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
@@ -65,6 +66,7 @@ interface NotificationData {
   message: string;
   priority: NotificationPriority;
   caseId?: Id<"cases">;
+  opensAt?: "updates";
   isRead: boolean;
   /** The person's own change: in the bell, never toasted. */
   own?: boolean;
@@ -110,7 +112,7 @@ export function useNotificationToasts(): void {
 
       // Navigate to case if it exists
       if (notification.caseId) {
-        pushWithProgress(router, `/cases/${notification.caseId}`);
+        pushWithProgress(router, casePathFor({ caseId: notification.caseId, opensAt: notification.opensAt }));
       }
     },
     [markAsRead, router]

@@ -723,6 +723,8 @@ export default defineSchema({
     caseId: v.optional(v.id("cases")), // Optional - system notifications don't have case
 
     // Notification content
+    /** Where on the case's page the note points, when not its top. */
+    opensAt: v.optional(v.literal("updates")),
     type: v.union(
       v.literal("deadline_reminder"),
       v.literal("status_change"),
