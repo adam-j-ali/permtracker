@@ -2786,9 +2786,9 @@
     "alt": "Two office buildings under a magnifying glass"
   },
   "changelog/no-wait-while-figures-refresh": {
-    "drawing": "calculator",
+    "drawing": "wait",
     "credit": "Drawing: PERM Tracker",
-    "alt": "A calculator"
+    "alt": "A stopwatch"
   },
   "changelog/say-what-your-case-is-for": {
     "drawing": "rings",
