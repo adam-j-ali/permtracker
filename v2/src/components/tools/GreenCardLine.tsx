@@ -2,10 +2,11 @@
 
 import { MoreText } from "@/components/data/MoreText";
 import { Fragment, useEffect, useId, useMemo, useState } from "react";
-import { UsersThreeIcon, WarningIcon } from "@phosphor-icons/react";
+import { UsersThreeIcon } from "@phosphor-icons/react";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { FinePrint } from "@/components/data/FinePrint";
 import { FoldCaret } from "@/components/data/Fold";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
@@ -365,6 +366,8 @@ function LineAnswer({
   // low end is the estimate scaled down by that disagreement.
   const shown = plausibleRange(result);
   const perYear = result.supply?.perYear ?? 0;
+  const final = when?.final;
+  const sooner = showYears && perYear > 0 && final?.kind === "month" && shown.low / perYear > (final.months / 12) * 1.5 ? formatMonth(final.month) : null;
 
   return (
     <>
@@ -398,20 +401,29 @@ function LineAnswer({
           </p>
         ) : null}
 
+        {/* Two waits on one page have to say why they differ: the count over a year's green cards, and the cutoff's own pace. */}
+        {sooner ? (
+          <p className="mt-2 max-w-3xl text-base leading-relaxed">
+            {`The cutoff has moved faster than that. At its own pace it should reach your date about ${sooner}.`}
+          </p>
+        ) : null}{" "}
         {result.check?.disagrees && result.check.scaled ? (
-          <div className="mt-5 flex items-start gap-3 border-2 border-data-warn bg-data-warn/10 p-4">
-            <WarningIcon className="mt-0.5 h-5 w-5 shrink-0 text-data-warn-ink" weight="fill" aria-hidden="true" />{" "}
-            <p className="text-base leading-relaxed">
-              <b className="font-bold">Why the range is this wide.</b>{" "}
-              The high end, {rangeText(result.peopleAhead.low, result.peopleAhead.high)}, counts every approved
-              petition as one person and their family, and USCIS says one person can hold several petitions. At the
-              dates-for-filing cutoff ({formatAsOf(result.check.at)}) that count puts{" "}
-              {rangeText(result.check.estimate.low, result.check.estimate.high)} people ahead, where USCIS counted{" "}
-              {roundPeople(result.check.counted.low)} who filed, {result.check.ratio.toFixed(1)} times as many. The low
-              end, <b className="font-bold">{rangeText(result.check.scaled.low, result.check.scaled.high)}</b>, assumes
-              it runs that far over everywhere. The real line is likely somewhere between.
-            </p>
-          </div>
+          <>
+            <p className="mt-2 max-w-3xl text-base leading-relaxed">
+              <b className="font-bold">The high end is likely too high:</b> one person can hold several petitions.
+            </p>{" "}
+            <FinePrint summary="Why the range is this wide" className="mt-2">
+              <p>
+                The high end, {rangeText(result.peopleAhead.low, result.peopleAhead.high)}, counts every approved
+                petition as one person and their family, and USCIS says one person can hold several petitions. At the
+                dates-for-filing cutoff ({formatAsOf(result.check.at)}) that count puts{" "}
+                {rangeText(result.check.estimate.low, result.check.estimate.high)} people ahead, where USCIS counted{" "}
+                {roundPeople(result.check.counted.low)} who filed, {result.check.ratio.toFixed(1)} times as many. The low
+                end, <b className="font-bold">{rangeText(result.check.scaled.low, result.check.scaled.high)}</b>, assumes
+                it runs that far over everywhere. The real line is likely somewhere between.
+              </p>
+            </FinePrint>
+          </>
         ) : null}
       </div>
 
