@@ -337,6 +337,7 @@ Use for: listing/counting cases, finding by employer/beneficiary/status, deadlin
 Parameters: caseStatus, progressStatus, hasRfi/hasRfe, waitingAt, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
 Every case carries its deadlines, soonest first, with the days left; sortBy "deadline" puts the most urgent case first.
 Every case waiting on an agency carries waitingOn: which filing, whose it is (DOL or USCIS) and since when. For "which cases are waiting at USCIS?" use waitingAt "USCIS": it covers every form, never one.
+A case with a saved USCIS account carries lastUscisUpdate: its newest update's day, code and meaning (a silent one is a date with no notice). An update doesn't mean a decision is near.
 Every case carries updatedAt (when it last changed): for "which case changed most recently?" use sortBy "updated" with limit 1.`;
 
 const SEARCH_KNOWLEDGE_DESCRIPTION = `How a step, form or rule works: PERM's regulations, and PERM Tracker's own guides for every step after it.
@@ -608,7 +609,7 @@ export function createTools(
           // and a 5-minute-old answer read as the case's current state.
           let result: unknown;
           try {
-            result = sanitizeBigInts(await fetchQuery(api.chatCaseData.queryCases, params, { token }));
+            result = sanitizeBigInts(await fetchQuery(api.chatCaseData.queryCases, { ...params, accountUpdates: true }, { token }));
           } catch (error) {
             console.error(`[Chat API] queryCases error:`, error instanceof Error ? error.message : String(error));
             captureError(error);

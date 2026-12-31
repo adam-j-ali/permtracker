@@ -15,12 +15,14 @@ import { casesTable } from "./lib/casesTable";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
+import { savedUpdates } from "./firmUpdates";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { sideOf } from "./lib/audience";
 import { withoutCourtDetails } from "./lib/courtHearings";
 import { pendingFiling } from "./lib/filingInHand";
 import { filedWithoutDay } from "./lib/perm/filed";
+import { lastUpdate } from "./lib/lastUpdates";
 import { ownCaseDeadlineLabel } from "./lib/perm/deadlines/ownCaseWords";
 import { EMPLOYER_KEPT_FIELDS } from "./lib/perm/recruitment/employerKept";
 import { cantFileLine } from "./lib/perm/recruitment/filingShut";
@@ -300,6 +302,10 @@ export const queryCases = query({
     // The agency a case waits on, for the furthest filing with no decision yet
     waitingAt: v.optional(v.union(v.literal("DOL"), v.literal("USCIS"))),
 
+    // Each case's last update from the USCIS account its owner saved. The site asks for it, so an answer carries it only
+    // from a release whose Privacy Policy names it.
+    accountUpdates: v.optional(v.boolean()),
+
     // Deadline filters
     hasOverdueDeadline: v.optional(v.boolean()),
     deadlineWithinDays: v.optional(v.number()),
@@ -521,6 +527,14 @@ export const queryCases = query({
       ];
     }
 
+    const savedOn = args.accountUpdates ? await savedUpdates(ctx, userId) : null;
+    /** The newest update the person saved, never one a client only showed, and none on a case whose kind is their own business. */
+    const lastSaved = (c: CaseDoc) => {
+      const last = savedOn && !isPersonalKind(c) ? lastUpdate(savedOn(withoutPersonalOnlyDetails(c)), null, todayISO) : null;
+      if (!last?.lastOn) return null;
+      return { on: last.lastOn, update: last.code ? `${last.code}: ${last.meaning}` : last.meaning };
+    };
+
     // The answer names the same progress the filter and the card go by.
     const projectedCases = limitedCases.map((c) => {
       const out = workerAsShown(projectFields(c, fieldsToProject, returnAllFields));
@@ -530,7 +544,9 @@ export const queryCases = query({
       // The case page's own sentence, so the answer never calls a window open that isn't. A closed case has no next filing.
       const cantFile = c.caseStatus === "closed" ? null : cantFileLine(c);
       const pending = waitsOn(c);
+      const uscis = lastSaved(c);
       const filed = {
+        ...(uscis ? { lastUscisUpdate: uscis } : {}),
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
         deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),
         ...(undated.length > 0 ? { filedWithoutDay: undated } : {}),
