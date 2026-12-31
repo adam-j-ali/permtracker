@@ -26,7 +26,7 @@ export function ReviewAtAGlance({
   if (stages.length === 0) return null;
   return (
     <section aria-label="PERM cases in review, at a glance" data-answer="" className="object mt-8 grid grid-cols-1 [&>*]:min-w-0 lg:grid-cols-2">
-      <div className="p-5 sm:p-8">
+      <div className="flex flex-col justify-center p-5 sm:p-8">
         <StageRingOf stages={stages} />
       </div>{" "}
       <div className="grid grid-cols-1 border-t-2 border-border lg:border-l-2 lg:border-t-0 [&>*]:min-w-0">
