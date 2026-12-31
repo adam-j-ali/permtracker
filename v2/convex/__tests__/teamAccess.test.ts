@@ -166,6 +166,16 @@ describe("what a colleague opens", () => {
     for (const row of log) expect(row).toMatchObject({ userId: s.firm.userId, actorId: s.colleague.userId });
   });
 
+  it("rings the holder's bell for a colleague's change, never for their own", async () => {
+    const s = await joined();
+    const told = () => s.t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.userId === s.firm.userId && n.title === "Case updated"));
+    await s.colleague.mutation(api.cases.update, { id: s.client, positionTitle: "Senior Engineer" });
+    expect((await told()).map((n) => n.isRead)).toEqual([false]);
+    // Their own save doesn't fold into the colleague's unread notice, and arrives read.
+    await s.firm.mutation(api.cases.update, { id: s.client, positionTitle: "Staff Engineer" });
+    expect((await told()).map((n) => n.isRead)).toEqual([false, true]);
+  });
+
   it("never a deletion, a share, an import into the firm's account or its settings", async () => {
     const s = await joined();
     await expect(s.colleague.mutation(api.cases.remove, { id: s.client })).rejects.toThrow();
