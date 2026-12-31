@@ -6,9 +6,12 @@
  * prints the moved day; the Federal Register printed no notice of those orders. Where the notice and USCIS's page
  * disagree with nothing to explain it, no day is kept.
  *
- * El Salvador and Ukraine: the periods their January 17 2025 notices set have ended and no later notice was
- * printed; USCIS's pages (updated December 1 2026) say holders keep TPS until DHS announces more. No re-registration
- * window is open for any country today: the last ones closed March 18 2025.
+ * El Salvador: the period its January 17 2025 notice set has ended and no later notice was printed; USCIS's page
+ * (updated December 1 2026) says holders keep TPS until DHS announces more. No re-registration window is open for any
+ * country today: the last ones closed March 18 2025.
+ *
+ * Ukraine: extended by itself for six months, through April 19 2027, by a notice filed for public inspection on
+ * December 31 2026 and printed January 4 2027, read whole that morning with USCIS's Ukraine page, which says the same.
  *
  * Sudan: terminated by a notice printed December 17 2026. Read on Tuesday, December 22 2026, with every country page
  * here and USCIS's TPS page (updated December 17 2026) once more; nothing else moved. The Venezuela application's response
@@ -256,17 +259,23 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     country: "UA",
     name: "Ukraine",
     status: "designated",
-    period: { from: "2025-04-20", to: "2026-10-19" },
+    period: { from: "2026-10-20", to: "2027-04-19" },
+    // The last window there was, for the period before this one (90 FR 5936).
     reregistration: { opens: "2025-01-17", closes: "2025-03-18" },
+    extendedByItself: { decisionDue: "2027-02-18" },
     endsOn: null,
-    notice: { citation: "90 FR 5936", published: "2025-01-17", url: `${FR}/2025/01/17/2025-00771/extension-of-the-designation-of-ukraine-for-temporary-protected-status` },
+    // The address the notice prints for itself; it goes to the filed copy until the day it's printed.
+    notice: { citation: "Document 2026-26671", published: "2027-01-04", url: "https://www.federalregister.gov/d/2026-26671" },
     uscis: {
-      words:
-        "An announcement on Ukraine’s TPS will be made at the appropriate time. Until such announcement is made, Ukrainian individuals present in the U.S. under TPS retain protection including work authorization.",
-      updated: "2026-12-01",
+      words: "The TPS designation of Ukraine is automatically extended for 6 months, from Oct. 20, 2026, through April 19, 2027.",
+      updated: "2026-12-31",
       url: `${USCIS}/humanitarian/temporary-protected-status/TPS-Ukraine`,
     },
-    continues: true,
+    workPermits: {
+      through: "2027-04-19",
+      cardDates: ["2026-10-19", "2025-04-19", "2024-10-20", "2023-10-19"],
+      cardRange: { from: "2026-04-20", before: "2026-10-19" },
+    },
   },
   {
     // Two designations, both terminated: the 2021 one effective November 7 2025 (90 FR 43225), and the October 3 2023
