@@ -72,6 +72,7 @@ export function tpsNow(question: string, today: string): string[] | null {
   if (asked.length === 0) {
     return [
       `Countries with TPS now: ${now.map((r) => (r.state === "ending" ? `${r.d.name} (until ${day(r.until!)})` : r.d.name)).join(", ")}.`,
+      ...now.filter((r) => r.state === "ending").map((r) => `${untilLine(r)} ${workPermitLine(r.d, today, day)}`),
       `TPS has ended for ${ended.map((r) => r.d.name).join(", ")}. A country on neither list has none.`,
     ];
   }

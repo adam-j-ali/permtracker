@@ -8,6 +8,25 @@ describe("what holds today, written into the turn", () => {
     expect(getSystemPrompt({ side: "managing", holdsToday: facts })).toContain("TPS for Haiti ended July 27, 2026.");
   });
 
+  it("knows a nationality for its country, and says the proclamation's whole list so an unlisted country is known too", () => {
+    const facts = holdsToday("Does the travel proclamation stop an immigrant visa for a Nigerian national, and what about an Indian national?", "2026-12-31").join(" ");
+    expect(facts).toContain("Nigeria is listed in Proclamation 10998");
+    expect(facts).toContain("No other country is listed");
+    expect(facts).toContain("doesn't stop an I-485 filed inside the US");
+  });
+
+  it("says the 75-country pause ended, apart from the interview pause that goes on", () => {
+    const facts = holdsToday("Is the 75-country immigrant visa pause still in effect?", "2026-12-31").join(" ");
+    expect(facts).toContain("until a court ended it on August 21, 2026. That pause is over");
+    expect(holdsToday("I've waited 75 days for my PERM", "2026-12-31")).toEqual([]);
+  });
+
+  it("names every country whose TPS is ending, with how long its people can work", () => {
+    const facts = holdsToday("Which TPS countries are ending but not ended yet, and until when can they work?", "2026-12-31").join(" ");
+    expect(facts).toContain("TPS for Lebanon ends February 12, 2027.");
+    expect(facts).toContain("TPS for Sudan ends February 16, 2027.");
+  });
+
   it("adds nothing to a question with no such record", () => {
     expect(holdsToday("When will a PERM filed in August be decided?", "2026-12-31")).toEqual([]);
     expect(getSystemPrompt({ side: "managing", holdsToday: [] })).not.toContain("What holds today");

@@ -3,10 +3,14 @@
  * tool, it depended on which one the model chose: a question about a Haitian client's TPS went to a web search, and the
  * answer never learned that TPS for Haiti had ended. Pure.
  */
+import { nationalitiesAsCountries } from "@convex/lib/nationalities";
 import { abroadNow } from "@/lib/consular/abroadNow";
 import { tpsNow } from "@/lib/tpsPage";
 
-export const holdsToday = (said: string, today: string): string[] => [...(tpsNow(said, today) ?? []), ...(abroadNow(said) ?? [])];
+export function holdsToday(said: string, today: string): string[] {
+  const line = nationalitiesAsCountries(said);
+  return [...(tpsNow(line, today) ?? []), ...(abroadNow(line) ?? [])];
+}
 
 const THEIR_CASES = /\b(my|our) (open |active |pending )?(cases?|clients?|perms?|filings?)\b/i;
 
