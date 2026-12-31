@@ -61,6 +61,18 @@ describe("getPageContext", () => {
     expect(out.currentCaseData).toEqual({ _id: CASE_ID, employerName: "Acme Corp" });
   });
 
+  it("never hands over the owner, the employer's tax number or where a file opens", async () => {
+    fetchQuery.mockResolvedValue({
+      _id: CASE_ID,
+      userId: "u1",
+      employerName: "Acme Corp",
+      employerFein: "12-3456789",
+      documents: [{ id: "d1", name: "ad.pdf", url: "https://files.example/d1", storageId: "s1" }],
+    });
+    const out = await run({ includeVisibleCaseData: true });
+    expect(out.currentCaseData).toEqual({ _id: CASE_ID, employerName: "Acme Corp", documents: [{ name: "ad.pdf" }] });
+  });
+
   it("says the case couldn't be read when the read fails", async () => {
     fetchQuery.mockRejectedValue(new Error("fetch failed"));
     const out = await run({ includeVisibleCaseData: true });

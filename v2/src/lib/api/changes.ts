@@ -17,6 +17,7 @@ export const API_CHANGES: readonly ApiChange[] = [
       "A new endpoint, /uscis/account-updates: how often updates come in a USCIS account, silent ones and codes, what came next and how many came before an approval, by form, office, center, category, country or code. Assistants get it from get_uscis_figures with about: account_updates.",
       "sourceUrl on /visa-bulletin is always an address: State's own page for that month, or its list of bulletins.",
       "A service center asked for on its own (NSC, TSC and the rest) now says USCIS posts one time for its service centers together, under SCD.",
+      "asOf on /wages/lca now gives the day DOL's H-1B files run through.",
     ],
   },
   {

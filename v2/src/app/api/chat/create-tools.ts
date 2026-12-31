@@ -154,9 +154,8 @@ import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
 import { accountUpdates, bulletin, courts, forModel, processingTimes, timesAtPlace } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
-import { withoutCourtDetails } from '@convex/lib/courtHearings';
-import { withoutFirmDetails } from '@convex/lib/firmDetails';
-import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
+import { caseForAssistant } from '@convex/lib/caseForAssistant';
+import { EMPLOYER_KEPT_FIELDS } from '@convex/lib/perm/recruitment/employerKept';
 import { annotateCaseQuery, annotateRequestSearch, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
 import {
   buildConfirmationResponse,
@@ -318,6 +317,8 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>, ope
       const page = r.url ? { page: r.url } : {};
       // Finding nothing is an answer, not a failure: the chat shows it as a plain line.
       if (r.status === 404) return { found: false, message: r.message, ...page, suggestion: 'Tell the person what was not found, and link the page.' };
+      // What was sent was wrong (a bad date, an unknown code): waiting fixes nothing.
+      if (r.status === 400) return { error: r.message, ...page, suggestion: 'Correct what was sent and call the tool again, or ask them for what is missing.' };
       return { error: r.message, ...page, suggestion: 'Tell the person and try again in a moment.' };
     }
     return { source: r.meta.source, asOf: r.meta.asOf, page: r.meta.url, ...forModel(sanitizeBigInts(r.data), r.meta.url, operation) };
@@ -778,8 +779,9 @@ AUTONOMOUS: No confirmation needed.`,
                 { id: pageContext.currentCaseId as Id<'cases'> },
                 { token }
               );
-              // Never the immigration court or its hearings: they're kept for the reminders and the calendar alone.
-              result.currentCaseData = caseData ? withoutPersonalOnlyDetails(withoutCourtDetails(withoutFirmDetails(caseData))) : caseData;
+              const shown = caseData ? caseForAssistant(caseData) : caseData;
+              if (shown && side === 'waiting') for (const field of EMPLOYER_KEPT_FIELDS) delete shown[field];
+              result.currentCaseData = shown;
             } catch (e) {
               console.error('[Chat API] Error fetching current case data:', e);
               captureError(e);

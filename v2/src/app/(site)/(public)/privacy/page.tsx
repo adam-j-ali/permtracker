@@ -1922,6 +1922,10 @@ export default function PrivacyPage() {
                 update you saved from a case&apos;s USCIS account)
               </li>{" "}
               <li>
+                Your settings and the job descriptions you&apos;ve saved, when you ask the assistant about them or to
+                change them
+              </li>{" "}
+              <li>
                 System-generated context (the date and time, whether you’re waiting on a case or managing cases, and the
                 page you’re on).
               </li>{" "}

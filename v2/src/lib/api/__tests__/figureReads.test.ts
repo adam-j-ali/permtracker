@@ -56,7 +56,7 @@ vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => get
 const getI140Trends = vi.fn();
 const getI485Trend = vi.fn();
 const publicDoc = vi.fn(async (_key: string) => null as unknown);
-vi.mock("@/lib/db/publicData", () => ({ doc: (k: string) => publicDoc(k), getI140Trends: () => getI140Trends(), getI485Trend: () => getI485Trend() }));
+vi.mock("@/lib/db/publicData", () => ({ doc: (k: string) => publicDoc(k), getI140Trends: () => getI140Trends(), getI485Trend: () => getI485Trend(), getFreshness: async () => ({ "lca-disclosure": { asOf: "2026-09-30" } }) }));
 const getEbAwaitingVisa = vi.fn();
 const getI485Offices = vi.fn();
 const getUscisFormMedian = vi.fn();

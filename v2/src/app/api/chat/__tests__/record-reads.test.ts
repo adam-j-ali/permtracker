@@ -103,6 +103,9 @@ describe("an answer cut to a model's size", () => {
     const rows = Array.from({ length: 8 }, (_, i) => ({ form: "I-485", office: `O${i}`, months: i, history: null, approvedShare: 0.5 }));
     expect(asTables({ times: rows })).toEqual({ times: { everyRow: { form: "I-485", approvedShare: "50%" }, columns: "office | months", rows: rows.map((r) => `${r.office} | ${r.months}`) } });
     expect(asTables({ times: rows.slice(0, 3) })).toEqual({ times: rows.slice(0, 3) });
+    // A share the counts don't reach is never said as a clean 100% or 0%.
+    const near = rows.map((r, i) => ({ ...r, approvedShare: i ? 0.997 : 0.0004 }));
+    expect((asTables(near) as { rows: string[] }).rows.slice(0, 2)).toEqual(["O0 | 0 | under 0.1%", "O1 | 1 | over 99%"]);
   });
 
   it("says which list it cut", () => {

@@ -19,7 +19,6 @@ import { savedUpdates } from "./firmUpdates";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { sideOf } from "./lib/audience";
-import { withoutCourtDetails } from "./lib/courtHearings";
 import { pendingFiling } from "./lib/filingInHand";
 import { filedWithoutDay } from "./lib/perm/filed";
 import { lastUpdate } from "./lib/lastUpdates";
@@ -32,6 +31,7 @@ import { buildDeadlineInput, DEADLINE_LABELS, extractActiveDeadlines, isDolRevie
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
 import { withoutFirmDetails } from "./lib/firmDetails";
+import { caseForAssistant, filesInWords } from "./lib/caseForAssistant";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
@@ -205,11 +205,6 @@ const HIDDEN_FIELDS = new Set<string>([
  */
 const NEVER_CALLED_EMPTY = new Set<string>([...HIDDEN_FIELDS, "caseBasis", "tags", ...LATER_DECISION_FIELDS, ...EMPLOYER_KEPT_FIELDS]);
 
-/** A case's files as the assistant reads them: what each is, never where it opens or how storage names it. */
-function filesInWords(documents: CaseDoc["documents"] | undefined) {
-  return (documents ?? []).map(({ name, category, step, uploadedAt }) => ({ name, category, step, uploadedAt }));
-}
-
 /** The import's placeholder reads "Name needed" to the assistant too. */
 const workerAsShown = <T extends Record<string, unknown>>(out: T): T =>
   out.beneficiaryIdentifier === WORKER_PLACEHOLDER ? { ...out, beneficiaryIdentifier: shownWorker(WORKER_PLACEHOLDER) } : out;
@@ -227,11 +222,7 @@ function projectFields(
   };
 
   if (returnAllFields || !fields || fields.length === 0) {
-    // Every field but the owner, the calendar's own ids, the employer's FEIN
-    // (it's stored encrypted, and the assistant has no use for a tax id), and
-    // the immigration court and its hearings.
-    const { userId: _userId, employerFein: _fein, ...rest } = read;
-    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(read.documents) };
+    return { ...caseForAssistant(caseData), documents: filesInWords(read.documents) };
   }
 
   // Return only requested fields, a later decision never on a case whose kind is the person's own business
