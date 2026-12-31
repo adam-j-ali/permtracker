@@ -6,8 +6,7 @@ import { Label } from "@/components/ui/label";
 import type { CountyWageArea } from "@/lib/db/reference";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
-import { cn } from "@/lib/utils";
-import { SECTION_TITLE } from "@/lib/pageTitle";
+import { SectionFold } from "@/components/ui/section-fold";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 const SELECT =
@@ -97,10 +96,8 @@ export function SameWageArea({ className }: { className?: string }) {
   const b = second.at;
   const year = first.held && first.held !== "failed" ? first.held.wageYear : null;
   return (
-    <section aria-labelledby={headingId} className={cn("object p-5 sm:p-8", className)}>
-      <h2 id={headingId} className={SECTION_TITLE}>
-        Are two places in the same wage area?
-      </h2>{" "}
+    <section aria-labelledby={headingId} className={className}>
+      <SectionFold headingId={headingId} foldOnWide title="Are two places in the same wage area?" line="Yes when both counties are in one DOL area. Pick two to check.">
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
         DOL sets prevailing wages by area, and each county belongs to one. Pick two counties.
       </p>{" "}
@@ -121,6 +118,7 @@ export function SameWageArea({ className }: { className?: string }) {
           </>
         ) : null}
       </div>
+      </SectionFold>
     </section>
   );
 }
