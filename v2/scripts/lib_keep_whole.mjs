@@ -50,6 +50,9 @@ export const AS_WRITTEN = new Set([
 /** The component that keeps names whole: text already inside it is done. */
 const KEEP_WHOLE = "KeepWhole";
 
+/** Shared parts that pass their one string child through KeepWhole themselves: text already inside one is done too. */
+const KEEPS_ITS_OWN = new Set([KEEP_WHOLE, "ExampleLine"]);
+
 /**
  * Source files whose JSX isn't page text set in lines by the site's styles, with the reason. A folder ends in /.
  * - Email: a mail client gets inline styles, not the site's classes, so the no-wrap class does nothing there.
@@ -220,7 +223,7 @@ function heldBy(node) {
   for (let p = node.parent; p; p = p.parent) {
     if (ts.isJsxElement(p)) {
       const name = tagName(p);
-      if (name === KEEP_WHOLE) return KEEP_WHOLE;
+      if (KEEPS_ITS_OWN.has(name)) return KEEP_WHOLE;
       if (AS_WRITTEN.has(name)) return name;
     }
     // Text in a prop's own JSX (`title={<>...</>}`) is drawn like any other; a prop's string never reaches here.

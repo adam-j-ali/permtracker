@@ -50,7 +50,7 @@ const CONFIG = {
     csv: ATTORNEY_CSV,
     facets: [stateFacet, firmRecentFacet, sizeFacet, approvalFacet],
     noun: "law firms",
-    placeholder: "Fragomen, Berry Appleman…",
+    placeholder: "Fragomen, Ogletree…",
     caption:
       "Every law firm filing PERM cases with volume, approval rate and typical processing days",
     searchText: entitySearchText("attorney"),

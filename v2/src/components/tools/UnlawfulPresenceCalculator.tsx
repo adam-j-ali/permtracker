@@ -45,10 +45,10 @@ const ANSWER_ID = "unlawful-presence-answer";
  */
 const EXAMPLE: PresenceInput = { cameIn: "dated", from: "2025-03-31", left: "2025-12-15", stops: [], today: "2026-10-15" };
 
-/** The ruler an answer draws: the years a bar runs, or the days until the count passes 180. */
+/** The ruler an answer draws: the years a bar runs, in red, or the days until the count passes 180. */
 function rulerOf(r: PresenceResult | null, cameIn: PresenceInput["cameIn"], from: string, left: string | null) {
   if (r?.kind === "bar" && r.through !== null && left)
-    return { from: left, to: r.through, fromLabel: "Left the US", toLabel: `The ${r.years} years end`, leftWord: "to go", settled: r.over };
+    return { from: left, to: r.through, fromLabel: "Left the US", toLabel: `The ${r.years} years end`, leftWord: "to go", leftFill: "var(--chart-red)", settled: r.over };
   if (r?.kind === "none" && left === null)
     return { from, to: r.passes180, fromLabel: cameIn === "dated" ? "I-94 ends" : "Came in", toLabel: "Passes 180 days", leftWord: "to go", settled: false };
   return null;

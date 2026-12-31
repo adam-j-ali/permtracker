@@ -10,7 +10,7 @@ export const LIST_SEARCH = {
   attorney: {
     title: "Filter law firms",
     action: "/perm-attorneys#all",
-    placeholder: "Fragomen, Berry Appleman",
+    placeholder: "Fragomen, Ogletree",
     note: "The start of the name is enough, and a firm DOL spells several ways counts once.",
   },
 } as const;
