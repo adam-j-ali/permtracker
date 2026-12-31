@@ -72,13 +72,14 @@ import { cn } from "@/lib/utils";
 import { checkedPhrase } from "@/lib/checkTimes";
 import { longDate, monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { windowText } from "@/lib/reportedSummary";
+import type { NewestDay } from "@/lib/newestDays";
 import { softFail } from "@/lib/softRead";
 import { formatDays, formatInt } from "@/lib/format";
+import { andWords } from "@convex/lib/format";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
-import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { cutoffLabel } from "@convex/lib/perm/calculators/priorityDate";
@@ -281,7 +282,7 @@ export default async function TodayPage() {
       who: "The employer, usually through its attorney",
       form: "ETA-9141, filed with DOL's National Prevailing Wage Center in FLAG",
       howLong: pwdRuler ? aboutMonths(pwdRuler.waitedDays) : "Not read yet",
-      howLongNote: pwd && pwdRuler ? `Filed to decided, for DOL's middle decision on ${monthDay(pwd.day)}` : "Shows after our next read of DOL's decisions",
+      howLongNote: pwd && pwdRuler ? `Half of those DOL decided on ${monthDay(pwd.day)} had waited this long or less` : "Shows after our next read of DOL's decisions",
       what: "DOL sets the lowest wage the job may offer, for its occupation and where the work is.",
       watch: "The determination is valid for 90 days to a year, and recruitment has to begin before it expires.",
       href: "/pwd-cases",
@@ -305,7 +306,7 @@ export default async function TodayPage() {
       who: "The employer, through its attorney",
       form: "ETA-9089, filed with DOL in FLAG",
       howLong: permRuler ? aboutMonths(permRuler.waitedDays) : "Not read yet",
-      howLongNote: perm && permRuler ? `Filed to decided, for DOL's middle decision on ${monthDay(perm.day)}` : "Shows after our next read of DOL's decisions",
+      howLongNote: perm && permRuler ? `Half of those DOL decided on ${monthDay(perm.day)} had waited this long or less` : "Shows after our next read of DOL's decisions",
       what: "A DOL analyst reviews the application and certifies or denies it, sometimes after asking for more: an audit or a request for information.",
       watch: "Cases wait in filing order. One put on hold, sent an RFI or under appeal leaves that order.",
       href: "/perm-queue",
@@ -317,7 +318,7 @@ export default async function TodayPage() {
       who: "The employer",
       form: "I-140, filed with USCIS with the certified ETA-9089",
       howLong: i140Now ? `${i140Now.value} months` : "Not read yet",
-      howLongNote: i140Now ? `USCIS's median, ${i140Now.tick}. Premium processing is quicker, for a fee` : "Shows after our next read of USCIS's quarterly file",
+      howLongNote: i140Now ? `Half were decided within this, ${i140Now.tick}. Premium processing is quicker, for a fee` : "Shows after our next read of USCIS's quarterly file",
       what: "USCIS checks that the worker meets the job's requirements and that the employer can pay the wage. The PERM's filing date becomes the priority date.",
       watch: "File within 180 days of the PERM's certification, or the certification expires.",
       href: "/uscis-processing-times",
@@ -341,7 +342,7 @@ export default async function TodayPage() {
       who: "The worker and their family, inside the US",
       form: "I-485, filed with USCIS once the priority date is current",
       howLong: i485 ? `${i485.medianMonths} months` : "Not read yet",
-      howLongNote: i485 ? `USCIS's median for employment-based cases, Q${i485.quarter} ’${String(i485.fy).slice(2)}` : "Shows after our next read of USCIS's quarterly file",
+      howLongNote: i485 ? `USCIS decided half its employment-based cases within this, Q${i485.quarter} ’${String(i485.fy).slice(2)}` : "Shows after our next read of USCIS's quarterly file",
       what: "USCIS decides the green card itself. A work permit and a travel document can come while it waits.",
       watch: "The visa bulletin decides the month you can file, from your category, country and priority date.",
       moving: i485Line ? <FlowPair flow={i485Line.flow} period={i485Line.period} labels={["Received", "Completed"]} say /> : undefined,
@@ -379,7 +380,7 @@ export default async function TodayPage() {
       form: "Nothing more after an I-485. After an immigrant visa, the USCIS Immigrant Fee",
       howLong: cardDays !== null ? `About ${formatDays(Math.round(cardDays))}` : "Not read yet",
       howLongNote: cardMail && cardDays !== null
-        ? `From the I-485's approval to the card in the mail, the middle of ${formatInt(cardMail.n)} people who shared their dates in ${windowText(cardMail.windowDays)}`
+        ? `From the I-485's approval to the card in the mail, half of ${formatInt(cardMail.n)} people who shared their dates in ${windowText(cardMail.windowDays)}`
         : "Shows after our next count of the timelines people share",
       what: "You're a permanent resident from the day USCIS approves the I-485, or the day you enter on the visa.",
       watch: "You can apply for citizenship up to 90 days before five years as a permanent resident.",
@@ -388,6 +389,9 @@ export default async function TodayPage() {
     },
   ];
 
+  // The other lines' newest day, said on its closed row.
+  const decidedOn = (day: NewestDay | null | undefined, what: string) => (day ? [`${formatInt(day.good + day.bad + day.other)} ${what}`] : []);
+  const newestLine = `Decided: ${andWords([...decidedOn(newestDays.pwd, "wage requests"), ...decidedOn(newestDays.lca, "H-1B filings"), ...decidedOn(newestDays.uscis, "USCIS cases")])}.`;
   // What "Pick a step" holds, said on its closed row.
   const stepsLine = `${permRuler ? `PERM takes ${aboutMonths(permRuler.waitedDays)} now. ` : ""}Who files each step, and where.`;
 
@@ -410,43 +414,12 @@ export default async function TodayPage() {
           <ShareButtons title="Where every green card step stands today" url="/today" />
         </div>
       </header>{" "}
-      {/* The way in first, and one lookup a page (docs/DESIGN_SYSTEM.md, "First things first"): the one box takes a DOL
-          case number, a USCIS receipt, an employer or a law firm, and a receipt opens its own USCIS status page. */}
-      <section aria-labelledby="your-case" className="object mt-8 bg-sage p-5 sm:p-8">
-        <h2 id="your-case" className={CARD_TITLE}>
-          Where&apos;s your case? When could it be decided?
-        </h2>{" "}
-        <p className="mt-1 max-w-xl text-base leading-relaxed text-foreground">
-          A DOL case number or a USCIS receipt number: its status, where it stands and an estimate. Free, no account.
-        </p>{" "}
-        <UniversalCaseBox
-          className="mt-4 max-w-2xl"
-          source="data-hub"
-          searchHref="/tools/perm-timeline-calculator"
-          searchLabel="Estimate your wait from your filing month"
-          flatFinder
-        />{" "}
-        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
-          <IntentLink href="/perm-queue#wait" className="link inline-flex min-h-11 items-center font-semibold">
-            Get notified when DOL reaches your month
-          </IntentLink>{" "}
-          <IntentLink href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
-            Every receipt block
-          </IntentLink>{" "}
-          <IntentLink href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
-            USCIS processing times
-          </IntentLink>{" "}
-          <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
-            Search every case
-          </PendingLink>
-        </p>
-      </section>{" "}
-      <div className="mt-10">
+      <div className="mt-8">
         <Track steps={["pwd", "perm", "i140", "bulletin"]}>
           <Station
             step="pwd"
             name="Wage request"
-            lead={pwd ? `DOL's middle decision on ${monthDay(pwd.day)} was filed` : "DOL's wage requests"}
+            lead={pwd ? `Half decided on ${monthDay(pwd.day)} were filed by` : "DOL's wage requests"}
             big={pwd?.span ? shortDate(pwd.span.middle) ?? pwd.span.middle : "Not read yet"}
             picture={
               pwdRuler && pwd?.span ? (
@@ -470,7 +443,7 @@ export default async function TodayPage() {
           <Station
             step="perm"
             name="PERM"
-            lead={perm ? `DOL's middle decision on ${monthDay(perm.day)} was filed` : "DOL's PERM decisions"}
+            lead={perm ? `Half decided on ${monthDay(perm.day)} were filed by` : "DOL's PERM decisions"}
             big={perm?.span ? shortDate(perm.span.middle) ?? perm.span.middle : "Not read yet"}
             picture={
               permRuler && perm?.span ? (
@@ -494,7 +467,7 @@ export default async function TodayPage() {
           <Station
             step="i140"
             name="I-140"
-            lead="USCIS's typical I-140 takes"
+            lead="USCIS decides half its I-140s within"
             big={i140Now ? `${i140Now.value} months` : "Not read yet"}
             picture={
               i140Days !== null && i140Now ? (
@@ -503,8 +476,8 @@ export default async function TodayPage() {
                   scaleDays={scaleDays}
                   from="filed"
                   to="decided"
-                  words={`Median, ${i140Now.tick}`}
-                  label={`USCIS's median I-140 time in ${i140Now.tick}: ${i140Now.value} months`}
+                  words={`Half within this, ${i140Now.tick}`}
+                  label={`USCIS decided half its I-140s within ${i140Now.value} months in ${i140Now.tick}`}
                 />
               ) : null
             }
@@ -521,6 +494,23 @@ export default async function TodayPage() {
           )}
         </Track>
       </div>{" "}
+      {/* The road answers the page's question, so it leads; then the one lookup: a DOL case number, a USCIS receipt, an
+          employer or a law firm, and a receipt opens its own USCIS status page. */}
+      <section aria-labelledby="your-case" className="object mt-10 bg-sage p-5 sm:p-8">
+        <h2 id="your-case" className={CARD_TITLE}>
+          Where&apos;s your case? When could it be decided?
+        </h2>{" "}
+        <p className="mt-1 max-w-xl text-base leading-relaxed text-foreground">
+          A DOL case number or a USCIS receipt number: its status, where it stands and an estimate. Free, no account.
+        </p>{" "}
+        <UniversalCaseBox
+          className="mt-4 max-w-2xl"
+          source="data-hub"
+          searchHref="/tools/perm-timeline-calculator"
+          searchLabel="Estimate your wait from your filing month"
+          flatFinder
+        />
+      </section>{" "}
       <section aria-labelledby="steps" className="mt-16">
         <SectionFold headingId="steps" headingClass="" title="Pick a step" line={stepsLine}>
         <p className="mt-2 text-base text-soft">Who files it, where, and how long it takes right now.</p>{" "}
@@ -535,8 +525,8 @@ export default async function TodayPage() {
       {/* The PERM line as a tape, every filing month in order with the month DOL is deciding flagged: the one drawing
           that carries how the queue works. */}
       {where.month ? (
-        <section aria-labelledby="queue-tape" className="mt-16 border-2 border-border bg-tint p-5 sm:p-8">
-          <SectionFold headingId="queue-tape" headingClass="" title="The queue, oldest first" line={`DOL is deciding ${monthYear(where.month) ?? where.month}.`}>
+        <section aria-labelledby="queue-tape" className="mt-16 max-sm:mt-0">
+          <SectionFold foldOnWide headingId="queue-tape" headingClass="" title="The queue, oldest first" line={`DOL is deciding ${monthYear(where.month) ?? where.month}.`}>
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Every PERM waits in filing-month order.{" "}
             <Link href="/tools/perm-timeline-calculator" className="link">
@@ -559,6 +549,7 @@ export default async function TodayPage() {
         ) : null}{" "}
         <PhonePart
           className="mt-6"
+          shutOn="both"
           title="Every status, and decisions over time"
           line={analystNow === null ? "Waiting and decided, by status." : `${formatInt(analystNow)} waiting for analyst review.`}
         >
@@ -576,9 +567,11 @@ export default async function TodayPage() {
         </div>
         </PhonePart>
       </section>{" "}
-      <NewestDays days={newestDays} className="mt-16" />{" "}
+      <PhonePart className="mt-16 max-sm:mt-0" title="The newest day everywhere else" line={newestLine}>
+        <NewestDays days={newestDays} />
+      </PhonePart>{" "}
       {moves.length && bulletinLabel ? (
-        <PhonePart shutOn="both" className="mt-16" title={`The ${bulletinLabel} visa bulletin`} line={eb2 ? `EB-2, rest of world: ${eb2.latest}.` : "Every category and country, and how each moved."}>
+        <PhonePart row shutOn="both" title={`The ${bulletinLabel} visa bulletin`} line={eb2 ? `EB-2, rest of world: ${eb2.latest}.` : "Every category and country, and how each moved."}>
           <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section aria-labelledby="bulletin" className="mt-16">
           <h2 id="bulletin" className={SECTION_TITLE}>
@@ -596,7 +589,8 @@ export default async function TodayPage() {
         </PhonePart>
       ) : null}{" "}
       <PhonePart
-        className="mt-16 max-sm:mt-6"
+        row
+        shutOn="both"
         title={`All ${CALCULATOR_PAGES.length} calculators`}
         line="Decision times, queues, priority dates and deadlines."
       >
