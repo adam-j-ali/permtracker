@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   process.env.WITHHELD_EMPLOYERS = "jane-q-example|Jane Q Example|Employer||1|jane-q-example-llc|";
 });
-const read = vi.hoisted(() => ({ rows: vi.fn(async () => []), pageForSpelling: vi.fn(async (): Promise<{ page: string; kind: string } | null> => null) }));
+const read = vi.hoisted(() => ({ getEntityBySlug: vi.fn(async () => ({ name: "Some Employer" })), rows: vi.fn(async () => []), pageForSpelling: vi.fn(async (): Promise<{ page: string; kind: string } | null> => null) }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db/publicData", () => ({ getEntityBySlug: read.getEntityBySlug }));
 vi.mock("@/lib/db/client", () => ({ rows: read.rows }));
 vi.mock("@/lib/db/employerSlugs", () => ({ pageForSpelling: read.pageForSpelling }));
 vi.mock("@/lib/db/tableColumns", () => ({ tableColumns: async () => new Set(["p50"]) }));
@@ -24,6 +25,7 @@ describe("a withheld employer in the salary lookup", () => {
     }
     expect(read.pageForSpelling).not.toHaveBeenCalled();
     expect(read.rows).not.toHaveBeenCalled();
+    expect(read.getEntityBySlug).not.toHaveBeenCalled();
   });
 
   it("reads nothing where a spelling leads to its page", async () => {

@@ -143,7 +143,7 @@ export default async function LcaWagesPage({ searchParams }: { searchParams: Pro
           <>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
               <KeepWhole>
-                {`This H-1B salary lookup by employer, job and state puts the middle yearly pay on ${formatInt(overall.n)} certified LCAs at ${formatDollars(overall.p50)}, ` +
+                {`The middle yearly pay on ${formatInt(overall.n)} certified H-1B LCAs is ${formatDollars(overall.p50)}, ` +
                   `fiscal years ${years[0]} to ${years.at(-1)}.`}
               </KeepWhole>
             </p>{" "}

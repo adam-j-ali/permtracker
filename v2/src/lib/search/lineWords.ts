@@ -21,9 +21,15 @@ export interface LineWords {
 /** A state's name, lower case, to its code: "new york" is NY. */
 const STATE_BY_NAME = new Map(Object.entries(US_STATE_NAMES).map(([code, name]) => [name.toLowerCase(), code]));
 /** The most words a state's name has ("district of columbia"). */
-const LONGEST_NAME = Math.max(...[...STATE_BY_NAME.keys()].map((n) => n.split(" ").length));
+export const LONGEST_STATE_NAME = Math.max(...[...STATE_BY_NAME.keys()].map((n) => n.split(" ").length));
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** The state these words name, by its full name or its two letters in any case, or null. */
+export function stateCodeOf(words: string): string | null {
+  const code = words.toUpperCase();
+  return STATE_BY_NAME.get(words.toLowerCase()) ?? (US_STATE_NAMES[code] ? code : null);
+}
+
 /** A month's name, its first three letters or "sept", to its number. */
 function monthOf(word: string): number | null {
   const w = word.toLowerCase();
@@ -95,7 +101,7 @@ export function readLineWords(line: string, { states: readStates = true }: { sta
     if (used[i]) continue;
     // A state's full name, the longest first ("west virginia" before "virginia").
     let matched = false;
-    for (let n = readStates ? Math.min(LONGEST_NAME, words.length - i) : 0; n >= 1 && !matched; n--) {
+    for (let n = readStates ? Math.min(LONGEST_STATE_NAME, words.length - i) : 0; n >= 1 && !matched; n--) {
       const name = Array.from({ length: n }, (_, k) => lower(i + k)).join(" ");
       const code = STATE_BY_NAME.get(name);
       if (code && !states.includes(code)) {

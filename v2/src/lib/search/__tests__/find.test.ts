@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { likeMatches } from "@/lib/db/like";
 import { unpackCourtPages, type PackedCourtPage } from "../courtPages";
+import { salaryAsked } from "../salaryAsked";
 import { FIND_TEXT_MAX, findTarget, type FindName, type FindReads } from "../find";
 
 /**
@@ -334,5 +335,32 @@ describe("a line asking what is paid on an H-1B", () => {
     await expect(go("microsoft h1b salary", reads())).resolves.toEqual({ href: "/perm-employers/microsoft-corporation#h1b-jobs", reason: "name" });
     await expect(go("software engineer h1b salary", reads())).resolves.toEqual({ href: "/lca-wages?soc=15-1252", reason: "page" });
     await expect(go("h1b salary lookup", reads())).resolves.toEqual({ href: "/lca-wages", reason: "page" });
+  });
+});
+
+describe("a state in a line about H-1B pay", () => {
+  const reads = (): FindReads => ({ ...readsOf(NAMES, { "software engineer": 1_000_000 }), jobCode: async (title) => (title === "software engineer" ? "15-1252" : null) });
+
+  it("goes into the address, with a job, an employer or neither", async () => {
+    const job = "/lca-wages?soc=15-1252&state=TX";
+    await expect(go("software engineer h1b salary texas", reads())).resolves.toMatchObject({ href: job });
+    await expect(go("software engineer h1b salary TX", reads())).resolves.toMatchObject({ href: job });
+    await expect(go("h1b salary in california", reads())).resolves.toMatchObject({ href: "/lca-wages?state=CA" });
+    await expect(go("software engineer salary at microsoft in washington", reads())).resolves.toMatchObject({
+      href: "/lca-wages?employer=microsoft-corporation&soc=15-1252&state=WA",
+    });
+    await expect(go("microsoft h1b salary washington", reads())).resolves.toMatchObject({ href: "/lca-wages?employer=microsoft-corporation&state=WA" });
+  });
+
+  it("leaves a state that's part of a name alone", () => {
+    for (const line of ["new york life h1b salary", "university of washington h1b salary", "texas instruments h1b salary", "tiffany and co h1b salary"]) {
+      expect(salaryAsked(line)?.state, line).toBeNull();
+    }
+  });
+
+  it("answers no rule or question about H-1B pay", () => {
+    for (const line of ["h1b wage requirements", "h1b salary tax", "does h1b salary include bonus", "what is the h1b salary"]) {
+      expect(salaryAsked(line), line).toBeNull();
+    }
   });
 });

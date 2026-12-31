@@ -550,7 +550,7 @@ export function SearchPalette({
       return [...here([{ kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label }]), ...others];
     }
     // A line asking what an employer or a job pays on an H-1B opens its answer, which the search's route works out.
-    if (salaryAsked(ranked)?.length) {
+    if (salaryAsked(ranked)?.splits.length) {
       const href = `${FIND_PATH}?${new URLSearchParams({ q: ranked })}`;
       return [...here([{ kind: "words", id: "salary", href, label: `H-1B salary answer for "${ranked}"`, name: ranked }]), ...matched];
     }

@@ -11,6 +11,7 @@ import { cache } from "react";
 import { withheldBySlug } from "@/lib/privacy/withheld";
 import { rows } from "./client";
 import { pageForSpelling } from "./employerSlugs";
+import { getEntityBySlug } from "./publicData";
 import { tableColumns } from "./tableColumns";
 
 const TABLE = "lca_employer_jobs";
@@ -81,7 +82,7 @@ export async function employerJob(slug: string, soc: string, fy: number = RECENT
 export interface SalaryPick {
   /** The page slug read; null for a withheld employer, which reads as one nobody holds. */
   slug: string | null;
-  /** The employer's name as the table holds it; null with no job that has a figure. */
+  /** The employer's name, from the table or its page; null when neither holds one. */
   name: string | null;
   jobs: EmployerJob[];
   /** The picked job's row; null with too few LCAs for a figure, or no job picked. */
@@ -92,5 +93,6 @@ export async function salaryPick(employer: string, soc: string | null, fy: numbe
   const slug = await employerJobsPage(employer);
   if (slug === null) return { slug, name: null, jobs: [], pair: null };
   const [jobs, pair] = await Promise.all([employerJobs(slug, fy), soc ? employerJob(slug, soc, fy) : null]);
-  return { slug, name: (pair ?? jobs[0])?.name ?? null, jobs, pair };
+  const name = (pair ?? jobs[0])?.name ?? (await getEntityBySlug("employer", slug))?.name ?? null;
+  return { slug, name, jobs, pair };
 }

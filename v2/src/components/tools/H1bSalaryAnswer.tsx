@@ -45,7 +45,7 @@ export function H1bSalaryAnswer({ pick, employer, soc, jobTitle, state, fy, besi
   const wholeCountry = state ? "These figures cover every state: one employer's LCAs aren't split by state here." : null;
   const inYear = fy ? ` in FY${fy}` : "";
 
-  if (!soc && name && pick.slug) {
+  if (!soc && name && pick.slug && jobs.length > 0) {
     return (
       <div id={SALARY_ANSWER_ID} className="scroll-mt-24">
         {wholeCountry ? <p className="mb-3 text-base text-soft">{wholeCountry}</p> : null}{" "}
