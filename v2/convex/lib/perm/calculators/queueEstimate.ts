@@ -898,15 +898,14 @@ export function estimateQueueDecision(input: QueueEstimateInput): QueueEstimate 
           basis:
             `${cohortRow.decided.toLocaleString('en-US')} of ${(total ?? cohortRow.decided).toLocaleString('en-US')} cases filed in ` +
             `${cohortRow.cohortMonth} have been decided, and the quickest go first - so their ` +
-            `timings read too optimistically on their own. Across 20 finished months a cohort's ` +
-            `spread is narrow (5th to 95th percentile within about 5% of the middle), which is ` +
-            `what lets the ${implied.fromPercentile}th percentile observed so far imply where the ` +
-            `middle lands.`,
+            `timings read too optimistically on their own. Across 20 finished months the waits within ` +
+            `one filing month sat close together (9 in 10 within about 5% of the middle), so the wait ` +
+            `${implied.fromPercentile} in 100 have finished within so far shows where the middle lands.`,
           estimatedDate: formatUTC(addDaysUTC(filed, implied.days)),
           totalDays: implied.days,
           earliestDate: null,
           latestDate: null,
-          source: 'DOL PERM disclosure data, adjusted using finished cohorts',
+          source: 'DOL PERM disclosure data, adjusted using finished filing months',
           facts: {
             id: 'cohort-shape',
             decided: cohortRow.decided,

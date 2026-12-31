@@ -173,6 +173,7 @@ import { MoreText } from "@/components/data/MoreText";
 import { PostedMoves, postedMovesAnswer, postedMovesLine, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { formMonthTitle, monthRowId } from "@/lib/uscisMonthShare";
+import { NearMonths } from "@/components/uscis/NearMonths";
 import { monthHasRow, monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
@@ -1563,6 +1564,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <p>
                   <KeepWhole>{[markedLine, markedAhead?.headline].filter(Boolean).join(" ")}</KeepWhole>
                 </p>{" "}
+                {sample ? <NearMonths doc={sample} form={page.form} month={marked} className="my-3 max-w-xl" /> : null}{" "}
                 <p className="flex flex-wrap gap-x-4">
                   <a href={`#${markedListed ? monthRowId(marked) : "sample"}`} className="link inline-flex min-h-11 items-center font-bold">
                     {markedListed ? "See the row" : "See the newer months"}

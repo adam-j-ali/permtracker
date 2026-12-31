@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { stageFill } from "@/components/data/ExpectedSign";
+import { hangInward } from "@/components/data/hangInward";
 import { roadStepLook } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
 import { likelyLabel, spanLabel, waitedInBar, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
@@ -26,9 +27,8 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const day = (d: string) => shortDate(d) ?? d;
   // The window's own ends are months where the window is by month; the bar's other ends are days.
   const end = (d: string) => (d === w.from || d === w.to ? whenWords(w, d, day) : day(d));
-  // "Today" near an end of the bar hangs inward, so it never runs off the card on a phone. A longer label is moved left
-  // by its own share of the bar's width that it stands at, which keeps it inside wherever its day is.
-  const anchor = (at: number) => (at < 18 ? "translate-x-0" : at > 82 ? "-translate-x-full" : "-translate-x-1/2");
+  // "Today" near an end of the bar hangs inward. A longer label is moved left by its own share of the bar's width that
+  // it stands at, which keeps it inside wherever its day is.
   const words = windowWords(w, pic, today);
   const over = pic.where === "past";
   // With no likeliest day the shaded span is named itself.
@@ -45,7 +45,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
     <div role="img" aria-label={words} data-tip={words.replace(/\. /g, ".\n")}>
       <div aria-hidden="true">
         <div className="relative h-6 text-sm font-semibold">
-          <span className={cn("absolute bottom-0 whitespace-nowrap", anchor(pic.today))} style={{ left: `${pic.today}%` }}>
+          <span className={cn("absolute bottom-0 whitespace-nowrap", hangInward(pic.today))} style={{ left: `${pic.today}%` }}>
             {w.markedAs ?? "Today"}
           </span>
         </div>{" "}

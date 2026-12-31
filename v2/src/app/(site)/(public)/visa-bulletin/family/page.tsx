@@ -37,6 +37,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
+import { CutoffBar, CutoffKey } from "@/components/tools/placeInLine/CutoffBar";
+import { cutoffZones } from "@/lib/placeInLine";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
@@ -98,7 +100,10 @@ function Movement({ cell, name, href, page, lastMonth }: { cell: BoardCell | nul
         {cutoffLabel(cell.latest)}
       </IntentLink>{" "}
       {year !== null ? (
-        <span className="mt-1 block text-sm font-semibold">{`Past 12 months: ${yearWords(year)}`}</span>
+        <span className="mt-1 block text-sm font-semibold">
+          <span className="sr-only">{"Past 12 months: "}</span>
+          {yearWords(year)}
+        </span>
       ) : null}{" "}
       {/* The bar and its words together are the tap target: the days, the span and a way to every month. */}
       {pace !== null && moved ? (
@@ -126,14 +131,42 @@ function Movement({ cell, name, href, page, lastMonth }: { cell: BoardCell | nul
   );
 }
 
+/** Each family line's two cutoffs today, drawn on one shared scale, for births outside the four countries listed apart. */
+function WhereLinesStand({ finalAction, datesForFiling, lastMonth }: { finalAction: BoardCell[]; datesForFiling: BoardCell[]; lastMonth: string }) {
+  const today = easternDay();
+  const of = (cells: BoardCell[], category: string) => cells.find((c) => c.category === category && c.country === "worldwide")?.latest ?? null;
+  const lines = ORDER.map((category) => ({ category, final: of(finalAction, category), filing: of(datesForFiling, category) }));
+  const since = lines.flatMap(({ final, filing }) => [final, filing].flatMap((c) => (c?.kind === "date" ? [c.iso] : []))).sort()[0];
+  const bars = lines.flatMap((l) => {
+    const zones = cutoffZones(l.final, l.filing, null, today, since);
+    return zones ? [{ ...l, zones }] : [];
+  });
+  if (bars.length === 0) return null;
+  return (
+    <section className="mt-8 max-w-3xl" data-answer="">
+      <h2 className={SECTION_TITLE}>{`Who's waiting in the ${formatMonth(lastMonth)} bulletin`}</h2>{" "}
+      <p className="mt-2 text-base text-soft">Priority dates, oldest on the left, for births outside China, India, Mexico and the Philippines.</p>{" "}
+      <CutoffKey className="mt-3" />{" "}
+      <div className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
+        {bars.map(({ category, final, filing, zones }) => (
+          <div key={category}>
+            <p className="mb-1 text-base font-bold">{`${CATEGORY[category]?.label ?? category}: ${CATEGORY[category]?.who ?? ""}`}</p>{" "}
+            <CutoffBar zones={zones} label={`${CATEGORY[category]?.label ?? category}: approval cutoff ${cutoffLabel(final)}, filing cutoff ${cutoffLabel(filing)}`} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMonth: string; title: string; note: string }) {
   // The month the movement is measured from: the longest any of the chart's lines has been dated.
   const months = Math.max(0, ...cells.map((c) => c.spanMonths ?? 0));
   return (
-    // Each chart, its title and what it means: the page's answer, so the first-screen check counts its start.
-    <section className="mt-10" data-answer="">
+    <section className="mt-10">
       <h2 className={SECTION_TITLE}>{title}</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{note}</p>{" "}
+      <p className="mt-2 max-w-3xl text-base font-semibold">The bold words under each date are its move in the past 12 months.</p>{" "}
       <ChartTips label={`${title}: how far each line moved`}>
       <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
       <ScrollBox cue label={title} className="mt-4 overscroll-x-none">
@@ -175,7 +208,7 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
       </ChartTips>{" "}
       {/* The legend after the cutoffs: on a phone the chart comes right under its title and meaning. */}
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        {`Past 12 months is this bulletin's date against ${formatMonth(shiftMonth(lastMonth, -12))}'s: what happened, not a forecast. `}
+        {`That move is this bulletin's date against ${formatMonth(shiftMonth(lastMonth, -12))}'s: what happened, not a forecast. `}
         {months ? `The bar under it is how far the date has moved since ${formatMonth(shiftMonth(lastMonth, -months))}. A retrogression is a month it went backwards. ` : null}
         A full bar is 12 months a year or more, the pace that keeps up with the calendar; half is six months a year. Red
         means the date ended further back than it started.
@@ -251,6 +284,8 @@ export default async function FamilyBulletinPage() {
         </p>
         </MoreText>{" "}
       </header>
+
+      {board ? <WhereLinesStand finalAction={board.finalAction} datesForFiling={board.datesForFiling} lastMonth={board.lastMonth} /> : null}{" "}
 
       {board ? (
         <PickedLineProvider initial={{ category: "F2A", country: "worldwide" }}>

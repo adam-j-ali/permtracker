@@ -29,6 +29,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { FoldCaret } from "@/components/data/Fold";
 import { FinePrint } from "@/components/data/FinePrint";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -160,16 +161,21 @@ function chartCells(chart: ChartKind, current: BulletinMonth, prev: BulletinMont
   );
 }
 
-function tally(rows: Cell[][]): { advanced: number; held: number; back: number; opened: number; shut: number } {
+type TallyKey = "advanced" | "held" | "back" | "opened" | "shut";
+
+/** Which part of the bar a cell belongs to; null for a cell with no bulletin before it to compare. */
+function tallyKey(kind: MoveKind | null): TallyKey | null {
+  if (kind === "advanced" || kind === "went-current") return "advanced";
+  if (kind === "held" || kind === "current" || kind === "unavailable") return "held";
+  if (kind === "retrogressed" || kind === "retrogressed-from-current") return "back";
+  return kind === "opened" || kind === "shut" ? kind : null;
+}
+
+function tally(rows: Cell[][]): Record<TallyKey, number> {
   const t = { advanced: 0, held: 0, back: 0, opened: 0, shut: 0 };
-  for (const row of rows) {
-    for (const c of row) {
-      if (c.kind === "advanced" || c.kind === "went-current") t.advanced += 1;
-      else if (c.kind === "held" || c.kind === "current" || c.kind === "unavailable") t.held += 1;
-      else if (c.kind === "retrogressed" || c.kind === "retrogressed-from-current") t.back += 1;
-      else if (c.kind === "opened") t.opened += 1;
-      else if (c.kind === "shut") t.shut += 1;
-    }
+  for (const c of rows.flat()) {
+    const key = tallyKey(c.kind);
+    if (key) t[key] += 1;
   }
   return t;
 }
@@ -199,57 +205,60 @@ function tallySentence(name: string, t: ReturnType<typeof tally>): string {
 
 /**
  * The tally's parts in the order a reader scans them, in the chart colours
- * by meaning (round 3, Oct 15 2026: no black or grey in charts): moving
- * forward green, reopened lime, unchanged sage, backwards red, shut orange.
+ * by meaning (no black or grey in charts): moving forward green, reopened lime,
+ * unchanged grey-blue, backwards red, shut orange.
  */
-const TALLY_PARTS: { key: keyof ReturnType<typeof tally>; word: string; fill: string }[] = [
-  { key: "advanced", word: "advanced", fill: "bg-chart-green" },
+const TALLY_PARTS: { key: TallyKey; word: string; fill: string }[] = [
+  { key: "advanced", word: "moved ahead", fill: "bg-chart-green" },
   { key: "opened", word: "reopened", fill: "bg-primary" },
-  { key: "held", word: "unchanged", fill: "bg-chart-sage" },
-  { key: "back", word: "went backwards", fill: "bg-chart-red" },
+  { key: "held", word: "stayed", fill: "bg-chart-blue" },
+  { key: "back", word: "went back", fill: "bg-chart-red" },
   { key: "shut", word: "became unavailable", fill: "bg-chart-orange" },
 ];
 
 /**
- * One chart's month as a single bar: every cell, split by what it did. The
- * counts had been one sentence; drawn, a month that moved mostly backwards
- * reads as red before a word is read. The sentence stays for screen readers.
+ * One chart's month as a single bar: every cell, split by what it did, and each part opening the list of its own
+ * cells under the bar. Native `<details>`, so it works with no script.
  */
-function TallyBar({ name, t }: { name: string; t: ReturnType<typeof tally> }) {
+function TallyBar({ name, rows }: { name: string; rows: Cell[][] }) {
+  const t = tally(rows);
   const total = TALLY_PARTS.reduce((n, p) => n + t[p.key], 0);
   if (total === 0) return null;
-  // Over half unchanged, the bar draws only what changed: a wide pale block says less than its count.
-  const quiet = t.held > total / 2;
-  const parts = TALLY_PARTS.filter((p) => t[p.key] > 0 && !(quiet && p.key === "held"));
-  const drawn = quiet ? total - t.held : total;
-  // The bar stays as long as the whole chart, so what moved is as long as its share.
+  const parts = TALLY_PARTS.filter((p) => t[p.key] > 0);
   return (
     <div className="mt-5">
       <p className="font-heading text-base font-bold">{name}</p>{" "}
       <p className="sr-only">{tallySentence(name, t)}</p>{" "}
-      {quiet ? (
-        <p aria-hidden="true" className="mt-1 text-base">{drawn === 0 ? `All ${t.held} stayed the same.` : `${t.held} of ${total} stayed the same. The rest:`}</p>
-      ) : null}{" "}
-      {drawn === 0 ? null : (
-      <div aria-hidden="true" className={quiet ? "mt-2 flex h-7 border-b-2 border-input" : "mt-2 flex h-7 border-input border"}>
+      <div aria-hidden="true" className="mt-2 flex h-9 border-2 border-foreground">
         {parts.map((p, i) => (
           <span
             key={p.key}
-            className={`h-full ${p.fill} ${quiet ? "border border-input" : i > 0 ? "border-l-2 border-background" : ""}`}
+            className={`h-full ${p.fill} ${i > 0 ? "border-l-2 border-background" : ""}`}
             style={{ width: `${(t[p.key] / total) * 100}%` }}
           />
         ))}
-      </div>
-      )}{" "}
-      <ul aria-hidden="true" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      </div>{" "}
+      <div className="mt-2">
         {parts.map((p) => (
-          <li key={p.key} className="flex items-center gap-1.5">
-            <span className={`size-3 border border-input ${p.fill}`} />{" "}
-            <span className="font-bold tabular-nums">{t[p.key]}</span>{" "}
-            <span className="text-soft">{`${p.word} `}</span>
-          </li>
+          <details key={p.key} className="group/fold border-b border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className={`size-4 shrink-0 border border-input ${p.fill}`} />{" "}
+              <span className="font-bold tabular-nums">{t[p.key]}</span>{" "}
+              <span className="flex-1">{p.word}</span>{" "}
+              <FoldCaret />
+            </summary>
+            <ul className="mb-3 grid grid-cols-1 gap-x-6 gap-y-1 text-base sm:grid-cols-2">
+              {rows.flat().filter((c) => tallyKey(c.kind) === p.key).map((c) => (
+                <li key={`${c.category}-${c.country}`}>
+                  <span className="font-semibold">{`${CATEGORY_LABEL[c.category] ?? c.category}, ${COUNTRY_LABEL[c.country]}: `}</span>{" "}
+                  <span>{c.label}</span>{" "}
+                  {c.move ? <span className={`font-mono text-sm font-bold ${moveClass(c.kind)}`}>{c.move}</span> : null}{" "}
+                </li>
+              ))}
+            </ul>
+          </details>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
@@ -364,10 +373,9 @@ export default async function BulletinMonthPage({
             {`What moved since ${sinceLabel ?? "the bulletin before"}`}
           </h2>{" "}
           <p className="mt-1 text-sm text-muted-foreground">
-            {`Every one of the ${categories.length * BOARD_COUNTRIES.length} cells on each chart, by what it did.`}
+            {`Every one of the ${categories.length * BOARD_COUNTRIES.length} final action dates, by what it did. Open one to see which.`}
           </p>{" "}
-          <TallyBar name="Final action dates" t={faTally} />{" "}
-          {noFilingChart || !prevHasFiling ? null : <TallyBar name="Dates for filing" t={dffTally} />}
+          <TallyBar name="Final action dates" rows={fa} />
         </section>
       ) : null}{" "}
       <p className="mt-4 flex flex-wrap gap-x-6 text-base">
@@ -402,6 +410,7 @@ export default async function BulletinMonthPage({
       ) : (
         // The second chart closes on a phone, under how its cells moved.
         <PhonePart title="Dates for filing" line={prevHasFiling && sinceLabel ? tallySentence(`Since ${sinceLabel}`, dffTally) : undefined} className="max-sm:mt-6">
+          {prevHasFiling ? <TallyBar name="Dates for filing" rows={dff} /> : null}{" "}
           <div className="max-sm:[&>div]:mt-2 max-sm:[&>div>h2]:sr-only">
             <ChartTable
               title="Dates for filing"
