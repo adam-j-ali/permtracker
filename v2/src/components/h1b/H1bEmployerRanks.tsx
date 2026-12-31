@@ -353,7 +353,8 @@ export function H1bEmployerRanks({
       ) : null}
 
       <div className={loading ? "opacity-60 transition-opacity motion-reduce:transition-none" : ""} aria-busy={loading}>
-        {view ? <Headline view={view} rows={rows} /> : null}{" "}
+        {/* A state's own page leads with who files the most; the year's totals follow the list there. */}
+        {view && state === NATION ? <Headline view={view} rows={rows} /> : null}{" "}
         {view && rows.length === 0 ? (
           <p className="mt-8 bg-sage p-5 text-base border-2 border-border">
             {keepWhole(by === "lca"
@@ -401,7 +402,8 @@ export function H1bEmployerRanks({
               className="mt-6"
             />
           </section>
-        ) : null}
+        ) : null}{" "}
+        {view && state !== NATION ? <Headline view={view} rows={rows} /> : null}
       </div>
     </div>
   );
