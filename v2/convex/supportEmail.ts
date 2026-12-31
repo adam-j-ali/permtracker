@@ -26,13 +26,9 @@ import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { fileMail } from "./lib/mailRows";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { MS_PER_DAY } from "./lib/time";
+import { escapeMarkup } from "./lib/format";
 
 const log = loggers.email;
-
-/** Escape HTML special characters to prevent XSS in forwarded email templates */
-function escapeHtml(str: string): string {
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 /** Inbox that mail received through Resend is forwarded to: the owner's address
  * (SECURITY_ALERT_EMAIL), unless SUPPORT_FORWARD_EMAIL names another. Mail
@@ -253,7 +249,7 @@ export const processInboundEmail = internalAction({
           replyTo: args.fromEmail,
           text: `---------- Forwarded Email ----------\nFrom: ${args.fromName ? `${args.fromName} <${args.fromEmail}>` : args.fromEmail}\nTo: ${toEmail}\nSubject: ${args.subject}\n-------------------------------------\n\n${bodyText || "(No text content)"}`,
           html: bodyHtml
-            ? `<div style="padding:12px;background:#f4f4f5;border-radius:8px;margin-bottom:16px;font-size:13px;color:#71717a"><strong>Forwarded Email</strong><br/>From: ${args.fromName ? `${escapeHtml(args.fromName)} &lt;${escapeHtml(args.fromEmail)}&gt;` : escapeHtml(args.fromEmail)}<br/>To: ${escapeHtml(toEmail)}<br/>Subject: ${escapeHtml(args.subject)}</div>${bodyHtml}`
+            ? `<div style="padding:12px;background:#f4f4f5;border-radius:8px;margin-bottom:16px;font-size:13px;color:#71717a"><strong>Forwarded Email</strong><br/>From: ${args.fromName ? `${escapeMarkup(args.fromName)} &lt;${escapeMarkup(args.fromEmail)}&gt;` : escapeMarkup(args.fromEmail)}<br/>To: ${escapeMarkup(toEmail)}<br/>Subject: ${escapeMarkup(args.subject)}</div>${bodyHtml}`
             : undefined,
         }, { priority: "public" });
 

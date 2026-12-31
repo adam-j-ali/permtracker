@@ -8,6 +8,7 @@
  * scripts/build_employer_map.py.
  */
 
+
 import { andWords } from "@convex/lib/format";
 
 export interface OtherEmployerCounts {

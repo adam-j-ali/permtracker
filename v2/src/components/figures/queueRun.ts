@@ -13,3 +13,12 @@ export function remainingAt(
   });
   return { earlier, months };
 }
+
+/** The oldest drawn month still with something in line after `t` of the queue's days; the picked one once none is. */
+export function frontMonth(
+  run: { pace: number; earlier: number; months: readonly { month: string; inLine: number }[]; pick: string },
+  t: number,
+): string {
+  const left = remainingAt(run, t);
+  return run.months.find((_, i) => left.months[i]! > 0)?.month ?? run.pick;
+}

@@ -26,6 +26,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { FoldCaret } from "@/components/data/Fold";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { wageYearLabel } from "@convex/lib/months";
 
 /**
  * The four prevailing wage levels for one occupation in one area, read live
@@ -121,8 +122,6 @@ function WageLadder({ levels, mark }: { levels: WageLevel[] | null; mark?: WageL
   );
 }
 
-const yearLabel = (y: number) => `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
-
 function YearTable({ years, caption }: { years: StoredYear[]; caption: string }) {
   return (
     <ScrollBox cue label={caption}>
@@ -142,7 +141,7 @@ function YearTable({ years, caption }: { years: StoredYear[]; caption: string })
           {[...years].sort((a, b) => b.wageYear - a.wageYear || (a.asCode ?? "").localeCompare(b.asCode ?? "")).map((y) => (
             <tr key={`${y.wageYear}-${y.asCode ?? ""}`} className="border-b border-border/60">
               <td className="py-2 pr-4 tabular-nums max-sm:pr-2">
-                {yearLabel(y.wageYear)}
+                {wageYearLabel(y.wageYear)}
                 {y.asCode ? <span className="block text-sm text-muted-foreground">as {y.asCode}, {y.asTitle}</span> : null}
                 <FoldedFigures items={y.yearly.slice(2).map((v, j) => ({ key: String(j), label: `Level ${["III", "IV"][j]}`, value: v != null ? usd(v) : "—" }))} />
               </td>

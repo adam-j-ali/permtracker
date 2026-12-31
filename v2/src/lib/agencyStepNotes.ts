@@ -1,7 +1,7 @@
-import { andWords } from "@convex/lib/format";
 import type { PostedRow } from "@/lib/uscisPosted";
 import { PREMIUM_BUSINESS_DAYS } from "@convex/lib/perm/calculators/premiumClock";
 import { longDayOf } from "@convex/lib/months";
+import { andWords } from "@convex/lib/format";
 
 /**
  * The agencies' own line for a reported step nobody has reported yet, keyed by the step's id in

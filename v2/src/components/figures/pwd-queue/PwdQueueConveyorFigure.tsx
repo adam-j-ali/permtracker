@@ -18,7 +18,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@/components/iso/iso.css";
 import { longDate, monthYear } from "@convex/lib/months";
 import { HEIGHT, WIDTH, buildConveyor } from "../dol-queue/geometry";
-import { pwdFrontMonth, pwdReading, type PwdQueueRun } from "./model";
+import { pwdReading, type PwdQueueRun } from "./model";
+import { frontMonth } from "../queueRun";
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
 import { FoldCaret } from "@/components/data/Fold";
@@ -91,7 +92,7 @@ export default function PwdQueueConveyorFigure({ run }: { run: PwdQueueRun }) {
     let frame = 0;
     let last = 0;
     let clock = 0;
-    const shown = { heights: run.months.map(() => -1), pile: -1, text: "", shift: -1, front: pwdFrontMonth(run, 0) };
+    const shown = { heights: run.months.map(() => -1), pile: -1, text: "", shift: -1, front: frontMonth(run, 0) };
 
     const draw = () => {
       const left = remainingAt(run, w);
@@ -118,7 +119,7 @@ export default function PwdQueueConveyorFigure({ run }: { run: PwdQueueRun }) {
         shown.pile = pileBucket;
         desk.innerHTML = art.pile(left.earlier);
       }
-      const front = pwdFrontMonth(run, w);
+      const front = frontMonth(run, w);
       if (front !== shown.front) {
         shown.front = front;
         board.innerHTML = art.sign(front);
@@ -297,7 +298,7 @@ export default function PwdQueueConveyorFigure({ run }: { run: PwdQueueRun }) {
             </g>
             <g dangerouslySetInnerHTML={{ __html: art.desk }} />
             <g ref={pile} dangerouslySetInnerHTML={{ __html: art.pile(run.earlier) }} />
-            <g ref={sign} dangerouslySetInnerHTML={{ __html: art.sign(pwdFrontMonth(run, 0)) }} />
+            <g ref={sign} dangerouslySetInnerHTML={{ __html: art.sign(frontMonth(run, 0)) }} />
             <g ref={stamp} dangerouslySetInnerHTML={{ __html: art.stamp }} />
           </svg>
         </div>

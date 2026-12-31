@@ -10,7 +10,7 @@
 import { dolDaysAfter, estimatePwdDay, type PwdDayQueue } from "@/lib/perm";
 import { longDate, monthYear, lastDayOf, monthFromIndex, monthIndex } from "@convex/lib/months";
 import type { QueueMonth } from "../dol-queue/model";
-import { remainingAt } from "@/components/figures/queueRun";
+import { frontMonth } from "@/components/figures/queueRun";
 
 export interface PwdQueueRun {
   /** The months drawn, oldest first: from the month before DOL's to the newest. */
@@ -100,12 +100,6 @@ export function buildPwdQueueRun(input: {
   };
 }
 
-/** The oldest drawn month with requests left `w` working days in: the front tray. */
-export function pwdFrontMonth(run: PwdQueueRun, w: number): string {
-  const left = remainingAt(run, w);
-  return run.months.find((_, i) => left.months[i]! > 0)?.month ?? run.pick;
-}
-
 /** The calendar day `w` working days after the count, the way the estimator walks: the days DOL is closed skipped. */
 export function pwdDayAt(run: PwdQueueRun, w: number): string {
   const n = Math.round(w);
@@ -119,7 +113,7 @@ export function pwdReading(run: PwdQueueRun, w: number): string {
   const day = pwdDayAt(run, w);
   const lead = w < 0.5 ? `${longDate(day)}, as DOL left it` : longDate(day);
   // A month older than the one DOL publishes is its tail: say so, beside a page that quotes DOL's month.
-  const front = pwdFrontMonth(run, w);
+  const front = frontMonth(run, w);
   if (monthIndex(front) < monthIndex(run.dolMonth)) return `${lead}: DOL is finishing ${monthYear(front)}'s last requests.`;
   return `${lead}: the front tray is ${monthYear(front)}.`;
 }

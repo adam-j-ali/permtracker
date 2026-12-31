@@ -10,7 +10,7 @@ import { monthEndDate, type BacklogRow } from "@/lib/caseEstimateInputs";
 import { dayFromNumber, dayNumber, daysBetween } from "@/lib/time";
 import { inLine } from "@/lib/queueAhead";
 import { longDate, monthYear, monthFromIndex, monthIndex } from "@convex/lib/months";
-import { remainingAt } from "@/components/figures/queueRun";
+import { frontMonth } from "@/components/figures/queueRun";
 
 
 export interface QueueMonth {
@@ -95,12 +95,6 @@ export function buildQueueRun(input: {
     reachDate,
     endDate: end.date,
   };
-}
-
-/** The oldest drawn month with cases left `t` days into the run: the front tray. */
-export function frontMonth(run: QueueRun, t: number): string {
-  const left = remainingAt(run, t);
-  return run.months.find((_, i) => left.months[i]! > 0)?.month ?? run.pick;
 }
 
 /** The readout `t` days into the run: the day, and where the line is. */

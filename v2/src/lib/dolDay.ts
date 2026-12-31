@@ -17,7 +17,7 @@
 
 // A relative import, so Convex's bundler (which knows no "@/") can load this module for the employer follow.
 import { easternDay } from "../../convex/lib/time";
-import { nextDay } from "@convex/lib/dateValidation";
+import { nextDay, previousDay } from "@convex/lib/dateValidation";
 
 /** The Eastern hour a DOL day starts at. */
 export const DOL_DAY_STARTS_HOUR = 7;
@@ -28,13 +28,10 @@ const EASTERN_HOUR = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
-const prevDay = (day: string) =>
-  new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-
 /** The DOL day an instant falls in, "YYYY-MM-DD". */
 export function dolDayOf(ms: number): string {
   const day = easternDay(ms);
-  return Number(EASTERN_HOUR.format(ms)) < DOL_DAY_STARTS_HOUR ? prevDay(day) : day;
+  return Number(EASTERN_HOUR.format(ms)) < DOL_DAY_STARTS_HOUR ? previousDay(day) : day;
 }
 
 /** The instant a DOL day starts: 7 AM Eastern on that calendar day. */

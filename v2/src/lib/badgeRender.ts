@@ -1,5 +1,5 @@
 import { badgeDef, type BadgeSpec, type BadgeStyle, type BadgeTheme } from "@/lib/badge";
-import { escapeMarkup } from "@/lib/xml";
+import { escapeMarkup } from "@convex/lib/format";
 
 /**
  * The three shapes a badge can take, drawn as SVG with no external anything.

@@ -7,7 +7,7 @@ import type { OshaInspection, OshaSummary } from "@/lib/db/osha";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
 import { shortDayOf } from "@convex/lib/months";
-import { countWords, formatUsdWhole } from "@convex/lib/format";
+import { formatUsdWhole, countWords } from "@convex/lib/format";
 
 /**
  * A PERM sponsor's OSHA inspections, on its own page: the totals first, the newest inspections folded under them.

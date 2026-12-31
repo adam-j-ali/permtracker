@@ -1,3 +1,5 @@
+"use client";
+
 import { WarningIcon } from "@phosphor-icons/react";
 
 /** A caution under a calculator's answer. */

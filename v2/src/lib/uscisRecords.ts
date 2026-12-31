@@ -163,9 +163,6 @@ export function i140PlaceTotals(rows: readonly I140PlaceRow[], fy: number, measu
     .sort((a, b) => b.total - a.total || a.place.localeCompare(b.place));
 }
 
-/** The years held, oldest first. */
-export const i140Years = (rows: readonly I140PlaceRow[]): number[] => [...new Set(rows.map((r) => r.fy))].sort((a, b) => a - b);
-
 /** The quarters a year's count of this measure and kind covers, in `i140YearName`'s form. */
 export const i140Quarters = (rows: readonly I140PlaceRow[], fy: number, measure: I140Measure, kind: I140PlaceKind): string =>
   rows.find((r) => r.fy === fy && r.measure === measure && r.kind === kind)?.quarters ?? "";

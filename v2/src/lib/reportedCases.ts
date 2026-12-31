@@ -9,12 +9,12 @@
  * a page. Usernames, names and receipt numbers never reach this site. Everything but a reviewed timeline is unchecked,
  * so a page says where each case came from.
  */
-import { andWords } from "@convex/lib/format";
 import { spreadOf } from "@convex/lib/spread";
 import { sheetFor, SHEETS } from "./communitySheets";
 
 import { daysBetween } from "@/lib/time";
 import { textOrNull } from "@convex/lib/readValues";
+import { andWords } from "@convex/lib/format";
 
 /** The places reported cases come from, said once (./reportedPlaces.ts): "cases people reported in ${REPORTED_PLACES}". */
 export { REPORTED_COMMUNITY_PLACES, REPORTED_PLACES } from "./reportedPlaces";

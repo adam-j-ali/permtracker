@@ -193,3 +193,12 @@ export const shortMonthYearOf = (iso: string | null): string | null =>
 
 /** "Fri, Sep 11". */
 export const weekdayDayOf = (iso: string): string => utcWords(iso, { weekday: "short", month: "short", day: "numeric" });
+
+/** "2026-09" (or a day) to "Sep 2026". For a month known to be one. */
+export const monthAbbrWords = (month: string): string => `${MONTH_ABBR[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+
+/** The fiscal years a set of rows covers, oldest first. */
+export const fiscalYearsOf = (rows: readonly { fy: number }[]): number[] => [...new Set(rows.map((r) => r.fy))].sort((a, b) => a - b);
+
+/** A wage year as DOL names it, July to June: 2026 is "2026-27". */
+export const wageYearLabel = (year: number): string => `${year}-${String((year + 1) % 100).padStart(2, "0")}`;

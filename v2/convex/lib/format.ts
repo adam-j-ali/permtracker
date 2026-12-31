@@ -116,3 +116,7 @@ export const formatDollarsOrNa = (n: number | null | undefined): string =>
 
 /** A ratio as a whole percent, or a dash where there is none. */
 export const formatPercentOrDash = (ratio: number | null): string => (ratio === null ? "-" : `${Math.round(ratio * 100)}%`);
+
+/** The four characters that end markup early; an apostrophe stays, for text and double-quoted attributes. */
+export const escapeMarkup = (s: string): string =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

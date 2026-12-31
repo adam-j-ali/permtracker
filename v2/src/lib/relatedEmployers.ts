@@ -5,10 +5,10 @@
  * withheld at its owner's request is left out on both sides.
  */
 import table from "../../scripts/data/related_employers.json";
-import { countWords } from "@convex/lib/format";
 import { NEWER_FROM_FY } from "./employerPrograms";
 import { nameChangesOf } from "./formerNames";
 import { neutralPageEntry } from "./privacy/withheld";
+import { countWords } from "@convex/lib/format";
 
 export interface RelatedGroup {
   group: string;

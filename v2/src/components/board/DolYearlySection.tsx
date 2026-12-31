@@ -1,8 +1,9 @@
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { PageSection } from "@/components/data/PageSection";
 import { dolYearSub, DOL_YEARLY_NAMES, DOL_PERFORMANCE_PAGE, type DolYear, type DolYearly, type DolYearlyProgram } from "@/lib/dolYearly";
-import { andWords, formatInt } from "@/lib/format";
+import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
+import { andWords } from "@convex/lib/format";
 
 /**
  * DOL's own yearly count (its Selected Statistics), beside the boards' counts from our check and DOL's case files. One

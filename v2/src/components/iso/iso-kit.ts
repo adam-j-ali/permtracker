@@ -1,4 +1,5 @@
-import { escapeMarkup } from "@/lib/xml";
+import { escapeMarkup } from "@convex/lib/format";
+
 
 /**
  * The isometric drawing kit from the anatomy skill (~/.claude/skills/anatomy/kit/iso-kit.ts, Oct 21 2026):

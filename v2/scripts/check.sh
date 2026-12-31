@@ -45,7 +45,7 @@ echo "$n script tests, $failed failed"
 [ "$failed" -eq 0 ]
 took
 
-echo "== 4/6 source audits (articles, contrast, every page registered, passed deadlines, private terms, commit messages, every test file run)"
+echo "== 4/6 source audits (articles, contrast, every page registered, passed deadlines, private terms, commit messages, every test file run, no function twice)"
 # audit_passed_deadlines.py reads today's date: an article that said "comments close" on a day now behind us
 # fails here until the sentence says what happened (Nov 12 2026: seven articles had gone wrong by themselves).
 # audit_private_terms.py reads a private list of the machinery's terms on the owner's machine (where no list exists,
@@ -58,6 +58,8 @@ done
 "$PY" scripts/audit_commit_messages.py --range "$base..HEAD" > /dev/null 2>&1 \
   || { echo "FAILED audit_commit_messages.py"; "$PY" scripts/audit_commit_messages.py --range "$base..HEAD" 2>&1 | tail -20; exit 1; }
 node scripts/every_test_file_runs.mjs
+# A function written out in two files is two places for one rule to drift (3 s).
+node scripts/audit_copies.mjs
 # The browser flows run only against a built site, in the deploy. Listing them (2 s) loads every file they import, so one
 # Node can't read (a data file imported without its type) stops the push here, before a 20-minute build finds it.
 pnpm -s exec playwright test --list > /dev/null 2>&1 || { echo "FAILED playwright test --list"; pnpm -s exec playwright test --list 2>&1 | tail -20; exit 1; }

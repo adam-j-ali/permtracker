@@ -269,3 +269,5 @@ export const earlierDay = (a: string | null, b: string | null): string | null =>
 
 /** The later of two days, or whichever one there is. */
 export const laterDay = (a: string | null, b: string | null): string | null => (a && b ? (a > b ? a : b) : (a ?? b));
+
+export const previousDay = (day: string): string => daysEarlier(day, 1);

@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
   RFE_VISAS,
   calendarYear,
-  fiscalYears,
   monthEnd,
   monthKey,
   monthLabel,
@@ -22,6 +21,7 @@ import {
   yearsFor,
   type RfeMonth,
 } from "../uscisRfe";
+import { fiscalYearsOf } from "@convex/lib/months";
 
 const FY_ORDER = [10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -129,7 +129,7 @@ describe("fiscal years", () => {
 
   it("lists visas in the page's order and leaves out a visa with no rows", () => {
     expect(visaYears(rows).map((v) => v.key)).toEqual(["h1b", "tn"]);
-    expect(fiscalYears(rows)).toEqual([2024, 2025, 2026]);
+    expect(fiscalYearsOf(rows)).toEqual([2024, 2025, 2026]);
     expect(visaLabel("l1")).toBe("L-1A and L-1B");
   });
 

@@ -16,7 +16,7 @@ import { PROGRAM_ONE, SOURCE_LABEL } from "@/lib/search/address";
 import type { Program, Sort, Source } from "@/lib/search/query";
 import { RECEIVED_DAYS_ON } from "@/lib/search/receivedDays";
 import { daysBetween } from "@/lib/time";
-import { MONTH_ABBR, shortDate } from "@convex/lib/months";
+import { shortDate, monthAbbrWords } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { statusShown } from "@/lib/search/words";
 import { prettyStatus } from "@/lib/statusTone";
@@ -95,8 +95,6 @@ export function nextSort(column: Column, sort: Sort): Sort {
 
 /** A receipt's own page: the lookup, which shows what our sample saw for it. */
 const receiptHref = (receipt: string) => `/uscis-case-status?receipt=${encodeURIComponent(receipt)}`;
-/** "2026-04" in words: "Apr 2026". */
-const monthWords = (month: string) => `${MONTH_ABBR[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 const isReceipt = (c: SearchCase) => c.program === "uscis";
 
 const day = (d: string | null) => (d ? shortDate(d) : null);
@@ -257,7 +255,7 @@ function ReceiptMoved({ c }: { c: SearchCase }) {
 
 /** When USCIS received it: the day where its own page gave one, else the month. */
 function Received({ c }: { c: SearchCase }) {
-  return c.receivedOn ? <>{`Received ${day(c.receivedOn)}`}</> : c.received ? <>{`Received ${monthWords(c.received)}`}</> : <span className="text-soft">Month not known</span>;
+  return c.receivedOn ? <>{`Received ${day(c.receivedOn)}`}</> : c.received ? <>{`Received ${monthAbbrWords(c.received)}`}</> : <span className="text-soft">Month not known</span>;
 }
 
 function Employer({ c }: { c: SearchCase }) {
@@ -374,7 +372,7 @@ export function ResultsList({
                   {keepWhole(
                     [
                       [programOf(c), c.form].filter(Boolean).join(", "),
-                      c.receivedOn ? `received ${day(c.receivedOn)}` : c.received ? `received ${monthWords(c.received)}` : null,
+                      c.receivedOn ? `received ${day(c.receivedOn)}` : c.received ? `received ${monthAbbrWords(c.received)}` : null,
                       c.movedOn ? `status last moved ${day(c.movedOn)}` : null,
                       c.decidedOn ? `decided ${decidedWords(c)}` : null,
                     ]
