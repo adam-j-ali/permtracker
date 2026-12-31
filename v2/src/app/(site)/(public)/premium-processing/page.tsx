@@ -69,6 +69,7 @@ const NEXT = [
   { href: "/tools/green-card-fees", label: "Every fee from PERM to the green card" },
   { href: "/uscis-filing-fees", label: "What USCIS charges to file each form" },
   { href: "/uscis-case-status", label: "Look up a receipt and see where its premium clock stands" },
+  { href: "/guides/uscis-expedite-request", label: "No premium for your form? When USCIS will expedite" },
 ] as const;
 
 // USCIS posts the requests file once a quarter.

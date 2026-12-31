@@ -2222,6 +2222,12 @@ input[type="week"] {
   .print-sheet { display: block; }
 }
 
+/* A page of the app opened after its session's time ran out (src/lib/auth/timeUpBoot.ts): the way out, never the
+   account. */
+.time-up-only { display: none; }
+html[data-time-up] .time-up-only { display: grid; }
+html[data-time-up] [data-app-body] { display: none; }
+
 /* THE PRIVACY MASK (src/lib/privacyMask.ts). While <html> carries .privacy-mask, everything marked data-private (a
    client's name, an employer on a case, a case or receipt number, an email address) is blurred, so a shared screen
    shows the app without them. The blur is a text shadow on transparent text, never `filter`: a filter makes its
@@ -3293,3 +3299,23 @@ a:focus-visible .u-title,
 header.max-w-3xl:has(> [data-page-picture]) { max-width: 60rem; }
 /* In a card, the parts under its lines (a list, a bar, its buttons) start below the picture. */
 [data-card-picture] ~ :is(dl, ol, ul, div) { clear: right; }
+
+/*
+ * What follows a search's rows can't be seen while they're asked for (MasterSearch): a shorter answer brings it up the
+ * screen, and a browser counts that as the page jumping unless it was unseen when it moved. A quick answer never hides it
+ * (the delay); a page arriving on a search hides it at once, until the search is read. A part holding the focus stays:
+ * a pager doesn't vanish from under the finger or the key that pressed it.
+ */
+[data-search-waiting] [data-after-rows]:not(:focus-within),
+[data-search-waiting] ~ :not(:focus-within),
+html:has([data-search-waiting]) footer:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0s 400ms;
+}
+[data-arrived]:not([data-read]) [data-after-rows]:not(:focus-within),
+[data-arrived]:not([data-read]) ~ :not(:focus-within),
+html:has([data-arrived]:not([data-read])) footer:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}

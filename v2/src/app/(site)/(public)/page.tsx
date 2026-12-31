@@ -59,6 +59,8 @@ import { loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { easternDay } from "@convex/lib/time";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
+import { FlagNoticeBanner } from "@/components/notices/FlagNoticeBanner";
+import { readFlagNotice } from "@/lib/db/flagNotice";
 
 // One live DOL figure on the page: a day's window, expired on demand.
 // The disclosure files are quarterly, so an hourly window bought
@@ -147,7 +149,7 @@ export default async function HomePage() {
   // The pulse reads our own sweep's record, a third clock: it moves when the
   // sweep finishes, and /api/revalidate-sweep expires this page then. Either
   // read failing drops the band, never the page.
-  const [snapshot, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, todaySoFar, estimates] = await Promise.all([
+  const [snapshot, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, todaySoFar, estimates, flagNotice] = await Promise.all([
     getProcessingTimes(),
     getRecordLedger(),
     getObservedDays().catch(softFail("home/page.getObservedDays", [])),
@@ -170,6 +172,8 @@ export default async function HomePage() {
     getTodaySoFar().catch(softFail("home/page.getTodaySoFar", null)),
     // The estimator's inputs, for the case box's own example answer; without them the box says it in words.
     loadPermEstimateContext().catch(softFail("home/page.loadPermEstimateContext", null)),
+    // Never throws: a failed read draws no notice, and the browser's own read still asks.
+    readFlagNotice(),
   ]);
   const analyst = snapshot
     ? analystReviewQueue(snapshot.permQueues)
@@ -207,6 +211,8 @@ export default async function HomePage() {
       {/* Six parts, in reading order: the answer and the case box, the road (each step's newest figure, opening its
           page), what a free account gives, the professionals' side, why trust it, and the questions. Each step's
           own figures, charts and links live on its page, reached from the road. */}
+      {/* In this page's own HTML, so a notice that's up is there from the first paint. */}
+      <FlagNoticeBanner initial={flagNotice} atHome />
       <HeroSection
         wait={liveWait(permBoard)}
         trends={heroTrends(permBoard, lastDay)}

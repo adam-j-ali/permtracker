@@ -8,11 +8,9 @@ import { packStepPlaces } from "@/lib/stepPlaces";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
-import { queryStatic } from "@/lib/convexStatic";
 
 import { isOtherForm, openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
-import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
 import { HeldStatusWaits } from "@/components/community/HeldStatusWaits";
 import { InterviewShares } from "@/components/community/InterviewShares";
@@ -50,8 +48,8 @@ import { NoteBanner } from "@/components/ui/note";
 import { HowSoon } from "@/components/community/HowSoon";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
+import { fetchTimelineBoard, type TimelineBoard } from "@/lib/timelineBoard";
 import { orList } from "@/lib/describe";
-import { easternDay } from "@/lib/time";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { agencyStepNotes } from "@/lib/agencyStepNotes";
 import { waitPapers } from "@/lib/uscisPosted";
@@ -112,18 +110,6 @@ export const metadata: Metadata = withSocialCard({
 }, "green-card-timelines");
 
 export const revalidate = 21600;
-
-type Board = Awaited<ReturnType<typeof fetchBoard>>;
-
-async function fetchBoard() {
-  // The day is only the cache key, so a new day reads a new board (the server ends the week itself). A failed first
-  // read of a new day falls back to the plain board, whose key never changes and whose week names its own days.
-  return queryStatic(api.communityTimelines.board, { today: easternDay(Date.now()) }, revalidate).catch((error: unknown) => {
-    softFail("green-card-timelines/page.fetchBoard(today)", null)(error);
-    return queryStatic(api.communityTimelines.board, {}, revalidate);
-  });
-}
-
 
 /** The questions people ask about this page, with answers that hold whatever the counts are. */
 const FAQS = [
@@ -235,7 +221,7 @@ const ASYLUM_LINE = (
 
 export default async function GreenCardTimelinesPage() {
   const [board, posted, reported, summary, stepTimes, family, marks, stepChoices, stepPlaces] = await Promise.all([
-    fetchBoard().catch(softFail<Board | null>("green-card-timelines/page.fetchBoard", null)),
+    fetchTimelineBoard(revalidate).catch(softFail<TimelineBoard | null>("green-card-timelines/page.fetchBoard", null)),
     // USCIS's own posted times for the work permit and advance parole, beside people's reports. A failed read loses only that line.
     getUscisPosted().catch(softFail("green-card-timelines/page.getUscisPosted", null)),
     // Every source's reported cases at a glance. A failed read loses only that section.

@@ -6,7 +6,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { asylumReminderChoice } from "@convex/lib/asylumInterview";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { useN400RemindersOpen } from "@/hooks/useN400RemindersOpen";
 import { useOptRemindersOpen } from "@/hooks/useOptRemindersOpen";
 import SettingsLayout, {
@@ -72,7 +71,6 @@ function SettingsPageSkeleton() {
 export function SettingsPageClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { isSigningOut } = useAuthContext();
   const waiting = useOnboardingOptional()?.side === "waiting";
 
   // Read tab from URL, validate, default to "profile"
@@ -96,15 +94,11 @@ export function SettingsPageClient() {
 
   // Load user profile for settings that need it
   const profile = useQuery(
-    api.users.currentUserProfile,
-    isSigningOut ? "skip" : undefined
-  );
+    api.users.currentUserProfile);
 
   // Load current user for email
   const user = useQuery(
-    api.users.currentUser,
-    isSigningOut ? "skip" : undefined
-  );
+    api.users.currentUser);
 
   // Whether the N-400's first day has its line in the reminder and calendar settings yet
   const n400RemindersOpen = useN400RemindersOpen();

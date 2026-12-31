@@ -15,7 +15,6 @@ import { type ReactNode } from "react";
 import { useFirstQuery } from "@/components/app/FirstReads";
 import { api } from "@convex/_generated/api";
 import type { DeadlineGroups } from "@convex/lib/dashboardTypes";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -142,14 +141,13 @@ export function DeadlineHeroLoadingSkeleton(): ReactNode {
 }
 
 export default function DeadlineHeroWidget(): ReactNode {
-  const { isSigningOut } = useAuthContext();
-  const read = useFirstQuery(api.dashboard.getDeadlines, isSigningOut ? "skip" : undefined);
+  const read = useFirstQuery(api.dashboard.getDeadlines);
   // The dashboard reads the summary with these arguments too, so this shares
   // its subscription.
-  const summary = useFirstQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
+  const summary = useFirstQuery(api.dashboard.getSummary);
   // Shared with the other parts that read the case list: an account holding only the sample case hears that these
   // dates aren't its own, and what to do.
-  const cases = useFirstQuery(api.cases.list, isSigningOut ? "skip" : {});
+  const cases = useFirstQuery(api.cases.list, {});
   const sampleOnly = !!cases?.length && cases.every((c) => c.isSample);
 
   if (read === undefined) return <DeadlineHeroLoadingSkeleton />;

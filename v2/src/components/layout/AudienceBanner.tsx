@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { CircleNotchIcon, UserCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
+import { useFirstQuery, useSeeded } from "@/components/app/FirstReads";
+import { firstReadKey } from "@/lib/firstReadKey";
 import { analytics } from "@/lib/analytics";
 import { useAskTurn } from "@/hooks/useAskTurn";
 import { handleOperationError } from "@/lib/errors";
@@ -54,7 +56,7 @@ export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void
     }
   };
   return (
-    <section aria-label="Who this app is for" className="relative z-10 border-b-2 border-border bg-card">
+    <section aria-label="Who this app is for" suppressHydrationWarning className="relative z-10 border-b-2 border-border bg-card">
       <div className="h-2 border-b-2 border-border" style={TAPE} aria-hidden="true" />
       <div className="mx-auto flex max-w-[1400px] items-start gap-3 px-4 py-3 sm:items-center sm:px-8">
         <span
@@ -105,7 +107,8 @@ export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void
 }
 
 export default function AudienceBanner() {
-  const profile = useQuery(api.users.currentUserProfile, {});
+  const profile = useFirstQuery(api.users.currentUserProfile, {});
+  const inFirstDrawing = useSeeded(firstReadKey("users:currentUserProfile")) !== undefined;
   const saveRole = useMutation(api.onboarding.saveOnboardingRole);
   // null until this browser's storage is read, so a closed banner never flashes on load.
   const [closed, setClosed] = useState<boolean | null>(null);
@@ -122,8 +125,10 @@ export default function AudienceBanner() {
     setClosed(value);
   }, [id]);
 
-  const open = !!profile && closed === false && showsAudienceBanner(profile);
-  const { marker, mine } = useAskTurn(open);
+  // The server's drawing holds the banner before this browser's storage is read; the script under it hides a closed one.
+  const early = closed === null && inFirstDrawing;
+  const open = !!profile && (closed === false || early) && showsAudienceBanner(profile);
+  const { marker, mine, untold } = useAskTurn(open);
   if (!profile || !open) return null;
 
   const close = () => {
@@ -150,7 +155,14 @@ export default function AudienceBanner() {
   return (
     <>
       <span ref={marker} hidden />
-      {mine ? <AudienceBannerView onClose={close} onOwnCase={ownCase} /> : null}
+      {mine || (untold && inFirstDrawing) ? <AudienceBannerView onClose={close} onOwnCase={ownCase} /> : null}
+      {early ? (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem(${JSON.stringify(KEY + profile._id)})==="1")document.currentScript.previousElementSibling.hidden=true}catch(e){}`,
+          }}
+        />
+      ) : null}
     </>
   );
 }

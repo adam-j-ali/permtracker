@@ -134,6 +134,20 @@ def section(key: str, title: str, status: str, summary: str, lines=None) -> dict
             "lines": [fit(l) for l in lines]}
 
 
+def judged(key: str, title: str, fails: list[str], warns: list[str], notes: list[str], fine: str) -> dict:
+    """The one rule for a part's colour, on the admin page, the email and the 14-day strip.
+
+    fail: something of ours is broken now and hasn't recovered by itself. warn: something of ours needs work from us
+    soon, and the line says what. Everything else is a note: true and worth reading, nobody has to act (an agency that
+    hasn't republished, a run that failed once and passed next, a figure that took itself off the site by its own rule,
+    a busy day, a defense that came on and went off, something waiting for the owner, a limit that turned somebody away
+    on purpose). A note is a plain line and never colours the part, so it never colours the day.
+    """
+    status = "fail" if fails else "warn" if warns else "ok"
+    said = fails + warns
+    return section(key, title, status, said[0] if said else fine, said + notes)
+
+
 def http_json(url: str, headers=None, data=None, timeout=45, waits=RETRY_WAITS):
     """Read a JSON answer, trying again after a busy or failed reply, or none."""
     for wait in (*waits, None):
@@ -291,6 +305,11 @@ def newest_decided(runs: list[dict], skip_id: str | None) -> dict | None:
     return None
 
 
+# The report's own workflow goes red on purpose, at this step, when a page check failed: the same finding as "The live
+# pages, checked", and yesterday's. test_daily_monitor.py holds the name equal to daily-monitor.yml's.
+REPORT_WORKFLOW, REPORT_RED_STEP = "Daily monitor", "A failed page check turns the run red"
+
+
 def github_verdict(runs: list[dict], names: dict[str, str], newest: dict[str, dict | None],
                    reasons: dict[str, str] | None = None, carried: dict[str, list[str]] | None = None) -> dict:
     """The section from the last 24 hours' runs and each workflow's newest decided run on main. Pure, for the test.
@@ -316,15 +335,20 @@ def github_verdict(runs: list[dict], names: dict[str, str], newest: dict[str, di
             failing = bool(w and w["failed"] and not recovered(w))
         bits = []
         if failing:
-            still += 1
             r = newest.get(name)
             at = et_time(r.get("updated_at") or r.get("created_at")) if r else None
             lead = "newest run failed" + (f" at {at}" if at else ", still failing")
             if reasons.get(name):
                 lead += f", at the step '{reasons[name]}'"
             bits.append(lead)
-            if needs_look("report.github-red"):
-                statuses.append("fail" if name in DATA_WORKFLOWS else "warn")
+            if name == REPORT_WORKFLOW and reasons.get(name) == REPORT_RED_STEP:
+                bits.append("its page checks, counted in today's under The live pages, checked")
+            elif w and w["running"]:
+                bits.append("a newer run is going, which decides")
+            else:
+                still += 1
+                if needs_look("report.github-red"):
+                    statuses.append("fail" if name in DATA_WORKFLOWS else "warn")
         if w:
             bits.append(f"{w['runs']} run{'s' if w['runs'] != 1 else ''} in 24 h")
             if w["failed"] and not failing:
@@ -439,7 +463,8 @@ SEVERE = {"critical", "high", "error"}
 
 # `pnpm audit` reads the lockfile and finds what Dependabot's alert list can't raise: a pinned or transitive
 # version. On Oct 24 2026 it listed 21 advisories (5 critical, 7 high) while Dependabot showed none open.
-AUDIT_SEVERE = {"critical", "high"}
+WORKSPACE = HERE.parent / "pnpm-workspace.yaml"
+_PUBLISHED: dict[str, dict] = {}
 # An advisory left in place on purpose, by GHSA id: (why, look again by YYYY-MM-DD). Empty is the aim; an entry
 # past its date warns until someone looks.
 ACCEPTED_ADVISORIES: dict[str, tuple[str, str]] = {
@@ -467,8 +492,31 @@ def audit_findings(raw: str) -> dict[str, dict] | str:
     found: dict[str, dict] = {}
     for a in doc["advisories"].values():
         gid = str(a.get("github_advisory_id") or a.get("id") or "?")
-        found[gid] = {"severity": str(a.get("severity") or "unknown").lower(), "module": str(a.get("module_name") or "?")}
+        found[gid] = {"severity": str(a.get("severity") or "unknown").lower(), "module": str(a.get("module_name") or "?"),
+                      "fixed": first_fixed(a.get("patched_versions"))}
     return found
+
+
+def first_fixed(patched: str | None) -> str | None:
+    """The lowest version a patched range names (">=8.17.1"), or None when nothing is published ("<0.0.0")."""
+    got = re.search(r">=\s*(\d+\.\d+\.\d+[\w.+-]*)", patched or "")
+    return got[1] if got else None
+
+
+def release_wait() -> dt.timedelta:
+    """How long a new release waits before pnpm will install it: minimumReleaseAge, the workspace file's minutes."""
+    got = re.search(r"^minimumReleaseAge:\s*(\d+)", WORKSPACE.read_text(), re.M)
+    return dt.timedelta(minutes=int(got[1]) if got else 0)
+
+
+def published_at(module: str, version: str) -> dt.datetime | None:
+    """When the npm registry says `module` published `version`, or None when it can't be read."""
+    try:
+        if module not in _PUBLISHED:
+            _PUBLISHED[module] = http_json(f"https://registry.npmjs.org/{urllib.parse.quote(module, safe='@')}").get("time") or {}
+        return dt.datetime.fromisoformat(str(_PUBLISHED[module][version]).replace("Z", "+00:00"))
+    except Exception:  # noqa: BLE001 - the line says it couldn't be read
+        return None
 
 
 def run_audit(prod: bool) -> dict[str, dict] | str:
@@ -484,36 +532,19 @@ def run_audit(prod: bool) -> dict[str, dict] | str:
     return audit_findings(done.stdout)
 
 
-def audit_lines(audit: dict, today: str, fails: list[str], warns: list[str], lines: list[str]) -> str:
-    """Sort pnpm audit's findings: a critical or high one in what the site ships fails, a moderate or low one
-    there warns, an accepted one is a line until its date passes, and what reaches only the test and build tools
-    is a line. Returns how the summary should end when nothing failed or warned."""
+def plural(n: int, one: str = "advisory", many: str = "advisories") -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def audit_lines(audit: dict, shipped: dict[str, dict], warns: list[str], lines: list[str]) -> str:
+    """pnpm audit's findings: what the site ships goes into `shipped`, to be judged with Dependabot's, and what reaches
+    only the test and build tools is a note. Returns how the summary should end when nothing needs anyone."""
     prod, full = audit.get("prod"), audit.get("full")
     unread = next((x for x in (prod, full) if isinstance(x, str) or x is None), False)
     if unread is not False:
         warns.append(f"pnpm audit couldn't run ({unread or 'not run'}).")
         return ""
-    severe: list[str] = []
-    other: list[str] = []
-    for gid, a in sorted(prod.items()):
-        name = f"{a['module']} {a['severity']} ({gid})"
-        accepted = ACCEPTED_ADVISORIES.get(gid)
-        if accepted:
-            why, until = accepted
-            if until < today:
-                warns.append(f"pnpm audit: {name} was accepted until {until}, which has passed: look at it again.")
-            else:
-                lines.append(f"pnpm audit: {name} accepted until {until}: {why}")
-        elif a["severity"] in AUDIT_SEVERE:
-            severe.append(name)
-        else:
-            other.append(name)
-    def plural(n: int) -> str:
-        return f"{n} advisor{'y' if n == 1 else 'ies'}"
-    if severe:
-        fails.append(f"pnpm audit: {plural(len(severe))} rated critical or high in what the site ships: {', '.join(severe)}.")
-    if other:
-        warns.append(f"pnpm audit: {plural(len(other))} rated moderate or low in what the site ships: {', '.join(other)}.")
+    shipped.update(prod)
     tools = sorted(f"{a['module']} {a['severity']} ({gid})" for gid, a in full.items() if gid not in prod)
     if tools:
         lines.append(f"pnpm audit: {plural(len(tools))} in the test and build tools only: {', '.join(tools)}.")
@@ -524,9 +555,53 @@ def audit_lines(audit: dict, today: str, fails: list[str], warns: list[str], lin
     if not prod:
         lines.append("pnpm audit: nothing found in what the site ships.")
         return ", and pnpm audit finds nothing in what the site ships"
-    if not severe and not other:
-        lines.append("pnpm audit: only accepted advisories in what the site ships.")
     return ", and pnpm audit finds only accepted advisories in what the site ships"
+
+
+def advisory_verdicts(found: dict[tuple[str, str], dict], now: dt.datetime, published, fails: list[str], warns: list[str],
+                      lines: list[str]) -> None:
+    """Each open advisory by what can be done about it today: an accepted one is a note until its date passes; a fix
+    still inside the wait for new releases (release_wait) warns and names the day it can go in; one that could have
+    gone in already fails when it's rated critical or high and warns below that; one with no published fix warns. `published(module, version)` is the registry's publish
+    time, or None. Advisories one version fixes share a line."""
+    today = now.date().isoformat()
+    by_fix: dict[tuple[str, str | None], list[str]] = {}
+    for (gid, _), a in sorted(found.items()):
+        accepted = ACCEPTED_ADVISORIES.get(gid)
+        if not accepted:
+            by_fix.setdefault((a["module"], a.get("fixed")), []).append(f"{a['severity']} {gid}")
+            continue
+        why, until = accepted
+        if until < today:
+            warns.append(f"{a['module']} ({gid}) was accepted until {until}, which has passed: look at it again.")
+        else:
+            lines.append(f"{a['module']} ({gid}) accepted until {until}: {why}")
+    wait = release_wait() if any(fixed for _, fixed in by_fix) else dt.timedelta()
+    # One line a package for what can go in today and one for what can't yet: the newest of its fixes covers the rest.
+    due: dict[tuple[str, bool], list[tuple[tuple[int, ...], str, dt.datetime, list[str]]]] = {}
+    for (module, fixed), ids in by_fix.items():
+        what = f"{plural(len(ids))}: {', '.join(ids)}"
+        if not fixed:
+            warns.append(f"{module} has no fixed version published ({what}). Accept it with a reason in "
+                         "daily_monitor.py or replace the package.")
+            continue
+        out = published(module, fixed)
+        if out is None:
+            warns.append(f"{module} {fixed} fixes {what}, and the registry didn't say when it was published.")
+            continue
+        order = tuple(int(n) for n in re.findall(r"\d+", fixed)[:3])
+        due.setdefault((module, out + wait > now), []).append((order, fixed, out + wait, ids))
+    for (module, waits), fixes in due.items():
+        _, fixed, ready, _ = max(fixes)
+        ids = [i for f in fixes for i in f[3]]
+        what = f"{plural(len(ids))}: {', '.join(ids)}"
+        day = ready.astimezone(ET).strftime("%a %b %-d")
+        if waits:
+            warns.append(f"{module} {fixed} can go in {day}, when its {wait.days}-day wait ends: update it then "
+                         f"({what}).")
+        else:
+            severe = any(i.split(" ", 1)[0] in SEVERE for i in ids)
+            (fails if severe else warns).append(f"{module} {fixed} could have gone in since {day} and hasn't: update it ({what}).")
 
 
 def alert_severity(a: dict) -> str:
@@ -535,7 +610,8 @@ def alert_severity(a: dict) -> str:
     return str(rule.get("security_severity_level") or rule.get("severity") or "unknown").lower()
 
 
-def security_verdict(scanning, dependabot, prs, now: dt.datetime, audit: dict | None = None) -> dict:
+def security_verdict(scanning, dependabot, prs, now: dt.datetime, audit: dict | None = None,
+                     published=published_at) -> dict:
     """Open code-scanning alerts, open Dependabot alerts and Dependabot's update
     pull requests. Every code-scanning alert is fixed or dismissed with a reason,
     so an open one hasn't been looked at: 44 had piled up unseen over two weeks
@@ -561,26 +637,18 @@ def security_verdict(scanning, dependabot, prs, now: dt.datetime, audit: dict | 
             loc = ((a.get("most_recent_instance") or {}).get("location") or {})
             lines.append(f"#{a.get('number')} {(a.get('rule') or {}).get('id', '?')} at "
                          f"{loc.get('path', '?')}:{loc.get('start_line', '?')}")
+    # By advisory and package: one advisory can name two packages, each with its own fix.
+    found: dict[tuple[str, str], dict] = {}
     if isinstance(dependabot, str):
         warns.append(f"Dependabot alerts couldn't be read ({dependabot}).")
-    elif dependabot:
-        # An alert for an advisory accepted on purpose, inside its date, is a line, as it is in the audit
-        # below: both name the same GHSA, and only one of them turned the section amber until Nov 1 2026.
-        today = now.date().isoformat()
-        held = [a for a in dependabot
-                if ACCEPTED_ADVISORIES.get(str((a.get("security_advisory") or {}).get("ghsa_id", "")), ("", ""))[1] >= today]
-        for a in held:
-            gid = str((a.get("security_advisory") or {}).get("ghsa_id", ""))
-            why, until = ACCEPTED_ADVISORIES[gid]
-            lines.append(f"Dependabot: {gid} accepted until {until}: {why}")
-        dependabot = [a for a in dependabot if a not in held]
-    if isinstance(dependabot, list) and dependabot:
-        severe = [a for a in dependabot
-                  if str((a.get("security_advisory") or {}).get("severity", "")).lower() in SEVERE]
-        named = ", ".join(sorted({str(((a.get("dependency") or {}).get("package") or {}).get("name", "?"))
-                                  for a in dependabot}))
-        msg = f"{len(dependabot)} Dependabot security alert{'s' if len(dependabot) != 1 else ''} open: {named}."
-        (fails if severe else warns).append(msg)
+    else:
+        for a in dependabot:
+            advisory = a.get("security_advisory") or {}
+            fix = (a.get("security_vulnerability") or {}).get("first_patched_version") or {}
+            gid = str(advisory.get("ghsa_id") or f"alert #{a.get('number')}")
+            module = str(((a.get("dependency") or {}).get("package") or {}).get("name", "?"))
+            found[gid, module] = {"severity": str(advisory.get("severity") or "unknown").lower(), "module": module,
+                                  "fixed": fix.get("identifier")}
     if isinstance(prs, str):
         lines.append(f"Dependabot's update pull requests couldn't be read ({prs}).")
     elif prs:
@@ -591,15 +659,14 @@ def security_verdict(scanning, dependabot, prs, now: dt.datetime, audit: dict | 
         lines.append(f"{len(prs)} Dependabot update pull request{'s' if len(prs) != 1 else ''} waiting for a "
                      f"decision, the oldest {days} day{'s' if days != 1 else ''}: "
                      + "; ".join(f"#{pr.get('number')} {pr.get('title', '')[:70]}" for pr in prs[:4]))
-    audit_tail = audit_lines(audit, now.date().isoformat(), fails, warns, lines) if audit is not None else ""
-    status = "fail" if fails else "warn" if warns else "ok"
-    if fails or warns:
-        summary = (fails + warns)[0]
-    else:
-        summary = "no open code-scanning or Dependabot alerts" + audit_tail
-        if isinstance(prs, list) and prs:
-            summary += f", {len(prs)} update pull request{'s' if len(prs) != 1 else ''} waiting"
-    return section("security", title, status, summary, fails + warns + lines)
+    shipped: dict[str, dict] = {}
+    audit_tail = audit_lines(audit, shipped, warns, lines) if audit is not None else ""
+    found.update({(gid, a["module"]): a for gid, a in shipped.items()})
+    advisory_verdicts(found, now, published, fails, warns, lines)
+    fine = "no open code-scanning or Dependabot alerts" + audit_tail
+    if isinstance(prs, list) and prs:
+        fine += f", {len(prs)} update pull request{'s' if len(prs) != 1 else ''} waiting"
+    return judged("security", title, fails, warns, lines, fine)
 
 
 def read_all(url: str, numbered: bool = True) -> list:
@@ -742,6 +809,7 @@ SOURCE_WAIT = "the agency has not republished and our ingest is fine"
 RUN_BROKE = ": last run finished '"
 WAITING = "Waiting on the agency: "
 WATCHING = "Watching: "
+NOTED = "Note: "
 
 
 def health_lines(out: str) -> list[str]:
@@ -749,7 +817,9 @@ def health_lines(out: str) -> list[str]:
     keep = []
     for line in out.splitlines():
         s = line.strip()
-        if s.startswith("::warning::"):
+        if s.startswith("::notice::"):
+            keep.append(NOTED + s[len("::notice::"):])
+        elif s.startswith("::warning::"):
             text = s[len("::warning::"):]
             keep.append((WAITING if SOURCE_WAIT in text else WATCHING) + text)
         elif s.startswith("::error::"):
@@ -768,9 +838,9 @@ def health_lines(out: str) -> list[str]:
                                     " DIFFERENT")) \
                 or s.startswith(("STALLED", "STALE", "Discovery has not")):
             keep.append(s)
-    # Twelve lines at most, and a wait or a watch never pushes a failure out of them.
+    # Twelve lines at most, and a wait, a watch or a note never pushes a failure out of them.
     if len(keep) > 12:
-        keep.sort(key=lambda line: line.startswith((WAITING, WATCHING)))
+        keep.sort(key=lambda line: line.startswith((WAITING, WATCHING, NOTED)))
     return keep[:12]
 
 
@@ -780,7 +850,8 @@ def health_verdict(returncode: int, lines: list[str]) -> tuple[str, str]:
         broken = [l.split(RUN_BROKE)[0].strip() for l in lines if RUN_BROKE in l]
         if broken:
             return "fail", f"the newest run failed: {', '.join(broken)}"
-        return "fail", next((l for l in lines if not l.startswith((WATCHING, WAITING))), "the health check failed")
+        return "fail", next((l for l in lines if not l.startswith((WATCHING, WAITING, NOTED))),
+                            f"the health check stopped with exit {returncode} and named nothing")
     watching = sum(1 for l in lines if l.startswith(WATCHING))
     waiting = sum(1 for l in lines if l.startswith(WAITING))
     if not waiting:
@@ -1793,6 +1864,10 @@ def sentry_section() -> dict:
     return sentry_verdict(issues, back, read("has:redraw lastSeen:-24h"))
 
 
+# The message src/instrumentation.ts sends when a stored page fails to redraw.
+KEPT_COPY = "PageKeptOldCopy"
+
+
 def sentry_verdict(issues: list[dict], back: list[dict], redraws: list[dict] | None = None) -> dict:
     lines = [f"{i.get('shortId')}: {str(i.get('title'))[:90]} ({i.get('count')} events)" for i in issues[:8]]
     lines += [f"Seen again, {i.get('shortId')}: {str(i.get('title'))[:90]} ({i.get('count')} events)" for i in back[:8]]
@@ -1800,7 +1875,9 @@ def sentry_verdict(issues: list[dict], back: list[dict], redraws: list[dict] | N
     summary = f"{len(issues)} new issue{'s' if len(issues) != 1 else ''} in 24 h"
     if back:
         summary += f", {len(back)} resolved earlier and seen again"
-    return section("sentry", "Errors (Sentry)", "warn" if issues or back else "ok", summary, lines)
+    # A page that kept its old copy recovered by itself: its issue is read, never a thing to act on alone.
+    broke = [i for i in [*issues, *back] if not str(i.get("title")).startswith(KEPT_COPY)]
+    return section("sentry", "Errors (Sentry)", "warn" if broke else "ok", summary, lines)
 
 
 # ── browser errors (PostHog) ──────────────────────────────────────────────
@@ -2013,7 +2090,8 @@ def busy_line(doc: dict, now_ms: int, warns: list, lines: list, switches: list[i
                    if any(-HOUR_MS <= s - at(h).timestamp() * 1000 < HOUR_MS for s in (switches or [])))
     if busy >= BUSY_PEOPLE_WARN:
         if switches is not None and hours and near * 2 >= busy:
-            warns.append(f"{busy} people were shown \"busy\" in 24 h, {near} of them within an hour of a deploy "
+            # The page cache refilling after a release: over within the hour, and nothing to change.
+            lines.append(f"{busy} people were shown \"busy\" in 24 h, {near} of them within an hour of a deploy "
                          "(each deploy empties the page cache)")
         elif hours:
             peak = max(hours, key=lambda h: h["busyPeople"])
@@ -2215,9 +2293,11 @@ def alarm_event_lines(doc: dict, warns: list[str], lines: list[str]) -> None:
         at = dt.datetime.fromtimestamp(float(runs[0].get("at") or 0), ET).strftime("%-I:%M %p %a")
         over = runs[-1].get("over")
         failed = f"failed one run at {at}" if len(runs) == 1 else f"failed {len(runs)} runs in a row from {at}"
-        after = (f", and its next run passed by {dt.datetime.fromtimestamp(float(over), ET).strftime('%-I:%M %p')}"
-                 if over else ", and it hasn't run cleanly since")
-        routed("alarm.job-once", f"{unit} {failed}{after}", warns, lines)
+        if over:
+            lines.append(f"{unit} {failed}, and its next run passed by "
+                         f"{dt.datetime.fromtimestamp(float(over), ET).strftime('%-I:%M %p')}")
+        else:
+            routed("alarm.job-once", f"{unit} {failed}, and it hasn't run cleanly since", warns, lines)
 
 
 def disk_pace(hourly_files: list | None, now_ms: int) -> float | None:
@@ -2264,8 +2344,8 @@ def disk_room(n: dict, page_cache: dict | None, now_ms: int) -> tuple[str, bool]
         line += "; the databases and search file haven't grown over the last 7 days"
     else:
         days = max(0.0, free + spare - DISK_FREE_AT_CAP_GB) / pace
-        line += (f", the databases and search file growing {pace:.1f} GB a day; about {days:.0f} days until it's "
-                 f"down to {DISK_FREE_AT_CAP_GB} GB")
+        line += (f", the databases and search file growing {pace:.1f} GB a day; about {plural(round(days), 'day', 'days')} "
+                 f"until it's down to {DISK_FREE_AT_CAP_GB} GB")
         warn = days < DISK_FLOOR_WARN_DAYS
     test = next_restore_test(now_ms)
     away = (test.timestamp() - now_ms / 1000) / 86_400
@@ -2274,9 +2354,10 @@ def disk_room(n: dict, page_cache: dict | None, now_ms: int) -> tuple[str, bool]
         line += (f"; the restore test on {test:%a %b %-d} needs about {RESTORE_NEEDS_GB} GB free and would have "
                  f"about {then:.0f}, so it would refuse")
         warn = True
-    if warn:
-        line += ": add disk or shrink the receipt tables, plan M4839"
     return line, warn
+
+
+DISK_ACTION = ". Shrink the search file or add disk"
 
 
 def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = None) -> dict:
@@ -2491,10 +2572,7 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
         lines.append(f"Disk: {free:.0f} GB free and falling as the page caches refill; they may grow "
                      f"{headroom:.0f} GB more before their cap stops them, which leaves about {free - headroom:.0f} GB")
         hours = None
-    if isinstance(hours, (int, float)) and hours < DISK_FULL_FAIL_H:
-        fails.append(f"the disk will be full in about {hours:.0f} hours at the last six hours' rate")
-    elif isinstance(hours, (int, float)) and hours < DISK_FULL_WARN_H:
-        warns.append(f"the disk will be full in about {hours:.0f} hours at the last six hours' rate")
+    soon = hours if isinstance(hours, (int, float)) and hours < DISK_FULL_WARN_H else None
     # The disk is 150 GB of Oracle's free 200 on purpose, and the page-cache cap keeps DISK_FREE_AT_CAP_GB free, so
     # the warning is the cap's line, not a share: 80% full is 30 GB free, which is fine (Nov 23 2026). A report
     # without the free figure keeps the share.
@@ -2507,9 +2585,16 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
     elif disk is not None and disk > 80:
         warns.append(f"disk {disk:.0f}% full")
 
-    room = disk_room(n, pc, now_ms)
-    if room:
-        (warns if room[1] else lines).append(room[0])
+    # One line for the disk: the room it has, the next restore test's need and the day's fall, with what to do.
+    line, short = disk_room(n, pc, now_ms) or ("", False)
+    if soon is not None:
+        line = (f"{line}; " if line else "Disk: ") + f"at the last six hours' rate it's full in about {soon:.0f} hours"
+    if soon is not None and soon < DISK_FULL_FAIL_H:
+        fails.append(line + DISK_ACTION)
+    elif soon is not None or short:
+        warns.append(line + DISK_ACTION)
+    elif line:
+        lines.append(line)
 
     def pct(x):
         return "not measured yet" if x is None else f"{x}%"
@@ -2528,9 +2613,7 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
     if slot:
         lines.append(f"Live copy: {slot} ({(doc.get('slot') or {}).get('release')})")
     busy_line(doc, now_ms, warns, lines, switches)
-    status = "fail" if fails else "warn" if warns else "ok"
-    summary = (fails + warns)[0] if fails or warns else f"all services up, memory {n.get('memPct')}%"
-    return section("server", title, status, summary, fails + warns + lines)
+    return judged("server", title, fails, warns, lines, f"all services up, memory {n.get('memPct')}%")
 
 
 def server_section(now_ms: int) -> dict:
@@ -2548,7 +2631,7 @@ MAC_TITLE = "The Mac's own jobs"
 
 
 def mac_verdict(doc: dict | None, now_ms: int) -> dict:
-    """Judge perm_docs['mac_health']: the Mac's scheduled jobs, its free space and the owner's asks past their date.
+    """Judge perm_docs['mac_health']: the Mac's scheduled jobs and its free space.
 
     The Mac checks itself every two hours and pushes its own problems to the phone; this is the morning's summary of
     the last check. A Mac that's off or asleep sends nothing, so a late check warns with its time and never fails."""
@@ -2560,7 +2643,6 @@ def mac_verdict(doc: dict | None, now_ms: int) -> dict:
     except ValueError:
         at_ms = None
     warns: list[str] = []
-    lines: list[str] = []
     if at_ms is None:
         warns.append("The Mac's last check has no time it can be read by")
     elif now_ms - at_ms > MAC_STALE_MS:
@@ -2570,26 +2652,10 @@ def mac_verdict(doc: dict | None, now_ms: int) -> dict:
     warns += problems
     if doc.get("ok") is not True and not problems:
         warns.append("The Mac's check wasn't clean and named no problem")
-    asks = doc.get("asks")
-    behind: list[str] = []
-    if not isinstance(asks, dict):
-        warns.append("The Mac sent no count of the asks past their date")
-    else:
-        if asks.get("error"):
-            warns.append(f"The asks list couldn't be read: {asks['error']}")
-        behind = [str(b) for b in asks.get("behind") or []]
-        if behind:
-            lines.append(f"Asks past their date ({len(behind)} of {asks.get('open', 0)} open): {', '.join(behind)}")
-        if asks.get("unreadable"):
-            lines.append(f"Rows of the asks list that couldn't be read: {asks['unreadable']}")
-    lines += [str(n) for n in doc.get("notes") or []]
+    lines = [str(n) for n in doc.get("notes") or []]
     free = doc.get("freeGb")
-    if not warns:
-        summary = "Every job on the Mac ran" + (f"; {free} GB free" if free is not None else "")
-        if behind:
-            summary += f"; {len(behind)} ask{'' if len(behind) == 1 else 's'} past their date"
-        return section("mac", MAC_TITLE, "ok", summary, lines)
-    return section("mac", MAC_TITLE, "warn", warns[0], warns + lines)
+    return judged("mac", MAC_TITLE, [], warns, lines,
+                  "Every job on the Mac ran" + (f"; {free} GB free" if free is not None else ""))
 
 
 def mac_section(now_ms: int) -> dict:
@@ -2669,10 +2735,8 @@ def perf_verdict(doc: dict | None, now_ms: int) -> dict:
         lines.append(f"The site's reads of the {name} file: {f['reads']:,} in the hour, {dur(f['heldS'])} reading, "
                      f"{dur(f['waitedS'])} waiting. Costliest: {t['runs']:,} runs at {t['meanMs']} ms, "
                      f"{dur(t['worstS'])} at worst: {t['sql'][:80]}")
-    status = "fail" if fails else "warn" if warns else "ok"
-    summary = (fails + warns)[0] if fails or warns else (
-        f"pages build in {dur(eb.get('p50'))} and cached ones answer in {dur(cached.get('p50'))}")
-    return section("perf", title, status, summary, fails + warns + lines)
+    return judged("perf", title, fails, warns, lines,
+                  f"pages build in {dur(eb.get('p50'))} and cached ones answer in {dur(cached.get('p50'))}")
 
 
 def with_computed_at(doc: dict | None, column_ms) -> dict | None:
@@ -2795,10 +2859,15 @@ def site_audit_verdict(doc: dict | None, now_ms: int) -> dict:
         read = int(night.get("read") or 0)
         if todo and read < todo * SITE_AUDIT_NIGHT_MIN:
             held = [SITE_AUDIT_PAUSES.get(k, k) for k, n in (night.get("pauseReasons") or {}).items() if n]
-            why = (f"it waited on {' and '.join(held)}" if held else
-                   f"it stopped early because {night['stoppedBy']}"
-                   if night.get("stoppedBy") not in (None, "done", "deadline") else "no reason was recorded")
-            fails.append(f"Last night the site audit read {read:,} of {todo:,} pages, under 1% of its plan: {why}.")
+            short = f"Last night the site audit read {read:,} of {todo:,} pages, under 1% of its plan"
+            if held:
+                # A busy server is why the audit waits; the next nights read what was left, and a week that comes up
+                # short is its own warning.
+                lines.append(f"{short}: it waited on {' and '.join(held)}. The next nights read what was left.")
+            else:
+                why = (f"it stopped early because {night['stoppedBy']}"
+                       if night.get("stoppedBy") not in (None, "done", "deadline") else "no reason was recorded")
+                warns.append(f"{short}: {why}. Read the night's run (systemctl status permtracker-site-audit).")
     mail = doc.get("mail") or {}
     if mail.get("pending"):
         warns.append(f"The site audit's email to the owner wasn't sent ({mail.get('lastError') or 'no reason given'}); "
@@ -2806,11 +2875,9 @@ def site_audit_verdict(doc: dict | None, now_ms: int) -> dict:
     week = doc.get("latestWeek")
     if not week:
         cur = doc.get("current") or {}
-        summary = (f"The first week is still being read: {int(cur.get('read') or 0):,} of "
-                   f"{int(cur.get('sitemap') or 0):,} sitemap pages so far.")
-        said = fails + warns
-        return section(key, title, "fail" if fails else "warn" if warns else "ok", said[0] if said else summary,
-                       said + lines)
+        return judged(key, title, fails, warns, lines,
+                      f"The first week is still being read: {int(cur.get('read') or 0):,} of "
+                      f"{int(cur.get('sitemap') or 0):,} planned pages so far.")
     when = dt.date.fromisoformat(week["week"]).strftime("%A, %b %-d")
     counts = week.get("counts") or {}
     before = week.get("before") or {}
@@ -2823,19 +2890,9 @@ def site_audit_verdict(doc: dict | None, now_ms: int) -> dict:
             f" (last week {int(before.get(fam) or 0):,})" if before else "")
         lines.append(f"{label}: {counts[fam]:,}{change}.{examples_text(fam, week)}")
     if not week.get("complete"):
-        from site_audit import LONG_EPOCH, LONG_NIGHTS  # noqa: PLC0415
-        first_pass = LONG_EPOCH + dt.timedelta(days=LONG_NIGHTS - 1)
-        if dt.datetime.fromtimestamp(now_ms / 1000, ET).date() <= first_pass:
-            # Employer pages are read over five weeks since Nov 26 2026; until the first pass ends, a short week is
-            # the cycle filling, which nobody can hurry, so it's a line and not a warning.
-            lines.insert(0, f"The week ending {when} read {int(week.get('read') or 0):,} of "
-                            f"{int(week.get('sitemap') or 0):,} sitemap pages: employer pages are read over five weeks, "
-                            f"and the first full pass ends {first_pass.strftime('%A, %b %-d')}, so the week isn't "
-                            "compared yet.")
-        else:
-            warns.insert(0, f"The week ending {when} read only {float(week.get('coverage') or 0):.0%} of the sitemap "
-                            f"({int(week.get('read') or 0):,} of {int(week.get('sitemap') or 0):,} pages), so it "
-                            "wasn't compared with the week before.")
+        warns.insert(0, f"The week ending {when} read only {float(week.get('coverage') or 0):.0%} of the audit's plan "
+                        f"({int(week.get('read') or 0):,} of {int(week.get('sitemap') or 0):,} pages), so it "
+                        "wasn't compared with the week before: find what held the nights up.")
     if grew:
         # The week's growth is the routing list's audit.weekly: the morning report carries it (the audit's own email
         # goes only when the list sends it by email).
@@ -2845,10 +2902,9 @@ def site_audit_verdict(doc: dict | None, now_ms: int) -> dict:
             warns.insert(0, grew_line)
         else:
             lines.insert(0, grew_line)
-    said = fails + warns
-    summary = said[0] if said else (f"The week ending {when} read {int(week.get('read') or 0):,} of "
-                                    f"{int(week.get('sitemap') or 0):,} sitemap pages; nothing grew.")
-    return section(key, title, "fail" if fails else "warn" if warns else "ok", summary, said + lines)
+    return judged(key, title, fails, warns, lines,
+                  f"The week ending {when} read {int(week.get('read') or 0):,} of the audit's "
+                  f"{int(week.get('sitemap') or 0):,} planned pages; nothing grew.")
 
 
 def gsc_verdict(doc: dict | None, now_ms: int) -> dict:

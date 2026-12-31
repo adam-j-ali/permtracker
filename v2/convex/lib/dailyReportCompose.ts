@@ -7,6 +7,10 @@
  * browser errors and the server); `convex/dailyReport.ts` adds the ones only
  * Convex can see. Both
  * speak this shape, and STATUS_RANK must match RANK in the Python script.
+ *
+ * One rule colours a part, here and in the script (`judged`): "fail" is something of ours broken now that hasn't
+ * recovered by itself; "warn" is something of ours that needs work soon, and its line says what. Anything else worth
+ * reading is a line under "ok": something that recovered, waits for the owner, or a limit that did its job.
  */
 
 import { RECEIPTS_STALE_MINUTES } from "./receiptWatch";
@@ -260,7 +264,8 @@ export function channelSection(f: Facts): ReportSection | null {
         `${name}: ${c.held} run${c.held === 1 ? "" : "s"} stopped with messages still owed (${channel === "telegram" ? "the day's messages spent, Telegram's flood limit or a run's cap" : "a run's cap"}); they go at the next check`,
       );
     }
-    if (c.failed > 0 || c.held > 0) warn = true;
+    // A run that stopped with messages still owed sends them at the next check.
+    if (c.failed > 0) warn = true;
   }
   return {
     key: "channels",
@@ -441,7 +446,6 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
           ? `Budget ${r.pool} was spent on ${r.day}; ${r.count} alert${r.count === 1 ? "" : "s"} waited for a later run`
           : `Budget ${r.pool} turned away ${r.count} on ${r.day} (they got no email)`,
       );
-      emailStatus.push("warn");
     }
     if (r.queued) {
       emailLines.push(`Budget ${r.pool} was full on ${r.day}; ${r.queued} waited in the queue and went out as room freed`);
@@ -622,8 +626,9 @@ function leftLine(days: Array<{ left?: number; leftAt?: Record<string, number> }
 
 /**
  * Who holds API keys, with which scopes, and whether webhooks are getting
- * through. Absent until anyone has a key or an endpoint; a paused endpoint,
- * a failed delivery or deliveries held back ask for a look.
+ * through. Absent until anyone has a key or an endpoint. One endpoint that
+ * fails or is paused is its owner's server; deliveries failing with none
+ * arriving is ours to look at.
  */
 function developerSection(f: Facts): ReportSection | null {
   const d = f.developers;
@@ -645,7 +650,7 @@ function developerSection(f: Facts): ReportSection | null {
   return {
     key: "developers",
     title: "API keys and webhooks",
-    status: w.paused > 0 || w.failedSince > 0 || w.held > 0 ? "warn" : "ok",
+    status: w.failedSince > 0 && w.deliveredSince === 0 ? "warn" : "ok",
     summary:
       `${d.keys.live} live key${d.keys.live === 1 ? "" : "s"}, ` +
       `${w.endpoints} webhook endpoint${w.endpoints === 1 ? "" : "s"}, ` +
@@ -694,7 +699,7 @@ const REVIEW_SOURCE: Record<"site" | "senja" | "alert", string> = {
 
 /**
  * Reviews waiting for the owner, alert-email ratings among them (Oct 31 2026: one had sat unseen at the bottom of
- * the admin page). Nothing shows on the site until the owner approves, so anything waiting is a thing to do.
+ * the admin page). Nothing shows on the site until the owner approves; a queue for the owner is a note, not a fault.
  */
 function reviewSection(f: Facts, now: number): ReportSection | null {
   const waiting = f.reviewQueue?.waiting ?? [];
@@ -703,7 +708,7 @@ function reviewSection(f: Facts, now: number): ReportSection | null {
   return {
     key: "reviews",
     title: "Reviews waiting for you",
-    status: "warn",
+    status: "ok",
     summary: `${waiting.length} waiting, the oldest for ${waited(now - oldest)}`,
     lines: [
       ...[...waiting].sort((a, b) => a.since - b.since).slice(0, 10).map((w) => `${REVIEW_SOURCE[w.source]}, ${w.rating} of 5, waiting ${waited(now - w.since)}`),
@@ -730,7 +735,7 @@ function timelineSection(f: Facts, now: number): ReportSection | null {
   return {
     key: "timelines",
     title: "Timelines waiting for you",
-    status: "warn",
+    status: "ok",
     summary: `${parts.join(" and ")}, the oldest for ${waited(now - oldest)}`,
     lines: [`Approve or decline them at ${SITE_URL}/admin#timelines`],
   };
@@ -738,8 +743,7 @@ function timelineSection(f: Facts, now: number): ReportSection | null {
 
 /**
  * Law firms waiting for the admin: nothing shows on their pages until the
- * admin acts, so anything waiting is a thing to do ("warn"), and the section
- * is absent when nothing waits.
+ * admin acts. The section is absent when nothing waits.
  */
 function firmSection(f: Facts, now: number): ReportSection | null {
   const waiting = f.firmReview?.waiting ?? [];
@@ -754,7 +758,7 @@ function firmSection(f: Facts, now: number): ReportSection | null {
   return {
     key: "firms",
     title: "Law firms waiting for review",
-    status: "warn",
+    status: "ok",
     summary: `${parts.join(" and ")} waiting, the oldest for ${waited(now - oldest)}`,
     lines: [
       ...waiting.map((w) => `${w.firmName}: ${w.kind === "claim" ? "a claim to check by hand" : "profile changes"}, waiting ${waited(now - w.since)}`),

@@ -6,17 +6,22 @@
  * Error boundary UI for Next.js App Router error.tsx files.
  * Wrapper around ErrorDisplay with Sentry integration.
  *
- * Auth errors (session expiry) redirect gracefully to /login
- * instead of showing a scary error page.
+ * A read refused because the session is over isn't an error to show: SessionKeeper, outside this boundary, asks the
+ * server and takes the person to sign-in with the reason. This only keeps the screen calm until it does, and loads the
+ * page again if nothing came of it (the session was fine, and the read had gone out before it was taken).
  */
 
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { ArrowCounterClockwiseIcon as RefreshCcw, HouseIcon as Home } from "@phosphor-icons/react";
+import { LeavingScreen } from "@/components/session/LeavingScreen";
 import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
 import { isAuthError, isStaleDeploymentError, isLikelySessionTimeout } from "./auth-error";
 import { ErrorDisplay } from "./ErrorDisplay";
 import { claimAutoReload, isReloadCurable, logClientError, reportCaughtError } from "./recovery";
+
+/** SessionKeeper is given this long to answer for a read the database refused. */
+const KEEPER_WAIT_MS = 6_000;
 
 export interface RouteErrorProps {
   error: Error & { digest?: string };
@@ -43,12 +48,14 @@ export function RouteError({
     }
 
     if (isExpiredSession) {
-      // Session expired — redirect gracefully, don’t report to Sentry. Our own
-      // server still hears of it: a timeout guessed wrong looks exactly like this.
+      // Not reported to Sentry. Our own server still hears of it: a timeout guessed wrong looks exactly like this.
       logClientError("RouteError", error, "redirect-login");
-      // A full load: the app has crashed, so nothing held in memory should survive.
-      window.location.href = loginHrefFor(currentPage(), { expired: "1" });
-      return;
+      // A page already loaded again for this a moment ago has no session worth asking about.
+      const late = setTimeout(
+        () => (claimAutoReload() ? window.location.reload() : window.location.assign(loginHrefFor(currentPage(), { expired: "1" }))),
+        KEEPER_WAIT_MS,
+      );
+      return () => clearTimeout(late);
     }
 
     console.error("[RouteError]", error);
@@ -92,16 +99,7 @@ export function RouteError({
     );
   }
 
-  // Auth errors: show brief message while redirecting to login
-  if (isExpiredSession) {
-    return (
-      <div className="flex items-center justify-center min-h-[200px]">
-        <p className="text-sm text-muted-foreground">
-          Session expired. Redirecting to login&hellip;
-        </p>
-      </div>
-    );
-  }
+  if (isExpiredSession) return <LeavingScreen why="checking" />;
 
   const isDev = process.env.NODE_ENV === "development";
 

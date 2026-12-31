@@ -11,6 +11,7 @@ import { isGoogleSignInCode } from "@/lib/auth/googleCode";
 import { googleWindowReturn } from "@/lib/auth/googleWindowReturn";
 import { lockedGoogleAnswer } from "@/lib/auth/lockedGoogle";
 import { noteSentTokens, signedInLately } from "@/lib/auth/recentSignIn";
+import { TOKEN_COOKIE } from "@/lib/auth/tokenCookie";
 import { SIGNED_IN_SECTIONS, isSignedInPath } from "@/lib/auth/signedInSections";
 import { isNearFamily, nearAddress } from "@/lib/nearAddress";
 
@@ -103,6 +104,18 @@ const auth = authWith({ maxAge: null });
 const keptAuth = authWith({ maxAge: KEEP_SECONDS });
 
 /**
+ * The mark goes out again with the session's own cookies, from here: one a page writes is cut to seven days on an iPhone,
+ * and with it gone the session would end with the browser. A sign-out empties the cookies, so it never gets the mark.
+ */
+function keepMark(answer: Response, https: boolean): void {
+  const written = answer.headers.getSetCookie().some((line) => {
+    const [name = "", value = ""] = line.split(";", 1)[0]!.split("=");
+    return TOKEN_COOKIE.test(name) && value !== "";
+  });
+  if (written) answer.headers.append("Set-Cookie", `${KEEP_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${KEEP_SECONDS}${https ? "; Secure" : ""}`);
+}
+
+/**
  * Sign-in limits first: Convex Auth's middleware answers /api/auth itself
  * before it calls the handler above, so a check placed inside that handler
  * never ran for a sign-in (src/lib/auth/authGate.ts).
@@ -127,6 +140,7 @@ async function handler(request: NextRequest, event: NextFetchEvent) {
   noteSentTokens(request);
   const keep = KEEP_SIGNED_IN_OPEN && request.cookies.get(KEEP_COOKIE)?.value === "1";
   const answer = await (keep ? keptAuth : auth)(request, event);
+  if (keep && answer) keepMark(answer, request.nextUrl.hostname !== "localhost");
   const locked = await lockedGoogleAnswer(request, answer);
   return googleWindowReturn(request, locked ?? answer, locked !== null);
 }

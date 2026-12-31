@@ -27,20 +27,16 @@ import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { analytics } from "@/lib/analytics";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 export default function DeadlineEnforcementToggle() {
-  const { isSigningOut } = useAuthContext();
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Get current user profile for enforcement setting
   const profile = useQuery(
-    api.users.currentUserProfile,
-    isSigningOut ? "skip" : undefined
-  );
+    api.users.currentUserProfile);
 
   // Mutation to update the setting
   const updateProfile = useMutation(api.users.updateUserProfile);

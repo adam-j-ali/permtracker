@@ -15,14 +15,20 @@ import { cn } from "@/lib/utils";
  * from FLAG and a reader should know why one hasn't moved.
  *
  * Fetched after the page loads (`/api/flag-notice`, cached five minutes), so
- * no page's cached HTML carries a notice that has since ended. One line, the
+ * a notice that has since ended doesn't stay in a page's cached HTML. The home
+ * page also draws the one up when it was rendered (`initial`), so it's there
+ * from the first paint; it's redrawn when the notice changes. One line, the
  * notice's own title; what it means here and DOL's words, kept whole, behind it.
  */
-export function FlagNoticeBanner() {
-  const [notice, setNotice] = useState<FlagNotice | null>(null);
+export function FlagNoticeBanner({ initial, atHome = false }: { initial?: FlagNotice | null; atHome?: boolean }) {
+  const [notice, setNotice] = useState<FlagNotice | null>(initial ?? null);
+  const path = usePathname() ?? "";
   // On a data page a phone shows the data menu's tab at the left edge; leave it room.
-  const dataPage = isDataPath(usePathname() ?? "");
+  const dataPage = isDataPath(path);
+  // The home page draws its own, from its cached HTML: the layout's leaves it to that one.
+  const elsewhere = path === "/" && !atHome;
   useEffect(() => {
+    if (elsewhere) return;
     let live = true;
     fetch("/api/flag-notice")
       .then((r) => (r.ok ? r.json() : null))
@@ -33,8 +39,8 @@ export function FlagNoticeBanner() {
     return () => {
       live = false;
     };
-  }, []);
-  if (!notice) return null;
+  }, [elsewhere]);
+  if (!notice || elsewhere) return null;
   return (
     <section aria-label="DOL notice on FLAG" className="border-b-2 border-data-warn bg-card">
       {/* One line above every page's own title: on a phone the notice once took 186 of 844 px and pushed most pages'

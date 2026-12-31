@@ -6,8 +6,8 @@
  *
  * Features:
  * - Action-based interface (prevents invalid state transitions)
- * - Tracks "signing out" state to prevent query errors during sign out
- * - Used by dashboard components to skip queries when signing out
+ * - While someone is leaving, the app is off the screen (components/session/WhileSignedIn.tsx), so nothing in it asks the
+ *   database with a session that's gone
  *
  * State Machine:
  * - idle: Normal operation
@@ -19,8 +19,8 @@
  * - cancelSignOut(): signingOut → idle (error recovery)
  */
 
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
-import { updateToastAuthState } from "@/lib/toast";
+import { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import { setLeaving } from "@/lib/auth/leaving";
 import { analytics } from "@/lib/analytics";
 import { dropAllDrafts } from "@/lib/forms/caseDraft";
 import { forgetCarried, forgetCarriedNumber, forgetCarriedRecord } from "@/lib/carriedCase";
@@ -84,13 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [leavingWhy, setLeavingWhy] = useState<SignOutWhy | null>(null);
   const authState: AuthState = leavingWhy ? "signingOut" : "idle";
 
-  // Sync auth state to toast singleton for auth-aware toast suppression
-  // This allows toasts to be suppressed even in async callbacks outside React
-  useEffect(() => {
-    updateToastAuthState(authState === "signingOut");
-  }, [authState]);
-
   const beginSignOut = useCallback((why: SignOutWhy) => {
+    setLeaving(true);
     // Every sign-out passes here. The next person at this browser starts with no recent searches: they can hold
     // case numbers and the employers on the account's cases. The public boxes stop offering the account's own numbers.
     dropPasted();
@@ -116,10 +111,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completeSignOut = useCallback(() => {
+    setLeaving(false);
     setLeavingWhy(null);
   }, []);
 
   const cancelSignOut = useCallback(() => {
+    setLeaving(false);
     setLeavingWhy(null);
   }, []);
 

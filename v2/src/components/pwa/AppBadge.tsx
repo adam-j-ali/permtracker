@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useQuery } from "convex/react";
 
-import { useAuthContext } from "@/lib/contexts/AuthContext";
+import { isLeaving } from "@/lib/auth/leaving";
 import { api } from "@convex/_generated/api";
 
 /**
@@ -13,15 +13,20 @@ import { api } from "@convex/_generated/api";
  * while it's closed leaves the number as it was.
  */
 export function AppBadge() {
-  const { isSigningOut } = useAuthContext();
-  const unread = useQuery(api.notifications.getUnreadCount, isSigningOut ? "skip" : undefined);
-  const count = isSigningOut ? 0 : unread;
+  const count = useQuery(api.notifications.getUnreadCount);
 
   useEffect(() => {
     if (count === undefined || !("setAppBadge" in navigator)) return;
     // Refused (no notification permission on iPhone) or not installed: the bell in the header still has the count.
     (count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {});
   }, [count]);
+
+  useEffect(
+    () => () => {
+      if (isLeaving() && "clearAppBadge" in navigator) navigator.clearAppBadge().catch(() => {});
+    },
+    [],
+  );
 
   return null;
 }

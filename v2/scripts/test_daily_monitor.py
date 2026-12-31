@@ -181,8 +181,22 @@ def security_section_says_what_is_open() -> None:
     waiting = dm.security_verdict([], [], [pr], now)
     check(waiting["status"] == "ok" and "1 update pull request waiting" in waiting["summary"],
           "update pull requests alone don't warn")
-    dep = {"security_advisory": {"severity": "high"}, "dependency": {"package": {"name": "next"}}}
-    check(dm.security_verdict([], [dep], [], now)["status"] == "fail", "a high Dependabot alert fails")
+    # By what can be done today: the workspace's seven-day wait for a new release decides between a warning and a fail.
+    dep = {"security_advisory": {"severity": "high", "ghsa_id": "GHSA-1111-2222-3333"}, "dependency": {"package": {"name": "next"}},
+           "security_vulnerability": {"first_patched_version": {"identifier": "16.5.1"}}}
+    def judged_at(published_on: str | None, alerts=(dep,)):
+        out = None if published_on is None else dt.datetime.fromisoformat(published_on + "T12:00:00+00:00")
+        return dm.security_verdict([], list(alerts), [], now, published=lambda module, version: out)
+    check(dm.release_wait() == dt.timedelta(days=7), "the wait is the workspace file's minimumReleaseAge")
+    waiting_fix = judged_at("2026-10-23")
+    check(waiting_fix["status"] == "warn" and "next 16.5.1 can go in Fri Oct 30" in waiting_fix["summary"],
+          f"a fix inside the wait warns and names the day ({waiting_fix['summary']})")
+    due = judged_at("2026-10-01")
+    check(due["status"] == "fail" and "could have gone in since Thu Oct 8" in due["summary"],
+          f"a fix that could have gone in fails ({due['summary']})")
+    check(judged_at(None)["status"] == "warn", "an unread publish day warns, never passes")
+    unfixed = judged_at("2026-10-01", [dep | {"security_vulnerability": {"first_patched_version": None}}])
+    check(unfixed["status"] == "warn" and "no fixed version published" in unfixed["summary"], "no fix published warns")
     low = {"security_advisory": {"severity": "low"}, "dependency": {"package": {"name": "braces"}}}
     check(dm.security_verdict([], [low], [], now)["status"] == "warn", "a low Dependabot alert warns")
     # An alert for an advisory accepted on purpose is a line until its date, then warns again.
@@ -209,7 +223,10 @@ def audit_findings_are_sorted() -> None:
     now = dt.datetime(2026, 10, 24, 12, tzinfo=dt.timezone.utc)
     def doc(*advisories: tuple[str, str, str]) -> str:
         return json.dumps({"actions": [], "metadata": {}, "advisories": {
-            str(i): {"github_advisory_id": gid, "severity": sev, "module_name": mod} for i, (gid, sev, mod) in enumerate(advisories)}})
+            str(i): {"github_advisory_id": gid, "severity": sev, "module_name": mod, "patched_versions": ">=9.0.0"}
+            for i, (gid, sev, mod) in enumerate(advisories)}})
+    def long_out(module: str, version: str) -> dt.datetime:
+        return dt.datetime(2026, 10, 1, tzinfo=dt.timezone.utc)
     crit = ("GHSA-mchm-gjx6-7h55", "critical", "@sentry/nextjs")
     mod = ("GHSA-aaaa-bbbb-cccc", "moderate", "dompurify")
     dev = ("GHSA-f2ph-cmg5-wxc8", "critical", "storybook")
@@ -223,8 +240,8 @@ def audit_findings_are_sorted() -> None:
     check(sec["status"] == "warn" and "pnpm audit: nothing found." in sec["lines"],
           f"a clean audit is a line on a day with another warning ({sec['lines']})")
     shipped = {"prod": dm.audit_findings(doc(crit)), "full": dm.audit_findings(doc(crit, dev))}
-    sec = dm.security_verdict([], [], [], now, shipped)
-    check(sec["status"] == "fail" and "@sentry/nextjs critical (GHSA-mchm-gjx6-7h55)" in sec["summary"],
+    sec = dm.security_verdict([], [], [], now, shipped, long_out)
+    check(sec["status"] == "fail" and "@sentry/nextjs 9.0.0" in sec["summary"] and "critical GHSA-mchm-gjx6-7h55" in sec["summary"],
           f"a critical advisory in what the site ships fails and is named ({sec['summary']})")
     check(any("test and build tools only: storybook critical" in ln for ln in sec["lines"]),
           "an advisory only the tools reach is its own line")
@@ -233,7 +250,8 @@ def audit_findings_are_sorted() -> None:
     check(sec["status"] == "ok" and "nothing in what the site ships" in sec["summary"],
           f"tools alone don't warn, and the summary says so ({sec['summary']})")
     moderate = {"prod": dm.audit_findings(doc(mod)), "full": dm.audit_findings(doc(mod))}
-    check(dm.security_verdict([], [], [], now, moderate)["status"] == "warn", "a moderate advisory in what ships warns")
+    check(dm.security_verdict([], [], [], now, moderate, long_out)["status"] == "warn",
+          "a moderate one with a fix that could have gone in warns: work that's due, with nothing broken")
     dm.ACCEPTED_ADVISORIES["GHSA-mchm-gjx6-7h55"] = ("not reachable here", "2026-11-01")
     try:
         sec = dm.security_verdict([], [], [], now, shipped)
@@ -472,6 +490,10 @@ def main() -> int:
     check(dm.health_verdict(0, lines)[0] == "warn", "a warning without the source-wait words still warns")
     check(dm.health_verdict(0, []) == ("ok", "every dataset inside its budget"), "a clean run says so")
     check(dm.health_verdict(1, waits)[0] == "fail", "a failed check is a failure, waits or not")
+    note = dm.health_lines("::notice::how long each week's I-360 approvals had waited left the site on Feb 1: too few\n")
+    check(note == ["Note: how long each week's I-360 approvals had waited left the site on Feb 1: too few"]
+          and dm.health_verdict(0, note) == ("ok", "every dataset inside its budget"),
+          f"a figure that took itself off the site is a note, never a thing to watch: {note}")
     # The run that broke is named. The report said "RUNS BROKEN: 1" and nothing else on six mornings by Nov 11 2026:
     # the verdict row's BROKEN sits past column 40, and the line that names the run starts with the script's name.
     broken = dm.health_lines(
@@ -656,8 +678,9 @@ def main() -> int:
     t0 = now_ms / 1000 - 5 * 3600
     once = v(doc(alarmEvents24h=[{"at": t0, "key": "unit:permtracker-cron@flag-notice", "route": "alarm.job-once",
                                   "reason": "x failed", "over": t0 + 900}]), now_ms)
-    check(once["status"] == "warn" and "permtracker-cron@flag-notice failed one run at" in once["summary"]
-          and "its next run passed by" in once["summary"], "a job's one failed run warns in the report", str(once))
+    check(once["status"] == "ok" and any("permtracker-cron@flag-notice failed one run at" in ln and "its next run passed by" in ln
+                                         for ln in once["lines"]),
+          "a job's one failed run that the next run fixed is a note", str(once))
     many = v(doc(alarmEvents24h=[
         {"at": t0 + 900 * i, "key": "unit:permtracker-cron@flag-notice", "route": "alarm.job-once", **({"over": t0 + 900 * (i + 1)} if i < 3 else {})}
         for i in range(4)]), now_ms)
@@ -794,7 +817,7 @@ def main() -> int:
     def ms(*a):
         return int(dt.datetime(*a, tzinfo=dt.timezone.utc).timestamp() * 1000)
     near = dm.server_verdict(doc(busySeen=b12), now_ms, [ms(2026, 9, 28, 6, 20)])
-    check(near["status"] == "warn" and any("8 of them within an hour of a deploy" in ln for ln in says(near)),
+    check(near["status"] == "ok" and any("8 of them within an hour of a deploy" in ln for ln in says(near)),
           "busy people mostly in a deploy's hour are put down to the deploy")
     check(any(ln == "By hour (Eastern): Mon 2 AM 8, Mon 5 AM 4" for ln in near["lines"]), "the hours are named, Eastern")
     far = dm.server_verdict(doc(busySeen=b12), now_ms, [ms(2026, 9, 27, 18, 0)])
@@ -1038,11 +1061,19 @@ def github_judges_each_workflow_by_its_newest_run() -> None:
           "the run building the report is never its own verdict")
 
     yesterday = run(2, "failure", "2026-11-22T12:31:00Z")
-    v = dm.github_verdict([], {}, {"Daily monitor": yesterday}, {"Daily monitor": "A failed page check turns the run red"})
+    v = dm.github_verdict([], {}, {"Daily monitor": yesterday}, {"Daily monitor": "Gather the report"})
     check(v["status"] == "warn" and any(l.startswith("Daily monitor: newest run failed at Nov 22, 7:31 AM EST")
-                                        and "A failed page check turns the run red" in l for l in v["lines"]),
+                                        and "Gather the report" in l for l in [v["summary"], *v["lines"]]),
           "a red run older than the window still reads failing, with its time and the step that failed", str(v))
     check("1 workflow's newest run failed" in v["summary"], f"the summary counts it ({v['summary']})")
+    own = dm.github_verdict([], {}, {dm.REPORT_WORKFLOW: yesterday}, {dm.REPORT_WORKFLOW: dm.REPORT_RED_STEP})
+    check(own["status"] == "ok", "the report's own red run over a page check is counted once, in the page checks", str(own))
+    yml = (HERE.parent.parent / ".github" / "workflows" / "daily-monitor.yml").read_text()
+    check(f"name: {dm.REPORT_RED_STEP}\n" in yml and f"name: {dm.REPORT_WORKFLOW}\n" in yml,
+          "the report's own step is named as the workflow names it")
+    again = dm.github_verdict([run(13, None, "2026-11-23T06:00:00Z", name="Deploy") | {"status": "in_progress"}], {},
+                              {"Deploy": yesterday}, {})
+    check(again["status"] == "ok", "a failure with a newer run still going is a note", str(again))
 
     ingest = "Case status (direct from DOL)"
     day = [run(11, "failure", "2026-11-23T03:00:00Z", name=ingest), run(12, "success", "2026-11-23T05:00:00Z", name=ingest)]
@@ -1112,12 +1143,6 @@ def site_audit_says_what_grew() -> None:
     short = dict(calm, latestWeek=dict(week, complete=False, read=150000, unread=32729, coverage=150000 / 182729))
     v = dm.site_audit_verdict(short, now)
     check(v["status"] == "warn" and "82%" in v["summary"], "site audit: a week that read too little warns", str(v))
-    # While the first five-week pass over the employer pages runs (to Dec 27 2026), a short week is a line, not a warning:
-    # nobody can make the cycle finish sooner (Nov 26 2026).
-    early = int(dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc).timestamp() * 1000)
-    v_early = dm.site_audit_verdict(dict(short, at=early), early)
-    check(v_early["status"] != "warn" and any("Dec 27" in ln for ln in v_early.get("lines", []) + [v_early["summary"]]),
-          "site audit: a short week during the first employer pass is a line with its end date", str(v_early))
     stopped = dict(calm, night=dict(night, finishedAt=now - 60 * hour))
     v = dm.site_audit_verdict(stopped, now)
     check(v["status"] == "fail" and "permtracker-site-audit" in v["summary"], "site audit: a job that stopped fails",
@@ -1130,10 +1155,10 @@ def site_audit_says_what_grew() -> None:
     held = dict(calm, night=dict(night, read=1, left=26103, stoppedBy="deadline", pausedSeconds=21000,
                                  pauseReasons={"sweep": 1}))
     v = dm.site_audit_verdict(held, now)
-    check(v["status"] == "fail" and "1 of 26,104" in v["summary"] and "a DOL sweep" in v["summary"],
-          "site audit: a night that read under 1% of its plan fails and says what held it up", str(v))
+    check(v["status"] == "ok" and any("1 of 26,104" in ln and "a DOL sweep" in ln for ln in v["lines"]),
+          "site audit: a night a busy server held under 1% of its plan is a note that says what held it up", str(v))
     v = dm.site_audit_verdict(dict(calm, night=dict(night, read=3, left=26101, stoppedBy="deadline")), now)
-    check(v["status"] == "fail" and "no reason was recorded" in v["summary"],
+    check(v["status"] == "warn" and "no reason was recorded" in v["summary"],
           "site audit: and says so when the night recorded no reason", str(v))
     short_v = dm.site_audit_verdict(short, now)
     check(not any(ln.startswith(("Sitemap pages no other page links to", "Sitemap pages not read"))
@@ -1489,8 +1514,7 @@ def the_nine_figures_are_always_nine() -> None:
 def mac_section_reads_the_macs_own_check() -> None:
     """perm_docs['mac_health'], which the owner's Mac sends after its own check every two hours (Nov 24 2026)."""
     now_ms = int(dt.datetime(2026, 11, 24, 12, 30, tzinfo=dt.timezone.utc).timestamp() * 1000)  # 7:30 AM ET
-    good = {"at": "2026-11-24T07:05:00-05:00", "ok": True, "problems": [], "notes": [], "freeGb": 7.0,
-            "asks": {"total": 96, "open": 64, "behind": [], "unreadable": 0, "error": None}}
+    good = {"at": "2026-11-24T07:05:00-05:00", "ok": True, "problems": [], "notes": [], "freeGb": 7.0}
     v = dm.mac_verdict
     r = v(good, now_ms)
     check(r["key"] == "mac" and r["status"] == "ok" and "7.0 GB free" in r["summary"], f"a clean check reads ok ({r['summary']})")
@@ -1501,13 +1525,6 @@ def mac_section_reads_the_macs_own_check() -> None:
     bad = v({**good, "ok": False, "problems": ["A job: failed twice in a row"]}, now_ms)
     check(bad["status"] == "warn" and bad["summary"] == "A job: failed twice in a row", f"a problem warns and leads ({bad['summary']})")
     check(v({**good, "ok": False}, now_ms)["status"] == "warn", "not ok with no problem named still warns")
-    behind = v({**good, "asks": {**good["asks"], "behind": ["G3", "N4"]}}, now_ms)
-    check(behind["status"] == "ok" and "2 asks past their date" in behind["summary"]
-          and any("G3, N4" in ln for ln in behind["lines"]), f"asks past their date are named, without turning the section yellow ({behind})")
-    broken = v({**good, "asks": {**good["asks"], "error": "ASKS.md missing"}}, now_ms)
-    check(broken["status"] == "warn" and any("ASKS.md missing" in ln for ln in [broken["summary"], *broken["lines"]]),
-          "an asks list that can't be read warns")
-    check(v({**good, "asks": None}, now_ms)["status"] == "warn", "no asks count at all warns")
     noted = v({**good, "notes": ["A reader: 3 chats not found"]}, now_ms)
     check(noted["status"] == "ok" and "A reader: 3 chats not found" in noted["lines"], "notes are listed under an ok")
 

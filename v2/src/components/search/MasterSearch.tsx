@@ -334,6 +334,8 @@ export function MasterSearch({
   const pageCount = Math.max(1, Math.min(Math.ceil((answer?.total ?? 0) / per), merged ? MERGED_PAGE_MAX : PAGE_MAX));
   const words = query.text && !target ? query.text : "";
   const suggest = useNameSuggestions("all", words, live && list.data?.total === 0 && words.length >= 2);
+  // The list's rows, or the bars, are still being asked for.
+  const pending = live && ((listAsked && !list.data && !list.failed) || (view.mode === "period" && !bars.data && !bars.failed));
   const marked = compare.data
     ? { base: compare.data.base.period.start, against: compare.data.against.period.start }
     : null;
@@ -438,7 +440,7 @@ export function MasterSearch({
   }
 
   return (
-    <div ref={top} className="scroll-mt-24" suppressHydrationWarning>
+    <div ref={top} className="scroll-mt-24" data-read={ready || undefined} data-search-waiting={pending || undefined} suppressHydrationWarning>
       {!ready && !preset ? <script dangerouslySetInnerHTML={{ __html: ARRIVED_SEARCHING }} /> : null}
       {readsReceipts || caseKind ? <meta name="robots" content="noindex, follow" /> : null}
       {box}{" "}
@@ -507,7 +509,7 @@ export function MasterSearch({
           ) : null}{" "}
           {/* A line's room for the chips the address names, until it's read. */}
           <div className={cn(dol && "mt-5", "flex flex-wrap items-center gap-2", !ready && "[[data-arrived]_&]:min-h-11")}>
-            <FilterChips query={query} names={names} counts={chipCounts} onChange={(q) => show(q)} />
+            <FilterChips query={query} names={names} counts={chipCounts} counting={live && dol && !counts.settled && !counts.failed} onChange={(q) => show(q)} />
           </div>{" "}
           {/* Words that name an immigration court, a judge or a nationality: its page, or its decisions in this search. A
               search of the court decisions offers these and no employer, which its rows never name. */}
@@ -580,7 +582,7 @@ export function MasterSearch({
             </div>
           </div>{" "}
           <p role="status" className="mt-2 flex min-h-6 items-center gap-2 text-sm text-soft">
-            {(listAsked && !list.data && !list.failed) || (live && view.mode === "period" && !bars.data && !bars.failed) ? (
+            {pending ? (
               <>
                 <CircleNotchIcon size={14} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />{" "}
                 <span>Updating…</span>
@@ -634,6 +636,7 @@ export function MasterSearch({
                     // The server's page is the wide screen's: a phone shows its own ten until its page arrives.
                     phoneMax={answer === seeded && !perChosen ? 10 : undefined}
                   />{" "}
+                  <div data-after-rows>
                   {answer ? (
                     <Pagination
                       className="mt-6"
@@ -656,6 +659,7 @@ export function MasterSearch({
                   ) : answer && !merged ? (
                     <PageCapNote total={answer.total} per={per} />
                   ) : null}
+                  </div>
                 </>
               )}
             </div>
@@ -763,6 +767,7 @@ export function MasterSearch({
           ) : null}{" "}
           {/* The next step after an answer: keep it (a link that reopens exactly this search) and, for one employer,
               follow it by email. */}
+          <div data-after-rows>
           <div className="mt-10 flex flex-wrap items-center gap-3 border-t-2 border-border pt-6">
             <p className="text-base font-semibold">Keep this search</p>{" "}
             {shareUrl ? <CopyButton text={shareUrl} label="Copy its link" /> : null}
@@ -788,6 +793,7 @@ export function MasterSearch({
               </div>
             </details>
           ) : null}
+          </div>
         </div>
       </div>
       </div>

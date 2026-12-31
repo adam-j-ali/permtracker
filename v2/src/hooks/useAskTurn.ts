@@ -38,14 +38,16 @@ export function someoneIsAsking(): boolean {
 
 /**
  * `wants`: the question is open and would show. Render `<span ref={marker} hidden />` whenever it wants to, always the
- * same span in the same place, and the question beside it only when `mine`.
+ * same span in the same place, and the question beside it only when `mine`. A question the server's first drawing
+ * holds also shows while `untold`, so it doesn't arrive after the page and push it.
  */
-export function useAskTurn(wants: boolean, rank = 1): { marker: (el: HTMLElement | null) => void; mine: boolean } {
+export function useAskTurn(wants: boolean, rank = 1): { marker: (el: HTMLElement | null) => void; mine: boolean; untold: boolean } {
   const [el, setEl] = useState<HTMLElement | null>(null);
-  const [mine, setMine] = useState(false);
+  // null until the line has said either way.
+  const [mine, setMine] = useState<boolean | null>(null);
   useEffect(() => {
     if (!wants || !el) {
-      setMine(false);
+      setMine(null);
       return;
     }
     const me: Waiting = { marker: el, rank, tell: setMine };
@@ -61,5 +63,5 @@ export function useAskTurn(wants: boolean, rank = 1): { marker: (el: HTMLElement
       settle();
     };
   }, [wants, el, rank]);
-  return { marker: setEl, mine: wants && mine };
+  return { marker: setEl, mine: wants && mine === true, untold: wants && mine === null };
 }

@@ -54,7 +54,7 @@ export function RecordNameMatches({
   const held = groups.some((g) => g.how === "named");
   const shown = groups.filter((g) => g.names.length && (g.how === "named" || !held));
   // Most searches name an employer: one name's room is kept while they're asked for, so the cases under it don't jump.
-  if (!shown.length) return on && !(employers.settled && firms.settled) ? <Skeleton className="mt-4 h-32 w-full" /> : null;
+  if (!shown.length) return on && !(employers.settled && firms.settled) ? <Skeleton className="mt-4 h-37 w-full" /> : null;
   return (
     <div className="@container mt-4 space-y-4">
       {shown.map((g) => (

@@ -59,9 +59,14 @@ function Chip({ status, children }: { status: SectionStatus; children: ReactNode
   );
 }
 
-type Day = { day: string; overall: string; failing: string[] };
+type Day = {
+  day: string;
+  overall: string;
+  failing: string[];
+  red: { title: string; status: string; summary: string; lines: string[] }[];
+};
 
-/** Two weeks, oldest first, a square a day; a tapped one says what was red. */
+/** Two weeks, oldest first, a square a day; a tapped one shows each part that was red and why. */
 function Fortnight({ days }: { days: readonly Day[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const day = days.find((d) => d.day === picked);
@@ -95,7 +100,7 @@ function Fortnight({ days }: { days: readonly Day[] }) {
         {day ? (
           <>
             <span className="font-bold">{`${dayLabel(day.day)}: `}</span>
-            {day.failing.join(", ") || LOOK[asStatus(day.overall)].word}
+            {day.red.map((s) => s.title).join(", ") || LOOK[asStatus(day.overall)].word}
           </>
         ) : often.length > 0 ? (
           <>
@@ -103,7 +108,14 @@ function Fortnight({ days }: { days: readonly Day[] }) {
             {often.map(([name, n]) => `${name}, ${n} of ${days.length} days`).join("; ")}
           </>
         ) : null}
-      </p>
+      </p>{" "}
+      {day && day.red.length > 0 ? (
+        <ul className="mt-3 grid grid-cols-1 gap-3 [&>*]:min-w-0">
+          {day.red.map((s) => (
+            <NeedsALook key={`${day.day} ${s.title}`} s={{ ...s, key: s.title, status: asStatus(s.status) }} />
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

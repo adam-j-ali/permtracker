@@ -1,5 +1,5 @@
 diff --git a/dist/nextjs/client.js b/dist/nextjs/client.js
-index abb411669cd0b35db9300102a1f9ba39f8abfab4..83eae22183f7d1b7797b43b2eaed803fed7ccd71 100644
+index abb411669cd0b35db9300102a1f9ba39f8abfab4..38c0d800bfe61afcf773327d5f88d1846105a3cc 100644
 --- a/dist/nextjs/client.js
 +++ b/dist/nextjs/client.js
 @@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
@@ -38,15 +38,20 @@ index abb411669cd0b35db9300102a1f9ba39f8abfab4..83eae22183f7d1b7797b43b2eaed803f
          // Handle SSR, Client, etc.
          // Pretend we always have storage, the component checks
          // it in first useEffect.
-@@ -36,6 +49,33 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
+@@ -36,6 +49,38 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
              window.history.replaceState({}, "", url);
          }, shouldHandleCode: shouldHandleCode, children: children }));
  }
 +/**
-+ * Drops the pages the router kept from before a sign-in or a sign-out, asking twice. The change itself is done by then,
++ * Drops the pages the router kept from before a sign-in, asking twice. Never for a session that ended: asking sends the
++ * open page to the server with nobody signed in, which answers with a second sign-in page on the way to ours, and every
++ * way out of the app ends in a full load that keeps nothing.
++ * The change itself is done by then,
 + * so a refusal here doesn't fail it: a right password or code would read as a wrong one, and the code is used up.
 + */
-+async function forgetKeptPages() {
++async function forgetKeptPages(signedIn) {
++    if (!signedIn)
++        return;
 +    try {
 +        await invalidateCache();
 +    }
@@ -125,10 +130,16 @@ index f5a3863e13ddc05ebd0aedc48bec80a438a990d9..56f8e1fc3f271e12a9eabcab0faa52bf
  }
  function decodeToken(token) {
 diff --git a/dist/react/client.js b/dist/react/client.js
-index 818636ce0729004ac3c61e45b491f8b53695046a..98f050a1aa17bdc30df5f808f337f7784de7a916 100644
+index 818636ce0729004ac3c61e45b491f8b53695046a..367b758bdac4642e79c700232c56964b23317573 100644
 --- a/dist/react/client.js
 +++ b/dist/react/client.js
-@@ -54,24 +54,6 @@ export function AuthProvider({ client, serverState, onChange, shouldHandleCode,
+@@ -49,29 +49,11 @@ export function AuthProvider({ client, serverState, onChange, shouldHandleCode,
+             newToken = value;
+         }
+         if (wasAuthenticated !== (newToken !== null)) {
+-            await onChange?.();
++            await onChange?.(newToken !== null);
+         }
          setTokenState(newToken);
          setIsLoading(false);
      }, [storageSet, storageRemove]);

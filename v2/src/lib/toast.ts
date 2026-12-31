@@ -5,11 +5,6 @@
  * Suppresses toasts when user is signing out to prevent async operations
  * from showing stale notifications.
  *
- * Architecture:
- * - Singleton ref holds current `isSigningOut` state
- * - AuthContext syncs state via `updateToastAuthState()` setter
- * - All toast methods check ref before forwarding to Sonner
- *
  * Usage:
  *   import { toast } from "@/lib/toast"; // Instead of "sonner"
  *   toast.success("Case updated");        // Suppressed if signing out
@@ -22,49 +17,11 @@
  */
 
 import { toast as sonnerToast, type ExternalToast } from "sonner";
+import { isLeaving } from "@/lib/auth/leaving";
 import type { ReactElement, ReactNode } from "react";
 
-// ============================================================================
-// SINGLETON STATE BRIDGE
-// ============================================================================
-
-/**
- * Singleton ref that holds the current sign-out state.
- * Updated by AuthContext via updateToastAuthState().
- *
- * Default: false (toasts allowed)
- */
-let isSigningOutRef = false;
-
-/**
- * Updates the sign-out state from AuthContext.
- * Called by AuthContext.tsx when authState changes.
- *
- * @param isSigningOut - true when user is signing out
- */
-export function updateToastAuthState(isSigningOut: boolean): void {
-  isSigningOutRef = isSigningOut;
-}
-
-/**
- * Gets current sign-out state (for testing).
- * @internal
- */
-export function getToastAuthState(): boolean {
-  return isSigningOutRef;
-}
-
-// ============================================================================
-// GUARD HELPER
-// ============================================================================
-
-/**
- * Checks if toast should be shown.
- * Returns false if user is signing out.
- */
-function shouldShowToast(): boolean {
-  return !isSigningOutRef;
-}
+/** Nothing is said over a page on its way out (src/lib/auth/leaving.ts). */
+const shouldShowToast = (): boolean => !isLeaving();
 
 // ============================================================================
 // WRAPPED TOAST METHODS

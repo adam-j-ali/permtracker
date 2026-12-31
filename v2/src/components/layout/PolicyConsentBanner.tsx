@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { useFirstQuery } from "@/components/app/FirstReads";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { captureError } from "@/lib/sentry";
@@ -28,7 +29,7 @@ export default function PolicyConsentBanner() {
 }
 
 function Banner() {
-  const status = useQuery(api.policyConsent.myStatus, {});
+  const status = useFirstQuery(api.policyConsent.myStatus, {});
   const accept = useMutation(api.policyConsent.accept);
   const [busy, setBusy] = useState(false);
 

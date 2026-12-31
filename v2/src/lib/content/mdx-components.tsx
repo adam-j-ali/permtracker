@@ -29,6 +29,7 @@ import { QuarterName, QuarterNow } from "@/components/content/QuarterNow";
 import { UscisMonthNow } from "@/components/content/UscisMonthNow";
 import { TravelBanList } from "@/components/content/TravelBanList";
 import { UscisSampleNow } from "@/components/content/UscisSampleNow";
+import { ContactOutcomesNow } from "@/components/content/ContactOutcomesNow";
 import { StatusNextNow } from "@/components/content/StatusNextNow";
 import { HumanitarianNow, WaiverNow } from "@/components/content/UscisCountsNow";
 import { Eb5Investment } from "@/components/uscis/Eb5Investment";
@@ -52,6 +53,7 @@ import { DateRows } from "@/components/content/DateRows";
 import { DayLine } from "@/components/content/DayLine";
 import { EventLine } from "@/components/content/EventLine";
 import { Fork } from "@/components/content/Fork";
+import { GuideQuestions } from "@/components/content/GuideQuestions";
 import { MarkedPaper } from "@/components/content/MarkedPaper";
 import { SampleDocument } from "@/components/content/SampleDocument";
 import { SideBySide } from "@/components/content/SideBySide";
@@ -243,6 +245,8 @@ export const mdxComponents: MDXComponents = {
   Fold,
   FoldList,
   ComparisonTable,
+  // A guide's questions, with their FAQPage data from the same list.
+  GuideQuestions,
   I485ReleasesNow,
   I485CountFollow,
   I485LineNow,
@@ -308,6 +312,7 @@ export const mdxComponents: MDXComponents = {
   // A month of USCIS's report to Congress, every figure from the report (async server component).
   UscisMonthNow,
   UscisSampleNow,
+  ContactOutcomesNow,
   // What came next for the cases that left one USCIS status, live from our sample (async server component).
   StatusNextNow,
   // Approvals and denials from USCIS's reports (async server components).

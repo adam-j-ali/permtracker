@@ -158,9 +158,9 @@ def main() -> int:
                  20_000) for k in health.PRECOMPUTED_DOCS]
         check(f"{key} stale past its own {budget}d budget fails", docs(aged) == 1)
     left = {"I-360": ["2027-02-01", "3 of the newest 4"]}
-    check("a form that left the weekly waits is a warning that names it and why",
-          "0 ::warning::" in (got := waits_said(left, datetime.date(2027, 2, 3))) and "I-360" in got and "3 of the newest 4" in got)
-    check("and is no longer named after a week", "::warning::" not in waits_said(left, datetime.date(2027, 2, 20)))
+    check("a form that left the weekly waits by its own rule is a note that names it and why",
+          "0 ::notice::" in (got := waits_said(left, datetime.date(2027, 2, 3))) and "I-360" in got and "3 of the newest 4" in got)
+    check("and is no longer named after a week", "::notice::" not in waits_said(left, datetime.date(2027, 2, 20)))
     check("an unreadable perm_docs fails",
           health.check_precomputed_docs(
               type("Boom", (), {"execute": lambda *a, **k: (_ for _ in ()).throw(

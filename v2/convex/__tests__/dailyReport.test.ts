@@ -200,8 +200,8 @@ describe("dailyReport.store and latest", () => {
     const got = await admin.query(api.dailyReport.latest, {});
     // A red day says which part of the report was red; a day with nothing failing names nothing.
     expect(got.history).toEqual([
-      { day: today, overall: "fail", failing: ["A"] },
-      { day: yesterday, overall: "ok", failing: [] },
+      { day: today, overall: "fail", failing: ["A"], red: [{ title: "A", status: "fail", summary: "s", lines: [] }] },
+      { day: yesterday, overall: "ok", failing: [], red: [] },
     ]);
     expect(got.report.day).toBe(today);
 

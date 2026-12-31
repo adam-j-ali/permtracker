@@ -228,13 +228,10 @@ describe("when a first read may be shown", () => {
     expect(firstValue(r, "k", null)).toBeUndefined();
   });
 
-  it("never again once its live answer has arrived, or once sign-out has begun", () => {
+  it("never again once its live answer has arrived", () => {
     const answered = reads();
     spendFirstRead(answered, "k");
     expect(firstValue(answered, "k", "a")).toBeUndefined();
-    const left = reads();
-    spendFirstRead(left);
-    expect(firstValue(left, "k", "a")).toBeUndefined();
   });
 });
 

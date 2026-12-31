@@ -44,10 +44,10 @@ export default function DeleteNowDialog({
 
   const immediateDelete = useAction(api.users.immediateAccountDeletion);
   const leave = useLeave();
-  const { beginSignOut, cancelSignOut, isSigningOut } = useAuthContext();
+  const { beginSignOut, cancelSignOut } = useAuthContext();
   // Who's there, asked again (convex/deleteNow.ts). A server from before the question deletes without it.
   const check = useAction(api.deleteNow.check);
-  const asks = useQueryState({ query: api.deleteNow.asks, args: open && !isSigningOut ? {} : "skip" });
+  const asks = useQueryState({ query: api.deleteNow.asks, args: open ? {} : "skip" });
   const me = asks.status === "success" ? asks.data : null;
   const hasPassword = me?.hasPassword === true;
 
@@ -67,7 +67,7 @@ export default function DeleteNowDialog({
         setProblem(refused);
         return;
       }
-      // The page's reads stop first, so none of them fails on an account that's gone.
+      // The app goes off the screen first, so none of its reads fails on an account that's gone.
       beginSignOut("deleted");
       await immediateDelete(proof);
       await leave("deleted");

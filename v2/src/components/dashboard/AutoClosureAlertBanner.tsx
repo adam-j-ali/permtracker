@@ -34,7 +34,6 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { caseTitle } from "@convex/lib/caseLabel";
 
 /**
@@ -74,16 +73,13 @@ function formatTimeAgo(timestamp: number): string {
 }
 
 export default function AutoClosureAlertBanner() {
-  const { isSigningOut } = useAuthContext();
   const [isExpanded, setIsExpanded] = useState(false);
   // The dismiss under way ("all" or one alert's id), so a click shows it's working and can't be sent twice.
   const [busy, setBusy] = useState<string | null>(null);
 
   // Fetch auto-closure alerts
   const alerts = useQuery(
-    api.deadlineEnforcement.getAutoClosureAlerts,
-    isSigningOut ? "skip" : undefined
-  );
+    api.deadlineEnforcement.getAutoClosureAlerts);
 
   // Mutations for dismissing alerts
   const dismissOne = useMutation(api.deadlineEnforcement.dismissAutoClosureAlert);

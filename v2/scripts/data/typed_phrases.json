@@ -1,4 +1,9 @@
 {
+  "can i expedite my ead": "/guides/uscis-expedite-request",
+  "can i expedite advance parole": "/guides/uscis-expedite-request",
+  "how do i get an emergency travel document": "/guides/uscis-expedite-request",
+  "uscis expedite request": "/guides/uscis-expedite-request",
+  "can i expedite my case": "/guides/uscis-expedite-request",
   "perm tracker": "/perm-case-status",
   "perm status": "/perm-case-status",
   "perm tracking": "/perm-case-status",
@@ -287,5 +292,11 @@
   "is uscis still holding cases": "/guides/uscis-hold-by-country",
   "uscis pause travel ban countries": "/guides/uscis-hold-by-country",
   "uscis adjudication hold": "/guides/uscis-hold-by-country",
-  "dorcas v uscis": "/guides/uscis-hold-by-country"
+  "dorcas v uscis": "/guides/uscis-hold-by-country",
+  "how to talk to a live person at uscis": "/guides/how-to-reach-a-person-at-uscis",
+  "uscis phone number": "/guides/how-to-reach-a-person-at-uscis",
+  "uscis live chat": "/guides/how-to-reach-a-person-at-uscis",
+  "uscis tier 2": "/guides/how-to-reach-a-person-at-uscis",
+  "infopass appointment": "/guides/how-to-reach-a-person-at-uscis",
+  "emma live agent": "/guides/how-to-reach-a-person-at-uscis"
 }

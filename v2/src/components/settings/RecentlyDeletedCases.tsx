@@ -21,7 +21,6 @@ import { BoldPicture } from "@/components/ui/bold-picture";
 import { Button } from "@/components/ui/button";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
@@ -50,11 +49,10 @@ type Deleted = {
 const caseName = (c: Deleted) => c.whose ?? ([c.employerName, c.positionTitle].filter(Boolean).join(", ") || "This case");
 
 export default function RecentlyDeletedCases() {
-  const { isSigningOut } = useAuthContext();
   const router = useRouter();
   // One reading of the clock when the section opens: the list is the last 30 days from then.
   const [now] = useState(() => Date.now());
-  const listed = useQuery(api.caseRestore.listRecentlyDeleted, isSigningOut ? "skip" : { now });
+  const listed = useQuery(api.caseRestore.listRecentlyDeleted, { now });
   const restore = useMutation(api.caseRestore.restoreDeleted);
   const [restoring, setRestoring] = useState<Id<"auditLogs"> | null>(null);
   const top = useRef<HTMLUListElement>(null);

@@ -29,7 +29,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import type { Id } from "@convex/_generated/dataModel";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import type { NoticeCase } from "@/components/notifications/noticeCase";
@@ -82,7 +81,6 @@ interface NotificationData {
  */
 export function useNotificationToasts(): void {
   const router = useRouter();
-  const { isSigningOut } = useAuthContext();
   const { markAsRead } = useNotificationActions();
 
   // Track which notification IDs we've already seen/toasted
@@ -95,7 +93,7 @@ export function useNotificationToasts(): void {
   // Subscribe to recent notifications (real-time updates via Convex)
   const notifications = useQuery(
     api.notifications.getRecentNotifications,
-    isSigningOut ? "skip" : { limit: 5 }
+    { limit: 5 }
   ) as NotificationData[] | undefined;
 
   // Handle toast click: mark as read and navigate to case

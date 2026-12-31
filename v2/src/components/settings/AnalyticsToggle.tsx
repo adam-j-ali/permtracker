@@ -22,13 +22,11 @@ import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analytics, isGpcEnabled } from "@/lib/analytics";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 
 export default function AnalyticsToggle() {
-  const { isSigningOut } = useAuthContext();
   const [isUpdating, setIsUpdating] = useState(false);
-  const profile = useQuery(api.users.currentUserProfile, isSigningOut ? "skip" : undefined);
+  const profile = useQuery(api.users.currentUserProfile);
   const setAnalyticsOff = useMutation(api.users.setAnalyticsOff);
 
   const isOn = profile ? profile.analyticsOff !== true : true;

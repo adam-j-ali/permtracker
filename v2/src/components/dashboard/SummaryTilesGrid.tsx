@@ -6,7 +6,6 @@ import { useFirstQuery } from "@/components/app/FirstReads";
 import { api } from "@convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { OWN_KIND_COLORS, STAGE_VISUALS, WORK_VISA_COLORS } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
 import { ChartTips } from "@/components/data/ChartTips";
@@ -140,8 +139,7 @@ export function SummaryTilesSkeleton() {
 }
 
 function SummaryTilesGridContent() {
-  const { isSigningOut } = useAuthContext();
-  const summary = useFirstQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
+  const summary = useFirstQuery(api.dashboard.getSummary);
   if (summary === undefined) return <SummaryTilesSkeleton />;
   // A server a release behind sends no I-130, I-485 or consulate counts: they read as none.
   const none = { count: 0, subtext: "" };

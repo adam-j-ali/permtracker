@@ -30,7 +30,6 @@ import { BoldPicture } from "@/components/ui/bold-picture";
 import { useQuery } from "convex/react";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { api } from "@convex/_generated/api";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -270,19 +269,16 @@ export function EmptyState() {
 export default function NotificationDropdown() {
   const router = useRouter();
   const pathname = usePathname();
-  const { isSigningOut } = useAuthContext();
 
   // Query for recent notifications (limit 5)
   const notifications = useQuery(
     api.notifications.getRecentNotifications,
-    isSigningOut ? "skip" : { limit: 5 }
+    { limit: 5 }
   ) as Notification[] | undefined;
 
   // Query for total count to show "+X more"
   const unreadCount = useQuery(
-    api.notifications.getUnreadCount,
-    isSigningOut ? "skip" : undefined
-  );
+    api.notifications.getUnreadCount);
 
   // Mutations
   const { markAsRead, markAllAsRead, deleteNotification } = useNotificationActions();

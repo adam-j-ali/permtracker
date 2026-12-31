@@ -20,7 +20,6 @@ import { tourPhasesFor } from "@/lib/onboarding/constants";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, sideOf, sideWithPick, type Side } from "@/lib/audience";
 import { clearSignupSide, readSignupSide } from "@/lib/onboarding/signupSide";
 import { retryBriefly } from "@/lib/retryBriefly";
-import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 import { SideSwitched } from "./SideSwitched";
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
@@ -43,13 +42,10 @@ export function useOnboardingOptional(): OnboardingContextValue | null {
 
 export function OnboardingProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  // Nothing onboards while signing out: after "Delete now" the account is
-  // gone, and the wizard used to open behind the sign-out overlay.
-  const isSigningOut = useAuthContextOptional()?.isSigningOut ?? false;
-  const onboardingState = useQuery(api.onboarding.getOnboardingState, isSigningOut ? "skip" : {});
+  const onboardingState = useQuery(api.onboarding.getOnboardingState, {});
   // Which side the account is on decides which tour runs (tourPhasesFor): the case manager's, or the green card home's.
   // Unknown until the profile is read, and no tour starts before then.
-  const profile = useQuery(api.users.currentUserProfile, isSigningOut ? "skip" : {});
+  const profile = useQuery(api.users.currentUserProfile, {});
   // The answer given on the sign-up page, read once in the browser: it decides the side until setup saves it as the role.
   const [picked, setPicked] = useState<Side | null>(null);
   useEffect(() => setPicked(readSignupSide()), []);

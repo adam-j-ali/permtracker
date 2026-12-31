@@ -27,7 +27,6 @@ import { CircleNotchIcon, PlusIcon, TrashIcon as Trash2, XIcon } from "@phosphor
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Id } from '@convex/_generated/dataModel';
-import { useAuthContext } from '@/lib/contexts/AuthContext';
 import { CHAT_LIMITS } from '@convex/lib/chatLimits';
 import { handleOperationError } from '@/lib/errors';
 import { useFocusNext } from '@/components/ui/use-focus-next';
@@ -60,13 +59,11 @@ export function ChatHistory({
   onSelectConversation,
   onNewConversation,
 }: ChatHistoryProps) {
-  const { isSigningOut } = useAuthContext();
 
-  // Skip query during sign-out to prevent "not authenticated" errors
   const [most, setMost] = useState<number>(CHAT_LIMITS.conversationsListed);
   const listed = useQuery(
     api.conversations.list,
-    isSigningOut ? 'skip' : most === CHAT_LIMITS.conversationsListed ? {} : { most }
+    most === CHAT_LIMITS.conversationsListed ? {} : { most }
   );
   // While older ones load, the list already on screen stays.
   const [kept, setKept] = useState(listed);
