@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { NextTool } from "@/components/tools/NextTool";
 import { PhonePart } from "@/components/ui/phone-part";
+import { I140Outcomes } from "@/components/tools/I140Outcomes";
 import { I140Trends } from "@/components/tools/I140Trends";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -17,7 +18,7 @@ import { quartersFor, totalsFor } from "@/lib/i140Trends";
 import { withSocialCard } from "@/lib/socialCard";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -108,25 +109,14 @@ export default async function I140TrendsPage() {
         <NextTool href="/uscis-processing-times/i-140"><KeepWhole>{"See how long an I-140 takes now"}</KeepWhole></NextTool>{" "}
       </header>
 
-      {/* The distinction that gives this page its reason to exist, stated
-          before any chart, with the figures computed from the same rows the
-          charts read. */}
+      <I140Outcomes rows={rows} />{" "}
+      {/* The two EB-2s, computed from the same rows: the pair people take for one. */}
       {bothRates && ratio !== null ? (
-        <section className="mt-8 bg-tint p-6 sm:p-8 border-2 shadow-hard border-border" data-answer="">
-          <h2 className={CARD_TITLE}>
-            An advanced degree and a national interest waiver aren&apos;t the
-            same category
-          </h2>{" "}
-          <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
-            <KeepWhole>{"Both are EB-2, reported separately. Over these quarters,"}</KeepWhole>{" "}
-            <b className="font-bold text-foreground">
-              E21 was denied {e21.denialRate!.toFixed(2)}% of the time and a national interest waiver{" "}
-              {niw.denialRate!.toFixed(2)}%
-            </b>
-            , about {ratio.toFixed(0)} times apart. E21 is employer-sponsored, which is where a PERM leads. A
-            waiver is a self-petition.
-          </p>
-        </section>
+        <p className="mt-6 max-w-3xl text-base leading-relaxed" data-testid="two-eb2s">
+          <KeepWhole>
+            {`EB-2 is two different petitions. The one an employer files, where a PERM leads, was denied ${e21.denialRate!.toFixed(1)}% of the time over every quarter here. A national interest waiver, which a person files alone, was denied ${niw.denialRate!.toFixed(1)}%, about ${ratio.toFixed(0)} times as often.`}
+          </KeepWhole>
+        </p>
       ) : null}
 
       <section data-embed="i140-trends" className="mt-8">
@@ -134,9 +124,9 @@ export default async function I140TrendsPage() {
       </section>
 
       <I140ByPlace rows={places} />{" "}
-      <StepBothSources here="/tools/i140-trends" groups={["i140"]} />{" "}
-      <PhonePart title="FAQs" className="max-sm:mt-3">
-        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+      <StepBothSources here="/tools/i140-trends" groups={["i140"]} foldOnPhone foldOnWide />{" "}
+      <PhonePart row shutOn="both" title="FAQs" line={`${FAQS.length} questions about these figures, answered.`}>
+        <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
           <section className="mt-12">
             <h2 className={SECTION_TITLE}>FAQs</h2>
             <FaqList items={FAQS} />
