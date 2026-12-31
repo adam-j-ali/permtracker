@@ -24,9 +24,17 @@
  * it assumes. This page reports what has already happened.
  */
 
-import { longDate as dateWords } from "@convex/lib/months";
+import { longDate as dateWords, monthDay } from "@convex/lib/months";
 import { Fragment } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
+import { CalendarBlankIcon, ClipboardTextIcon, SealCheckIcon } from "@phosphor-icons/react/ssr";
+
+import { TrendChip } from "@/components/data/FigureRow";
+import { Gauge } from "@/components/data/Gauge";
+import { RingFigure } from "@/components/data/RingChart";
+import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/uscis/OfficeQuestions";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -35,7 +43,8 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DecisionsByYear } from "@/components/activity/DecisionsByYear";
 import { PermPulse } from "@/components/pulse/PermPulse";
 import { PickedDecisions } from "./PickedDecisions";
-import { dolDays } from "@/lib/dolDays";
+import { dolDays, weekTotals, weekTrend, type WeekTotals } from "@/lib/dolDays";
+import { packViews } from "@/lib/decisionPeriodsPack";
 import { decisionViews } from "@/lib/decisionPeriods";
 import { dayFromFor } from "@/lib/db/stepPerm";
 import { getPwdNowDocs } from "@/lib/db/pwdDayQueue";
@@ -61,9 +70,10 @@ import {
   type ActivityDay,
 } from "@/lib/activityStats";
 import { decidedMonths } from "@/lib/decidedByYear";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
-import { newestDaySaid } from "@/lib/pulseStats";
+import { newestDaySaid, pulseSummary } from "@/lib/pulseStats";
+import { dolClosedName } from "@/lib/perm";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -72,6 +82,7 @@ import { cn } from "@/lib/utils";
 import { DECISIONS_DATASETS } from "./datasets";
 import { FoldCaret } from "@/components/data/Fold";
 import { BAND_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 export { DECISIONS_DATASETS };
 
 
@@ -176,6 +187,8 @@ export async function DecisionsSection({ part = "board", afterChart }: {
   if (recordPart) {
     const answer = newestDaySaid(live?.days ?? [], today);
     const lastQuarter = quarters.at(-1);
+    const recent = pulseSummary((live?.days ?? []).filter((d) => d.date < today));
+    const holidays = [...new Set(sideBySide.slice(0, 7).flatMap((d) => dolClosedName(d.date) ?? []))];
     const busiest = extremes.busiest[0];
     return (
       <div>
@@ -188,22 +201,41 @@ export async function DecisionsSection({ part = "board", afterChart }: {
 
 
 
-      {held.length > 0 ? (
-        <FigurePlate
-          title="Decisions by year"
-          subject="Every PERM case DOL decided, by fiscal year, and any year by month"
-          caption={
-            <>
-              DOL decided almost nothing in October 2025, during the federal shutdown.
-            </>
-          }
-          source="DOL PERM disclosure files and flag.dol.gov"
-          className="mt-10"
-        >
-          <DecisionsByYear months={decidedMonths(held)} from={held[0]![0]!.date} through={held[held.length - 1]!.at(-1)!.date} />
-        </FigurePlate>
-      ) : null}
-      {afterChart}
+      {/* One picture first: the newest days as columns, and a day to open beside them. */}
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_16rem] [&>*]:min-w-0">
+        <figure className="m-0 border-2 border-border bg-card p-5 shadow-hard-sm">
+          <figcaption className="text-base font-semibold">
+            Certified, denied and withdrawn, day by day
+          </figcaption>{" "}
+          <DecisionPeriods views={packViews(views)} bare className="mt-3" />
+        </figure>{" "}
+        {/* A plain form: the day browser below reads ?day=, so this works before any script runs. */}
+        <form action="/perm-decision-activity#day" method="get" className="border-2 border-border bg-sage p-5">
+          <label htmlFor="pick-day" className="block text-base font-bold">
+            Open one day
+          </label>{" "}
+          <input
+            id="pick-day"
+            type="date"
+            name="day"
+            required
+            min={windows.decidedByProgram?.perm?.from ?? windows.decided?.from}
+            max={today}
+            className={cn(FIELD_BOX, "mt-2 w-full min-w-0")}
+          />{" "}
+          <button type="submit" className={cn(buttonVariants(), "mt-3 w-full")}>
+            Show that day
+          </button>{" "}
+          <p className="mt-3 text-sm leading-relaxed text-soft">Every case DOL moved that day, one by one.</p>
+        </form>
+      </div>{" "}
+      {afterChart}{" "}
+      <DecisionAsks
+        week={weekTotals(sideBySide, "perm")}
+        holidays={holidays}
+        certified={recent?.certifiedPct ?? null}
+        weekends={weekends}
+      />
 
       {activity ? (
         <section id="day" className="mt-10 scroll-mt-24">
@@ -259,7 +291,7 @@ export async function DecisionsSection({ part = "board", afterChart }: {
             <p className="text-sm font-bold max-sm:sr-only">
               The same cases, other ways in
             </p>{" "}
-            <ul className="mt-2 grid grid-cols-1 gap-2 text-base sm:grid-cols-2">
+            <ul className="mt-2 grid grid-cols-1 gap-2 text-base sm:grid-cols-2 [&>*]:min-w-0">
               {[
                 { href: "/perm-case-status", label: "Look up one case by its number" },
                 { href: "/perm-cases", label: "Browse every decided PERM case" },
@@ -339,24 +371,33 @@ export async function DecisionsSection({ part = "board", afterChart }: {
         </FinePrint>
       ) : null}
 
-      {weekends.days > 0 ? (
-        <p className="mt-10 max-w-3xl text-base">
-          {`DOL decided at least one case on ${formatInt(weekends.worked)} of the ${formatInt(weekends.days)} Saturdays and Sundays in the quarterly files.`}
-        </p>
-      ) : null}
+      {held.length > 0 ? (
+        <PhonePart title="Decisions by year" line={`${formatInt(recordTotal)} decisions in DOL's quarterly files, and any year by month.`} shutOn="both">
+          <FigurePlate
+            title="Decisions by year"
+            subject="Every PERM case DOL decided, by fiscal year, and any year by month"
+            caption={<>DOL decided almost nothing in October 2025, during the federal shutdown.</>}
+            source="DOL PERM disclosure files and flag.dol.gov"
+            className="mt-4"
+          >
+            <DecisionsByYear months={decidedMonths(held)} from={held[0]![0]!.date} through={held[held.length - 1]!.at(-1)!.date} />
+          </FigurePlate>
+        </PhonePart>
+      ) : null}{" "}
 
       {lastQuarter ? (
         <PhonePart
           title="What happened to them"
           line={`${lastQuarter.deniedPct.toFixed(2)}% of decisions were denials in ${calendarQuarterWords(lastQuarter.quarter)}.`}
-          className="mt-10 sm:mt-0"
+          shutOn="both"
+          row
         >
           <FigurePlate
             title="What happened to them"
             subject="Share of decided cases, by calendar quarter"
             caption="These shares don't say why: a share of decisions can't separate a change in how DOL adjudicates from a change in who's filing."
             source="DOL PERM disclosure files and flag.dol.gov"
-            className="mt-10 max-sm:mt-4 max-sm:[&>div:first-of-type>span:first-of-type]:sr-only"
+            className="mt-4 [&>div:first-of-type>span:first-of-type]:sr-only"
           >
             <OutcomeMix quarters={quarters} />
           </FigurePlate>
@@ -368,10 +409,10 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           title="The heaviest and lightest days"
           line={`The busiest had ${formatInt(busiest.total)} decisions, on ${longDate(busiest.date)}.`}
           row
-          className="sm:mt-0"
+          shutOn="both"
         >
-        <section className="mt-10 max-sm:mt-4">
-          <h2 className={cn(SECTION_TITLE, "max-sm:sr-only")}>
+        <section id="extremes" className="mt-4">
+          <h2 className="sr-only">
             The heaviest and lightest days
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -424,8 +465,8 @@ export async function DecisionsSection({ part = "board", afterChart }: {
         </PhonePart>
       ) : null}
 
-      <PhonePart title="Your place in line, and the cases" line="The decision estimator, processing times and the case browser." row className="sm:mt-0">
-      <section className="mt-12 max-sm:mt-4 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+      <PhonePart title="Your place in line, and the cases" line="The decision estimator, processing times and the case browser." row shutOn="both">
+      <section className="mt-4 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="bg-sage p-6 border-2 shadow-hard-sm border-border">
           <h2 className="font-heading text-lg font-bold">How many filed ahead of your month?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -519,6 +560,47 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           The whole record since 2007, week by week
         </IntentLink>
       </p>
+    </section>
+  );
+}
+
+/** The next things people ask about DOL's days, each answered from the same record as the columns. */
+function DecisionAsks({ week, holidays, certified, weekends }: {
+  week: WeekTotals | null;
+  holidays: string[];
+  certified: number | null;
+  weekends: { days: number; worked: number };
+}) {
+  const trend = week ? weekTrend(week, holidays) : null;
+  const cards = [
+    week ? (
+      <Card key="week" tint="bg-soft-info" icon={<ClipboardTextIcon weight="duotone" />} q="How many this week?" figure={formatInt(week.last7)} href="/perm-queue#decisions" more="Weeks, months and years">
+        <p>
+          {`Decided in the 7 days to ${monthDay(week.through) ?? week.through}.`}
+        </p>{" "}
+        {trend ? <TrendChip trend={trend} /> : null}
+      </Card>
+    ) : null,
+    certified !== null ? (
+      <Card key="certified" tint="bg-soft-good" icon={<SealCheckIcon weight="duotone" />} q="How many are certified?" href="#day" more="See them case by case">
+        <Gauge className="max-w-52" share={certified / 100} color="var(--chart-green)" label={`${formatWholeShare(certified / 100)} of the last 30 days' decisions were certified`}>
+          <RingFigure figure={formatWholeShare(certified / 100)} words="certified, last 30 days" />
+        </Gauge>
+      </Card>
+    ) : null,
+    weekends.days > 0 ? (
+      <Card key="weekends" tint="bg-soft-wait" icon={<CalendarBlankIcon weight="duotone" />} q="Does DOL work weekends?" figure={weekends.worked > 0 ? "Yes" : "No"} href="#extremes" more="The busiest and quietest days">
+        <p>{`At least one case on ${formatInt(weekends.worked)} of ${formatInt(weekends.days)} Saturdays and Sundays in its quarterly files.`}</p>
+      </Card>
+    ) : null,
+  ].filter(Boolean);
+  if (cards.length === 0) return null;
+  return (
+    <section aria-labelledby="day-asks" className="mt-12">
+      <h2 id="day-asks" className={SECTION_TITLE}>
+        What people ask next
+      </h2>{" "}
+      <ul className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-3">{cards}</ul>
     </section>
   );
 }
