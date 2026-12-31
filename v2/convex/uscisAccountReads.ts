@@ -135,7 +135,7 @@ async function activeConsent(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"u
   return row && row.offAt === undefined && USCIS_READING_VERSIONS.includes(row.version) ? row : null;
 }
 
-async function readsOf(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisAccountReads">[]> {
+export async function readsOf(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisAccountReads">[]> {
   return await ctx.db
     .query("uscisAccountReads")
     .withIndex("by_user", (q) => q.eq("userId", userId))

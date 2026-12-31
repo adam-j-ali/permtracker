@@ -195,6 +195,8 @@ export type DeadlineType =
   | "asylumWorkPermitOpens"
   // A saved filing, decision or appointment on a case off the PERM and family roads (convex/lib/ownDates.ts)
   | "ownDate"
+  // A day the person's USCIS account showed an update on the case (convex/uscisAccountReads.ts)
+  | "uscisUpdate"
   // The person's own to-do, never a legal deadline (convex/lib/todos.ts)
   | "todo";
 
@@ -321,6 +323,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   balcaDecided: LATER_DECISION_LABELS.eta9089BalcaDecisionDate,
   h2PetitionDenied: LATER_DECISION_LABELS.h2PetitionDenialDate,
   ownDate: "Date on the case",
+  uscisUpdate: "USCIS update",
   todo: "Your to-do",
 } as const;
 
@@ -357,6 +360,7 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "consularInterview",
   ...Object.values(LATER_DECISION_EVENTS),
   "ownDate",
+  "uscisUpdate",
 ]);
 
 // ============================================================================
@@ -562,6 +566,8 @@ export interface CalendarCaseData
   ownDates?: { label: string; date: string; field?: string }[];
   /** The case's own to-dos still to be done (convex/lib/todos.ts) */
   todos?: Todo[];
+  /** The days of the USCIS account updates saved for the case (convex/calendar.ts) */
+  updateDays?: { date: string; silent: boolean; form: string }[];
   /** What a law firm asks for on a case it shares with this account (convex/clientAsks.ts mine) */
   asks?: { id: string; words: string; day: string }[];
   /** A DACA, TPS or asylum case's own days ahead (convex/lib/roadDays.ts), sent only while their switch is on */

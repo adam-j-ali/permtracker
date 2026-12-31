@@ -252,6 +252,11 @@ export function caseToCalendarEvents(
     if (!field || field in FIELD_TO_DEADLINE_TYPE || marked.has(date)) continue;
     pushDay("ownDate", date, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, "ownDate", date)}-${field}`);
   }
+  for (const { date, silent, form } of caseData.updateDays ?? []) {
+    const label = silent ? "Silent USCIS update" : DEADLINE_TYPE_LABELS.uscisUpdate;
+    const stage = form === "I-140" ? "i140" : form === "I-130" ? "i130" : "i485";
+    pushDay("uscisUpdate", date, employerLabel ? `${label}: ${employerLabel}` : label, undefined, stage);
+  }
   for (const { noteId, words, day } of caseData.todos ?? []) {
     const label = todoLabel(words);
     pushDay(TODO_TYPE, day, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, TODO_TYPE, day)}-${noteId}`, "other");

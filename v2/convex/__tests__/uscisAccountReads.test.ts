@@ -537,6 +537,10 @@ describe("saving a pasted account history to your own case", () => {
     expect(await lines()).toEqual([["2026-05-02", null, true], ["2026-03-04", "IAF", true]]);
     const firmSees = async () => t.run(async (ctx) => accountBesideFirm((await ctx.db.get(caseId))!, await ctx.db.query("uscisAccountReads").collect()));
     expect(await firmSees()).toEqual([]);
+    // The calendar marks each saved day on the case, for its owner only.
+    const marked = async (who: Id<"users">) => (await as(t, who).query(api.calendar.getCalendarEvents, {})).flatMap((r) => r.updateDays ?? []).map((d) => d.date);
+    expect(await marked(a)).toEqual(expect.arrayContaining(["2026-05-02", "2026-03-04"]));
+    expect(await marked(b)).toEqual([]);
 
     // The first read of the account: what it shows too becomes the account's, the rest stays typed, and it starts the alert as a first read does.
     await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });

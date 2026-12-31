@@ -32,6 +32,9 @@ import type { RoadCase } from "./lib/road/caseRoadView";
 import { readShownCases } from "./lib/teamCases";
 import { easternDay } from "./lib/time";
 import { openTodosOf, type Todo } from "./lib/todos";
+import { receiptsOfCase } from "./lib/caseReceipts";
+import { updateLines } from "./lib/uscisAccountUpdates";
+import { readsOf } from "./uscisAccountReads";
 import { isCaseComplete, type CaseStatus, type ProgressStatus } from "./lib/perm/statusTypes";
 import { buildDefaultProfile } from "./lib/userDefaults";
 
@@ -73,6 +76,8 @@ interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CaseP
   ownDates?: OwnDate[];
   /** The case's own to-dos still to be done (lib/todos.ts). */
   todos?: Todo[];
+  /** The days of the USCIS account updates this person saved for the case, one each, with the form's stage. */
+  updateDays?: { date: string; silent: boolean; form: string }[];
 }
 
 /**
@@ -134,7 +139,9 @@ export const getCalendarEvents = query({
       } as Doc<"cases">),
       todos,
     }));
+    const saved = new Map((await readsOf(ctx, account.actorId)).map((r) => [r.receipt, r] as const));
     return [...given, ...filteredCases.map((c) => {
+      const updates = c.isSample === true ? [] : updateDaysOf(c, saved);
       const days = !daysOpen || c.caseStatus === "closed" ? [] : calendarRoadDays(c, today);
       const own = (ownDatesOf(c as unknown as RoadCase, today) ?? []).filter((d) => d.field);
       const todos = openTodosOf(c);
@@ -143,10 +150,24 @@ export const getCalendarEvents = query({
         ...(todos.length > 0 ? { todos } : {}),
         ...(days.length > 0 ? { roadDays: days } : {}),
         ...(own.length > 0 ? { ownDates: own } : {}),
+        ...(updates.length > 0 ? { updateDays: updates } : {}),
       };
     })];
   },
 });
+
+/** One entry a day the person's saved updates name for the case's receipts; silent only when no update that day had a code. */
+function updateDaysOf(c: Doc<"cases">, saved: ReadonlyMap<string, Doc<"uscisAccountReads">>): NonNullable<CalendarEventData["updateDays"]> {
+  const days = new Map<string, { date: string; silent: boolean; form: string }>();
+  for (const { receipt, form } of receiptsOfCase(c)) {
+    const read = saved.get(receipt);
+    for (const line of read ? updateLines(read) : []) {
+      const day = days.get(line.on);
+      days.set(line.on, { date: line.on, silent: line.silent && (day?.silent ?? true), form: day?.form ?? form });
+    }
+  }
+  return [...days.values()];
+}
 
 /**
  * Get user's calendar preferences (hidden cases and deadline types)
