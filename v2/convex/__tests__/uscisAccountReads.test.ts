@@ -518,13 +518,14 @@ describe("saving a pasted account history to your own case", () => {
   });
 
   it("an update typed in goes on a receipt the person's own case holds, a later read keeps it, and the firm's view never shows it as read", async () => {
+    // Before the backend's first use: its clock never goes back.
+    vi.setSystemTime(new Date("2026-12-30T17:00:00Z"));
     const t = createTestContext();
     const [a, b] = [await makeUser(t, "a@example.com"), await makeUser(t, "b@example.com")];
     const caseId = await ownRoadAt(t, a, "i485");
     await t.run((ctx) => ctx.db.patch(caseId, { i485ReceiptNumber: R1 }));
     const type = (who: Id<"users">, over: Record<string, unknown> = {}) => as(t, who).mutation(api.uscisAccountReads.addUpdate, { caseId, receipt: R1, on: "2026-05-02", ...over });
     const lines = async () => (await as(t, a).query(api.uscisAccountReads.updatesMine, {})).receipts[0]?.lines.map((l) => [l.on, l.code, l.typed === true]);
-    vi.setSystemTime(new Date("2026-12-30T17:00:00Z"));
     expect(await type(a)).toMatchObject({ ok: false });
     vi.stubEnv("TYPED_UPDATES_OPEN", "on");
     vi.stubEnv("PASTE_SAVE_OPEN", "on");
