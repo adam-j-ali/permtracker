@@ -764,7 +764,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     tag: "Employers, law firms and occupations",
     path: "/law-firms/{slug}",
     summary: "Get one law firm's PERM record",
-    description: "One law firm's PERM record from DOL's published files, and how many of its cases are pending at DOL now, by stage. Find the slug with the search first.",
+    description: "One law firm's PERM record from DOL's published files, and how many of its cases are pending at DOL now, by stage. DOL names a law firm only once a decided case is published, so its last 12 months counts decisions, not filings. Find the slug with the search first.",
     example: "/law-firms/fragomen-del-rey-bernsen-loewy-llp",
     params: [SLUG("fragomen-del-rey-bernsen-loewy-llp")],
     counted: true,

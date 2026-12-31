@@ -41,7 +41,7 @@ import { i485Releases, type I485Release, type I485Total, type ShortCount } from 
 import { publicCadence, publicSource } from "@/lib/sourceWords";
 import { budgetFor } from "@/lib/freshnessBudget";
 import { deriveQueueAhead } from "@/lib/queueAhead";
-import { toEntityRow } from "@/lib/db/entities";
+import { ENTITY_ROW_COLS, toEntityRow } from "@/lib/db/entities";
 
 interface EntityDbRow {
   slug: string;
@@ -57,9 +57,6 @@ interface EntityDbRow {
   recent_12m: number | null;
 }
 
-const ENTITY_COLS =
-  "slug, name, rank, total, certified, denied, median_days, median_annual_wage, state, code, recent_12m";
-
 /** The head of one kind, plus how many exist in total. */
 export async function getEntitySeed(
   kind: EntityKind,
@@ -67,7 +64,7 @@ export async function getEntitySeed(
 ): Promise<{ rows: EntityRow[]; total: number }> {
   const [head, count] = await Promise.all([
     rows<EntityDbRow>(
-      `SELECT ${ENTITY_COLS} FROM perm_entities WHERE kind = ? ORDER BY rank LIMIT ?`,
+      `SELECT ${ENTITY_ROW_COLS} FROM perm_entities WHERE kind = ? ORDER BY rank LIMIT ?`,
       [kind, limit],
     ),
     // Pageworthy count, so the header's "N employers" matches what the table
@@ -105,7 +102,7 @@ export async function getAllEntities(kind: EntityKind): Promise<EntityRow[]> {
   for (let w = 0; w < MAX_BULK_WINDOWS; w++) {
     const lo = w * BULK_WINDOW;
     const part = await rows<EntityDbRow>(
-      `SELECT ${ENTITY_COLS} FROM perm_entities WHERE kind = ? AND total >= ? ` +
+      `SELECT ${ENTITY_ROW_COLS} FROM perm_entities WHERE kind = ? AND total >= ? ` +
         "AND rank > ? AND rank <= ? ORDER BY rank",
       [kind, MIN_TOTAL_FOR_BULK, lo, lo + BULK_WINDOW],
     );

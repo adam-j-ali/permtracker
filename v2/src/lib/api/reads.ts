@@ -577,7 +577,8 @@ function entityData(kind: EntityKind, page: string, e: NonNullable<Awaited<Retur
     ...(kind === "occupation" ? { occupationCode: e.code } : {}),
     ...(kind === "attorney" ? {} : { medianAnnualWage: e.medianAnnualWage }),
     ...(kind === "attorney" ? { state: e.state } : {}),
-    filingsLast12Months: e.recent12m,
+    // A law firm's last twelve months are decisions in DOL's files (ENTITY_ROW_COLS): its filings can't be counted.
+    ...(kind === "attorney" ? { filingsLast12Months: null, decidedInNewest12Months: e.recent12m } : { filingsLast12Months: e.recent12m }),
     url: `${SITE_URL}${page}/${e.slug}`,
   };
 }

@@ -15,6 +15,7 @@ import {
   OCCUPATION_COLUMNS,
   OCCUPATION_CSV,
   approvalFacet,
+  firmRecentFacet,
   recentFacet,
   sizeFacet,
   socFacet,
@@ -44,7 +45,7 @@ const CONFIG = {
   attorney: {
     columns: ATTORNEY_COLUMNS,
     csv: ATTORNEY_CSV,
-    facets: [stateFacet, recentFacet, sizeFacet, approvalFacet],
+    facets: [stateFacet, firmRecentFacet, sizeFacet, approvalFacet],
     noun: "law firms",
     placeholder: "Fragomen, Berry Appleman…",
     caption:
