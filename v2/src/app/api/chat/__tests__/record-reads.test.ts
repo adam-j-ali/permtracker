@@ -30,7 +30,7 @@ const step = { from: "received", fromLabel: "Received", to: "decided", toLabel: 
 
 describe("a step of our receipt sample in words", () => {
   it("never lets a quarter's time read as the middle", () => {
-    expect(sampleStepWords(step, 33)).toBe("Received to a decision: a quarter within 19 days (4,701 receipts followed, 1,023 there so far). No middle figure yet: fewer than half have got there in the 33 days watched.");
+    expect(sampleStepWords(step, 33)).toBe("Received to a decision: no usual time yet, because fewer than half have got there in the 33 days watched (4,701 receipts followed, 1,023 there so far). Only the quickest quarter took 19 days or fewer.");
     expect(sampleStepWords({ ...step, medianDays: 40 }, 33)).toContain("about half within 40 days");
     expect(sampleStepWords({ ...step, p25Days: null }, 33)).toBeNull();
   });

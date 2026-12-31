@@ -296,6 +296,8 @@ export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { lis
   return view(by ? "facets" : ask.compare ? "compare" : ask.period ? "series" : "list", typed, ask.list === "uscis");
 }
 
+const UNREAD = "The search couldn't be read just now.";
+
 /** `ip` is the visitor's address, which the route counts these reads against, with the searches they make on the site. */
 export async function masterSearch(ask: MasterSearchInput, ip: string | null): Promise<Record<string, unknown>> {
   const known = ask.list ? (CASES.some((c) => c.key === ask.list) || recordSet(ask.list) ? ask.list : null) : null;
@@ -314,7 +316,9 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
   const { GET } = await import("@/app/api/search/route");
   const res = await GET(new Request(`${SITE_URL}/api/search?${params}`, { headers: ip ? { "x-real-ip": ip } : {} }));
   const body = (await res.json()) as Record<string, unknown>;
-  if (!res.ok) return { error: String(body.error ?? "The search couldn't be read just now."), fields: describe(known), suggestion: "Fix what it names and ask again, or tell the person." };
+  // Another list doesn't hold the same figure: one question went through six of them and ran out of time.
+  if (res.status >= 500) return { error: String(body.error ?? UNREAD), suggestion: "Narrow it once if it says to. Otherwise say it couldn't be read and give the search page: don't look for the same figure in another list." };
+  if (!res.ok) return { error: String(body.error ?? UNREAD), fields: describe(known), suggestion: "Fix what it names and ask again, or tell the person." };
   const said = [...refused, ...((body.refused as string[] | undefined) ?? [])];
   // A filter that wasn't used would leave a figure for more than was asked, so none is given: the ask is made again.
   if (said.some((s) => s.includes("left out")))

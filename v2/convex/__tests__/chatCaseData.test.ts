@@ -976,8 +976,11 @@ describe("queryCases", () => {
       });
 
       const result = await asUser.query(api.chatCaseData.queryCases, {
-        fields: ["employerName", "caseStatus"],
+        fields: ["employerName", "caseStatus", "i485FilingOffice"],
       });
+
+      // A field asked for with nothing in it is named, so an empty office isn't read as a question nobody asked.
+      expect(getCases(result)[0]!).toMatchObject({ notSavedYet: ["i485FilingOffice"] });
 
       expect(getCases(result)[0]!).toHaveProperty("_id");
       expect(getCases(result)[0]!).toHaveProperty("employerName");

@@ -76,12 +76,12 @@ export function forModel(data: unknown, page: string, operation = "chat"): { dat
 
 type Step = { from: string; to: string; toLabel: string; fromLabel: string; entered: number; reached: number; p25Days: number | null; medianDays: number | null; p75Days: number | null };
 
-/** One step of our receipt sample in words, or null with no time yet. A quarter's time says it isn't the middle. */
+/** One step of our receipt sample in words, or null with no time yet. A quarter's time was read out as the middle, so it opens by saying there isn't one. */
 export function sampleStepWords(s: Step, watchedDays: number): string | null {
   const what = `${s.fromLabel} to ${s.toLabel.toLowerCase()}`;
   const of = `${formatInt(s.entered)} receipts followed, ${formatInt(s.reached)} there so far`;
   if (s.medianDays !== null) return `${what}: about half within ${formatInt(s.medianDays)} days, worked out from those still waiting too (${of}).`;
-  if (s.p25Days !== null) return `${what}: a quarter within ${formatInt(s.p25Days)} days (${of}). No middle figure yet: fewer than half have got there in the ${watchedDays} days watched.`;
+  if (s.p25Days !== null) return `${what}: no usual time yet, because fewer than half have got there in the ${watchedDays} days watched (${of}). Only the quickest quarter took ${formatInt(s.p25Days)} days or fewer.`;
   return null;
 }
 
@@ -119,15 +119,19 @@ export async function oursFor(form: string): Promise<Data | null> {
   };
 }
 
-/** USCIS's posted time covers 8 cases in 10. A bare "months" was read out as an average or a middle, so its name says it. */
+/**
+ * Two fields go by a name that can't be misread. USCIS's posted time covers 8 cases in 10, and a bare "months" was read
+ * out as an average or a middle. The form's own page at USCIS was given as the link for its processing times.
+ */
 const POSTED_MONTHS = "monthsToDecide8In10";
-export function postedMonthsNamed(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(postedMonthsNamed);
+const FORM_PAGE = "formAndInstructionsAtUscis";
+export function postedNamed(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(postedNamed);
   if (!value || typeof value !== "object") return value;
   const posted = "months" in value && "asPrinted" in value;
-  return Object.fromEntries(Object.entries(value).map(([k, v]) => [posted && k === "months" ? POSTED_MONTHS : k, postedMonthsNamed(v)]));
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [posted && k === "months" ? POSTED_MONTHS : k === "uscisPage" ? FORM_PAGE : k, postedNamed(v)]));
 }
-const named8In10 = (r: Read): Read => (r.ok ? { ...r, data: postedMonthsNamed(r.data) as Data } : r);
+const named8In10 = (r: Read): Read => (r.ok ? { ...r, data: postedNamed(r.data) as Data } : r);
 
 /** How long at one office, center or consulate, every source apart. */
 export const timesAtPlace = async (ask: PlaceAsk): Promise<Read> => named8In10(await readTimesAtPlace(ask));

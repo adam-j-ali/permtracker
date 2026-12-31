@@ -545,7 +545,9 @@ export const queryCases = query({
       const cantFile = c.caseStatus === "closed" ? null : cantFileLine(c);
       const pending = waitsOn(c);
       const uscis = lastSaved(c);
+      const empty = (args.fields ?? []).filter((f) => f in casesTable.validator.fields && (c as Record<string, unknown>)[f] == null && !HIDDEN_FIELDS.has(f));
       const filed = {
+        ...(empty.length > 0 ? { notSavedYet: empty } : {}),
         ...(uscis ? { lastUscisUpdate: uscis } : {}),
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),
         deadlines: deadlinesInWords(c, todayISO, waiting, args.deadlineWithinDays),
