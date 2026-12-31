@@ -17,7 +17,7 @@ describe("the unlawful presence calculator", () => {
 
   it("gives no date until the list is answered", () => {
     expect(document.body).not.toHaveTextContent("2036");
-    expect(document.body).toHaveTextContent("Answer the list above");
+    expect(document.body).toHaveTextContent("Answer the list below");
     tick("None of these");
     expect(document.body).toHaveTextContent("The 10-year bar applies through August 14, 2036.");
   });
