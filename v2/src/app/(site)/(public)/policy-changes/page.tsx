@@ -11,6 +11,7 @@ import { formatInt } from "@/lib/format";
 import { FinePrint } from "@/components/data/FinePrint";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { DocRow } from "@/components/policy/DocRow";
+import { dateLine } from "@/components/policy/docText";
 import { PolicyFollowForm } from "@/components/policy/PolicyFollowForm";
 import { PolicySearch } from "@/components/policy/PolicySearch";
 import { monthYear } from "@/components/policy/format";
@@ -140,8 +141,8 @@ export default async function PolicyChangesPage() {
   const inRegister = ledger.rules + ledger.proposed + ledger.notices + ledger.presidential;
   const newestRegister = feed.register.map((d) => d.publicationDate).sort().at(-1);
   const explainers = docExplainers();
-  // A card says what changed and when, so it takes documents with a day: in effect, or open for comment until.
-  const newest = feed.register.filter((d) => d.status !== "withdrawn" && (d.effectiveOn || d.commentsCloseOn)).slice(0, NEWEST_CARDS);
+  // A card says what changed and when, so it takes documents whose row prints a date that matters.
+  const newest = feed.register.filter((d) => d.status !== "withdrawn" && dateLine(d, today)).slice(0, NEWEST_CARDS);
   const rest = feed.register.filter((d) => !newest.includes(d));
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
