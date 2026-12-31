@@ -126,7 +126,8 @@ export const CaseSearchSchema = z
       .optional()
       .describe("The firm a law firm's words named, with the other firms they could mean."),
     lawFirmUnknown: z.boolean().optional().describe("True when a law firm was sent and no firm in the records matches it."),
-    decidedOnly: z.boolean().optional().describe("True when a law firm was sent: DOL names a firm only at the decision, so no pending case can be listed."),
+    decidedOnly: z.boolean().optional().describe("True when a law firm was sent: DOL names a firm only in its published files of decided cases, so no pending case can be listed."),
+    lawFirmsThrough: z.string().nullable().optional().describe("With a law firm sent: the newest decision in DOL's files. A case decided after it has no firm named yet, so it's missing here."),
     dayListCapped: z.boolean().describe("True when a read stopped at its limit, so a case can be missing from this answer."),
   })
   .describe("Cases found without a case number, with what DOL's record holds for the days read.");

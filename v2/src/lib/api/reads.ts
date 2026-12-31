@@ -1092,8 +1092,10 @@ export async function findCases(args: {
       // The firm a typed law firm's words named, with the other firms they could mean.
       lawFirm: a.firm ? { name: a.firm.name, alternatives: a.firm.alternatives.map((f) => f.name) } : null,
       lawFirmUnknown: a.firmUnknown,
-      // A law firm was asked for: DOL names it only once a case is decided, so no pending case can be listed.
+      // A law firm was asked for: DOL names it only in its published files, so no pending case can be listed, and none
+      // decided after the day they run through.
       decidedOnly: a.decidedOnly,
+      ...(a.decidedOnly ? { lawFirmsThrough: a.firmsThrough ?? null } : {}),
       // A read stopped at its limit, so a case can be missing from this answer.
       dayListCapped: a.capped,
     },

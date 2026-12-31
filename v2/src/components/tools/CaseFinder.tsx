@@ -92,6 +92,7 @@ interface Answer {
   /** The day the program's last sweep asked DOL about its waiting cases. */
   checked?: string;
   decidedOnly: boolean;
+  firmsThrough?: string | null;
 }
 /** The name's filings by day, a week either side of the day it missed (`/api/find-case?view=nearby`). */
 type NearbySearch = { days?: { day: string; n: number }[] };
@@ -647,6 +648,10 @@ function AnswerWords({ answer, names }: { answer: Answer; names: { plural: strin
   }
 
   const firmWords = answer.firm ? `Showing ${answer.firm.name}.` : "";
-  const decided = answer.decidedOnly ? "DOL names a law firm only once it decides a case, so cases still waiting aren’t listed." : "";
+  const decided = !answer.decidedOnly
+    ? ""
+    : answer.firmsThrough
+      ? `DOL names a law firm only in its published files, which run through ${longDate(answer.firmsThrough)}. Newer decisions and cases still waiting aren’t listed.`
+      : "DOL names a law firm only once it decides a case, so cases still waiting aren’t listed.";
   return <>{[held, firmWords, fits, decided].filter(Boolean).join(" ")}</>;
 }

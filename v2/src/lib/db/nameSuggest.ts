@@ -197,11 +197,16 @@ export async function suggestNames(kind: SuggestKind, query: string, limit = 5):
   }));
 }
 
+/** One typed word means the firm whose name starts with it, over a stray spelling this many times smaller. */
+const NAMESAKE_TIMES = 10;
+
 /**
  * The names a box's words can mean, best first: the page whose slug they are,
  * then the closest names by the matcher. Every box that turns typed words into
  * one employer, law firm or job reads this, so a "did you mean" choice, which
- * carries its slug, resolves to exactly itself.
+ * carries its slug, resolves to exactly itself. One word alone is a name as often
+ * as a slug: "Fragomen" is the slug of a spelling with some 50 cases, beside the
+ * firm with over 55,000, so the far larger name that starts with it goes first.
  */
 export async function nameCandidates(kind: SuggestKind, text: string, limit: number): Promise<NameSuggestion[]> {
   const q = text.trim();
@@ -214,10 +219,12 @@ export async function nameCandidates(kind: SuggestKind, text: string, limit: num
     getBySlug(kind, neutral ? neutralSlugOfText(q) : q),
     neutral ? Promise.resolve([] as NameSuggestion[]) : suggestNames(kind, q, limit),
   ]);
-  const first: NameSuggestion[] = exact
-    ? [{ kind, name: exact.name, slug: exact.slug, href: `${ENTITY_BASE[kind]}/${exact.slug}`, cases: exact.total, score: 1, published: true }]
-    : [];
-  return [...first, ...close.filter((s) => s.slug !== exact?.slug)].slice(0, limit);
+  if (!exact) return close.slice(0, limit);
+  const own: NameSuggestion = { kind, name: exact.name, slug: exact.slug, href: `${ENTITY_BASE[kind]}/${exact.slug}`, cases: exact.total, score: 1, published: true };
+  const others = close.filter((s) => s.slug !== exact.slug);
+  const oneWord = /^[\p{L}\p{N}]+$/u.test(q) ? q.toLowerCase() : null;
+  const namesake = oneWord && others.find((s) => s.cases >= NAMESAKE_TIMES * Math.max(1, exact.total) && s.name.toLowerCase().split(/[^\p{L}\p{N}]+/u)[0] === oneWord);
+  return (namesake ? [namesake, own, ...others.filter((s) => s !== namesake)] : [own, ...others]).slice(0, limit);
 }
 
 /** An occupation a box can mean, with the SOC group every search keys it on. */

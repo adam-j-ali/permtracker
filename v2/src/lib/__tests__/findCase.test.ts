@@ -15,6 +15,7 @@ const getFilingsByDay = vi.fn();
 const unifiedSearch = vi.fn();
 const planCaseSearch = vi.fn();
 vi.mock("../db/filedWindow", () => ({ getFiledInWindow: (...a: unknown[]) => getFiledInWindow(...a), getWindowEmployers: (...a: unknown[]) => getWindowEmployers(...a) }));
+vi.mock("../db/filesThrough", () => ({ filesThrough: async () => "2026-09-30" }));
 vi.mock("../db/filingsByDay", () => ({ getFilingsByDay: () => getFilingsByDay() }));
 vi.mock("../db/unifiedSearch", () => ({ unifiedSearch: (...a: unknown[]) => unifiedSearch(...a) }));
 vi.mock("@/lib/caseSearchRequest", () => ({
@@ -316,7 +317,7 @@ describe("an answer from the case search's indexes", () => {
     expect(planCaseSearch).not.toHaveBeenCalled();
     expect(getFiledInWindow).toHaveBeenCalledWith("perm", "2026-01-05", "2026-01-06", { employerStem: "", titleWords: [], firmWords: ["smith", "immigration"] });
     expect(got.ok && got.answer.cases.map((c) => c.caseNumber).sort()).toEqual(["G-1", "G-2"]);
-    expect(got).toMatchObject({ ok: true, answer: { by: "window", decidedOnly: true, firm: null, firmUnknown: false, matched: 2 } });
+    expect(got).toMatchObject({ ok: true, answer: { by: "window", decidedOnly: true, firmsThrough: "2026-09-30", firm: null, firmUnknown: false, matched: 2 } });
   });
 
   // A firm withheld at its owner's request comes back from the database under its label. The match runs on what

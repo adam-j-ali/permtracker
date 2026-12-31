@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.42.0",
+    date: "2026-12-31",
+    changes: [
+      "/cases asked by law firm now carries lawFirmsThrough: the newest decision in DOL's files, past which no case names its firm.",
+      "One word sent as firm now means the firm whose name starts with it. \"Fragomen\" had matched a stray spelling with some 50 cases.",
+    ],
+  },
+  {
     version: "1.41.0",
     date: "2026-12-30",
     changes: [

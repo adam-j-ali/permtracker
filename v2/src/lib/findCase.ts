@@ -26,6 +26,7 @@ import { formatWage, withWageNote } from "@/lib/wageFormat";
 
 import { rows } from "./db/client";
 import { getFiledInWindow, getWindowEmployers } from "./db/filedWindow";
+import { filesThrough } from "./db/filesThrough";
 import { getFilingsByDay } from "./db/filingsByDay";
 import { unifiedSearch, type UnifiedCase } from "./db/unifiedSearch";
 import { searchCases, type Reader, type SearchRow } from "./search/engine";
@@ -86,6 +87,8 @@ export interface FindAnswer {
   firmUnknown: boolean;
   /** Only decided cases can be listed, because a firm was asked for. */
   decidedOnly: boolean;
+  /** With a firm asked for: the newest decision in DOL's files, past which no case names its firm (filesThrough). */
+  firmsThrough?: string | null;
   /** What the case index said it couldn't match, in words (a wage asked of cases still waiting). Absent when nothing. */
   notes?: string[];
 }
@@ -207,11 +210,12 @@ async function periodOf(program: FilingProgram, from: string, to: string): Promi
   return { filed: t.filed, decided: Math.max(0, t.filed - t.waiting), waiting: t.waiting };
 }
 
-export async function findCase(
-  kind: FinderProgram,
-  ask: FinderAsk,
-  today: string,
-): Promise<{ ok: true; answer: FindAnswer } | FindRefusal> {
+export async function findCase(kind: FinderProgram, ask: FinderAsk, today: string): Promise<{ ok: true; answer: FindAnswer } | FindRefusal> {
+  const got = await read(kind, ask, today);
+  return got.ok && got.answer.decidedOnly ? { ok: true, answer: { ...got.answer, firmsThrough: await filesThrough(kind) } } : got;
+}
+
+async function read(kind: FinderProgram, ask: FinderAsk, today: string): Promise<{ ok: true; answer: FindAnswer } | FindRefusal> {
   if (!askedAnything(ask)) return refuse("nothing");
   const filtered = readFilters(ask, today);
   if (!filtered.ok) return { ok: false, why: "bad-ask", message: filtered.message };
@@ -297,15 +301,15 @@ export async function findCase(
   }
   // Everything else is read from the window itself. Dates too far apart have no name here to lead with.
   if (!w.ok) return refuse("too-long");
-  const { cases: read, capped } = await getFiledInWindow(program, w.from, w.to, {
+  const { cases: filed, capped } = await getFiledInWindow(program, w.from, w.to, {
     employerStem: byName ? employerStem(ask.employer) : "",
     // With an employer typed, its name narrows the read and the job title is matched here: the answer says how many
     // cases the employer has before the title narrows them, and a read cut by the title couldn't count those.
     titleWords: byName ? [] : typedWords(asked.title),
     firmWords: typedWords(asked.firm),
   });
-  const ofName = byName ? matchFound(read, { employer: ask.employer, title: "", firm: asked.firm }) : null;
-  const fits = matchFound(read, { employer: ask.employer, title: asked.title, firm: asked.firm });
+  const ofName = byName ? matchFound(filed, { employer: ask.employer, title: "", firm: asked.firm }) : null;
+  const fits = matchFound(filed, { employer: ask.employer, title: asked.title, firm: asked.firm });
   // No employer fits in a short window: the names that did file in it, spelled closest.
   const close =
     byName && ofName !== null && ofName.length === 0 && windowDays(w.from, w.to) <= CLOSE_NAMES_MAX_DAYS
