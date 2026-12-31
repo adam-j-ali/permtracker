@@ -59,7 +59,7 @@ export function findPlace(raw: string, form: string | null): FoundPlace {
 
 const REPORTS = "People's own reports of their cases, counted once each. Self-reported.";
 
-const stepOut = (s: StepAt) => ({ step: s.label, people: s.n, middleDays: s.median, nineInTenDays: s.p90, overDays: s.windowDays });
+const stepOut = (s: StepAt) => ({ step: s.label, people: s.n, middleDays: s.median, nineInTenDays: s.p90, overDays: s.windowDays, ...(s.open ? { stillWaiting: s.open } : {}) });
 
 /** One source's answer, or null when it has nothing for this place; a failed read is named by the caller. */
 type Part = Record<string, unknown> | null;

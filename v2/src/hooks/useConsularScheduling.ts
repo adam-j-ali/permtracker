@@ -24,6 +24,8 @@ export interface ReportedSpan {
   p25: number | null;
   p75: number | null;
   windowDays: number | null;
+  /** Began the step and report no end; null under 5. */
+  open?: number | null;
 }
 
 /**

@@ -1,5 +1,6 @@
 "use client";
 
+import { stillWaitingShort, typicalWords } from "@/lib/stepTimes";
 import Link from "next/link";
 import { CalendarCheckIcon, HourglassMediumIcon } from "@phosphor-icons/react";
 
@@ -187,6 +188,7 @@ function VisaRefused({ on, ground, post, today }: { on: string; ground: string |
 
 /** What people at this consulate reported, in one sentence: documents accepted to the interview. */
 function reportedLine(post: string, r: ReportedSpan): string {
-  const middle = r.p25 !== null && r.p75 !== null ? `, the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)}` : "";
-  return `People who reported at ${post}: from documents accepted to the interview took ${formatInt(r.median)} days${middle}, from ${formatInt(r.n)} ${r.n === 1 ? "person" : "people"} in ${windowText(r.windowDays)}.`;
+  const middle = r.p25 !== null && r.p75 !== null ? `, ${typicalWords(r.p25, r.p75)}` : "";
+  const waiting = stillWaitingShort(r.open);
+  return `People who reported at ${post}: from documents accepted to the interview took ${formatInt(r.median)} days${middle}, from ${formatInt(r.n)} ${r.n === 1 ? "person" : "people"} in ${windowText(r.windowDays)}.${waiting ? ` ${waiting}.` : ""}`;
 }

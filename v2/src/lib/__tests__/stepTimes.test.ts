@@ -60,6 +60,28 @@ describe("a step's figure over that frame", () => {
   });
 });
 
+describe("who isn't in a frame's figure", () => {
+  const from = "2026-01-01";
+  const day = (iso: string) => dayNumber(iso) - dayNumber(from);
+  const stored: StepDays = {
+    today: "2026-11-19",
+    from,
+    // Ten finished in 100 days each, so the long wait (p75) is 100.
+    rows: Array.from({ length: 10 }, (_, i) => [day("2026-10-01") + i, 100] as const),
+    // Six began 40 days ago, five 200 days ago, three before the frame and its long wait.
+    open: [...Array(3).fill(day("2026-02-01")), ...Array(5).fill(day("2026-05-03")), ...Array(6).fill(day("2026-10-10"))],
+  };
+  it("counts those who began within the frame or the long wait before it, and who's past that wait", () => {
+    const got = stepTimes(stored, { from: "2026-06-01", to: "2026-11-19" });
+    expect([got.p75, got.open, got.openLonger]).toEqual([100, 11, 5]);
+  });
+  it("never says a count under five, and says nothing where the list holds no open cases", () => {
+    const few = stepTimes({ ...stored, open: stored.open!.slice(0, 4) }, { from: "2026-01-01", to: "2026-11-19" });
+    expect([few.open, few.openLonger]).toEqual([null, null]);
+    expect(stepTimes({ ...stored, open: undefined }, { from: "2026-06-01", to: "2026-11-19" }).open).toBeUndefined();
+  });
+});
+
 describe("the picks a time frame box offers", () => {
   // Five cases finishing in March 2026 and four in April, of 10 days each, counted from 2019-01-01.
   const at = (iso: string) => dayNumber(iso) - dayNumber("2019-01-01");

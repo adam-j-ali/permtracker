@@ -5,6 +5,7 @@ import { getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/r
 import { formatInt } from "@/lib/format";
 import { averageWords, windowText, type StepFigure } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
+import { stillWaitingShort } from "@/lib/stepTimes";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
@@ -100,5 +101,6 @@ export async function ReportedMedianNow({ step, place, brief = false }: { step: 
   const days = `${formatInt(s.median)} ${s.median === 1 ? "day" : "days"}`;
   const cases = `${formatInt(s.n)} ${s.n === 1 ? "case" : "cases"}`;
   if (brief) return <>{`${days} (${cases})`}</>;
-  return <>{`${days} (the median of ${cases} that finished it in ${windowText(s.windowDays)}${averageWords(s) ? `, ${averageWords(s)}` : ""})`}</>;
+  const waiting = stillWaitingShort(s.open);
+  return <>{`${days} (the median of ${cases} that finished it in ${windowText(s.windowDays)}${averageWords(s) ? `, ${averageWords(s)}` : ""}${waiting ? `; ${waiting}` : ""})`}</>;
 }

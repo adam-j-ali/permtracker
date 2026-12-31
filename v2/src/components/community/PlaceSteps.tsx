@@ -9,7 +9,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt, formatDays } from "@/lib/format";
-import { EARLIEST, heldChoices, type HeldFrames, type PlaceFigure } from "@/lib/stepTimes";
+import { EARLIEST, heldChoices, stillWaitingShort, type HeldFrames, type PlaceFigure } from "@/lib/stepTimes";
 import { timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
 import { countWords } from "@convex/lib/format";
 
@@ -99,6 +99,7 @@ export function PlaceSteps({
                         <td className="py-2 whitespace-nowrap">
                           {formatInt(r.n)}{" "}
                           {!time && (r.windowDays ?? 0) > 200 ? <span className="block text-sm text-muted-foreground">12 months</span> : null}{" "}
+                          {r.open ? <span className="block text-sm font-semibold">{stillWaitingShort(r.open)}</span> : null}{" "}
                         </td>
                       </tr>
                     ))}

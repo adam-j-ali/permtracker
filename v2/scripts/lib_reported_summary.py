@@ -33,6 +33,9 @@ RECENT_DAYS = 183
 WIDE_DAYS = 365
 HEARD_DAYS = 365     # who's waiting: heard from within a year
 MAX_DAYS = 3650      # a span past ten years is a typo
+# Of the people who started a step this long ago (6 to 18 months), how many report its end; said from OF_FLOOR people.
+DONE_SHARE_DAYS = (RECENT_DAYS, WIDE_DAYS + RECENT_DAYS)
+DONE_SHARE_FLOOR = 10
 MONTHS = 12          # the line by month
 # The time frames a reader can pick on a figure the build stores ready-made (the figures that count timelines the search
 # doesn't list can't be counted from a reader's own two days): the months, and any time. LAST_DAYS in src/lib/timeFrame.ts.
@@ -440,54 +443,146 @@ INFER_REGULAR = {True: lambda c, _s: _inferred_regular(c), "h1b": lambda c, _s: 
 FIRST_PERMIT_ROUND = {("i485_receipt", "ead"): "ead_round", ("h4_ead_filed", "h4_ead_approved"): "h4_ead_round"}
 
 
+def chosen(c: dict, step: dict, today: dt.date | None = None) -> bool:
+    """Whether a case is one of the step's own: its category, kind of premium, round and the rest. The figure over the
+    finished (spans) and the count of those still waiting (starts) both ask this, so they're about the same people. An
+    open case's wait so far (up to `today`) stands in for its end when premium has to be told from the length."""
+    cats = step.get("categories")
+    if cats and c.get("category") not in cats:
+        return False
+    prem = step["premium"]
+    if prem and _premium(c, step.get("premium_field", "premium"), step.get("premium_since", "i140_premium_on")) != prem:
+        infer = INFER_REGULAR.get(step.get("infer_regular"))
+        sofar = c if c.get(step["to"]) or not today else {**c, step["to"]: today.isoformat()}
+        if not (prem == "regular" and infer and infer(sofar, step)):
+            return False
+    if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
+        return False
+    route = step.get("route")
+    if route and c.get("h4_ead_route") != route:
+        return False
+    said_round = FIRST_PERMIT_ROUND.get((step["from"], step["to"]))
+    if said_round and c.get(said_round) == "renewal":
+        return False
+    if step.get("premium_is") and c.get("premium") != step["premium_is"]:
+        return False
+    if step.get("round") and c.get(step["round"][0]) != step["round"][1]:
+        return False
+    if any(c.get(k) != v for k, v in step.get("only", {}).items()):
+        return False
+    if step.get("i539") and c.get("i539_kind") != step["i539"]:
+        return False
+    # Reused or waived biometrics are no appointment: a day another source typed for them is not a wait.
+    return not (step["to"] == "biometrics" and c.get("biometrics_how"))
+
+
+def began_on(c: dict, step: dict) -> tuple[dt.date | None, bool]:
+    """The day the step began for a case, and whether it was a month only."""
+    # How much notice people get (`told`) also reads the day a timeline's author gave, which no other figure may.
+    start, rough = _when(c.get(step["from"]) or (c.get("interview_told") if step.get("told") else None))
+    later = _day(c.get(step["from_first"])) if step.get("from_first") else None
+    return (later, rough) if start and later and later > start else (start, rough)
+
+
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
     """(the day the step finished, its days) for every case that holds both ends: one value a case."""
-    prem, first, route = step["premium"], step.get("from_first"), step.get("route")
-    cats = step.get("categories")
     out = []
     to = step["to"]
     for c in cases:
         # Most cases never reached this step, and nothing below counts one without its end day: the cheapest test first.
-        if not c.get(to):
+        if not c.get(to) or not chosen(c, step):
             continue
-        if cats and c.get("category") not in cats:
+        (start, rough_start), (end, rough_end) = began_on(c, step), _when(c.get(to))
+        if not start or not end or not (c.get(APPROVAL[to]) == "denied" if step.get("denied") else _approved(c, to)):
             continue
-        infer = INFER_REGULAR.get(step.get("infer_regular"))
-        kind = _premium(c, step.get("premium_field", "premium"), step.get("premium_since", "i140_premium_on"))
-        if prem and kind != prem and not (prem == "regular" and infer and infer(c, step)):
-            continue
-        if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
-            continue
-        if route and c.get("h4_ead_route") != route:
-            continue
-        said_round = FIRST_PERMIT_ROUND.get((step["from"], step["to"]))
-        if said_round and c.get(said_round) == "renewal":
-            continue
-        if step.get("premium_is") and c.get("premium") != step["premium_is"]:
-            continue
-        if step.get("round") and c.get(step["round"][0]) != step["round"][1]:
-            continue
-        if any(c.get(k) != v for k, v in step.get("only", {}).items()):
-            continue
-        if step.get("i539") and c.get("i539_kind") != step["i539"]:
-            continue
-        a, b = step["from"], step["to"]
-        # Reused or waived biometrics are no appointment: a day another source typed for them is not a wait.
-        if b == "biometrics" and c.get("biometrics_how"):
-            continue
-        # How much notice people get (`told`) also reads the day a timeline's author gave, which no other figure may.
-        began = c.get(a) or (c.get("interview_told") if step.get("told") else None)
-        (start, rough_start), (end, rough_end) = _when(began), _when(c.get(b))
-        if not start or not end or not (c.get(APPROVAL[b]) == "denied" if step.get("denied") else _approved(c, b)):
-            continue
-        later = _day(c.get(first)) if first else None
-        if later and later > start:
-            start = later
         d = (end - start).days
         if (rough_start or rough_end) and d < MONTH_SPAN_MIN:
             continue
         if 0 <= d <= step.get("max_days", MAX_DAYS):
             out.append((end, d))
+    return out
+
+
+# A step ending in something that never happens to most people: nobody is "waiting" for it, so no count of who is.
+OPTIONAL_ENDS = frozenset({
+    "perm_audit", "perm_rfi", "transfer", "i140_noid_issued", "i485_noid_issued", "i130_interview", "form_rfe",
+    "form_denied", "form_interview", "i821_rfe", "i821d_rfe", "i821_denied", "i821d_denied", "i751_denied", "n400_denied",
+})
+# A later day on the same road that shows a step's end has passed, when its own day was never reported.
+_AFTER_I485 = ("i485_decided", "card_made", "card")
+_AFTER_CONSULAR = ("visa_issued", "passport_returned", "us_entry")
+PROVED_BY = {
+    "pwd_issued": ("perm_filed", "perm_decided", "i140_receipt"),
+    "perm_filed": ("perm_decided", "i140_receipt"),
+    "perm_decided": ("i140_receipt", "i140_decided", *_AFTER_I485),
+    "i140_receipt": ("i140_decided", *_AFTER_I485),
+    "i140_decided": (*_AFTER_I485, *_AFTER_CONSULAR),
+    "i140_rfe_answered": ("i140_decided",),
+    "i485_rfe_answered": _AFTER_I485,
+    "i130_decided": ("nvc_case", "nvc_complete", "consular_interview", "i485_decided", *_AFTER_CONSULAR),
+    "biometrics": ("interview_scheduled", "interview", *_AFTER_I485),
+    "ead": _AFTER_I485,
+    "ap": _AFTER_I485,
+    "interview_scheduled": ("interview", *_AFTER_I485),
+    "interview": _AFTER_I485,
+    "i485_decided": ("card_made", "card"),
+    "card_made": ("card",),
+    "nvc_welcome": ("nvc_fees_paid", "ds260_submitted", "nvc_complete", "consular_scheduled", "consular_interview",
+                    *_AFTER_CONSULAR),
+    "nvc_complete": ("consular_scheduled", "consular_interview", *_AFTER_CONSULAR),
+    "consular_interview": ("consular_admin_processing", *_AFTER_CONSULAR),
+    "visa_issued": ("passport_returned", "us_entry"),
+    "passport_returned": ("us_entry",),
+    "n400_biometrics": ("n400_interview", "n400_approved", "n400_denied", "n400_oath"),
+    "n400_interview": ("n400_approved", "n400_denied", "n400_oath"),
+    "n400_approved": ("n400_denied", "n400_oath"),
+    "i751_biometrics": ("i751_interview", "i751_approved", "i751_denied"),
+    "i751_interview": ("i751_approved", "i751_denied"),
+    "i751_approved": ("i751_denied",),
+    "i821_biometrics": ("i821_approved", "i821_denied"),
+    "i821_approved": ("i821_denied",),
+    "i821d_biometrics": ("i821d_approved", "i821d_denied"),
+    "i821d_approved": ("i821d_denied",),
+    "form_biometrics": ("form_approved", "form_denied"),
+    "form_approved": ("form_denied",),
+}
+# A refusal of the case itself, by any of these, ends the wait for every later step of it.
+CASE_DECISIONS = ("perm_decision", "i140_decision", "i485_decision")
+
+
+def outcome_so_far(c: dict, step: dict) -> str | None:
+    """"done" when the case reports the step's end (the day, a decision, or a later day of the same road), "open" when
+    nothing does, None when it ended another way (denied or withdrawn), so nobody is waiting and nobody finished."""
+    to = step["to"]
+    decision = c.get(APPROVAL[to]) if to in APPROVAL else None
+    refused = decision in ("denied", "withdrawn") or any(c.get(f) in ("denied", "withdrawn") for f in CASE_DECISIONS) \
+        or (to in _AFTER_CONSULAR + ("consular_interview",) and c.get("consular_outcome") == "refused")
+    # "i751_denied" after "i751_approved" and the like: a denial that stands proves no approval.
+    proofs = [f for f in PROVED_BY.get(to, ()) if c.get(f)]
+    if refused or any(f.endswith("_denied") for f in proofs):
+        return None
+    return "done" if c.get(to) or proofs or decision == "approved" else "open"
+
+
+def starts(cases: list[dict], step: dict, today: dt.date) -> list[tuple[dt.date, int, bool]]:
+    """(the day it began, the days since, whether its end is reported) for every case of the step's own that began it
+    and hasn't ended some other way. None for a step that ends in something most people never get (OPTIONAL_ENDS)."""
+    a, to = step["from"], step["to"]
+    if step.get("denied") or to in OPTIONAL_ENDS:
+        return []
+    out = []
+    for c in cases:
+        if not chosen(c, step, today) or (a in APPROVAL and not _approved(c, a)):
+            continue
+        start, rough = began_on(c, step)
+        if not start:
+            continue
+        sofar = (today - start).days
+        if not 0 <= sofar <= step.get("max_days", MAX_DAYS) or (rough and sofar < MONTH_SPAN_MIN):
+            continue
+        outcome = outcome_so_far(c, step)
+        if outcome:
+            out.append((start, sofar, outcome == "done"))
     return out
 
 
@@ -569,26 +664,35 @@ def whole_fives(n: int) -> int:
 POSTED_FROM = "posted_from"
 
 
+def joined_values(shown: list, own: list, posted: dict, keep) -> list:
+    """The values of the rows (day, value) whose day passes `keep`: the listed ones one by one, every other joined by
+    whole fives. Posts join only once the site's own cases, or one place's posts, are enough alone."""
+    site = [v for day, v in shown if keep(day)]
+    hidden = [x for x in own if keep(x[0])]
+    from_posts = [(source, x) for source, group in posted.items() for x in group if keep(x[0])]
+    of = [(None, v) for v in site] + [(None, x) for x in hidden] + from_posts
+    if _one_source_enough(of, lambda r: r[0], lambda group: len(group) >= FLOOR):
+        hidden += [x for _, x in from_posts]
+    return site + [v for _, v in fives(sorted(hidden))]
+
+
 def step_figure(cases: list[dict], step: dict, today: dt.date, quiet: list[dict] | None = None) -> dict:
     """One step's figure: its window, count, quartiles, the 6 months before for a direction, and the line by month.
     `quiet` are cases the search doesn't list, joined by fives in each window and each month, so a count under FLOOR is
     the listed cases' alone."""
-    shown = [(e, d) for e, d in spans(cases, step) if e <= today]
     by_source: dict[str | None, list[dict]] = {}  # a post's cases by where it was posted; None is every other case
     for c in quiet or []:
         by_source.setdefault(c.get(POSTED_FROM), []).append(c)
-    more = {source: [(e, d) for e, d in spans(group, step) if e <= today] for source, group in by_source.items()}
-    own = more.pop(None, [])
 
-    def held(keep) -> list[int]:
-        site = [d for e, d in shown if keep(e)]
-        hidden = [x for x in own if keep(x[0])]
-        posted = [(source, x) for source, group in more.items() for x in group if keep(x[0])]
-        # Posts join only once the site's own cases, or one place's posts, are enough alone.
-        of = [(None, d) for d in site] + [(None, x) for x in hidden] + posted
-        if _one_source_enough(of, lambda r: r[0], lambda group: len(group) >= FLOOR):
-            hidden += [x for _, x in posted]
-        return site + [d for _, d in fives(sorted(hidden))]
+    def split(rows_of) -> tuple[list, list, dict]:
+        """(the listed cases' rows, the unlisted site cases' rows, the posted ones by place), each row (day, value)."""
+        more = {source: rows_of(group) for source, group in by_source.items()}
+        return rows_of(cases), more.pop(None, []), more
+
+    finished = split(lambda group: [(e, d) for e, d in spans(group, step) if e <= today])
+
+    def held(keep, of=finished) -> list:
+        return joined_values(*of, keep)
 
     recent = held(lambda e: (today - e).days < RECENT_DAYS)
     wide = held(lambda e: (today - e).days < WIDE_DAYS)
@@ -611,12 +715,42 @@ def step_figure(cases: list[dict], step: dict, today: dt.date, quiet: list[dict]
     before = held(lambda e: RECENT_DAYS <= (today - e).days < 2 * RECENT_DAYS)
     if len(recent) >= PREFER and len(before) >= PREFER:
         fig["before"] = {"median": round(statistics.median(before)), "n": len(before)}
+    fig.update(still_waiting(split(lambda group: starts(group, step, today)), today, window, fig["p75"]))
     by_month = {k: held(lambda e: _month_key(e) == k) for k in months_back(today)}  # noqa: B023
     fig["months"] = [
         {"month": k, "n": len(days), "median": round(statistics.median(days)) if len(days) >= FLOOR else None}
         for k, days in by_month.items()
     ]
     return fig
+
+
+def lookback_days(window: int | None, p75: int | None) -> int:
+    """How far back a start still counts beside a figure: the figure's window and then its own long wait, so someone who
+    has waited longer than it can be counted."""
+    return (window or WIDE_DAYS) + (p75 or 0)
+
+
+def still_waiting(started: tuple, today: dt.date, window: int | None, p75: int | None) -> dict:
+    """Who isn't in a figure, from `starts`' rows: {"open": began the step and report no end, "openLonger": of those,
+    waiting longer than `p75`, "doneShare": {"of", "done"} for the starts of 6 to 18 months ago}. A count under FLOOR
+    is None, never a small number."""
+    shown, own, posted = started
+    rows = lambda pick: ([(day, sofar) for day, sofar, done in part if pick(sofar, done)]  # noqa: E731
+                         for part in (shown, own))
+    def count(pick, keep) -> int:
+        site, hidden = rows(pick)
+        theirs = {k: [(day, sofar) for day, sofar, done in part if pick(sofar, done)] for k, part in posted.items()}
+        return len(joined_values(site, hidden, theirs, keep))
+    said = lambda n: n if n >= FLOOR else None  # noqa: E731
+    back = lookback_days(window, p75)
+    recent = lambda day: (today - day).days < back  # noqa: E731
+    waiting_now = said(count(lambda _sofar, done: not done, recent))
+    longer = None if p75 is None else said(count(lambda sofar, done: not done and sofar > p75, recent))
+    least, most = DONE_SHARE_DAYS
+    aged = lambda day: least <= (today - day).days <= most  # noqa: E731
+    of, done = count(lambda _sofar, _done: True, aged), count(lambda _sofar, done: done, aged)
+    share = {"of": of, "done": done} if of >= DONE_SHARE_FLOOR and done >= FLOOR else None
+    return {"open": waiting_now, "openLonger": longer, "doneShare": share}
 
 
 def most_at(cases: list[dict], step: dict, today: dt.date, window: int | None, quiet: list[dict] = ()) -> dict | None:
@@ -934,6 +1068,11 @@ DAYS_FROM = dt.date(2015, 1, 1)
 READER_CATEGORIES = {"eb1": ("EB-1", *EB1_KINDS), "eb2": ("EB-2",), "eb2-niw": ("EB-2 NIW",), "eb3": ("EB-3",), "eb3-ew": ("EB-3 EW",)}
 
 
+def open_days(cases: list[dict], step: dict, today: dt.date) -> list[int]:
+    """The day each case that reports no end began the step, counted from DAYS_FROM, oldest first."""
+    return sorted((day - DAYS_FROM).days for day, _, done in starts(cases, step, today) if not done and day >= DAYS_FROM)
+
+
 def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
     """Every step's own finished cases, for a reader's own time frame (src/lib/stepTimes.ts): "days:<basis>:<step>",
     each case as [the day it finished, counted from DAYS_FROM, and the days it took], oldest first. `cases` are the ones
@@ -952,18 +1091,18 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
             rows = sorted([(e - DAYS_FROM).days, d] for e, d in spans(pool, s) if DAYS_FROM <= e <= today)
             if not rows:
                 continue
-            keep = lambda key, r: out.update({f"days:{key}:{s['id']}": {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "rows": r}})  # noqa: E731,B023
-            keep(basis, rows)
+            keep = lambda key, r, who: out.update({f"days:{key}:{s['id']}": {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "rows": r, "open": open_days(who, s, today)}})  # noqa: E731,B023
+            keep(basis, rows, pool)
             entry = index.setdefault(s["id"], {"id": s["id"], "label": s["label"], "group": s["group"],
                                                "verified": s["verified"], "bases": [], "categories": []})
             entry["bases"].append(basis)
             if basis == "family" or s["group"] == "consular":
                 continue
             for key, names in READER_CATEGORIES.items():
-                part = sorted([(e - DAYS_FROM).days, d] for e, d in spans([c for c in own if c.get("category") in names], s)
-                              if DAYS_FROM <= e <= today)
+                group = [c for c in own if c.get("category") in names]
+                part = sorted([(e - DAYS_FROM).days, d] for e, d in spans(group, s) if DAYS_FROM <= e <= today)
                 if FLOOR <= len(part) < len(rows):
-                    keep(key, part)
+                    keep(key, part, group)
                     entry["categories"].append(key)
     if index:
         order = [s["id"] for s in STEPS + SIDE_STEPS]
@@ -1049,7 +1188,8 @@ def place_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
                 for s in steps}
         rows = {k: v for k, v in rows.items() if v}
         if rows:
-            out[f"placedays:{key}"] = {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "steps": rows}
+            out[f"placedays:{key}"] = {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "steps": rows,
+                                       "open": {s["id"]: open_days(group, s, today) for s in steps if s["id"] in rows}}
     return out
 
 
@@ -1097,7 +1237,8 @@ def step_places(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> di
                     if fig["n"]:
                         places.append({"kind": kind, "code": code, "n": fig["n"], "median": fig["median"],
                                        **({"mean": fig["mean"]} if fig.get("mean") is not None and fig["n"] >= MEDIAN_MIN else {}),
-                                       "p90": fig.get("p90"), "windowDays": fig["windowDays"]})
+                                       "p90": fig.get("p90"), "windowDays": fig["windowDays"],
+                                       **({"open": fig["open"]} if fig["open"] else {})})
             if places:
                 steps.append({"id": s["id"], "label": s["label"], "group": s["group"], "places": places})
             else:

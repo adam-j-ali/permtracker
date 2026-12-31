@@ -51,7 +51,7 @@ describe("USCIS's posted time with ours beside it", () => {
     const r = await processingTimes({ form: "I-140" });
     const ours = r.ok ? (r.data.ours as { ourReceiptSample: { says: string[] }; peoplesOwnReports: { says: string[] } }) : null;
     expect(ours?.ourReceiptSample.says).toHaveLength(1);
-    expect(ours?.peoplesOwnReports.says[0]).toBe("I-140 without premium: half within 230 days, the middle half between 180 and 300 (200 people, the last 365 days).");
+    expect(ours?.peoplesOwnReports.says[0]).toBe("I-140 without premium over the last 365 days: Half of the 200 people who finished waited 230 days or less, typically 180 to 300 days.");
     const one = await processingTimes({ form: "I-140", office: "SCD" });
     expect(one.ok && "ours" in one.data).toBe(false);
     // The premium clock comes with its unit: a model left to its memory called business days calendar days.
@@ -112,7 +112,7 @@ describe("figures that come with an answer so none is made up", () => {
     reads.readStepTimes.mockResolvedValue(ok({ watchingDays: 35, steps: [{ ...step, to: "bio", toLabel: "Biometrics", medianDays: 12 }, step] }));
     reads.readTimelines.mockResolvedValue(ok({ steps: [{ id: "i485-bio", label: "I-485 filed to biometrics", cases: 797, medianDays: 31, p25Days: 25, p75Days: 48, windowDays: 365, allTime: false }] }));
     const [found] = (await stepTimesNamed("what happens after biometrics on an I-485"))!;
-    expect(JSON.stringify(found)).toContain("half within 31 days");
+    expect(JSON.stringify(found)).toContain("waited 31 days or less");
     // A step with no middle yet is left out, never given as a time.
     expect((found!.ourReceiptSample as { says: string[] }).says).toHaveLength(1);
     expect((await stepTimesNamed("when does the physical card come after approval"))!.map((f) => f.form)).toEqual(["I-485"]);

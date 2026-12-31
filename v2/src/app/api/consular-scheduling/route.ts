@@ -65,7 +65,7 @@ export async function GET(req: Request) {
 /** One reported span at the consulate, or null when it has no median (too few people, or none). */
 function span(summary: PlaceSummary, id: string) {
   const st = summary.steps.find((x) => x.id === id);
-  return st && st.median !== null ? { n: st.n, median: st.median, p25: st.p25, p75: st.p75, windowDays: st.windowDays } : null;
+  return st && st.median !== null ? { n: st.n, median: st.median, p25: st.p25, p75: st.p75, windowDays: st.windowDays, open: st.open } : null;
 }
 
 /** Documents accepted to the interview, and the interview to the visa, as people at this consulate reported them. */

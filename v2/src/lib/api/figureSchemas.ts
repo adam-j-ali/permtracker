@@ -1629,6 +1629,12 @@ const step = z
     medianDays: z.number().nullable().describe("The median days the step took."),
     p25Days: z.number().nullable().describe("A quarter of cases took this many days or fewer."),
     p75Days: z.number().nullable().describe("Three quarters took this many days or fewer."),
+    stillWaiting: z.number().int().nullable().describe("People who began the step and report no end, so the days leave them out. Null under 5."),
+    stillWaitingLonger: z.number().int().nullable().describe("Of those, the ones already waiting longer than p75Days. Null under 5."),
+    finishedShare: z
+      .looseObject({ of: count("People who began the step 6 to 18 months ago."), done: count("How many of them report its end.") })
+      .nullable()
+      .describe("How many who began a while ago report finishing. Null under 10, or for a picked time frame."),
     averageDays: z.number().nullable().describe("The same cases' average days. A few very long waits pull it above the median."),
     nineInTenDays: z.number().nullable().describe("Nine in ten of the cases took this many days or fewer."),
     withinMonths: z
@@ -1753,6 +1759,7 @@ export const TimelinesSchema = z
             windowDays: z.number().int().nullable().describe("The days the figure covers, 183 or 365. Null under five cases."),
             medianDays: z.number().nullable().describe("The middle wait in days. Null under five cases."),
             nineInTenDays: z.number().nullable().describe("Nine in ten took this many days or fewer. Null under five cases."),
+            stillWaiting: z.number().int().nullable().describe("People who began the step here and report no end. Null under five."),
           })
           .describe("One step at one place."),
       )

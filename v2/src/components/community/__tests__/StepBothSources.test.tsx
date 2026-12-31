@@ -108,9 +108,9 @@ describe("StepBothSources", () => {
     expect(root.querySelector('a[href="/uscis-processing-times/i-140"]')?.textContent).toBe("The I-140: the agency's figures");
     // People's: the count, the window, whose record, the median, the middle half, the move and the 6 months before.
     expect(text).toContain("79 cases finished in the last 6 months, self-reported.");
-    expect(text).toContain("Median 64 days, the middle half 41 to 97 days.");
+    expect(text).toContain("waited 64 days or less, typically 41 to 97 days.");
     expect(text).toContain("7 days slower than the 6 months before (57 days, 98 cases).");
-    expect(text).toContain("Median 40 days, the middle half 28 to 50 days.");
+    expect(text).toContain("waited 40 days or less, typically 28 to 50 days.");
     expect(text).toContain("11 days slower than the 6 months before (29 days, 2,646 cases).");
     // Each month's median and count, a thin month named as one.
     expect(text).toContain("Sep 2026: 60 days, 11 cases");
@@ -137,7 +137,7 @@ describe("StepBothSources", () => {
       "79 cases", "64 days", "7 days slower", "I-485 filed to biometrics", "1,219 cases", "40 days", "11 days slower"]) {
       expect(seen).toContain(s);
     }
-    expect(seen).not.toContain("the middle half 41 to 97");
+    expect(seen).not.toContain("typically 41 to 97");
     expect(seen).not.toContain(I140.note);
     expect(seen).not.toContain("Sep 2026");
     // Every fold starts shut, and the picture carries no words of its own to a screen reader.

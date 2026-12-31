@@ -733,7 +733,7 @@ function postedUsual(step: "i485" | "ead", figures: StepFiguresPayload | null, c
   }
   const r = set.community;
   if (r && r.p25 !== null && r.p75 !== null) {
-    return { kind: "range", low: r.p25, high: r.p75, of: `that the middle half of the ${formatInt(r.n)} cases people reported in ${windowText(r.windowDays)} took` };
+    return { kind: "range", low: r.p25, high: r.p75, of: `that the ${formatInt(r.n)} cases people reported in ${windowText(r.windowDays)} typically took` };
   }
   return null;
 }

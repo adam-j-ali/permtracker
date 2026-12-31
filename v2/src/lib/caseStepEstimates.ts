@@ -34,6 +34,7 @@ import { estimateN400Line, yearSpeed } from "@/lib/n400Line";
 import { countryMonths, officeQuarters, type N400Counts } from "@/lib/n400Offices";
 import { halfRange, nearlyAllDecided, savedCaseWords } from "@/lib/n400Words";
 import { readerToday } from "@/lib/readerToday";
+import { typicalWords, waitSentences, type WaitFigure } from "@/lib/stepTimes";
 import { averageWords, shareBeyond, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
@@ -86,6 +87,9 @@ export interface ReportedStep {
   bins?: ReportedBins | null;
   /** How many of them had it within each number of months: [months, people]; absent before Dec 22 2026. */
   within?: readonly (readonly [number, number])[] | null;
+  /** Who isn't in the figure (StepFigure.open and openLonger); absent under 5. */
+  open?: number | null;
+  openLonger?: number | null;
 }
 
 export interface StepFigureSet {
@@ -1257,12 +1261,18 @@ export function stepEstimates(step: EstimateStep, payload: StepFiguresPayload, c
       kind: "community",
       label: KIND_LABELS.community,
       value: `${formatInt(r.median)} days`,
-      note: `How long the cases people reported took ${words.reported}: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${withinWords(r) ? ` ${withinWords(r)}` : ""}${yours}`,
+      note: `How long the cases people reported took ${words.reported}: ${typicalWords(r.p25, r.p75)}${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${waitingSentence(r)}${withinWords(r) ? ` ${withinWords(r)}` : ""}${yours}`,
     });
   }
 
   return out;
 }
+
+/** Who isn't in the figure, as a sentence after it; nothing where too few are waiting to count. */
+const waitingSentence = (r: WaitFigure): string => {
+  const said = waitSentences(r).waiting;
+  return said ? ` ${said}` : "";
+};
 
 /**
  * What a pending step adds beside its posted time: the share approved of the cases USCIS received in the case's own
@@ -1300,6 +1310,6 @@ export function biometricsEstimate(figures: StepFiguresPayload, c: EstimateCaseD
     kind: "community",
     label: KIND_LABELS.community,
     value: `${formatInt(r.median)} days`,
-    note: `How long the cases people reported took from the I-485's filing to the biometrics appointment: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}, as of ${shown(r.asOf)}.${yours}`,
+    note: `How long the cases people reported took from the I-485's filing to the biometrics appointment: ${typicalWords(r.p25, r.p75)}${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}, as of ${shown(r.asOf)}.${waitingSentence(r)}${yours}`,
   };
 }

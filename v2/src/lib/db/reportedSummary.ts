@@ -171,8 +171,8 @@ export const PLACE = /^(?:(?:office|center):[A-Z]{3}|post:[a-z0-9-]{2,40})$/;
 async function placeDays(place: string): Promise<Record<string, StepDays> | null> {
   const body = await read(`placedays:${place}`);
   if (!body) return null;
-  const d = JSON.parse(body) as { today: string; from: string; steps: Record<string, [number, number][]> };
-  return Object.fromEntries(Object.entries(d.steps).map(([id, rows]) => [id, { today: d.today, from: d.from, rows }]));
+  const d = JSON.parse(body) as { today: string; from: string; steps: Record<string, [number, number][]>; open?: Record<string, number[]> };
+  return Object.fromEntries(Object.entries(d.steps).map(([id, rows]) => [id, { today: d.today, from: d.from, rows, open: d.open?.[id] }]));
 }
 
 /** Each step's figure at one place over a picked time frame; null where no cases are stored. */

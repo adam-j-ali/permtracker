@@ -735,8 +735,11 @@ def main() -> int:
                 rows = [{"id": f"{step}{i}", "updatedAt": 1766700000000,
                          "facts": {"basis": kind, filed_as[kind]: f"2026-01-{i + 1:02d}", **facts(f"{i + 1:02d}")}} for i in range(n)]
                 cases, _ = b.build_cases({"sheets": plain, "app": rows})
-                got = json.loads(b.summary_rows(cases, today, None, None, None, None)["all"])["side"]
-                changed = {f["id"]: f["median"] for f in got if f not in json.loads(before["all"])["side"]}
+                # The count of who's still waiting moves with anyone who filed, so only the figure over the finished is compared.
+                figure = lambda f: {k: v for k, v in f.items() if k not in ("open", "openLonger", "doneShare")}  # noqa: E731
+                got = [figure(f) for f in json.loads(b.summary_rows(cases, today, None, None, None, None)["all"])["side"]]
+                was = [figure(f) for f in json.loads(before["all"])["side"]]
+                changed = {f["id"]: f["median"] for f in got if f not in was}
                 check(changed == ({step: days} if n == 5 else {}), f"{n} saved {kind} cases move {step} alone, once there are five: {changed}")
     # Whichever group the case it came from is in, and a reader's own time frame reads the same cases.
     held = [{"id": f"p{i}", "category": "Family", "i751_filed": f"2025-01-{i + 1:02d}", "i751_approved": f"2026-09-{i + 1:02d}"} for i in range(5)]

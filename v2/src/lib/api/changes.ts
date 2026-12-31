@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.48.0",
+    date: "2026-12-31",
+    changes: [
+      "/timelines: each step's figure now says who it leaves out. stillWaiting counts the people who began the step and report no end, stillWaitingLonger those already past p75Days, and finishedShare how many who began 6 to 18 months ago report finishing.",
+      "/timelines?view=places rows carry stillWaiting.",
+    ],
+  },
+  {
     version: "1.47.0",
     date: "2026-12-31",
     changes: [

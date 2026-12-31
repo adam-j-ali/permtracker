@@ -20,6 +20,8 @@ import { daysScaleTop } from "@/lib/greenCard/pictures";
 import { STAGE_GROUPS, waitingLine } from "@/lib/stepStages";
 import { shortMonthName } from "@/lib/dolFormat";
 import { countWords } from "@convex/lib/format";
+import { StillWaiting } from "@/components/community/StillWaiting";
+import { stillWaitingShort, typicalWords, waitSentences } from "@/lib/stepTimes";
 
 /** A list's page on a phone, where `pages` asks for one. */
 const PHONE_STEPS = 5;
@@ -199,6 +201,7 @@ function StepRow({
   // wait isn't everyone's (lib_reported_summary.most_at).
   const most = s.mostAt ? { ...s.mostAt, name: placeName(s.mostAt.post) } : null;
   const average = averageWords(s);
+  const stillWaiting = stillWaitingShort(s.open);
   const fold = useRef<HTMLDetailsElement>(null);
   const [opened, setOpened] = useState(false);
   // Opened before the page's code arrived: no toggle was heard.
@@ -231,13 +234,14 @@ function StepRow({
             }
           />{" "}
           <span className={cn(BAR_LINE, "mt-2")}>
-            <WaitTrack days={s.median!} top={top} tip={`${s.label}\nHalf done within ${formatDays(s.median!)}\nMiddle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}\n${countWords(s.n, "case")}`} onTint />{" "}
+            <WaitTrack days={s.median!} top={top} tip={`${s.label}\nHalf done within ${formatDays(s.median!)}\n${typicalWords(s.p25!, s.p75!)}\n${countWords(s.n, "case")}`} onTint />{" "}
             <MonthBars months={s.months} />
           </span>{" "}
           {under.map((m) => (
             <MarkBar key={m.name} m={m} top={top} />
           ))}
           {average ? <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft max-sm:hidden sm:text-right">{average}</span> : null}{" "}
+          {stillWaiting ? <span className="mt-1.5 block pl-5 text-sm font-semibold tabular-nums">{stillWaiting}</span> : null}{" "}
           {most ? (
             <span className="mt-1.5 block pl-5 text-sm text-muted-foreground">
               {`${formatInt(most.n)} of these ${formatInt(s.n)} are at ${most.name}`}
@@ -259,7 +263,8 @@ function StepRow({
               .
             </p>
           ) : null}{" "}
-          <p>{`Median ${formatDays(s.median!)}, the middle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}.`}</p>{" "}
+          <p>{waitSentences(s).done}</p>{" "}
+          <StillWaiting s={s} />{" "}
           {withinWords(s) ? <p>{withinWords(s)}</p> : null}{" "}
           {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${formatDays(s.before!.median)}, ${countWords(s.before!.n, "case")}).`}</p> : null}{" "}
           {/* A figure shared by several rows is said once, over the list. */}

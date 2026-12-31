@@ -2,6 +2,7 @@ import { MONTH_ROWS, type SideFigure, type StepFigure, type StepMonth } from "@/
 import { LAST_MONTHS, parseTimeFrame, timeFrameDays, type LastMonths } from "@/lib/timeFrame";
 import { monthFromIndex, monthIndex, shiftMonth } from "@convex/lib/months";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
+import { formatInt } from "@convex/lib/format";
 
 /**
  * One reported step's figure over any time frame a reader picks. The hourly build works out the standing figures
@@ -56,9 +57,11 @@ export interface StepDays {
   today: string;
   from: string;
   rows: readonly (readonly [number, number])[];
+  /** The day each case with no end reported began, counted from `from`; absent before Dec 31 2026. */
+  open?: readonly number[];
 }
 
-export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p75" | "mean" | "p90" | "within"> {
+export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p75" | "mean" | "p90" | "within" | "open" | "openLonger"> {
   /** The day the cases were last counted. */
   asOf: string;
   /** The first and last day the frame covers. */
@@ -74,7 +77,7 @@ export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p7
 export const STEPS_AT_ONCE = 40;
 
 /** One step at one place over a picked time frame: the count always, the days only over the floor. */
-export type PlaceFigure = Pick<StepFigure, "n" | "median"> & { p90?: number | null };
+export type PlaceFigure = Pick<StepFigure, "n" | "median" | "open"> & { p90?: number | null };
 
 /** What a picked frame needs to redraw a step: its words, never its figures. */
 export type StepRowName = Pick<StepFigure | SideFigure, "id" | "label" | "group" | "verified" | "note">;
@@ -86,6 +89,54 @@ export function parseStepDays(body: string | null): StepDays | null {
   const d = JSON.parse(body) as Partial<StepDays>;
   return typeof d.today === "string" && typeof d.from === "string" && Array.isArray(d.rows) ? (d as StepDays) : null;
 }
+
+/**
+ * Who isn't in a frame's figure, the build's still_waiting rule: began within the frame or the long wait before it, and
+ * report no end; `openLonger` of those have waited longer than `p75` as of the day the cases were counted.
+ */
+function stillWaiting(stored: StepDays, frame: { from: string; to: string }, p75: number | null): Pick<StepTimes, "open" | "openLonger"> {
+  if (!stored.open) return {};
+  const zero = dayNumber(stored.from);
+  const [lo, hi, today] = [dayNumber(frame.from) - zero - (p75 ?? 0), dayNumber(frame.to) - zero, dayNumber(stored.today) - zero];
+  const began = stored.open.filter((day) => day >= lo && day <= hi);
+  const said = (n: number) => (n >= STEP_FLOOR ? n : null);
+  return { open: said(began.length), openLonger: p75 === null ? null : said(began.filter((day) => today - day > p75).length) };
+}
+
+/** The range half of the finished cases fell in, in everyday words: "typically 71 to 140 days". */
+export function typicalWords(p25: number, p75: number): string {
+  return p25 === p75 ? `typically ${formatInt(p25)} days` : `typically ${formatInt(p25)} to ${formatInt(p75)} days`;
+}
+
+/** A reported step's figure as `waitSentences` reads it. */
+export type WaitFigure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "open" | "openLonger">;
+
+/**
+ * One reported step's figure in everyday sentences, the only words it's said in: `done` over the people who finished,
+ * `waiting` over the people who aren't in the figure. Either is null where the count is too small to say.
+ */
+export function waitSentences(s: WaitFigure): { done: string | null; waiting: string | null } {
+  const done =
+    s.median === null || s.p25 === null || s.p75 === null
+      ? null
+      : `Half of the ${formatInt(s.n)} people who finished waited ${formatInt(s.median)} days or less, ${typicalWords(s.p25, s.p75)}.`;
+  const waiting = !s.open
+    ? null
+    : [
+        `${formatInt(s.open)} more people are still waiting, or haven't posted that they finished.`,
+        s.openLonger && s.p75 !== null ? `${formatInt(s.openLonger)} of them have waited longer than ${formatInt(s.p75)} days.` : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
+  return { done, waiting };
+}
+
+/** The one line a long list keeps for the people who aren't in a figure; null under the floor. */
+export const stillWaitingShort = (open: number | null | undefined): string | null => (open ? `${formatInt(open)} still waiting` : null);
+
+/** Why a wait past the range is no sign of trouble, under "How sure is this?". */
+export const HOW_SURE =
+  "People post these dates themselves and nobody checks them. Some never come back to say they finished, and some can't be approved until a visa number is available. So waiting longer than the range is common and doesn't mean something's wrong.";
 
 /** Each mark's most days, the build's WITHIN: a calendar month runs 28 to 31 days, so a case at the line is inside. */
 const WITHIN = [[1, 31], [2, 62], [3, 92], [6, 184], [12, 366]] as const;
@@ -184,8 +235,10 @@ export function stepTimes(stored: StepDays, frame: { from: string; to: string },
   const zero = dayNumber(stored.from);
   const [lo, hi] = [dayNumber(frame.from) - zero, dayNumber(frame.to) - zero];
   const at = ([end, took]: readonly [number, number]) => (by === "finished" ? end : end - took);
+  const figure = figureOver(stored.rows.filter((r) => at(r) >= lo && at(r) <= hi).map(([, took]) => took));
   return {
-    ...figureOver(stored.rows.filter((r) => at(r) >= lo && at(r) <= hi).map(([, took]) => took)),
+    ...figure,
+    ...stillWaiting(stored, frame, figure.p75),
     asOf: stored.today,
     from: frame.from,
     to: frame.to,

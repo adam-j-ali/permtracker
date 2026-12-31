@@ -841,6 +841,38 @@ def main() -> int:
     check(len(steps) == 3 and not any(rs.spans(said, d) for d in steps), "a renewal's card is no first permit's wait")
     check(all(rs.spans([dict(renewed, h4_ead_route="alone")], d) for d in steps if d["id"] != "h4-ead-together"),
           "a case that says no renewal still counts")
+    # Who isn't in a figure: the people who began the step and report no end, and those already past its long wait.
+    gc = step("office-gc")
+    moved = lambda ago_, **kw: {"category": "EB-2", "transfer": ago(ago_), **kw}  # noqa: E731
+    done = [moved(200 + k, i485_decided=ago(200 + k - 100), i485_decision="approved") for k in range(12)]
+    waiting_ = [moved(40) for _ in range(6)] + [moved(300) for _ in range(7)]
+    over = [moved(2000)]                                       # beyond the window and the long wait together
+    ended = [moved(300, i485_decision="denied"), moved(300, i485_decision="withdrawn"), moved(300, i140_decision="denied"),
+             moved(300, card=ago(10)), moved(300, i485_decision="approved"),
+             moved(300, category="Family")]
+    f = rs.step_figure(done + waiting_ + over + ended[:5], gc, TODAY)
+    check((f["n"], f["windowDays"], f["p75"]) == (12, rs.WIDE_DAYS, 100), "the figure over the finished is unchanged")
+    check((f["open"], f["openLonger"]) == (13, 7), f"open: no decision, no card, nothing later; longer: past 100 days ({f['open']}, {f['openLonger']})")
+    check(f["doneShare"] == {"of": 21, "done": 14}, f"6 to 18 months: the finished (a card or an approval says so) of those begun ({f['doneShare']})")
+    f = rs.step_figure(done + [moved(300) for _ in range(4)], gc, TODAY)
+    check(f["open"] is None and f["openLonger"] is None, "four still waiting are never a number")
+    check(rs.step_figure(done[:9] + [], gc, TODAY)["doneShare"] is None, "no share under ten starts")
+    # The long wait sets how far back a start counts, so a step longer than its window can still hold someone past it.
+    long = [moved(700 + k, i485_decided=ago(100), i485_decision="approved") for k in range(5)]
+    f = rs.step_figure(long + [moved(800) for _ in range(5)], gc, TODAY)
+    check(f["windowDays"] == rs.WIDE_DAYS and f["p75"] > rs.WIDE_DAYS and f["openLonger"] == 5, f"five past a long wait ({f['p75']}, {f['openLonger']})")
+    hidden = lambda n: [moved(40) for _ in range(n)]  # noqa: E731
+    check(rs.step_figure(done + hidden(5), gc, TODAY, hidden(9))["open"] == 10
+          and rs.step_figure(done + hidden(5), gc, TODAY, hidden(4))["open"] == 5, "unlisted people join by fives")
+    none = rs.step_figure([moved(40) for _ in range(5)], gc, TODAY)
+    check((none["median"], none["open"], none["openLonger"]) == (None, 5, None), "with no figure nobody is 'longer'")
+    check(rs.starts([{"i485_receipt": ago(400)}] * 9, step("i485-office"), TODAY) == [], "a move not everyone gets has nobody waiting on it")
+    prem = step("i140-regular")
+    check(len(rs.starts([{"category": "EB-2", "i140_receipt": ago(300)}], prem, TODAY)) == 1
+          and rs.starts([{"category": "EB-2", "i140_receipt": ago(20)}], prem, TODAY) == [], "an open petition older than premium allows is regular")
+    days = rs.step_days(rs.prepared(done + waiting_), TODAY)["days:employment:office-gc"]
+    check(len(days["open"]) == 13 and days["open"] == sorted(days["open"]), "the stored list carries the day each open one began")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
