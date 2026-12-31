@@ -259,6 +259,9 @@ function answerOf(body: Record<string, unknown>, counted: boolean): Record<strin
   };
 }
 
+/** The longest code EOIR gives a court, a judge or a country. */
+const CODE_LENGTH = 3;
+
 /** The address one ask makes, and whether its rows may be shown. */
 export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { list: string }): { params: URLSearchParams; refused: string[]; counted: boolean } {
   // "-employees" is how most searches write "highest first".
@@ -286,6 +289,11 @@ export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { lis
   refused.push(...unknownFilters(ask.list, typed));
   typed.set("programs", ask.list);
   if (ask.list === "courts") {
+    // A court, judge or country is asked for by name, and the search takes its own codes: words are sent as words ("~").
+    for (const dim of NAME_DIMS) {
+      const said = typed.get(dim);
+      if (said && said.length > CODE_LENGTH && !said.startsWith("~")) typed.set(dim, `~${said}`);
+    }
     if (sort) typed.set("court_sort", sort);
     if (ask.by) typed.set("group_by", ask.by);
     return view(ask.words && !ask.by ? "court-names" : "courts", typed);
@@ -298,6 +306,12 @@ export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { lis
 }
 
 const UNREAD = "The search couldn't be read just now.";
+
+/** Whether an answer found nothing: a list's total is a number, a record's holds `n`, the courts' holds `decisions`. */
+function foundNothing(total: unknown): boolean {
+  const n = total && typeof total === "object" ? ((total as { n?: unknown }).n ?? (total as { decisions?: unknown }).decisions) : total;
+  return n === 0;
+}
 
 type SearchRoute = (request: Request) => Promise<Response>;
 const NEWEST_KEPT_MS = 60 * 60_000;
@@ -358,6 +372,7 @@ export async function masterSearch(ask: MasterSearchInput, ip: string | null): P
     ...(newest ? { newestThisRecordHolds: newest } : {}),
     ...answer,
     ...(said.length ? { note: said.join(". ") } : {}),
+    ...(foundNothing(body.total) ? { suggestion: "Nothing here matches. Say the search found none for those exact filters, never that none exist, and name what may be spelled another way or past the newest day this record holds." } : {}),
     ...(counted && !ask.by && !ask.period && !ask.compare ? { rows: "The numbers themselves are on the page." } : {}),
   };
 }

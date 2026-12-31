@@ -38,6 +38,11 @@ describe("the assistant's search of every record", () => {
     expect(params.get("form")).toBe("I-140");
   });
 
+  it("asks for a court by its name, and by its code as it is", () => {
+    expect(addressFor({ list: "courts", filters: "court=miami" }).params.get("court")).toBe("~miami");
+    expect(addressFor({ list: "courts", filters: "court=MIA" }).params.get("court")).toBe("MIA");
+  });
+
   it("counts each search against the visitor's own address", async () => {
     await masterSearch({ list: "perm", filters: "state=TX" }, "203.0.113.7");
     expect(asked[0]!.headers.get("x-real-ip")).toBe("203.0.113.7");
@@ -48,6 +53,11 @@ describe("the assistant's search of every record", () => {
     expect(await masterSearch({ list: "iv-issued", filters: "place=Mumbai&month=2026-11" }, null)).toMatchObject({ newestThisRecordHolds: "2026-02" });
     // The second read is the record's own newest row, whatever the person filtered by.
     expect(asked[1]!.url).not.toContain("Mumbai");
+  });
+
+  it.each([0, { n: 0, sums: {} }, { decisions: 0 }])("never lets an empty answer read as none existing (%j)", async (total) => {
+    answer = { total, rows: [] };
+    expect(String((await masterSearch({ list: "perm", filters: "state=TX" }, null)).suggestion)).toContain("never that none exist");
   });
 
   it("stops at the 1,000th row", () => {
