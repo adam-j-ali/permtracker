@@ -170,7 +170,8 @@ describe("once the password is changed", () => {
   it("names what a new password doesn't turn off, each with its place in Settings, and waits for the person", async () => {
     server.read = left("keys", "calendars", "chat");
     await reset();
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Your password is changed" }));
+    // The heading takes the focus just after it shows.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Your password is changed" })).toHaveFocus());
     const links = screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
     expect(links).toEqual([
       ["API keys", "/settings?tab=api-keys"],
