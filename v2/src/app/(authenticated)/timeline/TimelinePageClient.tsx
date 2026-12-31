@@ -21,6 +21,7 @@ import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyScreen } from "@/components/ui/empty-screen";
+import { TimelineCollage } from "@/components/greenCard/PageCollages";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { TimelineGrid } from "@/components/timeline/TimelineGrid";
 import { caseDates, openingWindow } from "@/lib/timeline/fitWindow";
@@ -417,6 +418,7 @@ function CaseManagerTimeline() {
         ) : (
           <EmptyScreen
             picture="signpost"
+            preview={<TimelineCollage />}
             title={shared.length > 0 ? OWN_CASE_TOO : "No cases yet"}
             line="Add a case and its stages and dates appear here across time."
           >

@@ -1,5 +1,6 @@
 "use client";
 
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
 import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties } from "react";
 import { CalendarDotsIcon, CaretLeftIcon, CaretRightIcon, ChatCircleIcon, CheckCircleIcon, PaperPlaneTiltIcon as Send, PencilIcon, TagIcon, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react";
@@ -334,8 +335,8 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                   })}
                 </div>
               ) : visibleNotes.length === 0 ? (
-                <div className="detail-empty-state" style={{ padding: "32px 20px" }}>
-                  <ChatCircleIcon className="h-8 w-8 mx-auto mb-3 text-muted-foreground opacity-50" />
+                <div className="detail-empty-state text-center" style={{ padding: "32px 20px" }}>
+                  <BoldPicture name="books" framed className="mx-auto mb-3 w-28" />
                   <div className="detail-empty-state-title">No notes</div>
                   <div className="detail-empty-state-desc">Add a note below to get started.</div>
                 </div>

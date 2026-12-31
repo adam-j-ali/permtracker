@@ -15,7 +15,10 @@
 
 "use client";
 
+import Link from "next/link";
 import { parseISO } from "date-fns";
+import { CalendarPlusIcon } from "@phosphor-icons/react/ssr";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CaseStatus, GreenCardDates, ProgressStatus } from "@/lib/perm";
 import { extractMilestones, extractRangeBars, extractStepSpans } from "@/lib/timeline/milestones";
@@ -301,10 +304,22 @@ export function TimelineRow({
           // shows beside the names; "No dates in this range yet" ran off the
           // edge there.
           <div className="absolute inset-0 z-[25] flex items-center">
-            <span className="sticky left-[calc(var(--tl-label,120px)+12px)] ml-3 whitespace-nowrap border-2 border-dashed border-muted-foreground/50 bg-card px-2 py-0.5 text-sm text-muted-foreground">
-              {/* Below 360px wide the months beside the names are ~134px. */}
-              No dates<span className="hidden min-[360px]:inline"> in range</span>
-            </span>
+            {milestones.length === 0 && rangeBars.length === 0 ? (
+              // The case holds no date at all, so the row offers the way to add them.
+              <Link
+                href={`/cases/${caseData.id}/edit`}
+                onClick={(e) => e.stopPropagation()}
+                className={cn(buttonVariants({ size: "sm" }), "sticky left-[calc(var(--tl-label,120px)+12px)] ml-3 min-h-11 whitespace-nowrap")}
+              >
+                <CalendarPlusIcon weight="bold" aria-hidden="true" />
+                Add dates
+              </Link>
+            ) : (
+              <span className="sticky left-[calc(var(--tl-label,120px)+12px)] ml-3 whitespace-nowrap border-2 border-dashed border-muted-foreground/50 bg-card px-2 py-0.5 text-sm text-muted-foreground">
+                {/* Below 360px wide the months beside the names are ~134px. */}
+                No dates<span className="hidden min-[360px]:inline"> in range</span>
+              </span>
+            )}
           </div>
         )}
 

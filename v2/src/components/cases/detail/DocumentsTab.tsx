@@ -1,5 +1,6 @@
 "use client";
 
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { ArrowsOutIcon, CaretLeftIcon, CaretRightIcon, CircleNotchIcon, DownloadIcon, FileTextIcon, FileXlsIcon, FolderOpenIcon, ImageIcon as ImageIcon, TrashIcon as Trash2, UploadIcon, XIcon } from "@phosphor-icons/react";
 import { validateDocumentFile } from "@/lib/documents/validation";
@@ -592,10 +593,10 @@ export function DocumentsTab({
                 </div>
               ) : documents.length === 0 ? (
                 <div
-                  className="detail-empty-state"
+                  className="detail-empty-state text-center"
                   style={{ padding: "32px 20px" }}
                 >
-                  <FolderOpenIcon className="h-8 w-8 mx-auto mb-3 text-muted-foreground opacity-50" />
+                  <BoldPicture name="safe" framed className="mx-auto mb-3 w-28" />
                   <div className="detail-empty-state-title">No documents</div>
                   <div className="detail-empty-state-desc">
                     {onUpload
