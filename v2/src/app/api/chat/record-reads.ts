@@ -487,7 +487,8 @@ async function figuresFor({ form, visa, premium, thisMonth, time, family }: Figu
   if (premium) {
     const [clock, counts] = await Promise.all([readUscisPremium(null), form === "I-140" ? i140Figures() : null]);
     if (!clock.ok) return clock;
-    return counts?.ok ? { ...counts, data: { ...counts.data, premiumProcessing: clock.data } } : { ...clock, data: { ...clock.data, covers: PREMIUM_ALONE } };
+    const said = { clock: premiumWords(form ?? "I-140"), ...clock.data };
+    return counts?.ok ? { ...counts, data: { ...counts.data, premiumProcessing: said } } : { ...clock, data: { ...said, covers: PREMIUM_ALONE } };
   }
   if (thisMonth) {
     const month = await readUscisMonthSoFar(form ?? null);
@@ -648,7 +649,11 @@ function schedulingWords(cells: unknown): string[] | null {
 export async function consulates({ slug, interviewFor }: ConsulatesAsk): Promise<Read> {
   if (slug) {
     const one = await readConsulate(slug);
-    return one.ok ? { ...one, data: { ...one.data, scheduling: schedulingWords(one.data.scheduling) } } : one;
+    if (!one.ok) return one;
+    const pause = one.data.interviewPause as { status: string; scope: string; sinceAsSaid: string } | null | undefined;
+    const paused = pause?.status === "paused" ? [`Say this first: most immigrant visa interviews are paused ${pause.scope} since ${pause.sinceAsSaid}, with no end date given.`] : [];
+    const line = schedulingWords(one.data.scheduling);
+    return { ...one, data: { ...one.data, scheduling: line ? [...paused, ...line] : null } };
   }
   const kind = NEXT_INTERVIEWS.find((k) => k.id === interviewFor);
   if (!kind) return readConsulates();
