@@ -3,22 +3,14 @@
  * and whether they mean to replace what's saved. Only words decide here, so the assistant can't answer for them.
  */
 
-const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
-const WEEKDAYS = "mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?";
-const SAYS_A_DAY = new RegExp(
-  [
-    "\\b(?:today|tonight|yesterday|tomorrow|(?:just|right) now)\\b",
-    "\\bthis (?:morning|afternoon|evening)\\b",
-    "\\b(?:last|this|next) (?:night|week|month)\\b",
-    "\\b(?:days?|weeks?|months?) ago\\b",
-    `\\b(?:${MONTHS})\\.? ?\\d`,
-    `\\b\\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:${MONTHS})\\b`,
-    `\\b(?:${WEEKDAYS})\\b`,
-    "\\b\\d{1,2}(?:st|nd|rd|th)\\b",
-    "\\b\\d{1,4}[/.-]\\d{1,2}\\b",
-  ].join("|"),
-  "i",
-);
+const SAYS_A_DAY: readonly RegExp[] = [
+  /\b(?:today|tonight|yesterday|tomorrow|(?:just|right) now)\b/i,
+  /\bthis (?:morning|afternoon|evening)\b|\b(?:last|this|next) (?:night|week|month)\b|\b(?:days?|weeks?|months?) ago\b/i,
+  /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thu|thurs?|fri|sat|sun)\b/i,
+  /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.? ?\d/i,
+  /\b\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i,
+  /\b\d{1,2}(?:st|nd|rd|th)\b|\b\d{1,4}[/.-]\d{1,2}\b/i,
+];
 /** A bare yes answers a question that already named the day, or the change. */
 const SAYS_YES = /^\W*(?:y|yes|yeah|yea|yep|yup|correct|right|sure|ok|okay|exactly|please do|go ahead|do it)\b/i;
 const MEANS_TO_REPLACE =
@@ -26,7 +18,7 @@ const MEANS_TO_REPLACE =
 const MEANS_ONE_MORE = /\b(?:another|second|2nd|one more)\b/i;
 
 /** Whether the words give any day at all, or say yes to one that was asked about. */
-export const givesADay = (lately: string, newest: string): boolean => SAYS_A_DAY.test(lately) || SAYS_YES.test(newest);
+export const givesADay = (lately: string, newest: string): boolean => SAYS_A_DAY.some((says) => says.test(lately)) || SAYS_YES.test(newest);
 
 /** Whether the newest message means to put something in place of what's saved. */
 export const meansToReplace = (newest: string): boolean => MEANS_TO_REPLACE.test(newest) || SAYS_YES.test(newest);

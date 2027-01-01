@@ -410,7 +410,7 @@ type Snapshot = Awaited<ReturnType<typeof getProcessingTimes>>;
 function permHowLong(pt: Snapshot, waits: WaitTrend | null): string | null {
   const newest = waits?.months.at(-1);
   const month = newest && newest.p50 > 0 ? formatMonth(newest.m) : null;
-  const ours = month ? `The cases DOL decided in ${month} had waited ${(newest!.p50 / DAYS_A_MONTH).toFixed(1)} months or less from filing, half of them, by PERM Tracker's daily count.` : null;
+  const ours = month ? `Half of the cases DOL decided in ${month} had waited ${(newest!.p50 / DAYS_A_MONTH).toFixed(1)} months or less from filing, by PERM Tracker's daily count.` : null;
   const average = dolAverageLine(dolNow(pt));
   return [ours, average && `${average}.`].filter(Boolean).join(" ") || null;
 }

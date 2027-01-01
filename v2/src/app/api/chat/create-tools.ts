@@ -121,7 +121,7 @@ import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
 import { readUscisForm } from '@/lib/api/formReads';
-import { findCases, findGroups, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
+import { findCases, findGroups, readCase, readEstimate, readGroup, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
 import {
   readAccuracy,
@@ -145,7 +145,7 @@ import { executeWithCache, createCacheStats, type CacheableToolName } from '@/li
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
-import { accountUpdates, asTables, bulletin, citizenshipWaits, consulates, courts, forModel, processingTimes, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
+import { accountUpdates, asTables, bulletin, citizenshipWaits, consulates, courts, dolQueue, forModel, processingTimes, sponsorRecord, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { caseForAssistant } from '@convex/lib/caseForAssistant';
@@ -159,7 +159,6 @@ import {
 } from '@/lib/ai/tool-helpers';
 import { requiresConfirmation } from '@/lib/ai/tool-permissions';
 import { guideSections } from '@/lib/ai/guideSections';
-import { withDaysSaid } from '@/lib/ai/namedDays';
 import { checkRecruitment } from '@/lib/ai/recruitmentCheck';
 import { easternDay } from '@/lib/time';
 import { hashAction, prepareAction, runAction, type ActionTool, type Prepared } from '@/lib/ai/caseActions';
@@ -883,10 +882,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.dolQueue,
       inputSchema: DolQueueInputSchema,
       execute: async () =>
-        publicRecord(async () => {
-          const r = await readQueue();
-          return r.ok ? { ...r, data: withDaysSaid(r.data, Date.now()) } : r;
-        }),
+        publicRecord(() => dolQueue()),
     },
 
     visaBulletin: {
@@ -906,7 +902,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.sponsorProfile,
       inputSchema: SponsorProfileInputSchema,
       execute: async ({ kind, slug, time }: { kind: PermKind; slug: string; time?: string }) =>
-        publicRecord(() => (isGroupWord(kind) ? readGroup(kind, slug) : readEntity(SPONSOR_KIND[kind], slug, time))),
+        publicRecord(() => (isGroupWord(kind) ? readGroup(kind, slug) : sponsorRecord(SPONSOR_KIND[kind], slug, time))),
     },
 
     findSocCode: {

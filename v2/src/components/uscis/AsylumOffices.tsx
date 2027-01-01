@@ -3,8 +3,8 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
+import { asylumDecidedLine, type AsylumQuarter } from "@/lib/asylumDecided";
 import { ASYLUM_OFFICES, asylumOfficeLabel, SAN_ANTONIO_ALERT, SAN_ANTONIO_NOTE } from "@/lib/asylumOffices";
-import { formatInt, formatShare } from "@/lib/format";
 
 /** Read Dec 23 2026; USCIS last reviewed it Oct 27 2026. */
 const USCIS_ASYLUM_QUESTIONS_PAGE =
@@ -19,18 +19,13 @@ const USCIS_ASYLUM_OFFICES_PAGE =
  * with USCIS only, "denied" includes the ones sent to an immigration judge, and dismissals and other endings are in the
  * total alone.
  */
-export function AsylumOffices({ quarter, granted, refused, completed }: { quarter: string; granted: number; refused: number; completed: number }) {
-  const decided = granted + refused;
-  if (decided <= 0) return null;
-  const other = completed - decided;
+export function AsylumOffices(decided: AsylumQuarter) {
+  const line = asylumDecidedLine(decided);
+  if (!line) return null;
   return (
     <PageSection id="asylum-offices" title="How asylum offices decided">
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
-        <KeepWhole>
-          {`In ${quarter}, USCIS granted asylum in ${formatShare(granted / decided)} of the I-589s it decided: it granted ${formatInt(granted)}, and denied ${formatInt(refused)} or sent them to an immigration judge.${
-            other > 0 ? ` Another ${formatInt(other)} ended some other way, such as a dismissal, and aren't in that share.` : ""
-          }`}
-        </KeepWhole>
+        <KeepWhole>{line}</KeepWhole>
       </p>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
         USCIS counts a case sent to a judge as denied and doesn&apos;t publish the two apart. The judge holds a new hearing and makes a

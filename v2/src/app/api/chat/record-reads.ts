@@ -37,7 +37,13 @@ import {
   formName,
 } from "@/lib/api/figureReads";
 import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
-import { readBulletin, type ReadResult } from "@/lib/api/reads";
+import { readBulletin, readEntity, readEstimate, readQueue, type ReadResult } from "@/lib/api/reads";
+import { withDaysSaid } from "@/lib/ai/namedDays";
+import { asylumDecidedLine } from "@/lib/asylumDecided";
+import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
+import { getPwdLine } from "@/lib/db/pwdDayQueue";
+import { occupationSlugs } from "@/lib/db/reference";
+import { getUscisFormRows } from "@/lib/db/uscisQuarterly";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { formatDollars } from "@/lib/format";
 import { FAMILY_FORMS, FORM_STEPS } from "@/lib/formSteps";
@@ -46,11 +52,14 @@ import { lineStanding, readBulletinLine } from "@/lib/greenCard/lineStanding";
 import { yearsText, type LineCategory } from "@/lib/greenCardLine";
 import type { CaseBulletinLine } from "@/lib/perm";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
+import { CURRENT_PERIOD } from "@/lib/permEras";
 import { PREMIUM_LABELS } from "@/lib/reportedI140";
 import type { I140Summary } from "@/lib/reportedSummary";
 import { captureError } from "@/lib/sentry";
+import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
 import { isCenter, officeByCode, officeKey } from "@/lib/uscisOffices";
+import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { FEATURED, NEXT_INTERVIEWS, waitWords } from "@/lib/visaWaits";
 
 type Data = Record<string, unknown>;
@@ -99,6 +108,81 @@ export function forModel(data: unknown, page: string, operation = "chat"): { dat
   const lists = cuts.map((c) => `${c.path.replaceAll("[]", "")}: ${c.kept} of ${c.of}${c.newest ? ", the newest" : ""}`);
   const cut = lists.length ? `Some lists are cut here (${lists.join("; ")}). Say so if one is what they asked for, and link ${page}, which has them all.` : "";
   return { data: asTables(short), shortened: [slimmed, cut].filter(Boolean).join(" ") };
+}
+
+// ── DOL's two lines ──────────────────────────────────────────────────────────
+
+/** The newest filing months of wage requests sent: the ones a person still waiting filed in. */
+const PWD_MONTHS_SENT = 9;
+
+/**
+ * DOL's queue with the two questions it's asked most worked out. "How long for one filed today" was answered with what
+ * DOL's past decisions had waited, and a wage request filed in October with the month DOL's own page last printed.
+ */
+export async function dolQueue(now: number = Date.now()): Promise<Read> {
+  const [queue, estimate, line, requests] = await Promise.all([
+    readQueue(),
+    part(() => readEstimate({ filed: easternDay(now) })),
+    getPwdLine().catch(softFail("chat/dolQueue.getPwdLine", null)),
+    getPwdSummary().then(permScope).catch(softFail("chat/dolQueue.getPwdSummary", null)),
+  ]);
+  if (!queue.ok) return queue;
+  const data = withDaysSaid(queue.data, now);
+  const today = estimate?.data;
+  const months = requests?.byMonth.slice().sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, PWD_MONTHS_SENT);
+  return {
+    ...queue,
+    data: {
+      ...data,
+      perm: {
+        ...(data.perm as Data),
+        oneFiledToday:
+          today?.kind === "date"
+            ? {
+                likely: longDate(today.estimatedDate as string),
+                between: `${longDate(today.earliest as string)} and ${longDate(today.latest as string)}`,
+                casesAhead: today.pendingCasesAhead,
+                says: "PERM Tracker's estimate for a case filed today, the same for every employer. What past cases waited isn't the answer to that.",
+              }
+            : null,
+      },
+      prevailingWage: {
+        ...(data.prevailingWage as Data),
+        decidingNow: line ? { filedOn: longDate(line.day), asOf: line.asOf, source: "PERM Tracker's check of DOL's case status, newer than the months DOL prints" } : null,
+        byFilingMonth: months?.length ? months.map((m) => ({ filedIn: monthYear(m.month), filed: m.total, decided: m.decided, waiting: m.pending })) : null,
+      },
+    },
+  };
+}
+
+// ── An employer's, a law firm's or an occupation's PERM record ───────────────
+
+const SOC = /^(\d{2}-\d{4})/;
+
+/**
+ * The record with what its two headline figures count said beside them: a share read out as "of 55,720 published" was of
+ * the certified and denied alone. An occupation is found by its SOC code too, which is the name the other tools give it.
+ */
+export async function sponsorRecord(kind: Parameters<typeof readEntity>[0], slug: string, time?: string): Promise<Read> {
+  const soc = kind === "occupation" ? SOC.exec(slug)?.[1] : undefined;
+  const own = soc ? ((await occupationSlugs([soc])).get(soc) ?? slug) : slug;
+  const r = await readEntity(kind, own, time);
+  if (!r.ok) return r;
+  const { publishedCases, certified, denied, certifiedShare, medianDaysToDecision } = r.data as Record<string, number | null>;
+  if (publishedCases == null || certified == null || denied == null) return r;
+  const withdrawn = publishedCases - certified - denied;
+  return {
+    ...r,
+    data: {
+      ...r.data,
+      says: [
+        certifiedShare === null || certifiedShare === undefined
+          ? null
+          : `${formatShareOf(certifiedShare, 1)} of the ${formatInt(certified + denied)} cases certified or denied ${CURRENT_PERIOD} were certified${withdrawn > 0 ? `; ${formatInt(withdrawn)} more were withdrawn and aren't in that share` : ""}.`,
+        medianDaysToDecision == null ? null : `Half of the cases decided ${CURRENT_PERIOD} took ${formatInt(medianDaysToDecision)} days or less from filing to decision.`,
+      ].filter(Boolean),
+    },
+  };
 }
 
 // ── How long a form takes: USCIS's time and ours ─────────────────────────────
@@ -286,9 +370,20 @@ async function figuresFor({ form, visa, premium, thisMonth, time, family }: Figu
   }
   if (form === "I-129") return readUscisRfeRates(visa ?? null);
   if (form === "I-130") return readUscisI130();
-  if (form === "I-589") return readUscisAsylum();
+  if (form === "I-589") return asylumFiguresNow();
   if (form === "I-485") return readUscisI485();
   return i140Figures();
+}
+
+/** The asylum offices' figures, opening with the newest quarter for every office together: by office they stop in 2024. */
+async function asylumFiguresNow(): Promise<Read> {
+  const [offices, rows] = await Promise.all([readUscisAsylum(), getUscisFormRows("I-589").catch(softFail("chat/asylum.getUscisFormRows", null))]);
+  if (!offices.ok) return offices;
+  const last = (rows ?? []).reduce((n, r) => Math.max(n, r.fy * 4 + r.quarter), 0);
+  const newest = (rows ?? []).filter((r) => r.fy * 4 + r.quarter === last);
+  const sum = (key: "approved" | "denied" | "completed") => newest.reduce((n, r) => n + (r[key] ?? 0), 0);
+  const line = newest[0] ? asylumDecidedLine({ quarter: quarterLabel(newest[0].fy, newest[0].quarter), granted: sum("approved"), refused: sum("denied"), completed: sum("completed") }) : null;
+  return { ...offices, data: { everyOfficeTogetherNow: line, ...offices.data } };
 }
 
 type Quarter = { subtypes?: { approved: number | null; denied: number | null }[] };
@@ -298,13 +393,14 @@ async function i140Figures(): Promise<Read> {
   const [counts, people] = await Promise.all([readUscisI140(), part(() => readTimelines({}))]);
   if (!counts.ok) return counts;
   const quarter = counts.data.quarter as Quarter | null | undefined;
+  const all = (key: "approved" | "denied") => (quarter?.subtypes ?? []).reduce((n, s) => n + (s[key] ?? 0), 0);
   const denied = (s: { approved: number | null; denied: number | null }) => ({ ...s, deniedShare: s.approved === null || s.denied === null ? null : deniedShareOfDecisions(s.approved, s.denied) });
   const asked = ((people?.data.i140 ?? []) as I140Summary[]).filter((g) => g.rfeShare !== null && g.rfeOf);
   return {
     ...counts,
     data: {
       ...counts.data,
-      ...(quarter?.subtypes ? { quarter: { ...quarter, subtypes: quarter.subtypes.map(denied) } } : {}),
+      ...(quarter?.subtypes ? { quarter: { ...quarter, allCategories: denied({ approved: all("approved"), denied: all("denied") }), subtypes: quarter.subtypes.map(denied) } } : {}),
       evidenceRequests: {
         says: asked.length
           ? asked.map((g) => `${g.category}, ${PREMIUM_LABELS[g.premium].toLowerCase()}: ${formatShareOf(g.rfeShare!, 1)} of the ${formatInt(g.rfeOf!)} people's cases decided in ${g.windowDays} days got an RFE or a notice of intent to deny.`)
