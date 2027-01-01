@@ -575,7 +575,7 @@ describe("the warning sits above the figures on every entity page", () => {
     const src = readFileSync(join(process.cwd(), rel), "utf8");
     const band = src.indexOf("<ReliabilityBand");
     // Three figures on every entity page since Nov 23 2026; the count is in the label, so each count is named.
-    const grid = src.search(/<section[^>]*aria-label="Its record in (?:three|four|five) figures"/);
+    const grid = src.search(/<section[^>]*aria-label="The record in (?:three|four|five) figures"/);
     // Both must be found, or the test passes by failing to see its subject.
     expect(band).toBeGreaterThan(-1);
     expect(grid).toBeGreaterThan(-1);
