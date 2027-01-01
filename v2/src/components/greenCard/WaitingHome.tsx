@@ -166,6 +166,7 @@ export function WaitingHome(): ReactNode {
     .map((l) => (l.key === String(answerKey) ? { ...l, answer: <div className="empty:hidden" onClickCapture={home.track}>{home.answer}</div> } : l))
     .sort((a, b) => Number(!!b.answer) - Number(!!a.answer));
   const empty = lanes.length === 0 && unknown.length === 0;
+  const asked = (c: CaseRow) => <HomeGoalCard key={c._id} caseId={c._id as Id<"cases">} role={c.householdRole} />;
   return (
     <div className="space-y-12">
       {/* The title sits with the map it heads, closer than the blocks after it. */}
@@ -186,11 +187,11 @@ export function WaitingHome(): ReactNode {
         ) : null}{" "}
         <div className="empty:hidden" onClickCapture={home.track}>{home.today}</div>{" "}
         <NewUpdates cases={rows as never} />{" "}
-        {unknown.map((c) => (
-          <HomeGoalCard key={c._id} caseId={c._id as Id<"cases">} role={c.householdRole} />
-        ))}{" "}
+        {unknown.filter((c) => !c.householdRole).map(asked)}{" "}
         {/* The road first: with one case it's almost surely theirs, and the question under it changes nothing they see. */}
         <JourneyMap lanes={drawnLanes} today={today} />{" "}
+        {/* A spouse's or child's case asks after the person's own road, never above it. */}
+        {unknown.filter((c) => !!c.householdRole).map(asked)}{" "}
         <RoadAsk cases={rows as never} />
       </div>{" "}
       {datesFirst ? yourDates : null}{" "}

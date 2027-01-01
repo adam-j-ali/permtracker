@@ -99,7 +99,7 @@ export function GoalPicker({
     <div className={className}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {first.map((c) => (
-          <GoalChoice key={c.goal} goal={c.goal} label={c.label} on={picked === c.goal} saving={saving} onPick={pick} />
+          <GoalChoice key={c.goal} goal={c.goal} label={family ? c.label.replace("on my own", "on their own") : c.label} on={picked === c.goal} saving={saving} onPick={pick} />
         ))}
         {others.length > 0 && !showOthers ? (
           <button
@@ -126,7 +126,7 @@ export function GoalPicker({
       {others.length > 0 && showOthers ? (
         <div id={othersId} ref={othersRef} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
           {others.map((c) => (
-            <GoalChoice key={c.goal} goal={c.goal} label={c.label} on={picked === c.goal} saving={saving} onPick={pick} />
+            <GoalChoice key={c.goal} goal={c.goal} label={family ? c.label.replace("on my own", "on their own") : c.label} on={picked === c.goal} saving={saving} onPick={pick} />
           ))}
         </div>
       ) : (
