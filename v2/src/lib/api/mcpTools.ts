@@ -95,7 +95,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_case",
     title: "Get a case by its number",
     description:
-      `${W.getCase} caseNumber for one, caseNumbers for several. A pending PERM case adds its queue place. USCIS receipt numbers aren't DOL case numbers and aren't here.`,
+      `${W.getCase} caseNumber for one, caseNumbers for several. A pending PERM case adds its queue place. USCIS receipt numbers aren't here.`,
     ops: { getCase: {}, getCases: {} },
     pick: (a) => (a.caseNumbers ? "getCases" : "getCase"),
     words: { caseNumbers: `Up to ${CASE_BATCH_MAX}, comma-separated. Each counts as a call.` },
@@ -294,7 +294,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_timelines",
     title: "Get the timelines people reported",
     description:
-      `${W.getTimelines} view places: by office, center and consulate. ${W.selfReported} USCIS's own posted times aren't here.`,
+      `${W.getTimelines} view places: by office, center and consulate. USCIS's own posted times aren't here.`,
     ops: { getTimelines: {} },
     words: {
       office: "A USCIS office's three-letter code.",
