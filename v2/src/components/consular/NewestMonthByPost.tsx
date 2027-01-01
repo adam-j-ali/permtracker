@@ -40,7 +40,7 @@ export function NewestMonthByPost({ posts, byMonth, className }: { posts: readon
         {`${formatInt(rows.length)} consulates issued ${formatInt(sum("all"))} immigrant visas, ${formatInt(sum("employment"))} of them employment-based.`}
       </p>{" "}
       <PagedTable
-        className="mt-4 max-w-3xl"
+        className="mt-4"
         label={`Immigrant visas each consulate issued in ${month}`}
         noun="consulates"
         sortParam="newest"

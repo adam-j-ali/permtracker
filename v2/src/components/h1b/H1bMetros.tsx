@@ -42,7 +42,7 @@ export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })
       </p>{" "}
       <PagedTable
         label={`Top metro areas by certified LCAs, FY${shown.fy}`}
-        className="mt-4 max-w-3xl"
+        className="mt-4"
         tableClassName="w-full border-collapse text-left text-base"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"
         noun="metro areas"

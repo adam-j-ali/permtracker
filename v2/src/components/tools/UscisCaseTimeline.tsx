@@ -384,7 +384,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           pageMonth={filedMonth}
           source="uscis-case-inquiry"
           intro={`Want one email when USCIS reaches ${monthYear(filedMonth)}? It comes when at least half the ${form}s filed that month that we check are decided.`}
-          className="max-w-3xl border-2 border-border bg-card p-5"
+          className="border-2 border-border bg-card p-5"
         />
       ) : extras.postedFollows.includes(form) ? (
         <PostedFollowForm key={form} form={form} source="uscis-case-inquiry" className="border-2 border-border bg-card p-5" />

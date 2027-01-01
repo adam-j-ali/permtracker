@@ -135,7 +135,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
               text: formatShareOf(s.approved, s.waiting),
               tone: "green" as const,
             }))}
-            className="mt-4 max-w-3xl"
+            className="mt-4"
           />
         </section>
       ) : null}

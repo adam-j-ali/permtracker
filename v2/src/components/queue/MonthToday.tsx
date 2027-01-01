@@ -24,8 +24,9 @@ export function MonthToday({ reading, month, label, now, reached = true }: {
   ];
   if (cells.length === 0 || (!reached && cells.every((c) => c.o.decided === 0))) return null;
   return (
-    <section aria-label={`Cases filed in ${label} that DOL decided ${quiet ? "on its last working day" : "today"}`} className="mt-6">
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+    <section aria-label={`Cases filed in ${label} that DOL decided ${quiet ? "on its last working day" : "today"}`} className="max-lg:mt-6">
+      {/* One under the other beside the month's ring on a wide screen, side by side under it on a tablet. */}
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:gap-6 [&>*]:min-w-0">
         {cells.map((c) => (
           <Fragment key={c.key}>
             {" "}

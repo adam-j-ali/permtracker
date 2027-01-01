@@ -87,7 +87,7 @@ export function StartYears({
       ) : null}{" "}
       <PagedTable
         label={HEADING}
-        className="mt-4 max-w-2xl"
+        className="mt-4"
         caption={<caption className="sr-only">{HEADING}</caption>}
         tableClassName="w-full table-fixed border-collapse text-left tabular-nums"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"

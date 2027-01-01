@@ -51,7 +51,7 @@ export function InterviewPostPicker({
         {keepWhole(words.intro)}
       </p>{" "}
       <form
-        className="mt-4 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-end"
+        className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
         onSubmit={(e) => {
           e.preventDefault();
           if (slug) pushWithProgress(router, `/consular-posts/${slug}#${words.section}`);

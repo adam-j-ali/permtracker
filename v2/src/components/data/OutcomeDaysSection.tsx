@@ -23,7 +23,7 @@ export function OutcomeDaysSection({ rows }: { rows: OutcomeDays[] }) {
       <h2 className={SECTION_TITLE}>How long those answers took</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">{`Half of the ${says.join(", and half of the ")}.`}</p>{" "}
       <WaitBars
-        className="mt-5 max-w-3xl"
+        className="mt-5"
         label="Days from filing to the answer"
         rows={rows.map((r) => ({
           key: r.status,

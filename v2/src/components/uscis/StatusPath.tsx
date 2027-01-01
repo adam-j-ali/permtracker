@@ -26,7 +26,7 @@ export function StatusPath({
 }) {
   if (steps.length < 2) return null;
   return (
-    <ol aria-label={label} className="mt-5 grid max-w-2xl grid-cols-1">
+    <ol aria-label={label} className="mt-5 grid grid-cols-1">
       {steps.map((s, i) => {
         const tint = SAMPLE_GROUP_TINT[groupOf(s.status) ?? "other"] ?? "flat";
         const href = hrefOf?.(s.status);

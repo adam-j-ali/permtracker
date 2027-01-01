@@ -16,7 +16,7 @@ export function RelatedEmployers({ related, className }: { related: Related | nu
       </p>{" "}
       <LinkRows
         names
-        className="mt-3 max-w-2xl"
+        className="mt-3"
         rows={related.employers.map((e) => ({ href: entityHref("employer", e.slug), title: e.name, note: relatedCount(e) }))}
       />
     </div>

@@ -217,7 +217,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               // Opened days back with no reason given, the page reads as out of date.
               <p className="mt-2 max-w-2xl text-base">The newest workday that&apos;s fully counted. Later days are still filling in.</p>
             ) : null}{" "}
-            <ul className="mt-3 grid max-w-3xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 [&>*]:min-w-0">
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 [&>*]:min-w-0">
               {TILES.map((t, i) => {
                 const n = got.counts.group[t.group] ?? 0;
                 const picked = ask.group === t.group;

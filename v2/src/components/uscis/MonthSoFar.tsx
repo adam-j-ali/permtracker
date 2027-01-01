@@ -42,7 +42,7 @@ export function MonthAnswer({ pace, official, children }: { pace: MonthPace; off
       </div>{" "}
       {children}{" "}
       {facts.length > 0 ? (
-        <dl className="mt-5 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+        <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
           {facts.map((f) => (
             <div key={f.words} className="flex flex-col-reverse justify-end border-2 border-border bg-card p-4">
               <dt className="mt-1 text-base leading-snug text-soft">{f.words}</dt>{" "}

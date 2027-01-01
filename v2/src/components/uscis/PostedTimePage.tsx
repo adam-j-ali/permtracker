@@ -176,7 +176,7 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
   const oneOf = noun === "application" ? "an application" : "a petition";
   const slower = one ? slowerSaid(one) : null;
   const endedCharts = (
-    <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+    <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2">
       {ended.map((e) => (
         <OfficeHistory key={e.key} line={e.line} scaleMax={scaleMax} plural={e.plural} />
       ))}
@@ -288,7 +288,6 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
             </p>
           ) : (
             <FactRows
-              className="max-w-3xl"
               rows={askable.map((r) => ({
                 label: named(r.subject, r.line).name,
                 body: keepWhole(`You can ask about one received before ${day(r.line.last.requestDate!)}.`),
@@ -303,7 +302,7 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
         form={subject.posted.form}
         choices={several ? [...new Set(rows.map((r) => r.subject.posted.form))] : undefined}
         source={path.slice(1)}
-        className="mt-8 max-w-3xl border-2 border-border bg-card p-5"
+        className="mt-8 border-2 border-border bg-card p-5"
       />{" "}
 
       {afterHistory ? (
@@ -359,7 +358,7 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
           </>
         ) : null}
         <FactRows
-          className="mt-4 max-w-3xl"
+          className="mt-4"
           rows={[
             {
               label: "What it counts",

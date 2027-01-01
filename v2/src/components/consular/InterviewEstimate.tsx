@@ -89,7 +89,7 @@ export function InterviewEstimate({
           forms={[follow]}
           pageMonth={caseMonth}
           source="consular-post-page"
-          className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
+          className="mt-5 border-2 border-border bg-card p-5"
           words={{
             intro: `We'll email you once, when State's table shows NVC has reached your month for ${post}.`,
             pick: "Kind of case",

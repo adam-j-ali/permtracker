@@ -129,7 +129,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
             <KeepWhole>{`${formatInt(issued)} of ${formatInt(total)} ${issued === 1 ? "has" : "have"} a wage (${formatShareOf(issued, total)}).`}</KeepWhole>
           </p>{" "}
           <RingChart
-            className="mt-5 max-w-2xl"
+            className="mt-5"
             label={`PERM wage requests filed in ${label}, by how they stand`}
             shares
             parts={joinSmallest(parts.map(({ key, name, n, tone }) => ({ key, label: name, value: n, color: groundColor(tone) })), "statuses")}

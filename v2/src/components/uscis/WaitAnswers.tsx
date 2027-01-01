@@ -15,7 +15,7 @@ export function WaitAnswers({ form }: { form: string }) {
   const section = waitSection(form);
   return (
     <PageSection id="waits" title={section.title} lede={section.lede} foldOnPhone foldOnWide foldLine={`${answers.length === 1 ? "One question" : `${answers.length} questions`}, answered from USCIS's own pages.`}>
-      <ul className="grid max-w-3xl grid-cols-1 gap-4">
+      <ul className="grid grid-cols-1 gap-4">
         {answers.map((a) => {
           const source = WAIT_SOURCES[a.source];
           return (

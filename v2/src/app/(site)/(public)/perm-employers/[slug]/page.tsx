@@ -1694,7 +1694,7 @@ export default async function EmployerPage({
         extra={{ href: "#follow", label: "Follow this employer by email" }}
         source="employer-page-end"
         label="Check your case, at the end of the page"
-        className="mt-16 max-w-2xl"
+        className="mt-16"
       />
     </div>
     </>

@@ -47,7 +47,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
             </p>
           ) : null}{" "}
           <ColumnChart
-            className="mt-4 max-w-3xl"
+            className="mt-4"
             label="USCIS's net backlog at each quarter's end, every form"
             unit="Cases"
             first={`FY${picked[0]!.fy} Q${picked[0]!.quarter}`}

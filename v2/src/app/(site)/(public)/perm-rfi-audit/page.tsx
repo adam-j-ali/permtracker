@@ -742,7 +742,7 @@ function Limits({
   auditAsOf: string | null;
 }) {
   return (
-    <ul className="grid max-w-3xl gap-4">
+    <ul className="grid gap-4">
       <Limit head="Whether your case will get an RFI">
         Nothing on this page is a probability for an individual case. The rates
         here describe named groups with their sizes shown, and belonging to a

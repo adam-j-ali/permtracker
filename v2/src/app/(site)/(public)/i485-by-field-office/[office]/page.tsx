@@ -853,7 +853,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               form="N-400"
               office={{ code: office.code, name: office.name }}
               source="n400-field-office-page"
-              className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
+              className="mt-5 border-2 border-border bg-card p-5"
             />
           </OfficeGroupPanel>
         ) : null}{" "}
@@ -976,7 +976,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                     form="I-485"
                     office={{ code: office.code, name: office.name }}
                     source="i485-field-office-page"
-                    className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
+                    className="mt-5 border-2 border-border bg-card p-5"
                   />
                 </>,
               )}

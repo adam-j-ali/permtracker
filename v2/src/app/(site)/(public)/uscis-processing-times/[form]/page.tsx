@@ -917,7 +917,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <KeepWhole>{`How long the ${filed.form}s approved each month had waited`}</KeepWhole>
           </h3>{" "}
           <ColumnChartClient
-            className="mt-4 max-w-3xl"
+            className="mt-4"
             label={`Days half the ${filed.form}s approved each month had waited`}
             unit="days"
             first={waitMonth(filed.waits[0]![0], filed.to)}
@@ -1038,7 +1038,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             forms={[follow]}
             pageMonth={marked}
             source="uscis-form-page"
-            className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
+            className="mt-6 border-2 border-border bg-card p-5"
           />
         ) : null}
       </PageSection>

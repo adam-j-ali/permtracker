@@ -129,7 +129,8 @@ export function RingChart({
           <div className="pointer-events-none absolute inset-[21%] flex flex-col items-center justify-center text-center">{children}</div>
         </div>
       </ChartTips>{" "}
-      <ul className="min-w-0 space-y-2">
+      {/* A figure stays by its words, however wide the page. */}
+      <ul className="min-w-0 max-w-md space-y-2">
         {listed.map((p) => (
           <Fragment key={p.key}>
             {" "}

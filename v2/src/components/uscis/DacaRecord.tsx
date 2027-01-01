@@ -36,7 +36,7 @@ export function DacaApprovedMonths({ record, note }: { record: FilingRecord; not
       </p>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">{note}</p>{" "}
       <ColumnChart
-        className="mt-5 max-w-3xl"
+        className="mt-5"
         label={`I-821Ds approved in the week of ${longDate(got.week)}, by the month they were filed`}
         unit="Approved"
         first={`Filed ${monthYear(got.months[0]![0])}`}

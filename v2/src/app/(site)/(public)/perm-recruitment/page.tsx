@@ -162,7 +162,7 @@ export default async function PermRecruitmentPage() {
             ) : null}
             <h3 className="mt-10 font-heading text-lg font-bold">When the first step ran</h3>{" "}
             <BarRows
-              className="mt-4 max-w-3xl"
+              className="mt-4"
               label="Cases by days from the first step to filing"
               // Every list here is of shares, so a full bar is every case, not the biggest row.
               max={doc.leadBands.reduce((a, r) => a + r.n, 0)}

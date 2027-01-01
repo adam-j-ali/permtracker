@@ -564,7 +564,7 @@ export default async function EstimateScorecardPage() {
         <p className="mt-2 max-w-2xl text-base text-soft">
           These show on the site but this page doesn&apos;t score them case by case. Each says why.
         </p>{" "}
-        <ul id="ungraded-list" className="mt-4 grid max-w-3xl grid-cols-1 gap-3 [&>*]:min-w-0">
+        <ul id="ungraded-list" className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
           {UNGRADED_LIST.map((u) => (
             <li key={u.href} className="border-2 border-border bg-card p-4">
               <IntentLink href={u.href} className="link font-bold inline-flex min-h-11 items-center sm:min-h-0">

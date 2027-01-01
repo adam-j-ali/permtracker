@@ -223,7 +223,7 @@ export default async function PremiumProcessingPage() {
             </p>
           </MoreText>
         </div>{" "}
-        <dl className="mt-5 grid max-w-3xl grid-cols-1 gap-x-8 sm:grid-cols-2">
+        <dl className="mt-5 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           {Object.entries(DHS_PREMIUM_REFUNDS.forms).map(([form, f]) => (
             <div key={form} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b-2 border-border py-2">
               <dt>{keepWhole(form)}</dt>{" "}

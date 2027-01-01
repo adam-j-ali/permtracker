@@ -42,7 +42,7 @@ export function NextRows({ next }: { next: UpdateFigures["next"] }) {
   return (
     <BarRows
       label="The next step after an update"
-      className="mt-3 max-w-3xl"
+      className="mt-3"
       rows={next.map((n) => ({
         key: n.step,
         label: STAGE[n.step] ?? n.step,
@@ -128,7 +128,7 @@ export function UpdatesView({ figures: f, full = false, heading = "h2" }: { figu
           <H className={SECTION_TITLE}>Stage they came in</H>{" "}
           <BarRows
             label="Updates by the stage of the case"
-            className="mt-3 max-w-3xl"
+            className="mt-3"
             rows={f.stages.map((s) => ({
               key: s.stage,
               label: STAGE[s.stage] ?? s.stage,

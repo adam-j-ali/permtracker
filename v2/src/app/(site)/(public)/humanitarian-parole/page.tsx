@@ -151,7 +151,6 @@ export default async function HumanitarianParolePage() {
       ) : null}{" "}
       <PageSection id="follow" title="If you're waiting">
         <LinkRows
-          className="max-w-3xl"
           rows={[
             { href: "/uscis-case-status", title: "Check your receipt number", note: "USCIS's status for any receipt, and an email when it changes." },
             { href: "/uscis-processing-times/i-131", title: "How long the I-131 takes", note: "USCIS's posted time and quarterly figures." },

@@ -208,7 +208,7 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
         <VisaWaitFollow
           countries={[{ country, posts: posts.map((name) => ({ slug: postSlug(name), name })) }]}
           source="visa-wait-country"
-          className="mt-8 max-w-3xl border-2 border-border bg-card p-5"
+          className="mt-8 border-2 border-border bg-card p-5"
         />
       ) : null}{" "}
       {months.length > 0 && waits.readings.length > 1 ? (

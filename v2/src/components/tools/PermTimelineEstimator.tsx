@@ -595,7 +595,7 @@ export function PermTimelineEstimator({
               month={marked}
               label={hasDate ? "Your month" : "An example month"}
               ahead={months.length ? deriveQueueAhead(months, marked).ahead : null}
-              className="mt-5 max-w-3xl"
+              className="mt-5"
             />
           </div>
         ) : null}

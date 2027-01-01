@@ -98,7 +98,6 @@ export default async function DiversityVisaPage() {
       ) : null}{" "}
       <PageSection id="next" title="Where to look next">
         <LinkRows
-          className="max-w-3xl"
           rows={[
             { href: "/visa-issuances", title: "Every immigrant visa State issued", note: "By month, class, country and consulate." },
             { href: "/visa-bulletin", title: "This month's visa bulletin", note: "Where the employment and family lines stand." },

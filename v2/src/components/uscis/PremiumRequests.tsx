@@ -26,7 +26,7 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
       ) : (
         <>
           <ColumnChart
-            className="mt-4 max-w-3xl"
+            className="mt-4"
             label="Premium processing requests USCIS received, each quarter"
             unit="Requests"
             first={`FY${picked[0]!.fy} Q${picked[0]!.quarter}`}

@@ -252,7 +252,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
         form="N-400"
         office={{ code: office.code, name: office.name }}
         source="n400-field-office-page"
-        className="mt-8 max-w-3xl border-2 border-border bg-card p-5"
+        className="mt-8 border-2 border-border bg-card p-5"
       />{" "}
 
       {history.length > 2 ? (

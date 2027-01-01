@@ -61,7 +61,7 @@ export function BlockPremium({ block, split }: { block: string; split: Split }) 
         ))}
       </ul>{" "}
       <ColumnChart
-        className="mt-3 max-w-3xl"
+        className="mt-3"
         columns={split.weeks.map((w) => {
           const n = w.fast + w.late + w.other;
           return {

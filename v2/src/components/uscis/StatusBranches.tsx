@@ -32,7 +32,7 @@ const Down = () => <span aria-hidden="true" className="ml-6 block h-5 w-0.5 bg-f
  */
 export function StatusBranches() {
   return (
-    <ol aria-label="The usual order of a USCIS case's statuses" className="mt-5 grid max-w-2xl grid-cols-1 [&>*]:min-w-0">
+    <ol aria-label="The usual order of a USCIS case's statuses" className="mt-5 grid grid-cols-1 [&>*]:min-w-0">
       <li>
         <p className="text-sm font-bold text-muted-foreground">1. USCIS receives it</p>{" "}
         <Stop status="Case Was Received and A Receipt Notice Was Sent" />{" "}

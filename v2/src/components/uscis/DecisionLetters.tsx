@@ -31,7 +31,7 @@ export function DecisionLetters({ doc, rfe, form, className = "" }: { doc: Decis
       {form ? (
         <BarRows
           inline
-          className="mt-5 max-w-4xl"
+          className="mt-5"
           max={100}
           label={`Share of ${form} decisions approved, by the letters on the receipt`}
           rows={got.rows.map((r) => ({

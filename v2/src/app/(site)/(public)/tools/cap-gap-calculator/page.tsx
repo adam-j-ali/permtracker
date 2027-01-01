@@ -115,7 +115,7 @@ export default function CapGapCalculatorPage() {
           <li>You leave the US before the change of status is approved: USCIS treats the request as abandoned.</li>
         </ul>{" "}
         <FactRows
-          className="mt-4 max-w-2xl"
+          className="mt-4"
           rows={[
             {
               label: "Time to leave",

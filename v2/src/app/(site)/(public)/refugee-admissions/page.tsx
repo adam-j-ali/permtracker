@@ -164,7 +164,6 @@ export default async function RefugeeAdmissionsPage() {
       {siv ? <SivSection years={siv} /> : null}{" "}
       <PageSection id="waiting" title="If you're waiting">
         <LinkRows
-          className="max-w-3xl"
           rows={[
             { href: "/uscis-processing-times/i-730", title: "How long the I-730 takes", note: "Bringing a refugee's spouse or child." },
             { href: "/refugee-asylee-green-cards", title: "Refugee and asylee green cards", note: "How many USCIS approves each month, and how many wait." },

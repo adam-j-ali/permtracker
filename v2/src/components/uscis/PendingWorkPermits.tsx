@@ -38,7 +38,7 @@ export function PendingWorkPermits({ quarters, search = false }: { quarters: Pen
       ) : (
         <>
           <ColumnChart
-            className="mt-4 max-w-3xl"
+            className="mt-4"
             label={`${shown.label}: pending at each quarter's end`}
             unit="Pending"
             first={`FY${picked[0]!.fy} Q${picked[0]!.quarter}`}

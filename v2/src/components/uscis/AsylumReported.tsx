@@ -66,7 +66,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
           </p>{" "}
           <PagedTable
             label="The middle wait at each asylum office"
-            className="mt-3 max-w-3xl"
+            className="mt-3"
             tableClassName="w-full border-collapse text-sm sm:text-base"
             caption={<caption className="sr-only">At each asylum office</caption>}
             headClassName="border-b-2 border-border text-left"

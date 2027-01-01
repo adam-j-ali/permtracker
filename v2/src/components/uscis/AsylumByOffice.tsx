@@ -90,7 +90,7 @@ export function AsylumByOffice() {
       </p>{" "}
       <PagedTable
         label="I-589s at each asylum office, October to December 2024"
-        className="mt-3 max-w-4xl"
+        className="mt-3"
         tableClassName="w-full border-collapse text-sm sm:text-base"
         caption={<caption className="sr-only">What each office did, October to December 2024</caption>}
         headClassName="border-b-2 border-border text-left"

@@ -41,7 +41,7 @@ export function DelaySuitTimes() {
         </KeepWhole>
       </p>
       <BarRows
-        className="mt-5 max-w-3xl"
+        className="mt-5"
         inline
         max={1}
         label={`Share of these lawsuits that had ended, by time since filing, year to September ${year.year}`}

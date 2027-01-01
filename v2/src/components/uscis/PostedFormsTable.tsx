@@ -19,7 +19,7 @@ export interface PostedFormRow {
 export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow[]; label: string }) {
   return (
     <PagedTable
-      className="mt-4 max-w-3xl"
+      className="mt-4"
       label={label}
       tableClassName="w-full text-left text-base"
       perPage={rows.length}

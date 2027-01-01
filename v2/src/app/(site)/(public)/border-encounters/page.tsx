@@ -214,7 +214,6 @@ export default async function BorderEncountersPage() {
           <RingChart
             label="CBP encounters by group over the last 12 months"
             shares
-            className="max-w-2xl"
             parts={groupParts}
           >
             <RingFigure figure={formatInt(yearTotal)} words="encounters" />

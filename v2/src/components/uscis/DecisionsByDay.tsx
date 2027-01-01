@@ -51,7 +51,7 @@ export function DecisionsByDay({ days, picked, hrefFor }: { days: FormDays; pick
         </span>
       </div>{" "}
       <ColumnChart
-        className="mt-3 max-w-3xl"
+        className="mt-3"
         columns={columns}
         label="USCIS cases approved or denied each day, every form, from the receipts we check"
         first={columns[0]!.label}

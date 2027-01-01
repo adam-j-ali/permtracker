@@ -195,7 +195,7 @@ function Split({ program, totals, fy, place }: { program: FirmProgram; totals: F
     <RingChart
       label={`Who filed the ${PROGRAM[program].noun} in ${place}, FY${fy}`}
       shares
-      className="mt-8 max-w-2xl"
+      className="mt-8"
       parts={[
         { key: "top10", label: "The ten busiest firms", value: s.top10, color: "var(--chart-orange)" },
         { key: "others", label: "Every other firm", value: s.others, color: "var(--chart-blue)" },

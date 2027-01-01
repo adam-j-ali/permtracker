@@ -123,7 +123,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
             <ShareColumns label={label} points={picked} />
           ) : kind === "line" ? (
             <LineChart
-              className="mt-4 max-w-3xl"
+              className="mt-4"
               label={`${label}: ${shown.label.toLowerCase()}`}
               noun={noun}
               valueName={shown.label}
@@ -134,7 +134,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
             />
           ) : (
             <ColumnChart
-              className="mt-4 max-w-3xl"
+              className="mt-4"
               label={stacked ? label : `${label}: ${shown.label.toLowerCase()}`}
               unit={stacked ? "Total" : shown.label}
               first={picked[0]!.label}
@@ -220,7 +220,7 @@ function ShareColumns({ label, points }: { label: string; points: readonly Figur
   return (
     <>
       <ColumnChart
-        className="mt-4 max-w-3xl"
+        className="mt-4"
         label={`${label}: approved and denied of every 100 decided`}
         says={`${label}: ${shareText(points[0]!)} of those decided were approved in ${points[0]!.label}, ${shareText(newest)} in ${newest.label}.`}
         unit="Decided"

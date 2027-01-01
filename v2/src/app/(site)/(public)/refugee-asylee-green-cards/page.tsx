@@ -201,7 +201,6 @@ export default async function RefugeeAsyleeGreenCardsPage() {
       ) : null}{" "}
       <PageSection id="yours" title="If you're waiting">
         <LinkRows
-          className="max-w-3xl"
           rows={[
             { href: "/uscis-case-status", title: "Check your receipt number", note: "USCIS's status for any receipt, and an email when it changes." },
             { href: "/uscis-processing-times/i-485", title: "How long the I-485 takes", note: "Every kind, by the month it was filed." },

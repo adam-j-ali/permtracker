@@ -37,7 +37,7 @@ export function MovesChart({ days, kinds, what }: { days: readonly MovesChartDay
         }))}
       />{" "}
       <ColumnChart
-        className="mt-3 max-w-3xl"
+        className="mt-3"
         height="h-52 sm:h-64"
         columns={days.map((d) => ({
           key: d.day,

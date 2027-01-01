@@ -473,7 +473,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               </>
             }
           >
-            <ul className="grid max-w-3xl gap-3 text-base leading-relaxed">
+            <ul className="grid gap-3 text-base leading-relaxed">
               <li>
                 <b className="font-bold">All {formatInt(aged.n)}:</b> most left {formatInt(aged.low)} to {formatInt(aged.high)} days after filing.
               </li>{" "}
@@ -552,7 +552,6 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         {entry ? (
           <PageSection id="what-it-means" title="What this status means" foldOnPhone foldOnWide foldLine={`DOL prints it as ${status}.`}>
             <FactRows
-              className="max-w-3xl"
               rows={[
                 { label: "Now", body: keepWhole(entry.what) },
                 { label: "DOL prints it as", body: <span className="font-mono font-bold text-foreground">{status}</span> },

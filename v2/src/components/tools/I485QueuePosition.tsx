@@ -800,7 +800,7 @@ function InventoryYears({ trend }: { trend: readonly { asOf: string; total: numb
         </li>
       </ul>{" "}
       <ColumnChart
-        className="mt-3 max-w-3xl"
+        className="mt-3"
         height="h-48"
         label="Employment I-485s pending at the newest release of each year"
         unit="Pending"

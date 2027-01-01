@@ -233,7 +233,7 @@ function Headline({ view, rows }: { view: H1bView; rows: H1bRankRow[] }) {
       <RingChart
         label={`${what}, by how busy the employer is`}
         shares
-        className="mt-7 max-w-2xl"
+        className="mt-7"
         parts={bands.map((b) => ({ key: b.key, label: b.label, value: b.n, color: b.color }))}
       >
         <RingFigure figure={formatInt(c.whole)} words={view.by === "lca" ? "LCAs" : "approvals"} />

@@ -83,7 +83,7 @@ export function UpdatesPicker({ everyone, keys }: { everyone: UpdateFigures; key
         label={`Every update people posted${group === "all" ? "" : ` ${groupWords(group)}`}`}
         note="Filter by form, code, day, category, office and more, sort any column or group them."
         placeholder="Office, country or code"
-        className="mt-12 max-w-4xl"
+        className="mt-12"
       />
     </>
   );

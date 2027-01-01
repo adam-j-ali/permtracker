@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { IntentLink } from "@/components/ui/intent-link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -333,8 +334,8 @@ export default async function CohortPage({
           waitingMoved={waitingTrend(makeup.inLine + makeup.outside, pastDay?.month?.pending, pastDay?.day)}
           dolMoved={dolMoved}
           duration={duration}
+          today={reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} reached={!awaitingDol} /> : null}
         />{" "}
-        {reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} reached={!awaitingDol} /> : null}{" "}
         {nextStart?.est.month === month ? (
           <NextStartLine
             est={nextStart.est}
@@ -685,6 +686,7 @@ function MonthHeadline({
   waitingMoved,
   dolMoved,
   duration,
+  today,
 }: {
   makeup: MonthMakeup;
   label: string;
@@ -707,30 +709,31 @@ function MonthHeadline({
   dolMoved?: FigureTrend;
   /** How long its decided cases took, from DOL's yearly files (getCohortDuration); said only when it can be quoted. */
   duration?: CohortDuration | null;
+  /** What DOL decided of it today and on the last whole day (MonthToday), beside the ring on a wide screen. */
+  today: ReactNode;
 }) {
   const share = m.total ? formatShareOf(m.decided, m.total) : formatShare(0);
   // The month's share picture reads the same parts (lib/monthShare.ts).
   const parts = monthParts(m).map((p) => ({ key: p.key, label: `${p.text[0]!.toUpperCase()}${p.text.slice(1)}`, value: p.count, color: PART_COLOR[p.key] }));
   return (
-    <div className={behindLead ? "mt-10" : "mt-5"}>
+    // The title's siblings, as MonthWaitLead's are, so the answer sits beside the page's picture.
+    <>
       {behindLead ? (
-        <h2 className={CARD_TITLE}>{`${share} decided so far`}</h2>
+        <h2 className={cn(CARD_TITLE, "mt-10")}>{`${share} decided so far`}</h2>
       ) : (
-        <p data-answer="" className="font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">
+        <p data-answer="" className="mt-5 font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">
           {share} <span className="text-2xl sm:text-3xl">decided</span>
         </p>
       )}{" "}
       <p className="mt-2 text-lg text-soft">
         {`${formatInt(m.certified)} approved so far, of ${formatInt(m.total)} filed in ${label}. ${formatInt(m.decided)} in all are decided or withdrawn.`}
       </p>{" "}
-      <RingChart
-        label={`Applications filed in ${label}, by where they stand`}
-        shares
-        className="mt-6 max-w-2xl"
-        parts={parts}
-      >
-        <RingFigure figure={formatInt(m.total)} words="filed" />
-      </RingChart>{" "}
+      <div className="mt-6 grid grid-cols-1 gap-x-12 lg:grid-cols-2 lg:items-center [&>*]:min-w-0">
+        <RingChart label={`Applications filed in ${label}, by where they stand`} shares parts={parts}>
+          <RingFigure figure={formatInt(m.total)} words="filed" />
+        </RingChart>{" "}
+        {today}
+      </div>{" "}
       {/* One row of figures, the queue page's own (the owner's call, Oct 28 2026: no tiles that repeat the
           key above them): what's still waiting, where DOL's line is (lime: the reader's own
           question), when the line reaches this month's end, and what's filed ahead of it. */}
@@ -782,7 +785,7 @@ function MonthHeadline({
           {`Half its decided cases took ${formatInt(duration.medianDays)} days or less from filing, from DOL's yearly files.`}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }
 

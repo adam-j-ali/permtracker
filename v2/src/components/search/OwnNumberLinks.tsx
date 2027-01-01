@@ -41,7 +41,7 @@ export function OwnNumberLinks({
       <p id={headingId} className="text-sm font-bold">
         {own === "receipts" ? OWN_RECEIPTS_HEADING : OWN_CASES_HEADING}
       </p>{" "}
-      <ul className="mt-1.5 grid max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+      <ul className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
         {mine.slice(0, SHOWN).map((n) => (
           <li key={n.number}>
             <IntentLink href={`${ownNumberHref(n.number)}${hash}`} prefetch={false} className={`${OWN_CLICK_UNREAD} object group flex min-h-11 items-center justify-between gap-3 p-3 hover:bg-tint`}>

@@ -203,7 +203,7 @@ export function SampleMonthProgress({
         <>
           <p className="mt-5 text-base font-bold">How many of every 100 are decided, by how long ago they filed</p>{" "}
           <ColumnChart
-            className="mt-3 max-w-3xl"
+            className="mt-3"
             tone="green"
             label={`${which} decided of every 100 filed, by filing month`}
             unit="Decided of every 100"

@@ -189,7 +189,7 @@ export function WageAcrossAreas({
         <>
           <BarRows
             label={`Areas of ${stateName} where ${usd(wage)} reaches each level`}
-            className="mt-6 max-w-2xl"
+            className="mt-6"
             rows={counts.map(({ n, areas }) => ({
               key: `l${n}`,
               label: levelName(n),

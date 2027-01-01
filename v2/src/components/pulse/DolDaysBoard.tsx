@@ -79,7 +79,7 @@ export function DolDaysBoard({
       {rows ? (
         <>
           <PagedTable
-            className="mt-6 max-w-3xl"
+            className="mt-6"
             label="PERM decisions and wage determinations for each day"
             noun="days"
             tableClassName="w-full border-collapse text-left tabular-nums sm:table-fixed"

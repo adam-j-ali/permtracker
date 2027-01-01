@@ -407,7 +407,7 @@ function PeriodTable({ periods, unit, views }: { periods: readonly PeriodAgainst
       </p>{" "}
       <PagedTable
         key={unit}
-        className="mt-5 max-w-3xl"
+        className="mt-5"
         label={`PERM decisions by ${words.noun}, against a year earlier`}
         noun={words.plural}
         tableClassName="w-full border-collapse text-left tabular-nums"

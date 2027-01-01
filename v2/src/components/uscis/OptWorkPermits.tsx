@@ -53,7 +53,7 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
       ) : (
         <>
           <ColumnChart
-            className="mt-4 max-w-3xl"
+            className="mt-4"
             label={`${kind.label} work permits: ${view.label.toLowerCase()}, by quarter`}
             unit={view.key === "decided" ? "Decided" : view.label}
             first={`FY${picked[0]!.fy} Q${picked[0]!.quarter}`}

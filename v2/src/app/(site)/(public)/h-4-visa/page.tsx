@@ -197,7 +197,6 @@ export default async function H4VisaPage() {
 
       <PageSection id="difference" title="How it differs from the H-1B's own petition">
         <FactRows
-          className="max-w-3xl"
           rows={[
             { label: "The H-1B worker", body: <KeepWhole>{"The employer files the extension, on Form I-129."}</KeepWhole> },
             {
