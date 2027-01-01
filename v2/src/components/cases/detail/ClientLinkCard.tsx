@@ -154,7 +154,7 @@ export function ClientLinkCard({ caseId, own = false, caseData }: { caseId: Id<"
           startOpen={own}
           full={
             live >= LIVE_LINKS_PER_CASE
-              ? `This case is shared with ${LIVE_LINKS_PER_CASE} people, the most a case holds. End a link to invite someone else.`
+              ? `This case is shared with ${LIVE_LINKS_PER_CASE} people, the most for one case. End a link to invite someone else.`
               : null
           }
           beforeForm={live > 0 ? <SavedFactAsk uses={own ? ["sharedVisa"] : ["firmName", "sharedVisa"]} /> : null}

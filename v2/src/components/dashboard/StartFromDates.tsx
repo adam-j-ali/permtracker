@@ -66,7 +66,7 @@ export function StartFromDates({
   };
 
   return (
-    <div className={cn("text-base", !asButton && "mt-3")}>
+    <div className={cn("text-base", asButton ? "w-full" : "mt-3")}>
       <p>
         {asButton ? null : "No number? "}
         <button
@@ -81,11 +81,11 @@ export function StartFromDates({
         </button>
       </p>{" "}
       {underWay && asking && road && member ? (
-        <div className="mt-2">
+        <div className="mt-5">
           <OnYourCase role={member} busy={busy !== null} onPick={(onThis) => void go(member, onThis)} onBack={() => setMember(null)} />
         </div>
       ) : underWay && asking && road ? (
-        <div role="group" aria-labelledby={legendId} className="mt-2">
+        <div role="group" aria-labelledby={legendId} className={asButton ? "mt-5" : "mt-2"}>
           <p id={legendId} className="text-sm font-semibold text-foreground">
             You already have a case. Whose dates are these?
           </p>{" "}

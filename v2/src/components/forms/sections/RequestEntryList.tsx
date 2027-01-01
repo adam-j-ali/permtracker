@@ -210,7 +210,7 @@ export function RequestEntryList({
 
         {!hasActiveEntry && total >= REQUEST_ENTRIES_MAX && (
           <p className="text-sm font-semibold text-foreground" role="status">
-            {REQUEST_ENTRIES_MAX}{` ${requestCopy(kind).label}s is the most a case can hold. Remove one to add another.`}
+            {REQUEST_ENTRIES_MAX}{` ${requestCopy(kind).label}s is the most a case can have. Remove one to add another.`}
           </p>
         )}
       </div>

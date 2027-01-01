@@ -852,7 +852,7 @@ export function ChangeFeedBrowser({
               ? "DOL published these decisions: every filter works"
               : hasObserved
                 ? "Newer than DOL's last file: what our check saw change"
-                : "We hold nothing for these dates"}
+                : "We have nothing for these dates"}
           {" "}
           <FoldCaret />
         </summary>{" "}
@@ -895,7 +895,7 @@ export function ChangeFeedBrowser({
           // A day before the first file isn't in the gap between the two records: it's before both.
           floor && range.to < floor ? (
           <p className="mt-2 text-base leading-relaxed text-soft">
-            The oldest DOL file held here starts on <strong>{floor}</strong>, and these dates are earlier. Pick a
+            The oldest DOL file here starts on <strong>{floor}</strong>, and these dates are earlier. Pick a
             day from then on.
           </p>
           ) : (
@@ -1170,14 +1170,14 @@ export function ChangeFeedBrowser({
           </p>
           {!single && plan.left > 0 ? (
             <p className="mt-2 text-sm leading-relaxed text-soft">
-              These are the newest {formatInt(plan.dates.length)} days of the range that hold a change.{" "}
+              These are the newest {formatInt(plan.dates.length)} days of the range with a change.{" "}
               {formatInt(plan.left)} earlier {plan.left === 1 ? "day isn't" : "days aren't"} loaded. Pick a shorter
               range to see {plan.left === 1 ? "it" : "them"}.
             </p>
           ) : null}
           {capped ? (
             <p className="mt-2 text-sm leading-relaxed text-soft">
-              {single ? "This day holds" : "These days hold"} {formatInt(feed.total)} changes and the feed
+              {single ? "This day has" : "These days have"} {formatInt(feed.total)} changes and the feed
               carries the first {formatInt(loaded)} of them
               {single ? "" : " (up to 5,000 a day)"}, ordered by employer.
               Search and sorting cover the loaded rows.
@@ -1214,7 +1214,7 @@ export function ChangeFeedBrowser({
                 <p>{nothingRecorded(when, single ? feed.date : null, ceiling)}</p>
               ) : (
                 <p>
-                  Nothing {when} matches that. {single ? "The day itself holds" : "These days hold"}{" "}
+                  Nothing {when} matches that. {single ? "The day itself has" : "These days have"}{" "}
                   {formatInt(feed.total)} changes, so clearing the filters will bring them back.
                 </p>
               )}{" "}

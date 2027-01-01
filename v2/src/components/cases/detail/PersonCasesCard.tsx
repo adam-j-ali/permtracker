@@ -48,7 +48,7 @@ export function PersonCasesCard({ caseId, caseData }: { caseId: Id<"cases">; cas
                   <KeepWhole>{`${m.kind}. ${formatCaseStatus(m.caseStatus, m.petitionForm)}. `}</KeepWhole>
                   {m.number ? (
                     <>
-                      {"Both hold "}
+                      {"Both cases have "}
                       <span className="font-mono" data-private>{m.number}</span>
                       {"."}
                     </>

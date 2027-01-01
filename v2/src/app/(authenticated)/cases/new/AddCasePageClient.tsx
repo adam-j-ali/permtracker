@@ -255,7 +255,7 @@ function ManagingAddCase() {
           <ClipboardTextIcon className="mt-0.5 size-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
           <p className="text-sm leading-relaxed">
             Filled from DOL&apos;s public record of <span data-private>{dolRecord.caseNumber}</span>. Check each field, add
-            what DOL&apos;s record doesn&apos;t hold, and save.
+            what DOL&apos;s record leaves out, and save.
           </p>
         </div>
       ) : null}

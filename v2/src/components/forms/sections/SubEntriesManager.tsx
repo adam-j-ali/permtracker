@@ -133,7 +133,7 @@ export function SubEntriesManager({
       )}
       {entries.length >= MAX_AIRINGS && (
         <p className="text-sm text-muted-foreground" role="status">
-          {MAX_AIRINGS} entries is the most one method holds. Remove one to add another.
+          {MAX_AIRINGS} entries is the most one method can have. Remove one to add another.
         </p>
       )}
     </div>

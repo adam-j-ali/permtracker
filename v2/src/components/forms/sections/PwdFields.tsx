@@ -81,7 +81,7 @@ export function PwdDays() {
         field="pwdExpirationDate"
         label={words.expires}
         hint="Fills in from the determination date"
-        ownHint="The last day this wage holds, worked out from the day DOL set it."
+        ownHint="The last day this wage is valid, worked out from the day DOL set it."
         warning={side === "own" ? validityWarning(formData) : undefined}
         workedOut={side === "firm"}
       />

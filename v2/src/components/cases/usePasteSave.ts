@@ -32,7 +32,7 @@ const refusedLine = (why: Refused, form: string | null): string =>
   why === "sample"
     ? "That's the sample case. Pick a real one."
     : why === "taken"
-      ? `That case already holds a different ${form ?? ""} receipt.`.replace("  ", " ")
+      ? `That case already has a different ${form ?? ""} receipt.`.replace("  ", " ")
       : `That case has no place for ${form ? `Form ${form}` : "this receipt"}. Pick another.`;
 
 /** A form no road has a step for: it's saved to the account, on no case, and nothing is left to ask. */

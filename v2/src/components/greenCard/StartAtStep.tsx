@@ -47,7 +47,7 @@ const dayFor = (step: string, kind: Kind): Asked => {
 /** What a step is, where nothing measured says where it stands today. */
 const ABOUT: Readonly<Record<string, string>> = {
   recruitment: "The job is advertised, then 30 days pass before the PERM is filed.",
-  i130: "USCIS checks the family tie first, and its filing day holds your place in line.",
+  i130: "USCIS checks the family tie first, and the filing day keeps your place in line.",
   visa: "Your priority date waits for the visa bulletin to reach it.",
   card: "Every step is done, and citizenship comes next.",
 };

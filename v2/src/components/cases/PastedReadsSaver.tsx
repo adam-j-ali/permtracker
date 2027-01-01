@@ -24,7 +24,7 @@ import { andWords } from "@convex/lib/format";
 function officeLine(reads: readonly PastedRead[]): string | null {
   const place = reads.flatMap((r) => (r.form === "I-485" && r.office ? (officeByCode(r.office) ?? []) : []))[0];
   return place
-    ? `Your USCIS account puts ${reads.length > 1 ? "an" : "your"} I-485 at ${theOffice(place)}. Saving fills in the field office on the case that holds that receipt, unless one is entered there.`
+    ? `Your USCIS account puts ${reads.length > 1 ? "an" : "your"} I-485 at ${theOffice(place)}. Saving fills in the field office on the case with that receipt, unless one is entered there.`
     : null;
 }
 
@@ -70,7 +70,7 @@ export function PastedReadsSaver() {
       </h2>{" "}
       {updates > 0 || (!office && details.length === 0) ? (
         <p className="mt-2 text-base text-soft">
-          {`${updates} ${updates === 1 ? "update" : "updates"} from ${receipts}: each one's day, form and code, with its receipt number, saved to the case that holds it, as if you had typed them in.${waiting ? " If none does yet, it's added to your road." : ""}`}
+          {`${updates} ${updates === 1 ? "update" : "updates"} from ${receipts}: each one's day, form and code, with its receipt number, saved to the case with that number, as if you had typed them in.${waiting ? " If none does yet, it's added to your road." : ""}`}
         </p>
       ) : null}{" "}
       {office ? (

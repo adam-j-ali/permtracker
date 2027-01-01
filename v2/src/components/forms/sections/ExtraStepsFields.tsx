@@ -39,7 +39,7 @@ const WORDS = {
     pick: "Method",
     remove: "Remove method",
     add: "Add method",
-    full: "The rule asks for three additional methods (20 CFR § 656.17(e)), so the form holds three. To use a different one, change or remove one above.",
+    full: "The rule asks for three additional methods (20 CFR § 656.17(e)), so the form takes three. To use a different one, change or remove one above.",
   },
   own: {
     question: "This job needs a bachelor's degree or higher",

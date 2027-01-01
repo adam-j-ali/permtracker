@@ -394,7 +394,7 @@ function GapColumns({ r }: { r: FinalActionReading }) {
           <option value="12">{"Last 12 months "}</option>
           <option value={String(GAP_SPAN)}>{"Last 2 years "}</option>
           {all.length > 60 ? <option value="60">{"Last 5 years "}</option> : null}
-          {all.length > GAP_SPAN ? <option value="all">{"Every bulletin we hold "}</option> : null}
+          {all.length > GAP_SPAN ? <option value="all">{"Every bulletin we have "}</option> : null}
         </ChoiceBox>
       </div>
     ) : null;

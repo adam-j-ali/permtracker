@@ -39,7 +39,7 @@ export function CaseCapNotice({
     >
       <InfoIcon className="mt-0.5 size-4 shrink-0" weight="bold" aria-hidden="true" />
       <span className="min-w-0">
-        Your account holds more than {max} cases, and this page shows the newest {max}. Older
+        Your account has more than {max} cases, and this page shows the newest {max}. Older
         cases are saved and unchanged. To reach them, email{" "}
         <a className="link" href="mailto:support@permtracker.app?subject=More%20than%20the%20case%20list%20shows">
           support@permtracker.app

@@ -55,7 +55,7 @@ describe("a confirmation for several", () => {
     }
   });
 
-  it("names the numbers it doesn't hold, as the ones to check", async () => {
+  it("names the numbers we don\u2019t have, as the ones to check", async () => {
     const html = await render(
       CaseAlertConfirm({
         caseNumber: A,
@@ -66,7 +66,7 @@ describe("a confirmation for several", () => {
         ],
       }),
     );
-    expect(wordsOf(html)).toContain(`We don\u2019t hold 1 of them yet: ${B}. That\u2019s normal for a recent filing`);
+    expect(wordsOf(html)).toContain(`We don\u2019t have 1 of them yet: ${B}. That\u2019s normal for a recent filing`);
     expect(wordsOf(html)).toContain("check it against your receipt first");
   });
 

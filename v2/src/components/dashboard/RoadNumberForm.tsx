@@ -132,7 +132,7 @@ export function RoadNumberForm({
         // Never turned away: a form the road doesn't hold can still be followed by email from its lookup.
         setSaid({
           ok: false,
-          text: `USCIS's record shows this receipt is for Form ${known.form}. Your road here doesn't hold that form, but you can still follow the receipt, and we'll email you when USCIS moves it.`,
+          text: `USCIS's record shows this receipt is for Form ${known.form}. Your road here doesn't have that form, but you can still follow the receipt, and we'll email you when USCIS moves it.`,
           follow: value,
         });
         return;

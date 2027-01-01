@@ -13,10 +13,10 @@ describe("charLimitMessage", () => {
     expect(charLimitMessage(4_100, 5_000, false)).toBe("4,100 of 5,000 characters");
   });
   it("says the field is full at the limit", () => {
-    expect(charLimitMessage(100, 100, false)).toBe("100 of 100 characters. That's the most this field holds.");
+    expect(charLimitMessage(100, 100, false)).toBe("100 of 100 characters. That's the most this field takes.");
   });
   it("says a paste was cut, only while the field is full", () => {
-    expect(charLimitMessage(100, 100, true)).toBe("Your paste was cut at 100 characters, the most this field holds.");
+    expect(charLimitMessage(100, 100, true)).toBe("Your paste was cut at 100 characters, the most this field takes.");
     expect(charLimitMessage(40, 100, true)).toBeNull();
   });
 });
@@ -71,6 +71,6 @@ describe("CharLimit", () => {
     );
     const field = screen.getByLabelText("Name");
     fireEvent.input(field, { target: { value: "1234567890" } });
-    expect(screen.getByText(/that's the most this field holds/i)).toBeInTheDocument();
+    expect(screen.getByText(/that's the most this field takes/i)).toBeInTheDocument();
   });
 });

@@ -128,10 +128,10 @@ function SeasonalPart({ seasonal }: { seasonal: SeasonalRecord }) {
 }
 
 const NONE: Record<Exclude<CaseType, "green-card">, string> = {
-  h1b: "DOL's files hold no H-1B LCAs under this name.",
-  h2a: "DOL's files hold no H-2A, H-2B or CW-1 applications under this name.",
-  h2b: "DOL's files hold no H-2A, H-2B or CW-1 applications under this name.",
-  cw1: "DOL's files hold no H-2A, H-2B or CW-1 applications under this name.",
+  h1b: "DOL's files have no H-1B LCAs under this name.",
+  h2a: "DOL's files have no H-2A, H-2B or CW-1 applications under this name.",
+  h2b: "DOL's files have no H-2A, H-2B or CW-1 applications under this name.",
+  cw1: "DOL's files have no H-2A, H-2B or CW-1 applications under this name.",
 };
 
 function Body({ employer, kind }: { employer: CaseEmployerRecord; kind: Exclude<CaseType, "green-card"> }) {
@@ -195,7 +195,7 @@ export function LcaWageCard({ wages }: { wages: CaseWages }) {
       <div data-private>
         <OfferStrip placed={placed} offer={offered} name="This job's wage" />
       </div>{" "}
-      <p className="mt-2 text-sm text-soft">{"From DOL's LCA files, every fiscal year we hold together, so older and lower wages count too."}</p>{" "}
+      <p className="mt-2 text-sm text-soft">{"From DOL's LCA files, every fiscal year we have together, so older and lower wages count too."}</p>{" "}
       <p className="mt-2">
         <Link className="link inline-flex min-h-11 items-center font-semibold" href={`/tools/compare-my-offer?soc=${wages.soc}`}>
           Compare another offer

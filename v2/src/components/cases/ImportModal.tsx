@@ -983,7 +983,7 @@ export function ImportModal({
                               error={badDate?.field === field || unread !== undefined}
                               disabled={isSavingEdit}
                             />{" "}
-                            {unread ? <p className="text-sm text-destructive-text" data-private>{`The file held "${unread.value}", which isn't a date.`}</p> : null}
+                            {unread ? <p className="text-sm text-destructive-text" data-private>{`The file says "${unread.value}", which isn't a date.`}</p> : null}
                           </div>
                           );
                         })}

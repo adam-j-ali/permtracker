@@ -387,11 +387,11 @@ describe("a day with nothing in it", () => {
     // read it as a dead end, Nov 12 2026).
     pending();
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day({ ...nothing, date: "2026-08-10" })} windows={WINDOWS} />);
-    const fold = screen.getByText("We hold nothing for these dates").closest("details")!;
+    const fold = screen.getByText("We have nothing for these dates").closest("details")!;
     expect(fold.open).toBe(true);
     expect(fold.textContent).toContain("It doesn't mean DOL did nothing.");
     // Open, the heading is followed by the reason: the heading's own words aren't printed a second time under it.
-    expect(fold.textContent!.match(/We hold nothing for these dates/g)).toHaveLength(1);
+    expect(fold.textContent!.match(/We have nothing for these dates/g)).toHaveLength(1);
   });
 
   it("says where the record starts for a day before DOL's first file, never the gap's explanation", () => {
@@ -399,9 +399,9 @@ describe("a day with nothing in it", () => {
     // the record". That day isn't between the two records, it's before both (the control walk, Nov 13 2026).
     pending();
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day({ ...nothing, date: "2023-09-01" })} windows={WINDOWS} />);
-    const fold = screen.getByText("We hold nothing for these dates").closest("details")!;
+    const fold = screen.getByText("We have nothing for these dates").closest("details")!;
     expect(fold.open).toBe(true);
-    expect(fold.textContent).toContain("The oldest DOL file held here starts on 2023-10-01, and these dates are earlier.");
+    expect(fold.textContent).toContain("The oldest DOL file here starts on 2023-10-01, and these dates are earlier.");
     expect(fold.textContent).not.toContain("gap in the record");
     expect(fold.textContent).not.toContain("our own record starts");
   });
@@ -620,7 +620,7 @@ describe("a range of days DOL hasn't published yet", () => {
     expect(asked()).toEqual(expect.arrayContaining(newest));
     expect(asked()).not.toContain(many[RANGE_DAYS_MAX]);
     expect(screen.getByRole("option", { name: `All programs (${RANGE_DAYS_MAX * 10})` })).toBeInTheDocument();
-    expect(screen.getByText(/These are the newest 7 days of the range that hold a change/)).toHaveTextContent("2 earlier days aren't loaded");
+    expect(screen.getByText(/These are the newest 7 days of the range with a change/)).toHaveTextContent("2 earlier days aren't loaded");
   });
 
   it("keeps a single day exactly as it was: one day asked, no day column", () => {

@@ -301,7 +301,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       // The server keeps the first 255 characters of a name; say so when it did.
       toast.success(
         file.name.length > MAX_DOCUMENT_NAME_LENGTH
-          ? `Document uploaded. Its name was shortened to ${MAX_DOCUMENT_NAME_LENGTH} characters, the most a document name holds.`
+          ? `Document uploaded. Its name was shortened to ${MAX_DOCUMENT_NAME_LENGTH} characters, the longest a document name can be.`
           : "Document uploaded"
       );
       return null;

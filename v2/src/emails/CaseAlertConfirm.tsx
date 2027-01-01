@@ -123,7 +123,7 @@ export function CaseAlertConfirm({
           </Para>
         ) : notHeld.length > 0 ? (
           <Para>
-            {`We don’t hold ${notHeld.length} of them yet: `}
+            {`We don’t have ${notHeld.length} of them yet: `}
             {notHeld.slice(0, NOT_HELD_NAMED).map((number, i) => (
               <span key={number}>
                 {i > 0 ? ", " : ""}
@@ -148,7 +148,7 @@ export function CaseAlertConfirm({
           ? `Confirm and we'll email you when DOL's status for this case changes.`
           : lookupFailed
             ? `We couldn't check this case number just now. Check it before you confirm.`
-            : `We don't hold this case number yet. Check it before you confirm.`
+            : `We don't have this case number yet. Check it before you confirm.`
       }
       footerText={`This address was entered to be told when ${nounWithArticle}’s status changes. It isn’t confirmed yet.`}
       title="Confirm your case alert"
@@ -179,7 +179,7 @@ export function CaseAlertConfirm({
         </Para>
       ) : (
         <Para>
-          We don’t hold this case number yet. That’s normal for a recent filing, and it’s also what a typo looks like, so
+          We don’t have this case number yet. That’s normal for a recent filing, and it’s also what a typo looks like, so
           check it against your receipt first. If you confirm, we’ll start watching it and email you the first time its
           status moves after that.
         </Para>

@@ -127,7 +127,7 @@ export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; 
         {[...blocks].map(([block, at]) => (
           <div key={block} className="border-2 border-border bg-tint p-4">
             <h3 className="font-heading text-lg font-bold">{`Follow ${block}`}</h3>{" "}
-            <p className="mt-1 text-base">{keepWhole(`It holds this case's ${andWords(at.forms)}.`)}</p>{" "}
+            <p className="mt-1 text-base">{keepWhole(`This case's ${andWords(at.forms)} ${at.forms.length === 1 ? "is" : "are"} in this block.`)}</p>{" "}
             <div className="mt-3">
               <BlockFollowAndCheck bare block={block} again={at.every} source="app-case" defaultEmail={list.email ?? ""} />
             </div>

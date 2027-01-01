@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -21,6 +21,11 @@ export function OnYourCase({
   onBack: () => void;
 }): ReactNode {
   const helpId = useId();
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const pick = (onThisPetition: boolean) => {
+    setPicked(onThisPetition);
+    onPick(onThisPetition);
+  };
   const who = role === "spouse" ? "your spouse" : "your child";
   return (
     <fieldset className="space-y-3" aria-describedby={helpId}>
@@ -29,16 +34,16 @@ export function OnYourCase({
         {`On your case, ${who} gets a green card through your petition, with your category and priority date. With a case of their own, you choose what kind of case next.`}
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-        <Button className="min-h-11" onClick={() => onPick(true)} disabled={busy} loading={busy}>
+        <Button className="min-h-11" onClick={() => pick(true)} disabled={busy} loading={busy && picked === true}>
           On my case
         </Button>
-        <Button variant="outline" className="min-h-11" onClick={() => onPick(false)} disabled={busy}>
+        <Button variant="outline" className="min-h-11" onClick={() => pick(false)} disabled={busy} loading={busy && picked === false}>
           A case of their own
         </Button>
       </div>
-      <Button variant="ghost" className="min-h-11 px-0 underline" onClick={onBack} disabled={busy}>
+      <button type="button" className="link inline-flex min-h-11 items-center text-base font-semibold" onClick={onBack} disabled={busy}>
         Back
-      </Button>
+      </button>
     </fieldset>
   );
 }

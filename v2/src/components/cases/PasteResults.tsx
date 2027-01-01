@@ -46,7 +46,7 @@ export function PasteResults({ save }: { save: PasteSave }) {
             </p>
           ) : (
             <>
-              <p className="mt-1 text-base text-soft">{r.note ?? "None of your cases holds this receipt yet."}</p>{" "}
+              <p className="mt-1 text-base text-soft">{r.note ?? "None of your cases has this receipt yet."}</p>{" "}
               {waiting && r.clash ? (
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                   {clientOpen ? (

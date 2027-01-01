@@ -121,7 +121,7 @@ export default function TeamSection() {
               !team.canInvite
                 ? "Colleagues are for accounts that manage cases for others. Your role is under Profile."
                 : live >= team.max
-                  ? `Your team has ${team.max} people, the most it holds. Take someone off to invite another.`
+                  ? `Your team has ${team.max} people, the most a team can have. Take someone off to invite another.`
                   : null
             }
           />

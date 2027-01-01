@@ -30,10 +30,10 @@ export const CHAR_LIMIT_SHOW_AT = 0.8;
 /** The line under the field, or null when it has nothing to say yet. */
 export function charLimitMessage(length: number, max: number, pasteCut: boolean): string | null {
   if (pasteCut && length >= max) {
-    return `Your paste was cut at ${formatInt(max)} characters, the most this field holds.`;
+    return `Your paste was cut at ${formatInt(max)} characters, the most this field takes.`;
   }
   if (length >= max) {
-    return `${formatInt(length)} of ${formatInt(max)} characters. That's the most this field holds.`;
+    return `${formatInt(length)} of ${formatInt(max)} characters. That's the most this field takes.`;
   }
   if (length >= Math.ceil(max * CHAR_LIMIT_SHOW_AT)) {
     return `${formatInt(length)} of ${formatInt(max)} characters`;
