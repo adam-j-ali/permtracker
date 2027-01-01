@@ -104,7 +104,7 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     if (t === "case_search") {
       for (const d of ["filed", "decided"]) db.exec(`CREATE INDEX ${t}_country_${d} ON ${t} (country, ${d}_on, case_number, program, status_group, state, soc_group, visa_class) WHERE country IS NOT NULL`);
     }
-    db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}', detail=none, columnsize=0)`);
+    db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}', detail=none, columnsize=0, prefix='2 3 4 5 6 7 8 9 10')`);
   }
   // The receipts, with their counts kept by the builder's own triggers.
   for (const sql of receiptsSchema.tables) db.exec(sql);

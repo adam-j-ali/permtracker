@@ -212,7 +212,12 @@ TEXT_COLUMNS = ("employer", "job_title", "firm", "employer_slug")
 # rows by single words (src/lib/search/plan.ts wordQuery), and with positions and lengths kept too the table was five
 # times the size: a common word read 10 MB from the disk, 2.3 s, and 0.3 s once in memory (Dec 30 2026, live). Without
 # them a phrase or a column filter is an error, never a wrong answer.
-TEXT_KEEPS = "detail=none, columnsize=0"
+#
+# `prefix` keeps the matches of every word's first 2 to 10 letters too. A search matches each word as a beginning
+# ("engineer" finds "engineering"), and gathering the words that begin so took 2.1 s for three common ones, asked several
+# times a page; kept ready, the same matches come 3 to 20 times faster (Jan 1 2027, three million rows). About 1 GB over
+# the two tables.
+TEXT_KEEPS = "detail=none, columnsize=0, prefix='2 3 4 5 6 7 8 9 10'"
 
 
 def text_table_ddl(table: str, name: str | None = None) -> str:
