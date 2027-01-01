@@ -238,7 +238,7 @@ export async function oursFor(form: string): Promise<Data | null> {
   return {
     ...(decided.length ? { ourReceiptSample: { says: timed.length ? timed : [`No time to a decision yet: we have followed these receipts for ${watched} days, too short for this form.`], source: sample!.meta.source, asOf: sample!.meta.asOf, page: sample!.meta.url } } : {}),
     ...(reported.length ? { peoplesOwnReports: { cases: FAMILY_FORMS.has(form) ? "family-based" : "employment-based", says: reported.map(reportedWords), source: people!.meta.source, asOf: people!.meta.asOf, page: people!.meta.url } } : {}),
-    howToSay: "Give USCIS's posted time and ours, each named with its day. USCIS's posted time is how long it took to decide 8 in 10; howLong gives its middle. Never average them.",
+    howToSay: "Give USCIS's posted time and ours, each named with its day. USCIS's posted time is how long it took to decide 8 in 10; uscisOwnQuarterlyMedian gives its middle. Never average them.",
   };
 }
 
@@ -267,7 +267,9 @@ export async function stepTimesNamed(question: string): Promise<Data[] | null> {
 /** An office's N-400 line, with how long each step took across the country: the office's figure is for the decision alone. */
 export async function citizenshipWaits(ask: { office?: string; filed?: string }): Promise<Read> {
   const [office, howLongEachStepTook] = await Promise.all([readN400Offices(ask), stepTimesOf("N-400", false)]);
-  return office.ok && howLongEachStepTook ? { ...office, data: { ...office.data, howLongEachStepTook: { covers: "The whole country, no one office.", ...howLongEachStepTook } } } : office;
+  return named8In10(
+    office.ok && howLongEachStepTook ? { ...office, data: { ...office.data, howLongEachStepTook: { covers: "The whole country, no one office.", ...howLongEachStepTook } } } : office,
+  );
 }
 
 async function stepTimesOf(form: string, family: boolean): Promise<Data | null> {
@@ -289,16 +291,25 @@ async function stepTimesOf(form: string, family: boolean): Promise<Data | null> 
 }
 
 /**
- * Two fields go by a name that can't be misread. USCIS's posted time covers 8 cases in 10, and a bare "months" was read
- * out as an average or a middle. The form's own page at USCIS was given as the link for its processing times.
+ * Fields in a form that can't be misread. USCIS's posted time covers 8 cases in 10: a bare number of months was read out
+ * as a median or an average even under a name that said so, so it goes as the words to say. The form's own page at USCIS
+ * and its fee schedule were each given as the link for processing times, and USCIS's own medians as ours.
  */
-const POSTED_MONTHS = "monthsToDecide8In10";
-const FORM_PAGE = "formAndInstructionsAtUscis";
+const POSTED_TIME = "uscisPostedTime";
+const RENAMED: Record<string, string> = { uscisPage: "formAndInstructionsAtUscis", feesSource: "feeScheduleAtUscis" };
+const postedWords = (months: unknown) => (typeof months === "number" ? `8 in 10 decided within ${months} ${months === 1 ? "month" : "months"}` : null);
 export function postedNamed(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(postedNamed);
   if (!value || typeof value !== "object") return value;
   const posted = "months" in value && "asPrinted" in value;
-  return Object.fromEntries(Object.entries(value).map(([k, v]) => [posted && k === "months" ? POSTED_MONTHS : k === "uscisPage" ? FORM_PAGE : k, postedNamed(v)]));
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([k, v]) => {
+      if (k === "postedMonths" || (posted && k === "months")) return [[POSTED_TIME, postedWords(v)]];
+      if (posted && k === "asPrinted" && typeof (value as { months: unknown }).months === "number") return [];
+      if (k === "howLong" && Array.isArray(v)) return [["uscisOwnQuarterlyMedian", v]];
+      return [[RENAMED[k] ?? k, postedNamed(v)]];
+    }),
+  );
 }
 const named8In10 = (r: Read): Read => (r.ok ? { ...r, data: postedNamed(r.data) as Data } : r);
 
@@ -423,6 +434,8 @@ async function i140Figures(): Promise<Read> {
     data: {
       ...counts.data,
       ...(quarter?.subtypes ? { quarter: { ...quarter, allCategories: denied({ approved: all("approved"), denied: all("denied") }), subtypes: quarter.subtypes.map(denied) } } : {}),
+      // Left to memory, an NIW's 45 business days were called calendar days.
+      premiumProcessing: premiumWords("I-140"),
       evidenceRequests: {
         says: asked.length
           ? asked.map((g) => `${g.category}, ${PREMIUM_LABELS[g.premium].toLowerCase()}: ${formatShareOf(g.rfeShare!, 1)} of the ${formatInt(g.rfeOf!)} people's cases decided in ${g.windowDays} days got an RFE or a notice of intent to deny.`)

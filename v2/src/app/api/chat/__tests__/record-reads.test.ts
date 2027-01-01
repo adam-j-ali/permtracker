@@ -61,7 +61,7 @@ describe("USCIS's posted time with ours beside it", () => {
   it("names the posted months as 8 in 10, never a bare number of months", async () => {
     reads.readUscisProcessingTimes.mockResolvedValue(ok({ form: null, times: [{ label: "Family", months: 11, asPrinted: "11 Months" }] }));
     const r = await processingTimes({});
-    expect(r.ok && r.data.times).toEqual([{ label: "Family", monthsToDecide8In10: 11, asPrinted: "11 Months" }]);
+    expect(r.ok && r.data.times).toEqual([{ label: "Family", uscisPostedTime: "8 in 10 decided within 11 months" }]);
   });
 
   it("answers for one service center as a place, since USCIS posts none for it alone", async () => {
