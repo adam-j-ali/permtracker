@@ -252,6 +252,36 @@ describe('prepareUpdateCase: the deadlines that come with a day', () => {
     );
     expect(JSON.stringify(out)).not.toContain('can be filed from');
   });
+
+  it('leaves out a deadline whose step the case has already passed, unless it was there and moved', async () => {
+    const at = async (current: Record<string, unknown>) => {
+      fetchQuery.mockImplementation(async (fn: never) =>
+        is(fn, api.cases.previewUpdate)
+          ? { valid: true, errors: [], caseStatus: 'i140', progressStatus: 'filed', stageFollowsDates: true,
+              workedOut: { pwdExpirationDate: '2014-06-30', eta9089ExpirationDate: '2015-01-28' } }
+          : caseDoc(current));
+      return JSON.stringify(await prepareUpdateCase(params({ pwdDeterminationDate: '2013-12-30' }), 't'));
+    };
+    const past = await at({ eta9089FilingDate: '2014-02-10', i140FilingDate: '2014-09-01' });
+    expect(past).not.toContain('Wage determination expires');
+    expect(past).not.toContain('I-140 has to be filed by');
+    // The I-140 isn't filed yet: its deadline is the one that matters, the wage determination's isn't.
+    const open = await at({ eta9089FilingDate: '2014-02-10' });
+    expect(open).not.toContain('Wage determination expires');
+    expect(open).toContain('I-140 has to be filed by');
+    // A day that was already on the case and moved is always named.
+    expect(await at({ eta9089FilingDate: '2014-02-10', i140FilingDate: '2014-09-01', pwdExpirationDate: '2014-05-01' })).toContain('Wage determination expires');
+  });
+});
+
+describe('runAction createCase', () => {
+  it('says the deadlines the new case works out in words', async () => {
+    fetchMutation.mockResolvedValue(ID);
+    fetchQuery.mockResolvedValue(caseDoc({ pwdDeterminationDate: '2026-12-30', pwdExpirationDate: '2027-06-30' }));
+    const out = await runAction('createCase', { employerName: 'Acme', pwdDeterminationDate: '2026-12-30' }, 't');
+    expect(out.summary).toContain('Worked out from the dates: Wage determination expires: Jun 30, 2027');
+    expect(out.result).toMatchObject({ workedOut: [expect.stringContaining('Wage determination expires')] });
+  });
 });
 
 describe('prepareUpdateCase: the stage follows the dates', () => {

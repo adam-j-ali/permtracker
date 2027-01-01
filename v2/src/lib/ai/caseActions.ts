@@ -313,11 +313,21 @@ const WORKED_OUT_LABELS = {
 } as const;
 type WorkedOut = { [F in keyof typeof WORKED_OUT_LABELS]?: string | null };
 
-/** The deadlines a change moves that nobody typed, a line each. */
-function workedOutLines(was: WorkedOut, now: WorkedOut, typed: Args): ChangeLine[] {
-  return (Object.keys(WORKED_OUT_LABELS) as (keyof WorkedOut)[]).flatMap((f) =>
-    typed[f] !== undefined || (was[f] || undefined) === (now[f] || undefined) ? [] : [changeLine(f, was[f], now[f], WORKED_OUT_LABELS[f])],
-  );
+/** The days that say a deadline's own step is behind the case: nothing is left to do by it. */
+const PAST_I140 = ['i140FilingDate', 'i140ApprovalDate', 'i485FilingDate'];
+const PAST_PERM = ['eta9089FilingDate', 'eta9089CertificationDate', ...PAST_I140];
+
+/**
+ * The deadlines a change moves that nobody typed, a line each. One that first appears once its step is done stays off:
+ * an interview day on an I-485 would otherwise bring up a wage determination's expiry from years ago.
+ */
+function workedOutLines(was: WorkedOut, now: WorkedOut, typed: Args, dates: object): ChangeLine[] {
+  const has = (fields: string[]) => fields.some((f) => Boolean((dates as Record<string, unknown>)[f]));
+  return (Object.keys(WORKED_OUT_LABELS) as (keyof WorkedOut)[]).flatMap((f) => {
+    if (typed[f] !== undefined || (was[f] || undefined) === (now[f] || undefined)) return [];
+    if (!was[f] && has(f === 'eta9089ExpirationDate' ? PAST_I140 : PAST_PERM)) return [];
+    return [changeLine(f, was[f], now[f], WORKED_OUT_LABELS[f])];
+  });
 }
 
 function methodWords(m: { method: string; date: string; startDate?: string; endDate?: string; description?: string; subEntries?: { date: string }[] }): string {
@@ -766,7 +776,7 @@ function approvedAlready(params: UpdateCaseInput, current: CaseDoc, newest: stri
         changed: false,
         needsInfo: true,
         message:
-          `Nothing was changed: ${FIELD_LABELS[field] ?? field} is already saved as ${day(saved)}. Tell the person that day and ask whether ${day(asked)} corrects it or ` +
+          `Nothing was changed: the case already holds ${FIELD_LABELS[field] ?? field} with the day ${day(saved)}. Say that saved day on its own first ("Your case already shows ... on ${day(saved)}"), then ask whether ${day(asked)} corrects it or ` +
           `${RENEWED_CARDS.has(field) ? "is a renewal's new card (then ask for the new card's last day too)" : 'is for another filing'}.`,
       },
     };
@@ -893,7 +903,7 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string, 
       now: `${stageWords(preview.caseStatus, preview.progressStatus, formAfter)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
     });
   }
-  if (preview.workedOut) changes.push(...workedOutLines(current, preview.workedOut, args));
+  if (preview.workedOut) changes.push(...workedOutLines(current, preview.workedOut, args, { ...current, ...args }));
 
   return {
     kind: 'plan',
@@ -952,7 +962,7 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
   const stage = shownStage(after, petitionFormOf(after));
   const stageMoved = before ? before.caseStatus !== after.caseStatus || before.progressStatus !== after.progressStatus : false;
   const label = caseLabel(after);
-  const workedOut = before ? workedOutLines(before, after, args) : [];
+  const workedOut = before ? workedOutLines(before, after, args, after) : [];
   const replaced = before ? requestsReplaced(before, after, caseBasisOf(after), petitionFormOf(after)) : [];
   const message =
     `${notSaved.length === 0 ? 'Saved' : 'Partly saved'} on ${label}. ` +
@@ -1148,7 +1158,7 @@ async function runCreateCase(args: Args, token: string): Promise<ActionOutcome> 
   const after = await readCaseOrUnreadable(id, token).then((c) => (c === UNREADABLE ? null : c));
   const label = after ? caseLabel(after) : caseLabel({ employerName: typeof args.employerName === 'string' ? args.employerName : '' });
   const stage = after ? shownStage(after, petitionFormOf(after)) : 'unknown';
-  const workedOut = after ? workedOutLines({}, after, args) : [];
+  const workedOut = after ? workedOutLines({}, after, args, after).map(changeText) : [];
   const message = `Created a case: ${label}.${stage ? ` Stage: ${stage}.` : ''}${workedOut.length ? ` Worked out from the dates: ${workedOut.join('; ')}.` : ''}`;
   return {
     ok: true,
