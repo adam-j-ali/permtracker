@@ -941,12 +941,15 @@ def load_michigan(f: str | None) -> list[dict]:
 # cell holds the name in bold and the address under it.
 FL_PAGE = "https://floridajobs.org/workforce-resources/worker-adjustment-and-retraining-notification-(warn)"
 FL_LIST = "https://reactwarn.floridajobs.org/WarnList/Records?year={year}&page={page}"
+FL_NONE = "No, Record(s) found"
 
 
 def parse_florida_page(page: str) -> tuple[list[dict], int]:
     """One page: its rows, and the highest page number its pager links."""
     t = table_with(page, "company name", "state notification date")
     if not t:
+        if FL_NONE in page:
+            return [], 1  # a year with no notice yet (each January 1) draws no table
         raise ValueError("no table naming Company Name and State Notification Date")
     h, body = t
     c_co, c_date, c_eff = col(h, "company"), col(h, "notification date"), col(h, "layoff date")

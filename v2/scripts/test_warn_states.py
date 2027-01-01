@@ -271,6 +271,13 @@ def main() -> int:
 
     fl_rows, fl_last = ws.parse_florida_page(lw.decode(b("fl_records_2026.html")))
     check(fl_last == 3, f"Florida's escaped pager links (&amp;page=) are read: the last page is 3 (got {fl_last})", f)
+    none = '<div><label for="No__Record_s__found">No, Record(s) found</label></div>'
+    check(ws.parse_florida_page(none) == ([], 1), "Florida's page for a year with no notice yet reads as none", f)
+    try:
+        ws.parse_florida_page("<p>We'll be back soon</p>")
+        check(False, "a Florida page with neither a table nor its no-records line is refused", f)
+    except ValueError:
+        pass
 
     va = ws.parse_virginia(b("va_warn_2026-10-25.csv"))
     check(any(r["kind"] == "Closure, Layoff" for r in va), "Virginia's run-together choice reads Closure, Layoff", f)
