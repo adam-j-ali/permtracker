@@ -15,7 +15,7 @@ posted times): the receipt sample, the visa bulletin, the consulates, USCIS's an
 court figures, the policy feed and the layoff notices. Each has one newest day or month in the database, and every copy
 and page of it has to say that one. Emails and the API read the database itself, so they have no copy to fall behind.
 
-    python3 scripts/check_in_step.py [--no-pages] [--sources]
+    python3 scripts/check_in_step.py [--no-pages] [--sources] [--wording]
 """
 
 from __future__ import annotations
@@ -121,17 +121,22 @@ HISTORY_ROWS = "petitions"  # the one kind of block row the history load writes 
 # Where a reader sees each source's day or month, and the words it stands in there.
 BULLETIN_PAGES = (("/visa-bulletin", rf"{MONTH} visa bulletin"), ("/visa-bulletin/family", rf"bulletins from [A-Z][a-z]+ \d{{4}} to {MONTH}"),
                   ("/embed/visa-bulletin", rf"published between [A-Z][a-z]+ \d{{4}} and {MONTH}"), ("/today", rf"in the {MONTH} bulletin"))
-CONSULATE_PAGES = (("/consular-posts", rf"State.s update of {DAY}"), ("/consular-posts/mumbai", rf"State.s update of {DAY}"))
+CONSULATE_PAGES = (("/consular-posts", rf"State.s update of {DAY}"), ("/consular-posts/mumbai", rf"State Department.s update of {DAY}"))
 ISSUED_PAGES = (("/visa-issuances", rf"immigrant visas in {MONTH}"),)
 USCIS_TIMES_PAGES = (("/uscis-processing-times", rf"USCIS.s newest posting, {DAY}"),)
 DOL_TIMES_PAGES = (("/perm-queue", rf"DOL FLAG queue page: {DAY}"), ("/faq", rf"decided in the last 30 days, as of {DAY}"))
 DOL_TIMES_FILE = "/open-data/dol-processing-times.json"
-COURT_PAGES = (("/immigration-courts", rf"courts on {DAY}"), ("/immigration-judges", rf"EOIR.s file dated {DAY}"))
+COURT_PAGES = (("/immigration-courts", rf"courts on {DAY}"), ("/immigration-judges", rf"EOIR.s case file dated {DAY}"))
 LAYOFF_PAGES = (("/layoffs", rf"Notices held, to {DAY}"),)
+RECEIPT_PAGES = (("/uscis-receipt-blocks", rf"checked by {DAY}"),)
 # The policy page's record names the newest of each kind of Register document, the month shortened.
 SHORT_DAY = rf"((?:{'|'.join(m[:3] for m in MONTHS)}) \d{{1,2}},? \d{{4}})"
 POLICY_KINDS = (("Rule", "final rules in the Federal Register"), ("Proposed Rule", r"proposed rules?(?:, \d+ open for comment)?"),
                 ("Notice", r"\d notices?"))
+
+
+def policy_pages(words: str) -> tuple[tuple[str, str], ...]:
+    return (("/policy-changes", rf"{words} newest {SHORT_DAY}"),)
 
 
 def in_words(day: str) -> str:
@@ -216,7 +221,7 @@ def sources_behind(db, read, wait=time.sleep) -> dict[str, list[str]]:
     # A block in the middle of the online ones, whose page every load rebuilds with the rest.
     block = newest("SELECT block FROM uscis_sample_block_rows WHERE kind = 'online' ORDER BY block "
                    "LIMIT 1 OFFSET (SELECT COUNT(*) / 2 FROM uscis_sample_block_rows WHERE kind = 'online')")
-    receipts = [("/uscis-receipt-blocks", rf"sees approvals, {DAY}")]
+    receipts = list(RECEIPT_PAGES)
     if block:
         # Its first sentence: the week's approvals where the block has any day of them (lib/blockDays.weekAnswer), or how it's moving.
         said = rf"(?:that start {re.escape(block)} are moving,|in block {re.escape(block)} in the \d+ days to) {DAY}"
@@ -245,12 +250,34 @@ def sources_behind(db, read, wait=time.sleep) -> dict[str, list[str]]:
                      "AND publication_date <= ? AND NOT EXISTS (SELECT 1 FROM policy_notices p WHERE p.document_number = "
                      "COALESCE(n.correction_of, CASE WHEN n.document_number GLOB 'C[0-9]-*' THEN substr(n.document_number, 4) END))",
                      [kind, today_et().isoformat()])[:10]
-        pages = (("/policy-changes", rf"{words} newest {SHORT_DAY}"),)
-        policy += day_behind(read, pages, day, short_words, wait) if day else [f"the database holds no {kind}"]
+        policy += day_behind(read, policy_pages(words), day, short_words, wait) if day else [f"the database holds no {kind}"]
     out["the policy page"] = policy
     layoff = newest("SELECT MAX(notice_date) FROM warn_notices WHERE notice_date <= ?", [today_et().isoformat()])[:10]
     out["the layoff page"] = day_behind(read, LAYOFF_PAGES, layoff, wait=wait) if layoff else none
     return out
+
+
+def wording_missing(read) -> list[str]:
+    """Each page that names no day where `day_behind` looks for it. The words alone, no database: a page reworded in a
+    build is caught before it goes live, where the twice-daily check would only say so after."""
+    out = []
+    held: dict[str, str] = {}
+    for path, pattern in (*RECEIPT_PAGES, *BULLETIN_PAGES, *CONSULATE_PAGES, *ISSUED_PAGES, *USCIS_TIMES_PAGES, *DOL_TIMES_PAGES,
+                          *COURT_PAGES, *LAYOFF_PAGES, *(p for _, words in POLICY_KINDS for p in policy_pages(words))):
+        if path not in held:
+            held[path] = read(path) or ""
+        if not held[path]:
+            out.append(f"{path} couldn't be read")
+        elif not re.search(pattern, words_of(held[path])):
+            out.append(f"{path} doesn't say its day where check_in_step.py looks for it: {pattern.split('(')[0].strip()}")
+    return sorted(set(out))
+
+
+def check_wording(base: str) -> int:
+    from audit_headings import fetch  # the page checks' own reader, which the live site lets in
+    bad = wording_missing(lambda path: fetch(base.rstrip("/") + path))
+    print("\n".join(bad) or "every source's page says its day where the twice-daily check looks for it")
+    return 1 if bad else 0
 
 
 def check_sources(base: str) -> int:
@@ -269,7 +296,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base", default=BASE, help="the front door to read through (nginx on the server)")
     ap.add_argument("--no-pages", action="store_true", help="the stored copies only")
     ap.add_argument("--sources", action="store_true", help="the other sources' newest days, not DOL's cases")
+    ap.add_argument("--wording", action="store_true", help="only that each source's page says its day where --sources looks (a page check, no database)")
     a = ap.parse_args(argv)
+    if a.wording:
+        return check_wording(a.base)
     if a.sources:
         return check_sources(a.base)
     db = Database()

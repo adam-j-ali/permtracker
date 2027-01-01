@@ -85,16 +85,16 @@ SITE = {
     "/embed/visa-bulletin": "<p>bulletins published between October 2015 and January 2027</p>",
     "/today": "<p>EB-2, rest of world, in the <b>January 2027</b> bulletin</p>",
     "/consular-posts": "<script>State's update of November 5, 2026</script><p>State&#x27;s update of December 8, 2026</p>",
-    "/consular-posts/mumbai": "<p>8 months back, State&#x27;s update of December 8, 2026</p>",
+    "/consular-posts/mumbai": "<p>From the State Department&#x27;s update of December 8, 2026.</p>",
     "/visa-issuances": "<p>consulates issued 26,483 immigrant visas in February 2026</p>",
-    "/uscis-receipt-blocks": "<h2>Where the sample sees approvals, <!-- -->December 22, 2026</h2>",
+    "/uscis-receipt-blocks": "<p>in the cases PERM Tracker checked by <!-- -->December 22, 2026.</p>",
     "/uscis-receipt-blocks/IOE09100": "<h2>How receipt numbers that start IOE09100 are moving, December 22, 2026</h2>",
     "/uscis-processing-times": "<p>The dot is USCIS&#x27;s newest posting, December 15, 2026.</p>",
     "/perm-queue": "<p>DOL FLAG queue page: November 30, 2026</p>",
     "/faq": "<p>the cases it decided in the last 30 days, as of November 30, 2026.</p>",
     "/open-data/dol-processing-times.json": '{"readings":[{"permAsOf":"2026-10-31"},{"permAsOf":"2026-11-30"}]}',
     "/immigration-courts": "<p>cases were waiting in the immigration courts on December 1, 2026.</p>",
-    "/immigration-judges": "<p>1,029 in EOIR&#x27;s file dated December 1, 2026</p>",
+    "/immigration-judges": "<p>From EOIR&#x27;s case file dated December 1, 2026.</p>",
     "/policy-changes": "<dd>19 final rules in the Federal Register</dd><dd>newest Dec 11 2026</dd><dd>13 proposed rules, 2 open for comment</dd>"
                        "<dd>newest Dec 15 2026</dd><dd>12 notices</dd><dd>newest Dec 18 2026</dd>",
     "/layoffs": "<p>Notices held, to December 21, 2026</p>",
@@ -121,11 +121,14 @@ got = [behind_on({**SITE, BLOCK: f"<p>{said} {WEEK.format(day)}"}.get)
 check("a block page that opens on the week's approvals is read by that sentence's day",
       got[:2] == [{}, {}] and got[2] == {"the receipt pages": [f"{BLOCK} says December 21, 2026, not December 22, 2026"]}, got)
 got = behind(__today="<p>reworded</p>")
+check("the wording alone is checked with no database", cs.wording_missing(SITE.get) == [], cs.wording_missing(SITE.get))
+said = cs.wording_missing({**SITE, "/today": "<p>reworded</p>", "/layoffs": ""}.get)
+check("a reworded page and an unread one are both named", len(said) == 2 and said[0].startswith("/layoffs couldn't") and said[1].startswith("/today doesn't say its day"), said)
 check("a page whose words changed says so instead of passing", got == {"the bulletin pages": ["/today doesn't say its day where this looks for it"]}, got)
 for path, stale, name, said in [
     ("/uscis-processing-times", "<p>USCIS&#x27;s newest posting, November 15, 2026</p>", "USCIS's posted times", "November 15, 2026, not December 15, 2026"),
     ("/faq", "<p>decided in the last 30 days, as of October 31, 2026</p>", "DOL's posted times", "October 31, 2026, not November 30, 2026"),
-    ("/immigration-judges", "<p>EOIR&#x27;s file dated November 1, 2026</p>", "the court figures", "November 1, 2026, not December 1, 2026"),
+    ("/immigration-judges", "<p>EOIR&#x27;s case file dated November 1, 2026</p>", "the court figures", "November 1, 2026, not December 1, 2026"),
     ("/layoffs", "<p>Notices held, to December 1, 2026</p>", "the layoff page", "December 1, 2026, not December 21, 2026"),
 ]:
     got = behind_on({**SITE, path: stale}.get)

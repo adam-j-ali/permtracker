@@ -79,7 +79,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 LOCAL_WORKERS = 3
 # Rough seconds each check took on the deploy build (Nov 24 2026): the longest start first, so the slowest one isn't
 # left to begin last.
-EXPECTED_S = {"controls": 60, "axe": 420, "phone": 289, "headings": 86, "hidden": 48, "trust": 43, "glued": 42, "pages": 36, "places": 30, "flows": 21}
+EXPECTED_S = {"controls": 60, "axe": 420, "phone": 289, "headings": 86, "hidden": 48, "trust": 43, "glued": 42, "pages": 36, "places": 30, "flows": 21, "days": 10}
 
 
 # A local build's axe and phone sweep also read this many of the site's other pages, a different slice for each commit,
@@ -134,6 +134,7 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         {"key": "hidden", "title": "Content hidden until scripts run", "cmd": [py, "scripts/audit_ssr_visibility.py", "--base", base, "--limit", "150"], "limit": 600},
         {"key": "headings", "title": "Headings", "cmd": [py, "scripts/audit_headings.py", "--base", base, *(["--also", *pages] if extra else [])], "limit": 600},
         {"key": "places", "title": "The places our questions open", "cmd": [py, "scripts/audit_question_places.py", "--base", base], "limit": 600},
+        {"key": "days", "title": "The day each source's page names", "cmd": [py, "scripts/check_in_step.py", "--wording", "--base", base], "limit": 300},
         {"key": "pages", "title": "Titles, descriptions, canonicals, dates", "cmd": [py, "scripts/audit_all_pages.py", "--base", base], "limit": 900},
         # Every JSON-LD node against schema.org and Google's required properties, each page's HTML under 1.5 MB (the
         # heaviest page of each family included), and no address with more than three query parameters.
