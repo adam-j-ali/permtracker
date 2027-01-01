@@ -53,8 +53,10 @@ export function RecordNameMatches({
   // Closest names are a guess, made only when no name of either kind holds the words.
   const held = groups.some((g) => g.how === "named");
   const shown = groups.filter((g) => g.names.length && (g.how === "named" || !held));
-  // Most searches name an employer: one name's room is kept while they're asked for, so the cases under it don't jump.
-  if (!shown.length) return on && !(employers.settled && firms.settled) ? <Skeleton className="mt-4 h-37 w-full" /> : null;
+  // Most searches name an employer with a few spellings: that group's room is kept until both kinds have answered, so
+  // the cases under it move once at most, and a law firm close to the words never stands in for the employer meant.
+  if (on && !(employers.settled && firms.settled)) return <Skeleton className="mt-4 h-60 w-full sm:h-86" />;
+  if (!shown.length) return null;
   return (
     <div className="@container mt-4 space-y-4">
       {shown.map((g) => (
