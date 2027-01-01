@@ -121,7 +121,7 @@ import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
 import { readUscisForm } from '@/lib/api/formReads';
-import { findCases, findGroups, readCase, readEstimate, searchEntities, type ReadResult } from '@/lib/api/reads';
+import { findCases, findGroups, readCase, readEstimate, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
 import {
   readAccuracy,
@@ -144,7 +144,7 @@ import { executeWithCache, createCacheStats, type CacheableToolName } from '@/li
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
-import { accountUpdates, asTables, bulletin, citizenshipWaits, consulates, courts, dolQueue, forModel, groupRecord, nextCodes, processingTimes, sponsorRecord, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
+import { accountUpdates, asTables, bulletin, citizenshipWaits, consulates, courts, dolQueue, findSponsors, forModel, groupRecord, nextCodes, processingTimes, sponsorRecord, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { caseForAssistant } from '@convex/lib/caseForAssistant';
@@ -894,7 +894,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.searchSponsors,
       inputSchema: SearchSponsorsInputSchema,
       execute: async ({ kind, name = '' }: { kind: PermKind; name?: string }) =>
-        publicRecord((): Promise<ReadResult<unknown>> => (isGroupWord(kind) ? findGroups(kind, name, 10) : searchEntities(SPONSOR_KIND[kind], name, 10))),
+        publicRecord((): Promise<ReadResult<unknown>> => (isGroupWord(kind) ? findGroups(kind, name, 10) : findSponsors(SPONSOR_KIND[kind], name))),
     },
 
     sponsorProfile: {

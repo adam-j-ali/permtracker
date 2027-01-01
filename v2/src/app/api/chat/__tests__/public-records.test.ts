@@ -178,7 +178,7 @@ describe("the chat's public-record tools", () => {
   });
 
   it("maps the sponsor kinds to the API's", async () => {
-    searchEntities.mockResolvedValue({ ok: true, data: [], meta: { source: "DOL", asOf: null, url: "https://permtracker.app/perm-attorneys" } });
+    searchEntities.mockResolvedValue({ ok: true, data: { results: [], more: false }, meta: { source: "DOL", asOf: null, url: "https://permtracker.app/perm-attorneys" } });
     const model = new MockLanguageModelV4({ doGenerate: [call("searchSponsors", { kind: "law firm", name: "Fragomen" }), say("Done.")] });
     await generateText({ model, tools: createTools("token"), prompt: "Find Fragomen", stopWhen: stepCountIs(4) });
     expect(searchEntities).toHaveBeenCalledWith("attorney", "Fragomen", 10);

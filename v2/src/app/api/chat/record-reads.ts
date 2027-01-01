@@ -38,7 +38,7 @@ import {
   formName,
 } from "@/lib/api/figureReads";
 import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
-import { readBulletin, readEntity, readEstimate, readGroup, readQueue, type ReadResult } from "@/lib/api/reads";
+import { readBulletin, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from "@/lib/api/reads";
 import { withDaysSaid } from "@/lib/ai/namedDays";
 import { asylumDecidedLine } from "@/lib/asylumDecided";
 import { IV_CATEGORIES, IV_CATEGORY_LABEL, type IvCategory } from "@/lib/consular/scheduling";
@@ -129,6 +129,14 @@ const byFilingMonth = (months: readonly { month: string; total: number; decided:
         .map((m) => ({ filedIn: monthYear(m.month), filed: m.total, decided: m.decided, waiting: m.pending }))
     : null;
 
+/** DOL's averages over past decisions, in one sentence: as bare numbers they became the wait of a case filed today. */
+function withPastAverages({ averageDays, ...perm }: Data): Data {
+  const rows = ((averageDays ?? []) as { period: string | null; calendarDays: number | null }[]).filter((a) => a.period && a.calendarDays !== null);
+  return rows.length
+    ? { ...perm, pastDecisionsOnly: `What cases DOL already decided had waited, on average: ${rows.map((a) => `${formatInt(a.calendarDays!)} days over its ${a.period!.toLowerCase()}`).join(", ")}. Never the wait of a case filed now.` }
+    : perm;
+}
+
 /**
  * DOL's queue with the two questions it's asked most worked out. "How long for one filed today" was answered with what
  * DOL's past decisions had waited, and a wage request filed in October with the month DOL's own page last printed.
@@ -149,7 +157,7 @@ export async function dolQueue(now: number = Date.now()): Promise<Read> {
     data: {
       ...data,
       perm: {
-        ...(data.perm as Data),
+        ...withPastAverages(data.perm as Data),
         oneFiledToday:
           today?.kind === "date"
             ? {
@@ -200,6 +208,33 @@ export async function sponsorRecord(kind: Parameters<typeof readEntity>[0], slug
         year?.p50 == null ? null : `Half of the ${formatInt(year.n)} cases decided in the newest 12 months took ${formatInt(year.p50)} days or less from filing to decision.`,
         medianDaysToDecision == null ? null : `Half of the cases decided ${CURRENT_PERIOD} took ${formatInt(medianDaysToDecision)} days or less from filing to decision.`,
       ].filter(Boolean),
+    },
+  };
+}
+
+/**
+ * Sponsors found by name, with the first one's record. The rows keep only what ranks them: their bare medians and shares
+ * were answered from, with no years on them, and the record that holds both windows was never opened.
+ */
+export async function findSponsors(kind: Parameters<typeof readEntity>[0], name: string): Promise<Read> {
+  const found = await searchEntities(kind, name, 10);
+  if (!found.ok) return found;
+  const rows = found.data.results as { slug: string; name: string; rankByVolume: number | null; publishedCases: number; url: string }[];
+  const first = rows[0] ? await part(() => sponsorRecord(kind, rows[0]!.slug)) : null;
+  return {
+    ...found,
+    data: {
+      results: rows.map(({ slug, name: named, rankByVolume, publishedCases, url }) => ({ slug, name: named, rankByVolume, publishedCases, url })),
+      more: found.data.more,
+      ...(first
+        ? {
+            recordOfTheFirst: Object.fromEntries(
+              ["name", "slug", "says", "certified", "denied", "pendingNow", "filingsLast12Months", "decidedInNewest12Months", first.data.medianOfferedWage ? "medianOfferedWage" : "medianAnnualWage"].flatMap((k) =>
+                first.data[k] == null ? [] : [[k, first.data[k]]],
+              ),
+            ),
+          }
+        : {}),
     },
   };
 }
