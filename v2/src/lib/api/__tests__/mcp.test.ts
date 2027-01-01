@@ -368,7 +368,7 @@ describe("the tools are the API's read operations", () => {
     for (const t of body.result.tools as { name: string; title?: string; annotations?: Record<string, unknown> }[]) {
       expect(t.name.length, t.name).toBeLessThanOrEqual(64);
       expect(t.title, t.name).toBeTruthy();
-      expect(t.annotations, t.name).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+      expect(t.annotations, t.name).toMatchObject({ title: t.title, readOnlyHint: true, destructiveHint: false, openWorldHint: false });
     }
   });
 

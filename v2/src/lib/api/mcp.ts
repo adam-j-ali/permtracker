@@ -382,7 +382,8 @@ export function buildMcpServer(caller: ApiCaller, signIn = false): McpServer {
         description: `${(signIn && tool.signInDescription) || tool.description} Example: ${JSON.stringify(tool.example)}.`,
         inputSchema: signIn ? unlabelled(inputSchema(toolParams(tool, ops))) : inputSchema(toolParams(tool, ops)),
         outputSchema: outputSchema(ops),
-        annotations: readOnly,
+        // The title twice: the protocol's own field, and the hint the app directories read.
+        annotations: { ...readOnly, title: tool.title },
         ...(signIn ? { _meta: { securitySchemes: securitySchemes(tool.signInDescription !== undefined) } } : {}),
       },
       async (given) => {
