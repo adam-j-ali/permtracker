@@ -40,10 +40,11 @@ import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
 import { readBulletin, readEntity, readEstimate, readQueue, type ReadResult } from "@/lib/api/reads";
 import { withDaysSaid } from "@/lib/ai/namedDays";
 import { asylumDecidedLine } from "@/lib/asylumDecided";
+import { getEntityTimes } from "@/lib/db/entityTimes";
 import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { getPwdLine } from "@/lib/db/pwdDayQueue";
 import { occupationSlugs } from "@/lib/db/reference";
-import { getUscisFormRows } from "@/lib/db/uscisQuarterly";
+import { getI130Offices, getUscisFormRows } from "@/lib/db/uscisQuarterly";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { formatDollars } from "@/lib/format";
 import { FAMILY_FORMS, FORM_STEPS } from "@/lib/formSteps";
@@ -166,19 +167,23 @@ const SOC = /^(\d{2}-\d{4})/;
 export async function sponsorRecord(kind: Parameters<typeof readEntity>[0], slug: string, time?: string): Promise<Read> {
   const soc = kind === "occupation" ? SOC.exec(slug)?.[1] : undefined;
   const own = soc ? ((await occupationSlugs([soc])).get(soc) ?? slug) : slug;
-  const r = await readEntity(kind, own, time);
+  const [r, lately] = await Promise.all([readEntity(kind, own, time), getEntityTimes(kind, own).catch(softFail("chat/sponsor.getEntityTimes", null))]);
   if (!r.ok) return r;
-  const { publishedCases, certified, denied, certifiedShare, medianDaysToDecision } = r.data as Record<string, number | null>;
+  const { medianDaysToDecision, ...rest } = r.data as Record<string, number | null>;
+  const { publishedCases, certified, denied, certifiedShare } = rest;
   if (publishedCases == null || certified == null || denied == null) return r;
   const withdrawn = publishedCases - certified - denied;
+  const year = lately?.perm;
   return {
     ...r,
     data: {
-      ...r.data,
+      // A bare median was given with no years on it, so each one goes only in a sentence that holds its own.
+      ...rest,
       says: [
         certifiedShare === null || certifiedShare === undefined
           ? null
           : `${formatShareOf(certifiedShare, 1)} of the ${formatInt(certified + denied)} cases certified or denied ${CURRENT_PERIOD} were certified${withdrawn > 0 ? `; ${formatInt(withdrawn)} more were withdrawn and aren't in that share` : ""}.`,
+        year?.p50 == null ? null : `Half of the ${formatInt(year.n)} cases decided in the newest 12 months took ${formatInt(year.p50)} days or less from filing to decision.`,
         medianDaysToDecision == null ? null : `Half of the cases decided ${CURRENT_PERIOD} took ${formatInt(medianDaysToDecision)} days or less from filing to decision.`,
       ].filter(Boolean),
     },
@@ -369,10 +374,27 @@ async function figuresFor({ form, visa, premium, thisMonth, time, family }: Figu
     return month.ok ? { ...month, data: { ...month.data, covers: `Every ${month.data.form} together, whatever it was filed on.` } } : month;
   }
   if (form === "I-129") return readUscisRfeRates(visa ?? null);
-  if (form === "I-130") return readUscisI130();
+  if (form === "I-130") return relativesNow();
   if (form === "I-589") return asylumFiguresNow();
   if (form === "I-485") return readUscisI485();
   return i140Figures();
+}
+
+/** The I-130's figures, opening with every petition waiting by kind of relative: "the backlog" was read off the net backlog. */
+async function relativesNow(): Promise<Read> {
+  const [where, offices] = await Promise.all([readUscisI130(), getI130Offices().catch(softFail("chat/i130.getI130Offices", null))]);
+  if (!where.ok) return where;
+  const all = offices?.total;
+  const waitingNow = all
+    ? {
+        asOf: offices.quarterEnd,
+        immediateRelatives: all.immediatePending,
+        familyPreference: all.otherPending,
+        every: all.pending,
+        covers: "Every I-130 waiting for a decision. The net backlog is smaller: only cases past USCIS's own target time.",
+      }
+    : null;
+  return { ...where, data: { waitingNow, ...where.data } };
 }
 
 /** The asylum offices' figures, opening with the newest quarter for every office together: by office they stop in 2024. */

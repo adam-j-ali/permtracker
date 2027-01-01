@@ -288,7 +288,9 @@ export async function getEntityBySlug(
   slug: string,
 ): Promise<EntityRow | null> {
   const r = await entityRecord(kind, slug);
-  return r ? toEntityRow(r) : null;
+  if (!r) return null;
+  // The whole row holds both counts, so a law firm's takes the one a list's row names (ENTITY_ROW_COLS).
+  return toEntityRow(kind === "attorney" ? { ...r, recent_12m: (r.perm_12m_n as number | null) ?? null } : r);
 }
 
 /**

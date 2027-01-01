@@ -72,7 +72,7 @@ export const chatRecordWords = {
   searchSponsors: `${W.searchNames} sponsorProfile takes. ${W.searchGroups}`,
   sponsorProfile: `One employer, law firm or occupation, by its slug from searchSponsors: ${W.permRecord} ${W.group}`,
   findSocCode: `From DOL's files, ${W.lookupSoc}, with each code's share.`,
-  uscisFigures: `USCIS's own figures. form I-140 or I-485: ${W.uscisCounts}, and what's waiting for a visa number. I-130: ${W.getUscisRelatives}. I-589: ${W.getUscisAsylum}. I-129: ${W.getUscisRfeRates}, by visa. premium: ${W.getUscisPremium}. thisMonth, from our receipt sample: ${W.getUscisMonthSoFar}. time: ${W.getUscisDecisions}. family: ${W.getUscisQuarterlyFigures}.`,
+  uscisFigures: `USCIS's own figures. form I-140 or I-485: ${W.uscisCounts}, and what's waiting for a visa number. I-130: how many wait, immediate relatives and family preference apart, ${W.getUscisRelatives}. I-589: ${W.getUscisAsylum}. I-129: ${W.getUscisRfeRates}, by visa. premium: ${W.getUscisPremium}. thisMonth, from our receipt sample: ${W.getUscisMonthSoFar}. time: ${W.getUscisDecisions}. family: ${W.getUscisQuarterlyFigures}.`,
   h1bSixYearLimit: `${cap(W.getSixYearLimit)}, from the person's own dates. Ask for the first day in H-1B status (or L-1, if earlier) when they haven't said; never guess a date. Say every warning it returns.`,
   receiptSample: `${W.receiptSample} By receipt block, or by receipt month with byMonth; one block with block, with approvals by day. ${W.noWholeReceipt}`,
   uscisStepTimes: `${cap(W.getUscisStepTimes)}, by form and by office. People's own reports: reportedTimelines.`,
