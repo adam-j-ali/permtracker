@@ -32,7 +32,7 @@ export function BirthDateInput({
   const [text, setText] = useState(() => (value ? `${value.slice(5, 7)}/${value.slice(8, 10)}/${value.slice(0, 4)}` : ""));
   const whole = /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(text);
   const iso = whole ? parsePastedDate(text) : null;
-  const problem = !whole ? null : !iso ? "That isn't a real date. Type it month first, like 03/15/2012." : iso > today ? "That's after today." : null;
+  const problem = !whole ? null : !iso ? "That isn't a real date. Type the month first, like 03/15/2012." : iso > today ? "That's after today." : null;
   const age = iso && !problem ? ageBetween(iso, today).years : null;
 
   return (

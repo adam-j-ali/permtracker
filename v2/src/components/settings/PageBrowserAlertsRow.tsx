@@ -35,8 +35,7 @@ export function PageBrowserAlertsRow() {
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="text-sm font-medium text-foreground">Notifications from the site&apos;s pages</p>{" "}
         <p className="text-sm text-muted-foreground">
-          Ones you turned on from a page in this browser, like a case&apos;s status or a visa bulletin line. Each page
-          has its own stop too.
+          Ones you turned on from a page in this browser, like a case&apos;s status or a visa bulletin line. Each page has a way to stop too.
         </p>
       </div>{" "}
       <Button variant="outline" size="sm" className="min-h-[44px]" loading={busy} onClick={stopAll}>

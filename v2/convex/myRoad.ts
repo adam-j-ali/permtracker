@@ -326,9 +326,9 @@ async function startHouseholdCase(
   if (!HOUSEHOLD_OPEN) throw new ConvexError("The household view isn't available yet.");
   const main = mainCaseId ? await ctx.db.get(mainCaseId) : await ownRoad(ctx, userId);
   if (!main || main.userId !== userId || main.deletedAt !== undefined) {
-    throw new ConvexError(mainCaseId ? "That case isn't one of yours." : "Start your own case first, then add theirs to it.");
+    throw new ConvexError(mainCaseId ? "That case isn't one of yours." : "Start your own case first, then add theirs.");
   }
-  if (main.householdOf) throw new ConvexError("Add it from the main applicant's case instead.");
+  if (main.householdOf) throw new ConvexError("Add this case from the main applicant's case instead.");
   if ((await membersOf(ctx, userId, main._id)).length >= HOUSEHOLD_MAX) {
     throw new ConvexError(`A household holds up to ${HOUSEHOLD_MAX} linked cases.`);
   }
@@ -343,7 +343,7 @@ async function startHouseholdCase(
   const besideWorker = besideH1b || asksH4;
   const h4StatusOnly = besideWorker && (statusOnly || role === "child");
   if (h4StatusOnly) {
-    if (!h4StatusSwitch()) throw new ConvexError(role === "child" ? "Add your child's case from Your cases, then link it to your H-1B." : H4_STATUS_CLOSED);
+    if (!h4StatusSwitch()) throw new ConvexError(role === "child" ? "Add your child's case from Your cases, then link the case to your H-1B." : H4_STATUS_CLOSED);
   } else if (besideWorker) {
     const closed = closedFor("h4");
     if (closed) throw new ConvexError(closed);
@@ -531,18 +531,18 @@ export const add = mutation({
       const had = visa[placed.field];
       if (had === placed.value) return { ok: true, message: `Your ${what} is already on your H-1B.`, caseId: visa._id };
       if (typeof had === "string" && had.length > 0) {
-        return { ok: false, message: `Your H-1B already has a different ${what} (${had}). Change it on its page if this one replaces it.`, caseId: visa._id };
+        return { ok: false, message: `Your H-1B already has a different ${what} (${had}). Change the number on that page if this one replaces the old one.`, caseId: visa._id };
       }
       await ctx.db.patch(visa._id, { [placed.field]: placed.value, updatedAt: Date.now() });
       let told = "";
       if (placed.kind === "lca") {
         const w = await watchCaseForUser(ctx, userId, placed.value, "road");
-        told = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides it." : " We'll email you when DOL decides it.";
+        told = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides." : " We'll email you when DOL decides.";
       } else {
         const email = await accountEmail(ctx, userId);
         if (email) {
           const r = await startReceiptAlert(ctx, userId, email, placed.value, "road");
-          told = r.state === "on" ? " We'll email you when USCIS moves it." : r.state === "pending" ? " Confirm the email we just sent, and we'll email you when USCIS moves it." : "";
+          told = r.state === "on" ? " We'll email you when USCIS changes the status." : r.state === "pending" ? " Confirm the email we just sent, and we'll email you when USCIS changes the status." : "";
         }
       }
       return { ok: true, message: `Added your ${what} to your H-1B.${told}`, caseId: visa._id };
@@ -561,7 +561,7 @@ export const add = mutation({
       const fields = { caseType: placed.caseType, h2CaseNumber: placed.value };
       const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), "myRoad.add", { ownCase: true });
       const w = await watchCaseForUser(ctx, userId, placed.value, "road");
-      const told = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides it." : " We'll email you when DOL decides it.";
+      const told = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides." : " We'll email you when DOL decides.";
       return { ok: true, message: `Added your ${what} to Your cases.${told}`, caseId: id };
     }
 
@@ -580,7 +580,7 @@ export const add = mutation({
     const holder = own.find((c) => c[placed.field] === placed.value);
     if (holder) {
       const what = nounOf(placed);
-      return { ok: true, message: `Your ${what} is already on ${holder.ownRoad === true ? "your road" : "its own case in Your cases"}.`, caseId: holder._id };
+      return { ok: true, message: `Your ${what} is already on ${holder.ownRoad === true ? "your road" : "a separate case in Your cases"}.`, caseId: holder._id };
     }
     // A step every road has, while the person has more than one green card case of their own: they say which.
     let chosen: Doc<"cases"> | null = null;
@@ -653,7 +653,7 @@ export const add = mutation({
     if (typeof held === "string" && held.length > 0) {
       return {
         ok: false,
-        message: `Your road already has a different ${label} (${held}). Change it on My case if this one replaces it.`,
+        message: `Your road already has a different ${label} (${held}). Change the number on My case if this one replaces the old one.`,
         caseId: road._id,
       };
     }
@@ -688,19 +688,19 @@ export const add = mutation({
             : (aCase(separate) ?? "a job-based case");
     const where = separate
       ? `Your road is ${roadWords}, so this ${label} is ${aCase(kind) ?? "a green card case"} of its own, in Your cases.` +
-        (since ? ` Its first day to file is counted from your green card's start on ${longDay(since)}.` : "")
+        (since ? ` The first day to file is counted from your green card's start on ${longDay(since)}.` : "")
       : null;
 
     // Its step's alert, the way watching it anywhere else starts one.
     let alert = "";
     if (placed.kind === "perm") {
       const w = await watchCaseForUser(ctx, userId, placed.value, "road");
-      alert = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides it." : " We'll email you when DOL decides it.";
+      alert = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides." : " We'll email you when DOL decides.";
     } else if (placed.kind === "receipt") {
       const email = await accountEmail(ctx, userId);
       if (email) {
         const r = await startReceiptAlert(ctx, userId, email, placed.value, "road");
-        alert = r.state === "on" ? " We'll email you when USCIS moves it." : r.state === "pending" ? " Confirm the email we just sent, and we'll email you when USCIS moves it." : "";
+        alert = r.state === "on" ? " We'll email you when USCIS changes the status." : r.state === "pending" ? " Confirm the email we just sent, and we'll email you when USCIS changes the status." : "";
       }
     }
     // Held against what the checker already read for it: moved to its form's step or dated, and said here.
@@ -713,9 +713,9 @@ export const add = mutation({
         const check = (after?.receiptChecks as ReceiptChecks | undefined) ?? {};
         const here = Object.values(check).find((c) => c?.receipt === placed.value);
         if (where) return { ok: true, message: `${where}${alert}`, caseId: road._id };
-        if (here?.movedFrom) return { ok: true, message: `USCIS's records show this receipt is for Form ${here.form}, so it's on your ${here.form} step.${alert}`, caseId: road._id };
+        if (here?.movedFrom) return { ok: true, message: `USCIS's records show this receipt is for Form ${here.form}, so the receipt is on your ${here.form} step.${alert}`, caseId: road._id };
         if (here?.wrongForm) return { ok: true, message: `Added, but USCIS's records show this receipt is for Form ${here.wrongForm}. Check the number against your notice.${alert}`, caseId: road._id };
-        if (here?.receivedOn) return { ok: true, message: `Added your ${label}: USCIS received it ${longDay(here.receivedOn)}, and its dates are filled in.${alert}`, caseId: road._id };
+        if (here?.receivedOn) return { ok: true, message: `Added your ${label}: USCIS received the filing ${longDay(here.receivedOn)}, and the dates are filled in.${alert}`, caseId: road._id };
       }
     }
     return { ok: true, message: `${where ?? `Added your ${label} to your road.`}${alert}`, caseId: road._id };
@@ -872,7 +872,7 @@ export const chooseRoad = mutation({
     const picked = rows.find((c) => c._id === args.caseId);
     if (!picked) return { ok: false, message: "That case isn't one of yours." };
     const marked = rows.find((c) => c.ownRoad === true);
-    if (marked && marked._id !== picked._id) return { ok: false, message: "Another case is already your road. Open it from Your journey." };
+    if (marked && marked._id !== picked._id) return { ok: false, message: "Another case is already your road. Open that case from Your journey." };
     if (!ownRoadCandidates(rows).some((c) => c._id === picked._id)) {
       return { ok: false, message: "That case can't be your green card road. Pick a green card case of your own." };
     }

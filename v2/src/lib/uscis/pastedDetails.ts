@@ -80,6 +80,6 @@ export function detailWords(reads: readonly PastedRead[]): string[] {
   return [
     reads.some((r) => r.estimate) ? "USCIS's own estimate" : null,
     reads.some((r) => r.notices?.length) ? "each notice's title and date" : null,
-    reads.some((r) => r.evidence?.open) ? "the open request for evidence and its date" : null,
+    reads.some((r) => r.evidence?.open) ? "the open request for evidence and the date" : null,
   ].filter((x): x is string => x !== null);
 }

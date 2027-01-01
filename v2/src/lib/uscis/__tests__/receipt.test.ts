@@ -234,8 +234,8 @@ describe("describeTypedReceipt: one reading for every box a receipt is typed in 
 
   it("adds the year and the series as they arrive, and stops counting once it's whole", () => {
     expect(describeTypedReceipt("IOE09")).toEqual({ tone: "info", text: "USCIS's electronic system (ELIS). 8 more digits." });
-    expect(describeTypedReceipt("EAC2112312345")?.text).toBe("Vermont Service Center, fiscal year 2021. Look it up for the rest.");
-    expect(describeTypedReceipt("EAC2190012345")?.text).toBe("Vermont Service Center, fiscal year 2021, a lockbox number. Look it up for the rest.");
+    expect(describeTypedReceipt("EAC2112312345")?.text).toBe("Vermont Service Center, fiscal year 2021. Look up the number for the rest.");
+    expect(describeTypedReceipt("EAC2190012345")?.text).toBe("Vermont Service Center, fiscal year 2021, a lockbox number. Look up the number for the rest.");
   });
 
   it("names the first character that can't belong, by its position", () => {
@@ -271,7 +271,7 @@ describe("a paper receipt typed with a fiscal year that hasn't started", () => {
   it("asks for the two digits to be checked, once the number's series can be read", () => {
     expect(describeTypedReceipt("EAC359")).toEqual({
       tone: "warn",
-      text: "Check the two digits after EAC: fiscal year 2035 hasn't started, so no receipt carries it yet.",
+      text: "Check the two digits after EAC: fiscal year 2035 hasn't started, so no receipt carries that year yet.",
     });
     expect(describeTypedReceipt("EAC269")?.tone).toBe("info");
   });

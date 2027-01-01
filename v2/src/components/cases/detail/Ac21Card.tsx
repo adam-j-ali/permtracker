@@ -68,7 +68,7 @@ function OneYear({ reading, caseId, filingField }: { reading: Ac21Reading["oneYe
     return (
       <Route id={id} title="One year at a time" chip={`Opens in ${reading.daysUntil.toLocaleString("en-US")} ${reading.daysUntil === 1 ? "day" : "days"}`} tone="waiting">
         {keepWhole(
-          `It opens on ${fmtISODate(reading.from)}, 365 days after ${FILED_WORDS[reading.basis]} was filed on ${fmtISODate(reading.filed)}. From then the H-1B can be extended past six years a year at a time until the green card is decided.`,
+          `The window opens on ${fmtISODate(reading.from)}, 365 days after ${FILED_WORDS[reading.basis]} was filed on ${fmtISODate(reading.filed)}. From then the H-1B can be extended past six years a year at a time until the green card is decided.`,
         )}
       </Route>
     );
@@ -76,7 +76,7 @@ function OneYear({ reading, caseId, filingField }: { reading: Ac21Reading["oneYe
   const form = filingField === "i140FilingDate" ? "I-140" : "PERM";
   return (
     <Route id={id} title="One year at a time" chip="Not yet" tone="waiting">
-      {keepWhole(`It opens 365 days after the ${form} is filed.`)}{" "}
+      {keepWhole(`The window opens 365 days after the ${form} is filed.`)}{" "}
       <Link className="link inline-flex min-h-11 items-center" href={buildEditUrl(caseId, filingField)}>
         {keepWhole(`Add the ${form} filing date`)}
       </Link>
@@ -87,7 +87,7 @@ function OneYear({ reading, caseId, filingField }: { reading: Ac21Reading["oneYe
 const LINE_WHY: Record<Exclude<LineState, "read">, string> = {
   reading: "Reading the visa bulletin…",
   failed: "The visa bulletin couldn't be read just now.",
-  unnamed: "Add the category and the country of birth on the green card case to read its line.",
+  unnamed: "Add the category and the country of birth on the green card case to read that line.",
 };
 
 function ThreeYear({ reading, line }: { reading: Ac21Reading["threeYear"]; line: LineState }) {
@@ -173,7 +173,7 @@ export function Ac21View({
             {keepWhole(
               gap.ended
                 ? `The H-1B ended on ${fmtISODate(gap.ends)} with the I-140 still pending, and no extension filed on time is saved here. A pending I-140 doesn't extend an H-1B.`
-                : `The H-1B ends on ${fmtISODate(gap.ends)} and the I-140 is still pending. A pending I-140 doesn't extend an H-1B: USCIS has to receive the extension (Form I-129) before it ends.`,
+                : `The H-1B ends on ${fmtISODate(gap.ends)} and the I-140 is still pending. A pending I-140 doesn't extend an H-1B: USCIS has to receive the extension (Form I-129) before the H-1B ends.`,
             )}
           </p>{" "}
           <Link className="link inline-flex min-h-11 items-center" href="/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending">

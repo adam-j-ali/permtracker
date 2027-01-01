@@ -35,8 +35,7 @@ export default function UscisAccountTab() {
             account
           </h2>{" "}
           <p className="mt-2 max-w-prose text-base text-muted-foreground">
-            Paste what your USCIS online account shows, and each update is listed by date with what its code is known to
-            mean. Save them to your case and they&apos;re listed here, to add to or delete.
+            Paste what your USCIS online account shows, and each update is listed by date with what the code is known to mean. Save them to your case and they&apos;re listed here, to add to or delete.
           </p>{" "}
 <div className="mt-3">
             <AccountPasteButton from="settings" className="text-base font-bold">

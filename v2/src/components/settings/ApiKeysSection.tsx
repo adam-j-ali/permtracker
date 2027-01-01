@@ -51,7 +51,7 @@ interface Usage {
 }
 
 const LIFETIMES: { label: string; days: number | null }[] = [
-  { label: "Until I revoke it", days: null },
+  { label: "Until I revoke the key", days: null },
   { label: "30 days", days: 30 },
   { label: "90 days", days: 90 },
   { label: "1 year", days: 365 },
@@ -189,7 +189,7 @@ export default function ApiKeysSection() {
     setBusy(true);
     try {
       await revoke({ keyId: confirm.keyId });
-      toast.success(`Revoked ${confirm.name}. Calls with it stop within a minute.`);
+      toast.success(`Revoked ${confirm.name}. Calls with that key stop within a minute.`);
       setConfirm(null);
     } catch {
       toast.error("That didn't revoke. Try again in a moment.");
@@ -203,7 +203,7 @@ export default function ApiKeysSection() {
       await navigator.clipboard.writeText(value);
       toast.success(`${what} copied.`);
     } catch {
-      toast.error("Couldn't copy. Select the text and copy it yourself.");
+      toast.error("Couldn't copy. Select and copy the text yourself.");
     }
   };
 
@@ -216,7 +216,7 @@ export default function ApiKeysSection() {
       >
         {!mine.paywall && (
           <p className="mb-4 bg-tint px-3 py-2 text-sm border-2 border-border">
-            Every account gets the Plus plan&apos;s limits, with exports, live DOL lookups and webhooks. It&apos;s free.
+            Every account gets the Plus plan&apos;s limits, with exports, live DOL lookups and webhooks, free.
           </p>
         )}
         <div className="mb-6 grid grid-cols-2 gap-4 [&>*]:min-w-0">
@@ -232,7 +232,7 @@ export default function ApiKeysSection() {
         {newKey && (
           <div className="object mb-6 p-4" role="status">
             <p className="mb-2 text-sm font-bold">
-              Your new {newKey.sandbox ? "sandbox " : ""}key, {newKey.name}. Copy it now: it isn&apos;t shown again.
+              Your new {newKey.sandbox ? "sandbox " : ""}key, {newKey.name}. Copy the key now: this is the only time you&apos;ll see the whole key.
               {newKey.rotated ? " The old key keeps working for 24 hours, then stops." : ""}
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -244,7 +244,7 @@ export default function ApiKeysSection() {
               </Button>
             </div>
             <Button variant="ghost" size="sm" className="mt-3 min-h-[44px]" onClick={() => setNewKey(null)}>
-              I&apos;ve saved it
+              I&apos;ve saved the key
             </Button>
           </div>
         )}
@@ -316,7 +316,7 @@ export default function ApiKeysSection() {
           }}
         >
           <label className="block min-w-0 text-sm font-semibold">
-            Name it, so you know where it&apos;s used
+            A name, so you know where the key is used
             <Input
               className="mt-1"
               value={name}
@@ -326,7 +326,7 @@ export default function ApiKeysSection() {
             />
           </label>
           <fieldset>
-            <legend className="mb-2 text-sm font-semibold">What it can do</legend>
+            <legend className="mb-2 text-sm font-semibold">What the key can do</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
               {GRANTABLE_SCOPES.map((s) => (
                 <label key={s} className="flex min-h-[44px] items-center gap-3 text-sm">
@@ -342,7 +342,7 @@ export default function ApiKeysSection() {
           </fieldset>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
             <label className="block text-sm font-semibold">
-              How long it lasts
+              How long the key lasts
               <select
                 className={`mt-1 w-full ${FIELD_BOX}`}
                 value={lifetime === null ? "" : String(lifetime)}
@@ -377,7 +377,7 @@ export default function ApiKeysSection() {
       <ConnectedApps lastUsed={lastUsed} />
 
       <SettingsCard
-        title="Connect it"
+        title="Connect the key"
         description="Send the key in a header, never in the address."
       >
         <div className="space-y-4 text-sm">
@@ -418,7 +418,7 @@ export default function ApiKeysSection() {
           <DialogHeader>
             <DialogTitle>Revoke {confirm?.name}?</DialogTitle>
             <DialogDescription>
-              Anything using it stops working within a minute. This can&apos;t be undone, but you can make a new key after.
+              Anything using this key stops working within a minute. This can&apos;t be undone, but you can make a new key after.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -438,7 +438,7 @@ export default function ApiKeysSection() {
             <DialogTitle>Rotate {rotating?.name}?</DialogTitle>
             <DialogDescription>
               You&apos;ll get a new key with the same name and abilities, shown once. The old key keeps working for 24
-              hours, so you can switch over, then it stops.
+              hours, so you can switch over, and then stops.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

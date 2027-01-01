@@ -34,7 +34,7 @@ describe("UscisReadingSection", () => {
   it("lists what the reader saved, on its case or on none, and deletes it, with reading never turned on", async () => {
     mine = { open: false, on: false, consentedAt: null, reads: [{ ...read, caseId: "case1" }, { ...read, receipt: "IOE0000000001", form: "I-90", caseId: null }] };
     render(<UscisReadingSection />);
-    expect(screen.getByRole("link", { name: "See it on the case" }).getAttribute("href")).toBe("/cases/case1");
+    expect(screen.getByRole("link", { name: "See the update on the case" }).getAttribute("href")).toBe("/cases/case1");
     expect(screen.getByText("Not on a case.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete everything saved" }));
     await waitFor(() => expect(turnOff).toHaveBeenLastCalledWith({ deleteSaved: true }));

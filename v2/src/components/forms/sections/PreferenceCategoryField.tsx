@@ -38,7 +38,7 @@ export function PreferenceCategoryField({ values, errors, onChange, className }:
       name="ebCategory"
       error={error}
       className={className}
-      hint="The employment-based category and its kind. It names the visa bulletin line, and says whether a PERM comes first."
+      hint="The employment-based category and kind. Your pick names the visa bulletin line, and says whether a PERM comes first."
     >
       <select
         id="ebCategory"

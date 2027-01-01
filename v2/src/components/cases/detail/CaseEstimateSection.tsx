@@ -110,7 +110,7 @@ const int = (n: number) => Math.round(n).toLocaleString("en-US");
 function rangeCaption(est: Extract<CaseEstimate, { kind: "date" }>): string {
   switch (est.modelId) {
     case "decision-pace":
-      return est.rangeFrom === "measured" ? "where recent decisions landed" : "if DOL keeps its recent pace";
+      return est.rangeFrom === "measured" ? "where recent decisions landed" : "if DOL keeps up the recent pace";
     case "queue-advance":
       return "fastest to slowest queue movement";
     case "rfi-clock":
@@ -415,7 +415,7 @@ export function CaseEstimateSection({
           <p className="text-muted-foreground">
             {est.age.of === "stage" ? "Cases at this stage have been pending a measured average of " : "This case has been pending "}
             <b className="font-semibold text-foreground tabular-nums">{int(est.age.days)} days</b>
-            {est.age.of === "stage" ? " since filing." : " since it was filed."}
+            {" since filing."}
           </p>{" "}
           {est.nextStep ? (
             <p className="text-muted-foreground">
@@ -440,7 +440,7 @@ export function CaseEstimateSection({
             earliest={pwd.earliest}
             latest={pwd.latest}
             expected={pwdExpected(pwd)}
-            caption={pwd.rangeFrom === "measured" ? "where recent determinations landed" : "if DOL keeps its recent pace"}
+            caption={pwd.rangeFrom === "measured" ? "where recent determinations landed" : "if DOL keeps up the recent pace"}
             today={today}
           />{" "}
           <DecisionBar
@@ -477,11 +477,10 @@ export function CaseEstimateSection({
                 <p>
                   {est.modelLabel}: {est.basis} Source: {est.source}
                 </p>{" "}
-                <p>{est.totalDays.toLocaleString("en-US")} days from filing. It&apos;s an estimate. It isn&apos;t a promise.</p>{" "}
+                <p>{est.totalDays.toLocaleString("en-US")} days from filing. This is an estimate, and DOL can decide sooner or later.</p>{" "}
                 {est.stage ? (
                   <p>
-                    {keepWhole(est.stage.note)} Adjusted for the case&rsquo;s stage: the {est.stage.percentile}th percentile of its
-                    filing month.
+                    {keepWhole(est.stage.note)} Adjusted for the case&rsquo;s stage: the {est.stage.percentile}th percentile of the filing month.
                   </p>
                 ) : null}{" "}
                 {est.caveats.map((c) => (
@@ -494,8 +493,7 @@ export function CaseEstimateSection({
             ) : null}{" "}
             {pwd ? (
               <p>
-                The day DOL is expected to reach this request, counting the wage requests filed before it and DOL&rsquo;s
-                measured pace on its working days. It&apos;s an estimate. It isn&apos;t a promise.
+                The day DOL is expected to reach this request, counting the wage requests filed earlier and DOL&rsquo;s measured pace on working days. This is an estimate, and DOL can decide sooner or later.
               </p>
             ) : null}{" "}
             {lineAhead ? (

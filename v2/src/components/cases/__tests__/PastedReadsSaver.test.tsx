@@ -65,7 +65,7 @@ describe("saving a pasted account", () => {
     press();
     await screen.findByRole("heading", { name: "One receipt needs a case" });
     expect(add.mock.calls.map(([a]) => a.form)).toEqual(["I-485"]);
-    expect(screen.getByRole("link", { name: "See it on the case" }).getAttribute("href")).toBe("/cases/road1");
+    expect(screen.getByRole("link", { name: "See the update on the case" }).getAttribute("href")).toBe("/cases/road1");
     expect(screen.getByText(/No case here has a step for Form/).textContent).toContain("follow this receipt by email");
     // Only the one still to ask about waits in the tab.
     expect(left()).toEqual(["IOE0000000001"]);
@@ -111,7 +111,7 @@ describe("saving a pasted account", () => {
     render(<PastedReadsSaver />);
     press();
     fireEvent.click(await screen.findByRole("button", { name: "My spouse's" }));
-    expect((await screen.findByRole("link", { name: "See it on the case" })).getAttribute("href")).toBe("/cases/spouse1");
+    expect((await screen.findByRole("link", { name: "See the update on the case" })).getAttribute("href")).toBe("/cases/spouse1");
     expect(start).toHaveBeenCalledWith({ whose: "spouse" });
   });
 
@@ -174,7 +174,7 @@ describe("a paste made signed out, carried through sign-up", () => {
     expect(screen.getByRole("heading", { name: "Save what you pasted to your case?" })).toBeTruthy();
     expect(save).not.toHaveBeenCalled();
     press();
-    expect((await screen.findByRole("link", { name: "See it on the case" })).getAttribute("href")).toBe("/cases/road1");
+    expect((await screen.findByRole("link", { name: "See the update on the case" })).getAttribute("href")).toBe("/cases/road1");
     expect(add).toHaveBeenCalledWith({ number: "IOE0000000002", form: "I-485" });
     const sent = save.mock.calls.flatMap(([a]) => a.reads);
     expect(sent.length).toBeGreaterThan(0);

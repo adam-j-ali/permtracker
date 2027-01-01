@@ -161,8 +161,8 @@ describe("a decision's message, level with the email", () => {
     const pwd = "P-100-26001-123456";
     const chat = caseMessage({ caseNumber: pwd, from: "IN PROCESS", to: "DETERMINATION ISSUED", isFinal: true, rate: true });
     expectSteps(chat.text, nextStepsFor({ program: "pwd", caseNumber: pwd, status: "DETERMINATION ISSUED", isFinal: true, approved: true, channel: "telegram" }));
-    expect(chat.text).toContain("we'll send its case number here");
-    expect(nextStepsFor({ program: "pwd", caseNumber: pwd, status: "DETERMINATION ISSUED", isFinal: true, approved: true })!.steps[1]!.body).toContain("we'll email you its case number");
+    expect(chat.text).toContain("we'll send the case number here");
+    expect(nextStepsFor({ program: "pwd", caseNumber: pwd, status: "DETERMINATION ISSUED", isFinal: true, approved: true })!.steps[1]!.body).toContain("we'll email you the case number");
   });
 
   it("uses the congratulations note's own rule for who is congratulated", () => {

@@ -79,7 +79,7 @@ export default function AnalyticsToggle() {
           </Label>
           <SwitchNote id="analytics-toggle" className="mt-1">
             The pages you open and what you click, linked to your account, so we
-            can see what works and what doesn’t. Switch it off and your browser
+            can see what works and what doesn’t. Switch this off and your browser
             sends our analytics service (PostHog) nothing at all, on every
             device you sign in on.
           </SwitchNote>
@@ -94,8 +94,7 @@ export default function AnalyticsToggle() {
       </div>
       {gpc ? (
         <p className="text-sm text-muted-foreground">
-          Your browser sends the Global Privacy Control signal, so it already
-          sends no analytics, whatever this switch says.
+          Your browser sends the Global Privacy Control signal, so no analytics are sent already, whatever this switch says.
         </p>
       ) : null}
     </SettingsCard>

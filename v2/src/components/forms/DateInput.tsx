@@ -29,7 +29,7 @@ function isValidDateString(str: string): boolean {
 export { isValidDateString };
 
 const MISSES = {
-  paste: "Couldn’t read that date. Type it, or pick it from the calendar.",
+  paste: "Couldn’t read that date. Type the date again, or pick one from the calendar.",
   half: "This date isn’t finished. Add the rest, or delete what’s there.",
   year: "Type all four digits of the year.",
 };

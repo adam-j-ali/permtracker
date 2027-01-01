@@ -350,7 +350,7 @@ function pwdPeers(c: HomeCaseInput, corpus: AppCaseCorpus | null, today: string)
     line:
       e.requestsAhead > 0
         ? `${formatInt(e.requestsAhead)} wage requests filed before yours are still waiting at DOL, which works them in the order they came in.`
-        : "Yours is among the oldest wage requests DOL still has, which it works in the order they came in.",
+        : "Yours is among the oldest wage requests DOL still has, which are worked in the order they came in.",
     share: null,
     standing: "waiting",
     rows: [{ kind: "measured", text: `DOL's wage request queue: ${formatInt(inProcess)} requests in process.` }],
@@ -400,7 +400,7 @@ function postedPeers(c: HomeCaseInput, step: RoadViewStep, figures: StepFiguresP
   const { min, max, where, postedOn } = at.time;
   const time = `${formatMonthRange(min, max)} or less${min === max ? "" : ", by the office"}`;
   return {
-    line: `Yours is at day ${formatInt(at.days)}. USCIS posts its own time for cases like it: 80% of the ones it finished took ${time}.`,
+    line: `Yours is at day ${formatInt(at.days)}. USCIS posts a time for cases like this one: 80% of the finished ones took ${time}.`,
     share: null,
     standing: "waiting",
     rows: [{ kind: "official", text: `Posted ${longDate(postedOn) ?? postedOn} (${where}).` }],

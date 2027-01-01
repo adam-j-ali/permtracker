@@ -357,7 +357,7 @@ describe("people like you, when too few people reported a case like it", () => {
   it("answers with USCIS's posted time for the case's own category, from its own filing", () => {
     const key = petitionPostedKey(petitionPostedRow(eb1)!);
     expect(home(eb1, { petitions: { [key]: time(20.5) } })).toMatchObject({
-      line: expect.stringMatching(/^Yours is at day \d+\. USCIS posts its own time for cases like it: 80% of the ones it finished took 20\.5 months or less\.$/),
+      line: expect.stringMatching(/^Yours is at day \d+\. USCIS posts a time for cases like this one: 80% of the finished ones took 20\.5 months or less\.$/),
       share: null,
       rows: [{ kind: "official", text: "Posted December 15, 2026 (all offices)." }],
     });

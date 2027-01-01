@@ -97,7 +97,7 @@ export function SuggestADate({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks
       <Heading id={`${id}-h`} at={heading}>Know a date that&apos;s missing?</Heading>
       <div className="detail-card-body space-y-4">
         <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">
-          {keepWhole(`Suggest it, and ${sharedBy} decides whether to add it to the case.`)}
+          {keepWhole(`Suggest a date, and ${sharedBy} decides whether to add the date to the case.`)}
         </p>{" "}
         {data.mine.length > 0 ? (
           <ul aria-label="Dates you suggested" className="space-y-3">
@@ -106,7 +106,7 @@ export function SuggestADate({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks
                 <div className="min-w-0">
                   <p className="text-base font-semibold">{keepWhole(`${step(s.field)}: ${longDate(s.date)}`)}</p>{" "}
                   <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {s.refused ? `${inviterAtStart(sharedBy)} didn't add it. Ask them about it if you think it's right.` : `Waiting for ${sharedBy}.`}
+                    {s.refused ? `${inviterAtStart(sharedBy)} didn't add this date. Ask them if you think the date is right.` : `Waiting for ${sharedBy}.`}
                   </p>
                 </div>{" "}
                 <Button
@@ -171,7 +171,7 @@ export function SuggestADate({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks
               <p id={`${id}-error`} role="alert" className="text-sm font-bold text-destructive">{error}</p>
             ) : null}{" "}
             <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {keepWhole(`Got a denial or a request for evidence? It has its own deadline, so contact ${sharedBy} today instead.`)}
+              {keepWhole(`Got a denial or a request for evidence? There's a separate deadline, so contact ${sharedBy} today instead.`)}
             </p>{" "}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>Send the date</Button>{" "}

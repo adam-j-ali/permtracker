@@ -522,7 +522,7 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
     by: { stage: "eta9089" },
     decides: ["pwd", "recruitment"],
     on: ["perm"],
-    why: "The case's stage moves to the ETA 9089 only once recruitment is done and its 30 days have passed.",
+    why: "The case's stage moves to the ETA 9089 only once recruitment is done and the 30 days have passed.",
   },
   {
     by: { stage: "i140" },
@@ -558,7 +558,7 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
   {
     by: { step: "i485", is: "started" },
     files: ["i130", "i140"],
-    why: "An I-485 is filed with its petition or after it, never before (8 CFR 245.2(a)(2)).",
+    why: "An I-485 is filed with the petition or afterwards, never before (8 CFR 245.2(a)(2)).",
   },
   {
     // The I-485's own facts only: an asylum applicant's work permit is filed on the pending I-589, before any grant.
@@ -570,7 +570,7 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
   {
     by: { step: "consular", is: "started" },
     decides: ["i130", "i140"],
-    why: "NVC opens a case only once USCIS has approved its petition and sent it on.",
+    why: "NVC opens a case only once USCIS has approved the petition and sent the file on.",
   },
   {
     by: { fields: ["consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaRefusalDate", "visaIssuedDate", "usEntryDate"] },

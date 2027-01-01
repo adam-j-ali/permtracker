@@ -70,7 +70,7 @@ export const RECEIPT_PREFIXES: Readonly<Record<string, ReceiptPrefix>> = {
   LIN: { name: "Nebraska Service Center", source: "glossary", note: "Lincoln, where the center sits." },
   SRC: { name: "Texas Service Center", source: "glossary", note: "Southern Regional Center, the old name." },
   NBC: { name: "National Benefits Center", source: "glossary", note: "Cases that end at a field office, including most I-485 adjustment filings." },
-  MSC: { name: "National Benefits Center", source: "glossary", note: "Missouri Service Center, the center's earlier name. It's still issued." },
+  MSC: { name: "National Benefits Center", source: "glossary", note: "Missouri Service Center, the center's earlier name, still issued." },
   IOE: {
     name: `${IOE_SYSTEM} (ELIS)`,
     source: "glossary",
@@ -87,7 +87,7 @@ export function receiptOfficeLine(prefix: string): string {
   const office = RECEIPT_PREFIXES[prefix];
   if (!office) return `${prefix} isn't on USCIS's list of receipt letters, so this number can't tell you which office has your case.`;
   if (prefix === "IOE") return `IOE is ${IOE_SYSTEM}, so this number names no office and can't tell you which one has your case.`;
-  return `${prefix} says the number came from the ${office.name}. It can't tell you which office has your case now.`;
+  return `${prefix} says the number came from the ${office.name}. The number can't tell you which office has your case now.`;
 }
 
 /** The post's three letters, a four-digit year, a day of that year (501 to 866 on an immigrant visa case) and a count. */
@@ -285,7 +285,7 @@ export function looksLikeReceipt(input: string): boolean {
  * hint and the server notice cannot say different things.
  */
 export const RECEIPT_SHAPE_MESSAGE =
-  "A USCIS receipt number is three letters and ten digits, like EAC3512345678. It's on the top of every I-797 notice.";
+  "A USCIS receipt number is three letters and ten digits, like EAC3512345678, printed at the top of every I-797 notice.";
 
 /** What the characters typed so far say, in one line. The day digits wait for the result, where their caveat is. */
 export function receiptReadingLine(r: PartialReceipt): string {
@@ -293,7 +293,7 @@ export function receiptReadingLine(r: PartialReceipt): string {
   const parts = [r.office ? r.office.name : `${r.prefix}, letters USCIS doesn't list`];
   if (r.fiscalYear !== null) parts.push(`fiscal year ${r.fiscalYear}`);
   if (r.series === "lockbox") parts.push("a lockbox number");
-  const left = r.remaining > 0 ? ` ${r.remaining} more ${r.remaining === 1 ? "digit" : "digits"}.` : " Look it up for the rest.";
+  const left = r.remaining > 0 ? ` ${r.remaining} more ${r.remaining === 1 ? "digit" : "digits"}.` : " Look up the number for the rest.";
   return `${parts.join(", ")}.${left}`;
 }
 
@@ -308,7 +308,7 @@ export const A_NUMBER_MESSAGE =
   "That's an A-number, the number USCIS gives a person. A receipt number names one case: three letters and ten digits, at the top of the I-797 notice.";
 
 export const STATE_NUMBER_MESSAGE =
-  "That's a State Department case number: three letters for the embassy or consulate, then the year, the day and a count. The National Visa Center gives it once USCIS sends a petition on, and State's own status page reads it. USCIS has nothing under it.";
+  "That's a State Department case number: three letters for the embassy or consulate, then the year, the day and a count. The National Visa Center gives that number once USCIS sends a petition on, and State's own status page reads it. USCIS has nothing under it.";
 /** State's visa status page, where a case number of its own is checked. */
 export const STATE_STATUS_URL = "https://ceac.state.gov/CEACStatTracker/Status.aspx";
 
@@ -317,7 +317,7 @@ const yearAhead = (r: PartialReceipt): number | null =>
   r.series === "lockbox" || r.series === "day" ? yearNotStarted(r.typed) : null;
 
 const yearAheadLine = (r: PartialReceipt, year: number): string =>
-  `Check the two digits after ${r.prefix}: fiscal year ${year} hasn't started, so no receipt carries it yet.`;
+  `Check the two digits after ${r.prefix}: fiscal year ${year} hasn't started, so no receipt carries that year yet.`;
 
 /**
  * What was sent in place of a receipt number, for the answer after a lookup: what's wrong, and the number with one

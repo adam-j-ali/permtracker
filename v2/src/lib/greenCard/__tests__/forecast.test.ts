@@ -230,7 +230,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     const h = home({ cases: [consular], plan: PLAN, consulate: { name: "Mumbai", readings, pausedSince: null } });
     // The month the post is scheduling now leads, then when NVC should reach this case at its pace.
     expect(h.nowLine).toMatch(/^Mumbai is scheduling cases complete in [A-Z][a-z]+ \d{4} now\. /);
-    expect(h.nowLine).toContain(`At the pace it has moved, NVC should schedule your interview ${monthWindow(est.reach.early, est.reach.late ?? est.reach.early)}.`);
+    expect(h.nowLine).toContain(`At the pace so far, NVC should schedule your interview ${monthWindow(est.reach.early, est.reach.late ?? est.reach.early)}.`);
     expect(consulateAsk(consular)).toEqual({ post: "mumbai", month: "2026-07", kind: "employment" });
   });
 
@@ -299,7 +299,7 @@ describe("the person's place in line", () => {
     const noDate = home({ cases: [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment" }], corpus: CORPUS });
     expect(noDate.places!.find((p) => p.key === "perm")).toMatchObject({
       ahead: null,
-      lines: ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."],
+      lines: ["Add your PERM's filing date or DOL case number to the case, and this shows how many cases are ahead of yours."],
     });
     const unread = home({ cases: [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment", eta9089FilingDate: "2026-01-15" }], corpus: null });
     expect(unread.places!.find((p) => p.key === "perm")!.lines).toEqual(["DOL's line couldn't be read just now."]);
@@ -443,7 +443,7 @@ describe("each number against the usual for its form and step", () => {
     const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
     const h = home({ cases: [pending], receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-485", "i485ReceiptNumber")], stepFigures: STEP_FIGURES });
     expect(h.numbers.find((n) => n.kind === "receipt")!.compare).toBe(
-      "191 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
+      "191 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (USCIS's posted time, Nov 20, 2026).",
     );
   });
 
@@ -456,7 +456,7 @@ describe("each number against the usual for its form and step", () => {
       stepFigures: { ...STEP_FIGURES, steps: { ...STEP_FIGURES.steps, i485: { ...STEP_FIGURES.steps.i485!, community: reports } } },
     });
     const row = h.numbers.find((n) => n.kind === "receipt")!;
-    expect(row.compare).toMatch(/^191 days in, past the 40 to 90 days it usually takes, from 1,309 people's reported cases/);
+    expect(row.compare).toMatch(/^191 days in, past the 40 to 90 days this step usually takes, from 1,309 people's reported cases/);
     expect(row.brief).toEqual({ words: "191 days in, past the usual time", past: true });
   });
 
@@ -464,7 +464,7 @@ describe("each number against the usual for its form and step", () => {
     const e21 = getI140ProcessingTime("EB-2")!.subtypes.find((s) => s.code === "E21")!;
     const h = home({ receipts: [receipt(EXAMPLE_ONLINE_RECEIPT, "I-140", "i140ReceiptNumber")] });
     expect(h.numbers.find((n) => n.kind === "receipt")!.compare).toBe(
-      `85 days in, ${85 <= e21.months80 * 30.44 ? "inside" : "past"} the ${e21.months80} months within which USCIS decides 8 in 10 I-140s like yours (${e21.label.toLowerCase()}; its posted time, read ${longDate(PROCESSING_TIMES_AS_OF)}).`,
+      `85 days in, ${85 <= e21.months80 * 30.44 ? "inside" : "past"} the ${e21.months80} months within which USCIS decides 8 in 10 I-140s like yours (${e21.label.toLowerCase()}; USCIS's posted time, read ${longDate(PROCESSING_TIMES_AS_OF)}).`,
     );
   });
 
@@ -481,7 +481,7 @@ describe("each number against the usual for its form and step", () => {
     };
     const h = buildGreenCardHome({ cases: [], receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-485", undefined, "")], figures, alerts: [], stepFigures: STEP_FIGURES, today: TODAY })!;
     expect(h.numbers[0]!.compare).toBe(
-      "280 to 282 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
+      "280 to 282 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (USCIS's posted time, Nov 20, 2026).",
     );
   });
 

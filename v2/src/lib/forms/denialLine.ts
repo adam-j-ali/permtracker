@@ -16,20 +16,20 @@ interface DenialWords {
 
 const DENIAL_WORDS: Record<CaseSide, DenialWords> = {
   firm: {
-    due: (kind, day, when) => (kind === "review" ? `Reconsideration or BALCA review is due ${day}, ${when}. Request it in FLAG: only one of the two.` : `BALCA review is due ${day}, ${when}. Request it in FLAG.`),
+    due: (kind, day, when) => (kind === "review" ? `Reconsideration or BALCA review is due ${day}, ${when}. Ask in FLAG, for only one of the two.` : `BALCA review is due ${day}, ${when}. Ask in FLAG.`),
     late: (kind, day, when) => `${kind === "review" ? "Reconsideration or BALCA review" : "BALCA review"} was due ${day}, ${when}. With no request in time the denial is final, and a new application may be filed.`,
     reconsidering: `Waiting on the Certifying Officer. If reconsideration upholds the denial, BALCA review is due ${DENIAL_REVIEW_DAYS} days from that notice.`,
-    requestBalca: `DOL kept the denial. Add the date on its notice: BALCA review is due ${DENIAL_REVIEW_DAYS} days after it.`,
+    requestBalca: `DOL kept the denial. Add the date on the notice: BALCA review is due ${DENIAL_REVIEW_DAYS} days after that date.`,
     over: "The appeals board's decision is the last step at DOL, and the denial stands.",
   },
   own: {
     due: (kind, day, when) =>
       kind === "review"
-        ? `Your employer has until ${day}, ${when}, to ask DOL to look again or to ask BALCA, its board of appeals. It can ask only one of them.`
-        : `Your employer has until ${day}, ${when}, to ask BALCA, DOL's board of appeals, to review it.`,
+        ? `Your employer has until ${day}, ${when}, to ask DOL to look again or to ask BALCA, DOL's board of appeals. Only one of the two can be asked.`
+        : `Your employer has until ${day}, ${when}, to ask BALCA, DOL's board of appeals, to review the denial.`,
     late: (_kind, day, when) => `The last day to ask for a review was ${day}, ${when}. If nobody asked in time, the denial is final and your employer can file a new PERM.`,
-    reconsidering: `DOL is looking at it again. If it keeps the denial, your employer has ${DENIAL_REVIEW_DAYS} days from that letter to ask BALCA, DOL's board of appeals.`,
-    requestBalca: `DOL kept the denial. Add the date on its letter: your employer has ${DENIAL_REVIEW_DAYS} days from it to ask BALCA, DOL's board of appeals.`,
+    reconsidering: `DOL is looking at the denial again. If DOL keeps the denial, your employer has ${DENIAL_REVIEW_DAYS} days from that letter to ask BALCA, DOL's board of appeals.`,
+    requestBalca: `DOL kept the denial. Add the date on the letter: your employer has ${DENIAL_REVIEW_DAYS} days from that date to ask BALCA, DOL's board of appeals.`,
     over: "BALCA's decision is the last step at DOL, and the denial stands.",
   },
 };

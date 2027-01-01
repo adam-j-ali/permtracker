@@ -45,14 +45,14 @@ import { FoldCaret } from "@/components/data/Fold";
 const caseHref = (r: AppReceipt) => `/cases/${r.caseId}?tab=greenCard`;
 
 /** For a receipt the alert's checker holds and hasn't read: no time is promised, only the next check. */
-const NEXT_CHECK = "We’ll read it soon.";
+const NEXT_CHECK = "We’ll read this receipt soon.";
 
 /** The lookup asks for a receipt nothing has read yet. */
 function CheckNow({ receipt }: { receipt: string }) {
   const href = receiptPageHref(receipt);
   return href ? (
     <Link href={href} className="link inline-flex min-h-11 items-center text-sm font-bold">
-      Check it now
+      Check now
     </Link>
   ) : null;
 }

@@ -132,7 +132,7 @@ export default function WebhooksSection() {
         toast.error(r.message);
         return;
       }
-      toast.success(r.already ? "That's already watched." : "Watching it.");
+      toast.success(r.already ? "That's already watched." : "Now watching.");
       setWatchTarget("");
     } catch {
       toast.error("That wasn't added. Try again in a moment.");
@@ -146,7 +146,7 @@ export default function WebhooksSection() {
       await navigator.clipboard.writeText(value);
       toast.success("Secret copied.");
     } catch {
-      toast.error("Couldn't copy. Select the text and copy it yourself.");
+      toast.error("Couldn't copy. Select and copy the text yourself.");
     }
   };
 
@@ -170,8 +170,8 @@ export default function WebhooksSection() {
             className="object mb-6 scroll-mt-24 p-4"
           >
             <p className="mb-2 text-sm font-bold">
-              The signing secret for {secret.url}. Copy it now: it isn&apos;t shown again.
-              {secret.oldUntil ? ` The old one works until ${checkedLabel(secret.oldUntil)}, so change it on your server before then.` : ""}
+              The signing secret for {secret.url}. Copy the secret now: this is the only time you&apos;ll see the whole secret.
+              {secret.oldUntil ? ` The old one works until ${checkedLabel(secret.oldUntil)}, so change the secret on your server before then.` : ""}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-1 break-all bg-tint px-3 py-2 font-mono text-sm border-2 border-border">
@@ -182,7 +182,7 @@ export default function WebhooksSection() {
               </Button>
             </div>
             <Button variant="ghost" size="sm" className="mt-3 min-h-[44px]" onClick={() => setSecrets((all) => all.filter((s) => s !== secret))}>
-              I&apos;ve saved it
+              I&apos;ve saved the secret
             </Button>
           </div>
         ))}
@@ -200,7 +200,7 @@ export default function WebhooksSection() {
                 </p>{" "}
                 {e.pausedAt !== null && (
                   <p className="bg-tint px-3 py-2 text-sm border-2 border-border">
-                    Paused {checkedLabel(e.pausedAt)}. {e.pauseReason ?? ""} Events from the last 30 days wait for it and go out when you resume it.
+                    Paused {checkedLabel(e.pausedAt)}. {e.pauseReason ?? ""} Events from the last 30 days wait, and go out when you resume.
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
@@ -209,7 +209,7 @@ export default function WebhooksSection() {
                       size="sm"
                       className="min-h-[44px]"
                       loading={busy.has(`resume:${e.id}`)}
-                      onClick={() => void run(`resume:${e.id}`, () => resumeEndpoint({ endpointId: e.id }), "Resumed. What waited is on its way.", "That didn't resume.")}
+                      onClick={() => void run(`resume:${e.id}`, () => resumeEndpoint({ endpointId: e.id }), "Resumed. The waiting events are going out now.", "That didn't resume.")}
                     >
                       Resume
                     </Button>
@@ -219,7 +219,7 @@ export default function WebhooksSection() {
                     size="sm"
                     className="min-h-[44px]"
                     loading={busy.has(`test:${e.id}`)}
-                    onClick={() => void run(`test:${e.id}`, () => sendTest({ endpointId: e.id }), "A test event is on its way.", "That test wasn't sent.")}
+                    onClick={() => void run(`test:${e.id}`, () => sendTest({ endpointId: e.id }), "A test event is going out now.", "That test wasn't sent.")}
                   >
                     Send a test event
                   </Button>{" "}
@@ -278,7 +278,7 @@ export default function WebhooksSection() {
               />
             </label>
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold">Send it</legend>
+              <legend className="mb-2 text-sm font-semibold">Events to send</legend>
               <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
                 {WEBHOOK_EVENTS.map((x) => (
                   <label key={x} className="flex min-h-[44px] items-center gap-3 text-sm">
@@ -358,7 +358,7 @@ export default function WebhooksSection() {
               onChange={setWatchKind}
             />{" "}
             <label className="block text-sm font-semibold">
-              {watchKind === "case" ? "Case number" : "Employer page (the end of its address)"}
+              {watchKind === "case" ? "Case number" : "Employer page (the end of the address)"}
               <Input
                 className="mt-1"
                 value={watchTarget}
@@ -368,7 +368,7 @@ export default function WebhooksSection() {
               />
             </label>{" "}
             <Button type="submit" className="min-h-[44px]" loading={watching} disabled={watchTarget.trim() === ""}>
-              Watch it
+              Watch
             </Button>
           </form>
         )}
@@ -424,10 +424,10 @@ function EndpointEvents({ endpointId, current }: { endpointId: string; current: 
     setSaving(true);
     try {
       const r = await save({ endpointId, events: picked });
-      if (r.ok) toast.success("Its events are changed.");
+      if (r.ok) toast.success("The events are changed.");
       else toast.error(r.message);
     } catch (e) {
-      toast.error(errorText(e, "Its events weren't changed."));
+      toast.error(errorText(e, "The events weren't changed."));
     } finally {
       setSaving(false);
     }

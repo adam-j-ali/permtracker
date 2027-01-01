@@ -281,7 +281,7 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     const left = afterVisa(caseData);
     if (left?.stage === "enter") return done("Pay the immigrant fee and enter the US", left.text, createElement(FileTextIcon, { className: "h-5 w-5" }));
     if (left) return done("Wait for the card", left.text);
-    if (!caseData.consularInterviewDate) return done("Wait for the interview", "The consulate schedules it once the case is ready");
+    if (!caseData.consularInterviewDate) return done("Wait for the interview", "The consulate schedules the interview once the case is ready");
     return done("Wait for the card", "After the visa and entry to the US, the card comes by mail.");
   }
   if (path === "adjustment") {
@@ -312,12 +312,12 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
 export function withNvcDay(action: NextAction | null, own: NvcOwnDay | null): NextAction | null {
   if (!action || !own) return action;
   if (own.key === "documents" && action.action === "Wait for documentarily complete") {
-    return { ...action, description: own.reach.reached ? `${own.line} ${own.more}` : `${own.line} Then it says by email that the case is documentarily complete, or what's missing.` };
+    return { ...action, description: own.reach.reached ? `${own.line} ${own.more}` : `${own.line} Then NVC says by email that the case is documentarily complete, or what's missing.` };
   }
   if (own.key === "cases" && !own.reach.reached && action.action === "Submit DS-260") {
     return {
       action: "Wait for the NVC case number",
-      description: `${own.line} Its welcome letter has the number, and the DS-260 opens after that`,
+      description: `${own.line} The welcome letter has the number, and the DS-260 opens after that`,
       icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
       urgency: "normal",
     };
@@ -360,7 +360,7 @@ function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextActi
 
   // 1. PWD
   if (!caseData.pwdDeterminationDate && canonicalStatus(caseData.liveStatus ?? "") === "DETERMINATION ISSUED") {
-    return addTheDay("Add the determination date", "DOL's record shows the wage determination issued. Its date starts the recruitment and filing dates");
+    return addTheDay("Add the determination date", "DOL's record shows the wage determination issued. That date starts the recruitment and filing dates");
   }
   if (!pwdFiled && !caseData.pwdDeterminationDate) {
     return {
@@ -528,7 +528,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
       action: "Plan the next step",
       description: over
         ? `The ${denied.form} ${what}, and the time to appeal${denied.revoked ? "" : " or file a motion"} has passed. Ask an immigration attorney about a new petition.`
-        : `The ${denied.form} ${what}. USCIS has to receive an appeal${denied.revoked ? "" : " or a motion"} by ${longDate(denied.due)}${denied.dueIfMailed === denied.due ? "" : `, or ${longDate(denied.dueIfMailed)} if it mailed the decision`}.`,
+        : `The ${denied.form} ${what}. USCIS has to receive an appeal${denied.revoked ? "" : " or a motion"} by ${longDate(denied.due)}${denied.dueIfMailed === denied.due ? "" : `, or ${longDate(denied.dueIfMailed)} if USCIS mailed the decision`}.`,
       icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
       urgency: over ? "normal" : getUrgencyLevel(daysUntil),
     };
@@ -543,7 +543,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
     if (!begun.i130 && !caseData.i130ApprovalDate) {
       return {
         action: "File I-130",
-        description: "A US citizen or green card holder files it with USCIS for their relative",
+        description: "A US citizen or green card holder files the I-130 with USCIS for their relative",
         icon: createElement(FileTextIcon, { className: "h-5 w-5" }),
         urgency: "normal",
       };
@@ -610,7 +610,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
           urgency: "normal",
         };
       case "request-balca":
-        if (!due) return addTheDay("Add the date on DOL's notice", "DOL looked at the denial again and kept it. The date on its notice starts the 30 days to ask the appeals board (BALCA) for a review");
+        if (!due) return addTheDay("Add the date on DOL's notice", "DOL looked at the denial again and didn't change the decision. The date on DOL's notice starts the 30 days to ask the appeals board (BALCA) for a review");
         return {
           action: "Request BALCA review",
           description: `Reconsideration upheld the denial. BALCA review due ${formatDaysText(daysUntil)}`,

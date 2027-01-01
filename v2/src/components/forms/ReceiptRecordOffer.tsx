@@ -72,7 +72,7 @@ export function ReceiptRecordOffer({
             {keepWhole(
               [
                 got.known.form ? `Form ${got.known.form}.` : null,
-                got.known.receivedOn ? `USCIS received it ${longDate(got.known.receivedOn)}.` : null,
+                got.known.receivedOn ? `USCIS received the filing ${longDate(got.known.receivedOn)}.` : null,
                 got.known.status ? `Last status seen: ${got.known.status}.` : null,
               ]
                 .filter(Boolean)
@@ -102,7 +102,7 @@ export function ReceiptRecordOffer({
               setFilled({ receipt, count: offer.fill.length });
             }}
           >
-            {offer.fill.length === 1 ? "Use it" : "Use these"}
+            {offer.fill.length === 1 ? "Use this" : "Use these"}
           </Button>
         </div>
       ) : null}

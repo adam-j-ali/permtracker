@@ -114,7 +114,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
 
   /** A DOL case number, typed as the agency prints it on the certification. */
   const dolNumberField = (field: DolNumberField, example: string) => (
-    <FormField key={field} label={labelOf(field)} name={field} error={errors?.[field]} hint="As DOL prints it on the certification">
+    <FormField key={field} label={labelOf(field)} name={field} error={errors?.[field]} hint="As printed on DOL's certification">
       <CharLimit max={50}>
         <Input
           id={field}

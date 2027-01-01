@@ -59,7 +59,7 @@ export function useDolRecordFill(values: Readonly<Record<string, unknown>>, onFi
       const filled = n > 0 ? `Filled in ${n} ${n === 1 ? "field" : "fields"} from DOL's record. Check ${n === 1 ? "the field" : "them"} before you save.` : null;
       setSaid(
         !fromDol
-          ? `DOL hasn't listed this number yet${n > 0 ? ", so its filing day comes from the number itself" : ""}.`
+          ? `DOL hasn't listed this number yet${n > 0 ? ", so the filing day comes from the number itself" : ""}.`
           : [filled, day].filter(Boolean).join(" ") || "The form already has every detail DOL has published for this case number.",
       );
     } else {

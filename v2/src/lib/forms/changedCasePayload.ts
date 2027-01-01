@@ -68,7 +68,7 @@ export function changedCasePayload(opened: CaseFormData, now: CaseFormData, late
 export function replacedSentence(replaced: CaseChange["replaced"]): string | null {
   if (replaced.length === 0) return null;
   const said = replaced.map(({ field, was }) => {
-    const day = typeof was === "string" && /^\d{4}-\d{2}-\d{2}$/.test(was) ? ` (it was ${formatDateForDisplay(was)})` : "";
+    const day = typeof was === "string" && /^\d{4}-\d{2}-\d{2}$/.test(was) ? ` (the value was ${formatDateForDisplay(was)})` : "";
     return `${getFieldLabel(field)}${day}`;
   });
   const named = said.length > 3 ? [...said.slice(0, 3), `${said.length - 3} more`] : said;

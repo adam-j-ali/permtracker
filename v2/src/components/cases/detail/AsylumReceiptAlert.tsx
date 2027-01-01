@@ -54,7 +54,7 @@ export function AsylumReceiptAlert({ caseId, className }: { caseId: Id<"cases">;
         </KeepWhole>
       </p>{" "}
       {state === "off" && !alert.canWatch ? (
-        <p className="mt-1 text-base">Add an email address to your account to get it.</p>
+        <p className="mt-1 text-base">Add an email address to your account to get the alert.</p>
       ) : (
         <Button size="sm" variant={state === "off" ? "default" : "outline"} className="mt-2 min-h-11" loading={busy} onClick={press}>
           {state === "off" ? <BellRingingIcon aria-hidden="true" className="size-4" /> : null}

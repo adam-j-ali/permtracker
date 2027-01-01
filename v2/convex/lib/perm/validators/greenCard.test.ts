@@ -81,13 +81,13 @@ describe("validateGreenCard", () => {
     expect(ruleIds(ead)).toEqual(["V-GC-20"]);
     expect(ead.errors[0]).toMatchObject({
       field: "ead_expiration_date",
-      message: "The work permit card can't expire before the day it was approved",
+      message: "The work permit card can't expire before the approval day",
     });
     const ap = validateGreenCard({ ap_approval_date: "2026-06-01", ap_expiration_date: "2026-01-01" });
     expect(ruleIds(ap)).toEqual(["V-GC-21"]);
     expect(ap.errors[0]).toMatchObject({
       field: "ap_expiration_date",
-      message: "The travel document can't expire before the day it was approved",
+      message: "The travel document can't expire before the approval day",
     });
   });
 

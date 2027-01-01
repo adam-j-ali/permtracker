@@ -62,9 +62,9 @@ export function TelegramAccountRow() {
   async function copy(code: string) {
     try {
       await navigator.clipboard.writeText(`/link ${code}`);
-      toast.success("Copied. Paste it in your chat with the bot.");
+      toast.success("Copied. Paste the code in your chat with the bot.");
     } catch {
-      toast.error("Couldn't copy. Select the code and copy it yourself.");
+      toast.error("Couldn't copy. Select and copy the code yourself.");
     }
   }
 

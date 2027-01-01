@@ -80,7 +80,7 @@ export function ReminderRecipientCard({ caseId, closed = false, employer = true 
       setConfirming(false);
       toast.success("Removed. Nothing more goes to that address.");
     } catch {
-      toast.error("Couldn't remove it. Try again.");
+      toast.error("Couldn't remove the address. Try again.");
     } finally {
       setRemoving(false);
     }
@@ -115,7 +115,7 @@ export function ReminderRecipientCard({ caseId, closed = false, employer = true 
             : ` They get the reminders your email switches in Settings send you, for this case only. ${employer ? "Each email names the employer, the job title and the deadlines." : "Each email lists this case's deadlines."}`}
         </p>{" "}
         {closed ? (
-          <p className="text-base text-muted-foreground">This case is closed, so it has no reminders to send.</p>
+          <p className="text-base text-muted-foreground">This case is closed, so there are no reminders to send.</p>
         ) : null}{" "}
 
         {recipient === undefined ? null : recipient === null && !adding ? (
@@ -180,7 +180,7 @@ export function ReminderRecipientCard({ caseId, closed = false, employer = true 
             <p className="text-base" role="status">
               {recipient.status === "waiting" ? (
                 recipient.inviteFailed ? (
-                  <>We couldn&apos;t send the invitation to {who}. Remove it and try again.</>
+                  <>We couldn&apos;t send the invitation to {who}. Remove that address and try again.</>
                 ) : (
                   <>
                     We&apos;ve invited {who}. Their reminders start once they confirm. If they don&apos;t within{" "}
@@ -215,7 +215,7 @@ export function ReminderRecipientCard({ caseId, closed = false, employer = true 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={removing}>Keep it</AlertDialogCancel>
+            <AlertDialogCancel disabled={removing}>Keep</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();

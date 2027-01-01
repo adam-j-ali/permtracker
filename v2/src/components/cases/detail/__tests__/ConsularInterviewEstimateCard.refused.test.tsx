@@ -23,7 +23,7 @@ describe("a refused visa on the consulate's card", () => {
   it("names the ground and the last day for new evidence, and a waiver only where the law has one", () => {
     const { container, unmount } = show({ visaRefusalDate: "2026-01-05", visaRefusalGround: "misrepresentation" });
     expect(container).toHaveTextContent("Refused January 5, 2026: Fraud or misrepresentation, 212(a)(6)(C).");
-    expect(container).toHaveTextContent("get it to the consulate by January 5, 2027");
+    expect(container).toHaveTextContent("get the evidence to the consulate by January 5, 2027");
     expect(screen.getByRole("link", { name: /I-601/ })).toBeInTheDocument();
     unmount();
     show({ visaRefusalDate: "2026-01-05", visaRefusalGround: "public-charge" });

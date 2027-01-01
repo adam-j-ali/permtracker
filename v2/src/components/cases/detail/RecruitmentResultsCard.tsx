@@ -163,7 +163,7 @@ export function RecruitmentResultsCard({
       setTimeout(() => setIsCopied(false), 2000);
     } catch (err) {
       handleOperationError(err, {
-        userMessage: "Couldn’t copy. Select the text and copy it yourself.",
+        userMessage: "Couldn’t copy. Select and copy the text yourself.",
       });
     }
   }, [displayText]);
@@ -440,8 +440,7 @@ export function RecruitmentResultsCard({
           <DialogHeader>
             <DialogTitle>Go back to the automatic text?</DialogTitle>
             <DialogDescription>
-              This will discard your custom recruitment results text and replace
-              it with the automatically generated version. This action can’t be
+              This will discard your custom recruitment results text and put the automatically generated version back. This action can’t be
               undone.
             </DialogDescription>
           </DialogHeader>

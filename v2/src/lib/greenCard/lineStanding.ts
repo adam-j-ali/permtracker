@@ -51,6 +51,6 @@ export function lineStanding({ priorityDate, line, path, i485Filed: filed }: Sta
     whatItMeans:
       bulletinSentence({ path: path ?? undefined, i485Filed: filed, month, current }) ??
       i485FilingSentence({ bulletins, charts: chartsOf(reading), category: line.category, country: line.country, priorityDate, today, pathPicked: !!path }),
-    ...(current.finalAction ? { whoIsAhead: `Nobody: ${yours} is current in the ${month} bulletin's Final Action chart, so it no longer waits for a visa number.` } : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.${people ? ` That's ${rangeText(people.peopleAhead.low, people.peopleAhead.high)} people, families counted, worked out from what USCIS and the State Department publish.` : ""}` }),
+    ...(current.finalAction ? { whoIsAhead: `Nobody: ${yours} is current in the ${month} bulletin's Final Action chart, so there's no more waiting for a visa number.` } : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.${people ? ` That's ${rangeText(people.peopleAhead.low, people.peopleAhead.high)} people, families counted, worked out from what USCIS and the State Department publish.` : ""}` }),
   };
 }

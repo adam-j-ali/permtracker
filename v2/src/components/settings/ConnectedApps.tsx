@@ -63,7 +63,7 @@ export function ConnectedApps({ lastUsed }: { lastUsed: (appId: string) => strin
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove {confirm?.name}?</DialogTitle>
-            <DialogDescription>It stops working with your account at once. You can connect it again from the app.</DialogDescription>
+            <DialogDescription>The app stops working with your account at once. You can connect again from the app.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" className="min-h-[44px]" onClick={() => setConfirm(null)}>

@@ -99,7 +99,7 @@ export function CaseKindChoice({ mode, kind, onPick, cw1Open = false, short = fa
           );
         })}
       </div>{" "}
-      <p className="text-sm text-soft">Chosen once: a saved case keeps its kind.</p>
+      <p className="text-sm text-soft">Chosen once: a saved case keeps the same kind.</p>
     </fieldset>
   );
 }

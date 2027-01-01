@@ -31,10 +31,10 @@ export default function AccountPasteDialog({ onClose }: { onClose: () => void })
   const why = canSave
     ? null
     : reading.found.length > 0
-      ? "This doesn't name a receipt number, so there's no telling which case to save it to. Paste the Case updates page, which does."
+      ? "This doesn't name a receipt number, so there's no telling which case to save the updates to. Paste the Case updates page, which does."
       : early
         ? unread
-          ? "Nothing in it could be read, so there's nothing to save yet. The note above says why."
+          ? "Nothing in the text could be read, so there's nothing to save yet. The note above says why."
           : "Paste what your USCIS account shows, or choose a file, then press Save."
         : null;
   const press = () => {
@@ -50,8 +50,8 @@ export default function AccountPasteDialog({ onClose }: { onClose: () => void })
           <DialogTitle>{rows ? pasteHeading(rows) : "Add from your USCIS account"}</DialogTitle>{" "}
           <DialogDescription className="text-base">
             {rows
-              ? "Each receipt, and the case its updates are on."
-              : "Paste it, or choose the files you saved. Several cases at once is fine. It's read here first, and saved only when you press Save."}
+              ? "Each receipt, and the case the updates are on."
+              : "Paste the page, or choose the files you saved. Several cases at once is fine. The page is read here first, and saved only when you press Save."}
           </DialogDescription>
         </DialogHeader>{" "}
         {said ? <p role="alert" className="border-l-4 border-data-warn pl-3 text-base">{said}</p> : null}{" "}
@@ -83,7 +83,7 @@ export default function AccountPasteDialog({ onClose }: { onClose: () => void })
                 rows={4}
                 hint={
                   <a href="/uscis-account-reader#get" target="_blank" rel="noopener" className="link inline-flex min-h-11 items-center text-base">
-                    How to get it from your USCIS account<span className="sr-only"> (opens in a new tab)</span>
+                    How to get the page from your USCIS account<span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 }
               />

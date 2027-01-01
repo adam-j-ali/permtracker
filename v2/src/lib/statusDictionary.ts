@@ -51,7 +51,7 @@ export const KIND_HEADING: Record<StatusKind, { title: string; lede: string }> =
   },
   appeal: {
     title: "Under appeal",
-    lede: "A denial is being contested. Each step has its own window and its own decision-maker.",
+    lede: "A denial is being contested. Each step has a separate window and a separate decision-maker.",
   },
   decided: {
     title: "Decided",
@@ -100,28 +100,28 @@ export const PWD_STATUSES: FlagStatusEntry[] = [
     status: "RFI ISSUED",
     label: "RFI issued",
     pending: true,
-    summary: "The center has asked the employer for information before it issues a determination, usually about the job's duties, requirements or worksite.",
-    unsourced: "DOL publishes no definition and no response period for a wage-request RFI. The letter states its own. A request the employer never answers is returned unprocessed.",
+    summary: "The center has asked the employer for information before issuing a determination, usually about the job's duties, requirements or worksite.",
+    unsourced: "DOL publishes no definition and no response period for a wage-request RFI. The letter states the deadline. A request the employer never answers is returned unprocessed.",
   },
   {
     status: "DETERMINATION ISSUED",
     label: "Determination issued",
     pending: false,
-    summary: "The center issued the prevailing wage. It's valid for 90 days or until the next June 30, whichever the rule gives. Recruitment or the ETA-9089 has to start inside that window.",
+    summary: "The center issued the prevailing wage, valid for 90 days or until the next June 30, whichever the rule gives. Recruitment or the ETA-9089 has to start inside that window.",
     cite: { label: "20 CFR 656.40(c)", href: CFR("656", "656.40") },
   },
   {
     status: "PENDING REDETERMINATION",
     label: "Pending redetermination",
     pending: true,
-    summary: "The employer asked the center to look at its own determination again. The request has to be made within 30 days of the determination date.",
+    summary: "The employer asked the center to look at the determination again. The request has to be made within 30 days of the determination date.",
     cite: { label: "20 CFR 656.41", href: CFR("656", "656.41") },
   },
   {
     status: "REDETERMINATION AFFIRMED",
     label: "Redetermination affirmed",
     pending: false,
-    summary: "The center looked again and kept its wage. The employer's next step, if any, is a request for Center Director review.",
+    summary: "The center looked again and kept the same wage. The employer's next step, if any, is a request for Center Director review.",
     cite: { label: "20 CFR 656.41", href: CFR("656", "656.41") },
   },
   {
@@ -135,7 +135,7 @@ export const PWD_STATUSES: FlagStatusEntry[] = [
     status: "PENDING CENTER DIRECTOR REVIEW",
     label: "Pending Center Director review",
     pending: true,
-    summary: "The employer took a redetermination it still disputes up to the Center Director, the step above the analyst and below BALCA.",
+    summary: "The employer took a redetermination still in dispute up to the Center Director, the step above the analyst and below BALCA.",
     cite: { label: "20 CFR 656.41", href: CFR("656", "656.41") },
   },
   {
@@ -184,7 +184,7 @@ export const PWD_STATUSES: FlagStatusEntry[] = [
     status: "RETURNED UNPROCESSED",
     label: "Returned unprocessed",
     pending: false,
-    summary: "The center sent the request back without deciding it. DOL neither granted nor denied a wage, and the employer didn't withdraw, so this is none of those three.",
+    summary: "The center sent the request back without a decision. DOL neither granted nor denied a wage, and the employer didn't withdraw, so this is none of those three.",
     unsourced: "DOL publishes no definition. The commonest reading is an unanswered RFI or a request that couldn't be processed as filed. The record doesn't say which.",
   },
   {
@@ -192,7 +192,7 @@ export const PWD_STATUSES: FlagStatusEntry[] = [
     label: "Withdrawn",
     pending: false,
     summary: "The employer withdrew the request before a determination. DOL records no reason.",
-    unsourced: "A workflow word. The regulation describes withdrawal of a PERM application. It says nothing about withdrawing a wage request.",
+    unsourced: "A workflow word. The regulation describes withdrawal of a PERM application. The regulation says nothing about withdrawing a wage request.",
   },
 ];
 
@@ -212,14 +212,14 @@ export const LCA_STATUSES: FlagStatusEntry[] = [
     status: "CERTIFIED",
     label: "Certified",
     pending: false,
-    summary: "DOL certified the application. Certification checks only for completeness and obvious inaccuracy, so it doesn't review the wage or the job. The certification rests on the employer's attestations.",
+    summary: "DOL certified the application. Certification checks only for completeness and obvious inaccuracy, with no review of the wage or the job. The certification rests on the employer's attestations.",
     cite: { label: "20 CFR 655.740", href: CFR("655", "655.740") },
   },
   {
     status: "CERTIFIED - WITHDRAWN",
     label: "Certified, then withdrawn",
     pending: false,
-    summary: "The employer withdrew an LCA after DOL certified it. Obligations that attached while it was in force, including the wage, survive for the period it was used.",
+    summary: "The employer withdrew an LCA after DOL certified it. Obligations that attached while the LCA was in force, including the wage, survive for the period of use.",
     cite: { label: "20 CFR 655.750(b)", href: CFR("655", "655.750") },
   },
   {
@@ -256,14 +256,14 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     pending: true,
     forms: "H-2A job orders",
     summary: "The employer can now file the H-2A application (Form ETA-9142A) that uses this job order. The state agency's 7 days to raise a problem ended without an answer. The approval usually still comes after.",
-    unsourced: "DOL publishes no definition of this status. This reading comes from its name, from 20 CFR 655.121(e)(2), which gives the state agency 7 days, and from DOL's record: nearly every job order here got this status on day 7, and employers do file from it.",
+    unsourced: "DOL publishes no definition of this status. This reading comes from the name, from 20 CFR 655.121(e)(2), which gives the state agency 7 days, and from DOL's record: nearly every job order here got this status on day 7, and employers do file from it.",
   },
   {
     status: "APPROVED",
     label: "Approved",
     pending: false,
     forms: "H-2A job orders",
-    summary: "The job order was approved and placed in clearance, so the state workforce agency starts recruiting U.S. workers. It's the job order's own decision. The H-2A application filed with it (an H-300- number) is decided separately.",
+    summary: "The job order was approved and placed in clearance, so the state workforce agency starts recruiting U.S. workers. This is the job order's own decision. The H-2A application filed with it (an H-300- number) is decided separately.",
     cite: { label: "20 CFR 655.121(e), (f)", href: CFR("655", "655.121") },
   },
   {
@@ -272,7 +272,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     pending: false,
     forms: "H-2A job orders",
     summary: "DOL closed the job order. Every archived job order on record was filed between 2022 and 2024, and each one whose work period we know had already ended.",
-    unsourced: "DOL publishes no definition of an archived job order. Nothing moves out of it: none of the 725 changed while this site watched.",
+    unsourced: "DOL publishes no definition of an archived job order. Nothing moves out of this status: none of the 725 changed while this site watched.",
   },
   {
     status: "IN PROCESS",
@@ -280,7 +280,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     pending: true,
     forms: "Every form",
     beforeApplication: "Filed and not yet acted on.",
-    summary: "Filed and not yet acted on. On an application DOL accepts it or sends a notice of deficiency within 7 days of receipt: calendar days for H-2A, business days for H-2B.",
+    summary: "Filed and not yet acted on. DOL accepts an application or sends a notice of deficiency within 7 days of receipt: calendar days for H-2A, business days for H-2B.",
     cite: { label: "20 CFR 655.33, 655.143", href: CFR("655", "655.143") },
   },
   {
@@ -304,8 +304,8 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "NOR issued",
     pending: false,
     forms: "H-2B and CW-1 applications",
-    summary: "DOL rejected the application. Its published files record every NOR case they have as rejected.",
-    unsourced: "DOL publishes no definition of NOR and its rules don't use the abbreviation. Of the NOR cases filed October 2024 to May 2026, DOL's H-2B and CW-1 disclosure files have 547, and all 547 read \"Determination issued: rejected\" (checked October 7, 2026). The letter itself says why.",
+    summary: "DOL rejected the application. DOL's published files record every NOR case as rejected.",
+    unsourced: "DOL publishes no definition of NOR, and DOL's rules don't use the abbreviation. Of the NOR cases filed October 2024 to May 2026, DOL's H-2B and CW-1 disclosure files have 547, and all 547 read \"Determination issued: rejected\" (checked October 7, 2026). The letter itself says why.",
   },
   {
     status: "NRM ISSUED",
@@ -313,15 +313,15 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     pending: true,
     forms: "H-2A applications",
     summary: "A notice DOL sent on an H-2A application that's still open.",
-    unsourced: "DOL publishes no definition of NRM and the H-2A rules don't use the abbreviation. The letter itself says what it asks for and by when.",
+    unsourced: "DOL publishes no definition of NRM and the H-2A rules don't use the abbreviation. The letter itself says what DOL wants and by when.",
   },
   {
     status: "RFI ISSUED",
     label: "RFI issued",
     pending: true,
     forms: "H-2B wage requests",
-    summary: "The wage center asked the employer for information before it sets the wage.",
-    unsourced: "DOL publishes no definition and no response period for a wage-request RFI. The letter states its own.",
+    summary: "The wage center asked the employer for information before setting the wage.",
+    unsourced: "DOL publishes no definition and no response period for a wage-request RFI. The letter states the deadline.",
   },
   {
     status: "PENDING APPEAL",
@@ -336,7 +336,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "Pending Center Director review",
     pending: true,
     forms: "H-2B wage requests",
-    summary: "The employer disputes the wage and asked the National Prevailing Wage Center's director to review it. The request has to be made within 7 business days of the determination.",
+    summary: "The employer disputes the wage and asked the National Prevailing Wage Center's director for a review. The request has to be made within 7 business days of the determination.",
     cite: { label: "20 CFR 655.13(a)", href: CFR("655", "655.13") },
   },
   {
@@ -344,7 +344,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "Post-certification request pending",
     pending: true,
     forms: "H-2B applications",
-    summary: "DOL already certified the application and the employer has asked for something after it. DOL writes this one in mixed case.",
+    summary: "DOL already certified the application and the employer has asked for something since. DOL writes this one in mixed case.",
     unsourced: "DOL publishes no definition, and the record doesn't say what was asked for.",
   },
   {
@@ -352,7 +352,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "Full certification",
     pending: false,
     forms: "H-2A and H-2B applications",
-    summary: "DOL certified the application for every worker and the whole period requested. The employer files the certified application with its petition to USCIS. For H-2A, DOL sends it to USCIS directly.",
+    summary: "DOL certified the application for every worker and the whole period requested. The employer files the certified application with the petition to USCIS. For H-2A, DOL sends the application to USCIS directly.",
     cite: { label: "20 CFR 655.52, 655.162", href: CFR("655", "655.162") },
   },
   {
@@ -384,7 +384,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "Full certification, withdrawn",
     pending: false,
     forms: "H-2A applications",
-    summary: "The employer withdrew the application after DOL certified it. It stays bound by the job order's terms for every worker it recruited under it.",
+    summary: "The employer withdrew the application after DOL certified it. The employer stays bound by the job order's terms for every worker recruited under that order.",
     cite: { label: "20 CFR 655.172", href: CFR("655", "655.172") },
   },
   {
@@ -393,7 +393,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     pending: false,
     forms: "H-2A applications",
     summary:
-      "DOL took back a certification it had granted. It can do that for fraud or misrepresentation in the application, or for a substantial violation of the certification's terms. Refusing to cooperate with a DOL investigation, or ignoring a sanction, can also lead to it.",
+      "DOL took back a certification already granted. DOL can do that for fraud or misrepresentation in the application, or for a substantial violation of the certification's terms. Refusing to cooperate with a DOL investigation, or ignoring a sanction, can also lead to it.",
     cite: { label: "20 CFR 655.181", href: CFR("655", "655.181") },
   },
   {
@@ -409,7 +409,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "Center Director review affirmed",
     pending: false,
     forms: "H-2B wage requests",
-    summary: "The center's director kept the wage. The employer can ask BALCA to review it within 10 business days.",
+    summary: "The center's director kept the wage. The employer can ask BALCA for a review within 10 business days.",
     cite: { label: "20 CFR 655.13", href: CFR("655", "655.13") },
   },
   {
@@ -425,7 +425,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "BALCA overturned",
     pending: false,
     forms: "H-2B wage requests",
-    summary: "The employer took the director's decision to the Board of Alien Labor Certification Appeals, and the board reversed it.",
+    summary: "The employer took the director's decision to the Board of Alien Labor Certification Appeals, and the board reversed the decision.",
     cite: { label: "20 CFR 655.13(c)", href: CFR("655", "655.13") },
   },
   {
@@ -433,7 +433,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     label: "BALCA affirmed",
     pending: false,
     forms: "H-2B wage requests",
-    summary: "The employer took the director's decision to the Board of Alien Labor Certification Appeals, and the board upheld it. That's the last step inside DOL.",
+    summary: "The employer took the director's decision to the Board of Alien Labor Certification Appeals, and the board upheld the decision. That's the last step inside DOL.",
     cite: { label: "20 CFR 655.13(c), 655.61(e)", href: CFR("655", "655.61") },
   },
   {
@@ -450,14 +450,14 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     pending: false,
     forms: "H-2B wage requests",
     summary: "The request went back to the employer without a decision.",
-    unsourced: "DOL publishes no definition for a wage request, and the record doesn't say why it was returned.",
+    unsourced: "DOL publishes no definition for a wage request, and the record doesn't say why the request was returned.",
   },
   {
     status: "WITHDRAWN",
     label: "Withdrawn",
     pending: false,
     forms: "Every form",
-    summary: "The employer withdrew the filing before DOL decided it. DOL records no reason.",
+    summary: "The employer withdrew the filing before DOL decided. DOL records no reason.",
     unsourced: "A workflow word. The H-2A and H-2B rules describe withdrawal only after certification.",
   },
 ];

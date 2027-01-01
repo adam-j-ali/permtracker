@@ -69,7 +69,7 @@ describe("a family-based case's next step", () => {
     for (const c of [family(denied), family({ ...denied, i485FilingDate: "2025-03-01" })]) {
       const next = calculateNextAction(c);
       expect(next?.action).toBe("Plan the next step");
-      expect(next?.description).toContain("by July 1, 2026, or July 6, 2026 if it mailed the decision");
+      expect(next?.description).toContain("by July 1, 2026, or July 6, 2026 if USCIS mailed the decision");
     }
     expect(calculateNextAction({ caseStatus: "i140", progressStatus: "filed", i140FilingDate: "2025-03-01", i140DenialDate: "2026-04-01" })?.description).toMatch(/has passed/);
   });

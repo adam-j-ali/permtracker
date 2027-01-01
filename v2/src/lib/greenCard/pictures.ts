@@ -167,7 +167,7 @@ export function lineWords(r: FinalActionReading, pic: LinePicture): string {
   if (pic.kind === "open") return `Every priority date is current on ${chart}, yours, ${pd}, included.`;
   const cutoff = r.latest?.kind === "date" ? (longDate(r.latest.iso) ?? r.latest.iso) : "";
   return pic.current
-    ? `Your priority date, ${pd}, is before the cutoff of ${cutoff} on ${chart}, so it's current.`
+    ? `Your priority date, ${pd}, is before the cutoff of ${cutoff} on ${chart}, so your date is current.`
     : `Your priority date, ${pd}, is ${lowerFirst(pic.words)} of ${cutoff} on ${chart}.`;
 }
 

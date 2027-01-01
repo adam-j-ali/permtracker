@@ -35,7 +35,7 @@ export function OldChatsCard() {
   };
 
   return (
-    <SettingsCard title="Your chats with the assistant" description="The assistant is for accounts that manage cases. The chats you had with it are still saved.">
+    <SettingsCard title="Your chats with the assistant" description="The assistant is for accounts that manage cases. Your earlier chats are still saved.">
       {sure ? (
         <div className="flex flex-wrap gap-3">
           <Button variant="destructive" disabled={busy} onClick={() => void run()}>

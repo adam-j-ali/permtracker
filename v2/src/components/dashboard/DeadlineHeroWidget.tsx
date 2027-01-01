@@ -57,14 +57,14 @@ export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek"
   if (openCases !== undefined && openCases > 0) {
     return `Nothing is due on your ${openCases.toLocaleString("en-US")} open ${openCases === 1 ? "case" : "cases"}. Deadlines appear as you add dates.`;
   }
-  return "Add a case and its deadlines appear here, worked out from its dates.";
+  return "Add a case and the deadlines appear here, worked out from the dates.";
 }
 
 export const SAMPLE_ANSWER = "These are the sample case's deadlines. Add your own case to see yours.";
 
 /** The four deadlines the app works out from a case's dates, shown to an account with no case yet. */
 const DEADLINE_KINDS = [
-  { Icon: CurrencyDollarIcon, stage: "pwd", name: "Wage determination", what: "The day it expires, so the filing still falls inside it." },
+  { Icon: CurrencyDollarIcon, stage: "pwd", name: "Wage determination", what: "The day the window ends, so the filing still falls inside." },
   { Icon: MegaphoneIcon, stage: "recruitment", name: "Recruitment", what: "When the ads must run, and when the 30-day wait after the last one ends." },
   {
     Icon: FileTextIcon, stage: "eta9089",
@@ -84,7 +84,7 @@ function NoCasesPanel(): ReactNode {
       inset
       preview={<DeadlinesCollage />}
       title="Your first case fills this board"
-      line="Type in the dates you have. Every deadline that follows from them lands here, sorted by how soon it falls, and moves when a date changes."
+      line="Type in the dates you have. Every deadline that follows from them lands here, sorted by how soon each one falls, and moves when a date changes."
     >
       <div className="flex w-full flex-col items-center gap-5 lg:items-start">
         <AddCaseButton />{" "}

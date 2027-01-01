@@ -39,7 +39,7 @@ const CASES = [
 /** A list of cases: each with its stage, its next date and how far it has got. */
 export function CasesCollage({ className }: { className?: string }): ReactNode {
   return (
-    <Sample title="Cases" label="Sample cases on PERM Tracker, each with its stage, how far it has got and its next date: a job order ending, a filing window opening and an I-140 due." className={className}>
+    <Sample title="Cases" label="Sample cases on PERM Tracker, each with a stage, how far along the case is and the next date: a job order ending, a filing window opening and an I-140 due." className={className}>
       <ul className="mt-3 space-y-3">
         {CASES.map((c) => (
           <li key={c.who} className="border-2 border-[#141414] p-3">
@@ -167,7 +167,7 @@ export function NoticesCollage({ className }: { className?: string }): ReactNode
 /** What the extension reads: a case's status at DOL, and an update from the person's own USCIS account. */
 export function ExtensionCollage({ className }: { className?: string }): ReactNode {
   return (
-    <Sample title="In your toolbar" label="A sample of the extension's panel: a PERM case in analyst review at DOL, and a USCIS account update with what its code means." className={className}>
+    <Sample title="In your toolbar" label="A sample of the extension's panel: a PERM case in analyst review at DOL, and a USCIS account update with what the code means." className={className}>
       <ul className="mt-3 space-y-3">
         <li className="border-2 border-[#141414] p-3">
           <div className="flex items-center justify-between gap-2">
@@ -211,7 +211,7 @@ export function DocumentsCollage({ className }: { className?: string }): ReactNo
 /** A case's notes, each with its day. */
 export function NotesCollage({ className }: { className?: string }): ReactNode {
   return (
-    <Sample title="Notes" label="A sample of a case's notes, each with its day: a reminder to ask for the signed offer letter and a note that the job order is posted." className={className}>
+    <Sample title="Notes" label="A sample of a case's notes, each with a day: a reminder to ask for the signed offer letter and a note that the job order is posted." className={className}>
       <ul className="mt-3 space-y-2">
         {[
           ["Ask the employer for the signed offer letter", "Due Friday"],

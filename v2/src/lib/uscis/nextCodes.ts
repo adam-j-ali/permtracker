@@ -48,7 +48,7 @@ export function nextCode(form: string | null | undefined, code: string | null | 
   if (!waiting && !top) return null;
   const rows = c.next.map((n) => ({ label: n.code === code ? `Another ${n.code}` : n.code, when: later(n.days), people: n.people }));
   return {
-    lead: waiting ? "Often nothing yet" : top!.people * 2 > c.people ? `Usually ${named(top!.code)}, ${later(top!.days)}` : "It varies",
+    lead: waiting ? "Often nothing yet" : top!.people * 2 > c.people ? `Usually ${named(top!.code)}, ${later(top!.days)}` : "Varies",
     people: c.people,
     rows: waiting ? [{ label: "Nothing newer yet", people: c.newest }, ...rows] : rows,
     after: c.next,

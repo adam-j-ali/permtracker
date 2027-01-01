@@ -44,7 +44,7 @@ describe("Your green card", () => {
     render(<I485AtFieldOffice />);
     const numbers = screen.getByRole("region", { name: "Your numbers" });
     const row = within(numbers).getByText(EXAMPLE_ONLINE_RECEIPT, { selector: "summary *" }).closest("details")!;
-    expect(within(row).getByRole("link", { name: /^Look it up/ })).toHaveAttribute("href", "/uscis-case-status");
+    expect(within(row).getByRole("link", { name: /^Look up this number/ })).toHaveAttribute("href", "/uscis-case-status");
     // Several numbers are a list of shut rows; one number alone stands open.
     expect(row).not.toHaveAttribute("open");
     expect(within(numbers).getAllByText(/Case Was Transferred And A New Office Has Jurisdiction/).length).toBeGreaterThan(0);

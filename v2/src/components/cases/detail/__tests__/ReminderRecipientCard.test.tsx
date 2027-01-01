@@ -141,7 +141,7 @@ describe("a case's reminders for someone else", () => {
   it("says when an invitation couldn't be sent", () => {
     state.recipient = row({ inviteFailed: true });
     render(<ReminderRecipientCard caseId={caseId} />);
-    expect(screen.getByText(reads("We couldn't send the invitation to para@firm.example. Remove it and try again."))).toBeInTheDocument();
+    expect(screen.getByText(reads("We couldn't send the invitation to para@firm.example. Remove that address and try again."))).toBeInTheDocument();
   });
 
   it("shows a confirmed address and the day it confirmed, in Eastern time", () => {
@@ -180,7 +180,7 @@ describe("a case's reminders for someone else", () => {
     expect(state.remove).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(reads("Remove para@firm.example?"))).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep" }));
     expect(state.remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
@@ -190,6 +190,6 @@ describe("a case's reminders for someone else", () => {
   it("says a closed case has no reminders to send", () => {
     state.recipient = null;
     render(<ReminderRecipientCard caseId={caseId} closed />);
-    expect(screen.getByText("This case is closed, so it has no reminders to send.")).toBeInTheDocument();
+    expect(screen.getByText("This case is closed, so there are no reminders to send.")).toBeInTheDocument();
   });
 });

@@ -132,7 +132,7 @@ export function RoadNumberForm({
         // Never turned away: a form the road doesn't hold can still be followed by email from its lookup.
         setSaid({
           ok: false,
-          text: `USCIS's record shows this receipt is for Form ${known.form}. Your road here doesn't have that form, but you can still follow the receipt, and we'll email you when USCIS moves it.`,
+          text: `USCIS's record shows this receipt is for Form ${known.form}. Your road here doesn't have that form, but you can still follow the receipt, and we'll email you when USCIS changes the status.`,
           follow: value,
         });
         return;
@@ -143,7 +143,7 @@ export function RoadNumberForm({
         setAskFrom(variants);
         setAskForm(true);
         setForm(null);
-        setSaid({ ok: false, plain: true, text: `USCIS's record shows this receipt is for Form ${uscisFormOf(seen)}. Which one is it?` });
+        setSaid({ ok: false, plain: true, text: `USCIS's record shows this receipt is for Form ${uscisFormOf(seen)}. Which one is yours?` });
         return;
       }
       const pick = form ?? (known?.form as PickableForm | undefined) ?? null;
@@ -248,14 +248,14 @@ export function RoadNumberForm({
           <>
             {" "}
             <Link href={`/uscis-case-status?receipt=${encodeURIComponent(said.follow)}`} className="link">
-              Follow it by email
+              Follow the receipt by email
             </Link>
           </>
         ) : null}
       </p>{" "}
       {askForm ? (
         <fieldset ref={choices ? undefined : questionRef} tabIndex={-1} className="mt-4 outline-none">
-          <legend className="text-base font-semibold text-foreground">Which form is it for?</legend>{" "}
+          <legend className="text-base font-semibold text-foreground">Which form is the receipt for?</legend>{" "}
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
             {first.map(formChoice)}
             {rest.length > 0 && !everyForm ? (
@@ -278,7 +278,7 @@ export function RoadNumberForm({
       ) : null}{" "}
       {choices ? (
         <fieldset ref={questionRef} tabIndex={-1} className="mt-4 outline-none">
-          <legend className="text-base font-semibold text-foreground">Which case is it for?</legend>{" "}
+          <legend className="text-base font-semibold text-foreground">Which case is the number for?</legend>{" "}
           <div className="mt-2 grid grid-cols-1 gap-2 [&>*]:min-w-0">
             {choices.map((c) => (
               <Pick key={c.caseId} name="road-case" value={c.caseId} on={pickedCase === c.caseId} label={c.label} onPick={() => {

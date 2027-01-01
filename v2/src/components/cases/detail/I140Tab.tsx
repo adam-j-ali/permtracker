@@ -44,7 +44,7 @@ export function I140Tab({ caseData, kindOpen = false }: I140TabProps) {
   const { figures } = useStepFigures(form === "I-140", null, null);
   const o = figures ? officialTimeFor("i140", figures, caseData as unknown as EstimateCaseDates) : null;
   const posted = o
-    ? `USCIS's posted time for this category is ${o.min === o.max ? o.min : `${o.min} to ${o.max}`} months: it decided 8 in 10 within that (posted ${formatAsOf(o.postedOn) ?? o.postedOn}).`
+    ? `USCIS's posted time for this category is ${o.min === o.max ? o.min : `${o.min} to ${o.max}`} months: 8 in 10 were decided within that (posted ${formatAsOf(o.postedOn) ?? o.postedOn}).`
     : null;
 
   // I-140 filing window: from ETA 9089 certification to expiration. A case whose category needs no labor
@@ -101,7 +101,7 @@ export function I140Tab({ caseData, kindOpen = false }: I140TabProps) {
           subtitle="USCIS"
           entries={rfeEntries}
           emptyIcon={<ShieldIcon className="h-8 w-8" />}
-          emptyDescription={`If USCIS asks for evidence during ${form} review, add it and it shows here.`}
+          emptyDescription={`If USCIS asks for evidence during ${form} review, add the request and the dates show here.`}
         />
       </CardEditLink>
     </div>
@@ -145,7 +145,7 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
             <>
               <StepNotStarted
                 picture="employer"
-                words={`The ${form} goes here: the day it's filed, its receipt number and USCIS's decision.`}
+                words={`The ${form} goes here: the filing day, the receipt number and USCIS's decision.`}
                 href={buildEditSectionUrl(caseData._id, "i140")}
               />
               {category || priority ? (
@@ -269,7 +269,7 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
       {isApproved && form === "I-140" ? (
         <p className="mt-3 text-base leading-relaxed">
           {keepWhole(
-            "The priority date from an approved I-140 is normally kept for a later EB-1, EB-2 or EB-3 petition, even with a new employer. It's lost if USCIS revokes the approval for fraud or a willful misrepresentation, because the labor certification was revoked or invalidated, or because the approval was a material error.",
+            "The priority date from an approved I-140 is normally kept for a later EB-1, EB-2 or EB-3 petition, even with a new employer. The date is lost if USCIS revokes the approval for fraud or a willful misrepresentation, because the labor certification was revoked or invalidated, or because the approval was a material error.",
           )}{" "}
           <a href="https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-8" className="link inline-flex min-h-11 items-center" target="_blank" rel="noopener">
             {keepWhole("USCIS's Policy Manual on priority dates")}

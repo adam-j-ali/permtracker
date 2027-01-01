@@ -298,12 +298,12 @@ function consulateLine(consulate: HomeConsulate, month: string): string | null {
   const e = estimateScheduling(consulate.readings, month);
   // A pause suspends the date: a pace read from before it says nothing about when interviews restart.
   if (consulate.pausedSince) {
-    const before = e.kind === "now" || e.kind === "estimate" ? ` Before the pause it was scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}.` : "";
+    const before = e.kind === "now" || e.kind === "estimate" ? ` Before the pause the consulate was scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}.` : "";
     return `Interviews at ${consulate.name} have been paused since ${dayWords(consulate.pausedSince)}, so no interview date can be given until they restart.${before}`;
   }
   switch (e.kind) {
     case "estimate":
-      return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling} now. At the pace it has moved, NVC should schedule your interview ${monthWindow(e.reach.early, e.reach.late ?? e.reach.early)}.`;
+      return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling} now. At the pace so far, NVC should schedule your interview ${monthWindow(e.reach.early, e.reach.late ?? e.reach.early)}.`;
     case "now":
       return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}, yours among them.`;
     case "current":
@@ -502,7 +502,7 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       // One at an RFI is dated from the day it came, so what that rests on is the estimate's own to say.
       place.source = dol.perm.estimate.modelId === "rfi-clock" ? dol.perm.estimate.basis : `Counted from DOL's case records${checked}.${paceWords}`;
     } else if (dol.step === "perm" && dol.perm.estimate?.kind === "no-date") place.lines = [dol.perm.estimate.note];
-    else place.lines = ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."];
+    else place.lines = ["Add your PERM's filing date or DOL case number to the case, and this shows how many cases are ahead of yours."];
     out.push(place);
   }
 
@@ -517,7 +517,7 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       place.lines = [lines.pwd!];
       place.months = pwdLineAhead(input);
       place.source = `Counted from DOL's records${checked}. DOL finishes about ${formatInt(Math.round(dol.pwd.pace))} a working day.`;
-    } else place.lines = ["Add your wage request's filing date or its DOL case number to the case, and this shows how many requests are ahead of yours."];
+    } else place.lines = ["Add your wage request's filing date or DOL case number to the case, and this shows how many requests are ahead of yours."];
     out.push(place);
   }
 
@@ -606,8 +606,8 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     // The bar is drawn only once the line's bulletin has been read (place.bulletin); until then the words point to the page.
     place.lines = [
       place.bulletin
-        ? "We don't estimate yet when this category's cutoff reaches your date. The bar shows where it is this month."
-        : "We don't estimate yet when this category's cutoff reaches your date. The visa bulletin page shows where it is this month.",
+        ? "We don't estimate yet when this category's cutoff reaches your date. The bar shows where the cutoff is this month."
+        : "We don't estimate yet when this category's cutoff reaches your date. The visa bulletin page shows where the cutoff is this month.",
     ];
     place.href = "/visa-bulletin";
     return place;
@@ -709,13 +709,13 @@ function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null
   }
   const sub = kind.code ? range.subtypes.find((s) => s.code === kind.code) : undefined;
   if (sub) {
-    return { kind: "within", limitDays: monthsInDays(sub.months80), text: monthsText(sub.months80, sub.months80), of: `within which USCIS decides 8 in 10 I-140s like yours (${sub.label.toLowerCase()}; its posted time, read ${read})` };
+    return { kind: "within", limitDays: monthsInDays(sub.months80), text: monthsText(sub.months80, sub.months80), of: `within which USCIS decides 8 in 10 I-140s like yours (${sub.label.toLowerCase()}; USCIS's posted time, read ${read})` };
   }
   return {
     kind: "within",
     limitDays: monthsInDays(range.highMonths),
     text: monthsText(range.lowMonths, range.highMonths),
-    of: `within which USCIS decides 8 in 10 ${kind.category} I-140s, by kind (its posted time, read ${read})`,
+    of: `within which USCIS decides 8 in 10 ${kind.category} I-140s, by kind (USCIS's posted time, read ${read})`,
   };
 }
 
@@ -729,7 +729,7 @@ function postedUsual(step: "i485" | "ead", figures: StepFiguresPayload | null, c
   const words = step === "i485" ? postedGroup("i485", dates) : "work permits for a pending I-485";
   const o = officialTimeFor(step, figures, dates);
   if (o) {
-    return { kind: "within", limitDays: monthsInDays(o.max), text: monthsText(o.min, o.max), of: `within which USCIS decides 8 in 10 ${words} (its posted time, ${dayWords(o.postedOn)})` };
+    return { kind: "within", limitDays: monthsInDays(o.max), text: monthsText(o.min, o.max), of: `within which USCIS decides 8 in 10 ${words} (USCIS's posted time, ${dayWords(o.postedOn)})` };
   }
   const r = set.community;
   if (r && r.p25 !== null && r.p75 !== null) {
@@ -814,7 +814,7 @@ function i485WindowUsual(c: HomeCaseInput, filed: string, { stepFigures, today }
   const w = stepFigures ? bestWindow("i485", stepFigures, c as EstimateCaseDates, today) : null;
   // A window on the posted time is the posted sentence itself, which says it in months, as USCIS does.
   if (!w || w.postedOn || w.from.length < 10 || w.to.length < 10) return null;
-  return { kind: "range", low: daysBetween(filed, w.from), high: daysBetween(filed, w.to), of: `it usually takes, from ${w.note}` };
+  return { kind: "range", low: daysBetween(filed, w.from), high: daysBetween(filed, w.to), of: `this step usually takes, from ${w.note}` };
 }
 
 /** The travel document: USCIS's quarterly medians over the last four quarters (the planner's own span), dated by quarter. */

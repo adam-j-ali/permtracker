@@ -62,7 +62,7 @@ describe("the road's number box", () => {
     render(<RoadNumberForm submitLabel="Add my case" />);
     fireEvent.change(screen.getByLabelText("Case or receipt number"), { target: { value: "IOE0000000012" } });
     fireEvent.click(screen.getByRole("button", { name: "Add my case" }));
-    const question = await screen.findByRole("group", { name: "Which form is it for?" });
+    const question = await screen.findByRole("group", { name: "Which form is the receipt for?" });
     // The question has the focus, so a phone shows it and a screen reader reads it; the way on comes after it.
     expect(question).toHaveFocus();
     const button = screen.getByRole("button", { name: "Add my case" });

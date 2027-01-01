@@ -24,7 +24,7 @@ export function I485DeniedNote({ caseData, className }: { caseData: Record<strin
   const when =
     today > last.dueIfMailed
       ? `The ${MOTION_DAYS} days for a motion ended on ${day(last.dueIfMailed)}. USCIS can still take a late motion to reopen when the delay was reasonable and beyond the applicant's control.`
-      : `USCIS has to receive it by ${day(last.due)}${mailed}: ${MOTION_DAYS} days from the date on the decision, ${MOTION_MAIL_DAYS} more for mail.`;
+      : `USCIS has to receive the motion by ${day(last.due)}${mailed}: ${MOTION_DAYS} days from the date on the decision, ${MOTION_MAIL_DAYS} more for mail.`;
   const items: { title: string; body: ReactNode }[] = [
     {
       title: "Ask USCIS to look again",
@@ -41,11 +41,11 @@ export function I485DeniedNote({ caseData, className }: { caseData: Record<strin
     },
     {
       title: "There's no appeal",
-      body: <KeepWhole>A denied I-485 can&apos;t be appealed. In removal proceedings, most people can ask the immigration judge to decide it again.</KeepWhole>,
+      body: <KeepWhole>A denied I-485 can&apos;t be appealed. In removal proceedings, most people can ask the immigration judge to decide the I-485 again.</KeepWhole>,
     },
     {
       title: "File again",
-      body: <KeepWhole>A new I-485 needs what the first one did: a petition behind it, a visa number that&apos;s available and a fix for what the decision named.</KeepWhole>,
+      body: <KeepWhole>A new I-485 needs what the first one did: an underlying petition, a visa number that&apos;s available and a fix for what the decision named.</KeepWhole>,
     },
     {
       title: "Check the right to stay first",

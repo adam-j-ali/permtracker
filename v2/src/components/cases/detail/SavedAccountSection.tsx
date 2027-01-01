@@ -43,7 +43,7 @@ export function SavedAccountSection({ caseId, caseData, today }: { caseId: Id<"c
         </div>
       ))}{" "}
       {shown.length === 0 && held.length > 0 ? (
-        <p className="mt-2 text-base text-soft">Paste what the client&apos;s USCIS account shows, and its updates, estimate and letters land here.</p>
+        <p className="mt-2 text-base text-soft">Paste what the client&apos;s USCIS account shows, and the updates, estimate and letters land here.</p>
       ) : null}{" "}
       {shown.length > 0 && caseData.caseBasis !== "asylum" ? <SavedFactAsk uses={["accountUpdates"]} className="mt-3" /> : null}{" "}
       {point ? <PeopleHere point={point} whose="firm" /> : null}{" "}

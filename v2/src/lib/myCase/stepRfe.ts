@@ -227,7 +227,7 @@ export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn:
   for (const { ruleId } of result.errors) {
     if (ruleId === "V-RFE-01") {
       const filed = longDate(filedOn) ?? filedOn;
-      out.push({ question: "receivedDate", message: `Your ${FILING_WORDS[form]} was filed on ${filed}. A ${sent === "rfe" ? "request for evidence" : "notice about it"} comes after that day, so check the date on the notice.` });
+      out.push({ question: "receivedDate", message: `Your ${FILING_WORDS[form]} was filed on ${filed}. A ${sent === "rfe" ? "request for evidence" : "notice about the request"} comes after that day, so check the date on the notice.` });
     }
     if (ruleId === "V-RFE-02") out.push({ question: "responseDueDate", message: `The due date has to come after the day the ${came} came.` });
     if (ruleId === "V-RFE-03") out.push({ question: "responseSubmittedDate", message: `The day you answered can't be before the day the ${came} came.` });

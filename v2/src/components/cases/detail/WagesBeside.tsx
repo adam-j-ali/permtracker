@@ -26,7 +26,7 @@ export function WagesBeside({ caseData, className }: { caseData: Record<string, 
       <p className={cn("mt-2 text-base font-semibold", w.under && "text-data-bad-ink")}>{w.verdict}</p>{" "}
       <p className="mt-1 text-sm text-muted-foreground">
         {"In a PERM, the offered wage has to equal or exceed the prevailing wage. "}
-        {w.under ? "Ask the employer or its attorney whether both figures are right. " : null}
+        {w.under ? "Ask the employer or the employer's attorney whether both figures are right. " : null}
         <NewTabLink href={RULE}>Read the rule, 20 CFR 656.10(c)(1)</NewTabLink>
       </p>{" "}
       <p className="mt-1 text-sm text-muted-foreground">Both figures are the ones saved on this case.</p>

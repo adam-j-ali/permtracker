@@ -799,8 +799,8 @@ describe('the work permit card and the travel document, as the form checks them'
     );
     expect(result.valid).toBe(false);
     const byField = Object.fromEntries(result.errors.map((e) => [e.field, e.message]));
-    expect(byField.eadExpirationDate).toBe("The work permit card can't expire before the day it was approved");
-    expect(byField.apExpirationDate).toBe("The travel document can't expire before the day it was approved");
+    expect(byField.eadExpirationDate).toBe("The work permit card can't expire before the approval day");
+    expect(byField.apExpirationDate).toBe("The travel document can't expire before the approval day");
   });
 
   it('takes the expiries when each falls after its approval', () => {

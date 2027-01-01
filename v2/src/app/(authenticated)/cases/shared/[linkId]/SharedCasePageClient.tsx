@@ -173,7 +173,7 @@ function AlertsCard({ linkId, alerts, sharedBy }: { linkId: Id<"clientCaseLinks"
             </span>{" "}
             <p className="text-sm text-muted-foreground">
               {alerts.state === "waiting"
-                ? "Check your inbox to confirm your address first. The alert starts once it's confirmed."
+                ? "Check your inbox to confirm your address first. The alert starts once the address is confirmed."
                 : <>One email to your own address when DOL&apos;s status for <span data-private>{alerts.caseNumber}</span> changes, with a link to stop.</>}
             </p>
           </>
@@ -197,7 +197,7 @@ function LeaveCard({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks">; shared
       toast.success("Removed. The case is no longer in your account.");
       pushWithProgress(router, "/cases");
     } catch {
-      toast.error("Couldn't remove it. Try again.");
+      toast.error("Couldn't remove the case. Try again.");
       setBusy(false);
     }
   };
@@ -213,7 +213,7 @@ function LeaveCard({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks">; shared
       <div className="detail-card-body space-y-3">
         <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">
           {keepWhole(
-            `Take the case out of your account. ${inviterAtStart(sharedBy)} keeps it, and sees only that the link ended. To see it again, they'd invite you again.`,
+            `Take the case out of your account. ${inviterAtStart(sharedBy)} keeps the case, and sees only that the link ended. To see the case again, you'd need a new invitation.`,
           )}
         </p>{" "}
         <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirming(true)}>
@@ -225,7 +225,7 @@ function LeaveCard({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks">; shared
           <AlertDialogHeader>
             <AlertDialogTitle>Remove this case from your account?</AlertDialogTitle>
             <AlertDialogDescription>
-              It leaves your account at once, and an alert you turned on here stops.
+              The case leaves your account at once, and an alert you turned on here stops.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -398,7 +398,7 @@ function SharedCase({ shared }: { shared: Shared }) {
           </dl>{" "}
           {numbers.some((n) => n.href) ? (
             <p className="px-4 pb-4 text-sm text-muted-foreground">
-              Open a number to check its status now, or to get an email when it changes.
+              Open a number to check the status now, or to get an email when the status changes.
             </p>
           ) : null}
         </section>

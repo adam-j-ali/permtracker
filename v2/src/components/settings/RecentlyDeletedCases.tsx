@@ -88,20 +88,19 @@ export default function RecentlyDeletedCases() {
     <SettingsCard
       boxed
       title="Recently deleted"
-      description={`Cases you deleted in the last ${DELETED_CASE_DAYS} days. Restore one to put it back in your cases.`}
+      description={`Cases you deleted in the last ${DELETED_CASE_DAYS} days. Restore one to put the case back in your list.`}
     >
       {cases.length === 0 ? (
         <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
           <BoldPicture name="crate" framed className="w-32 shrink-0" />{" "}
           <p className="text-base text-muted-foreground">
-            Nothing to restore. A case you delete stays here for {DELETED_CASE_DAYS} days, so you can restore it.
+            Nothing to restore. A case you delete stays here for {DELETED_CASE_DAYS} days, so you can restore one.
           </p>
         </div>
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            A restored case comes back with its dates, notes and stage. Its documents, its recruitment log and an
-            employer’s FEIN were erased when it was deleted, so they can’t be restored.
+            A restored case comes back with the dates, notes and stage. The documents, the recruitment log and an employer’s FEIN were erased with the deletion, so they can’t be restored.
           </p>{" "}
           <ul ref={top} className="scroll-mt-24 divide-y divide-border border-y border-border">
             {paged.shown.map((c) => (
@@ -117,7 +116,7 @@ export default function RecentlyDeletedCases() {
                     </p>
                   ) : null}{" "}
                   <p className="text-sm text-muted-foreground">
-                    {`Deleted ${day(c.deletedAt)}. You can restore it until ${day(c.restoreBy)}.`}
+                    {`Deleted ${day(c.deletedAt)}. You can restore this case until ${day(c.restoreBy)}.`}
                   </p>
                 </div>{" "}
                 <Button

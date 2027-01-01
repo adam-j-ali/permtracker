@@ -58,7 +58,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "ANALYST REVIEW": {
     kind: "queue",
     summary:
-      "The ordinary queue. An analyst will work through it in filing order, and until they reach it nothing about the case changes. This is where the overwhelming majority of pending cases sit, and waiting is the whole of it.",
+      "The ordinary queue. An analyst will work through it in filing order, and until then nothing about the case changes. This is where the overwhelming majority of pending cases sit, and waiting is the whole of it.",
     action: null,
     deadline: null,
     // FLAG's own queue name rather than a regulatory term: 20 CFR 656.24
@@ -70,7 +70,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "IN PROCESS": {
     kind: "queue",
     summary:
-      "A pending state that sits alongside analyst review. DOL publishes no definition separating the two, and there are few enough cases in it that no pattern can be read off the data either.",
+      "A pending state that sits alongside analyst review. DOL publishes no definition separating the two, and there are so few cases here that no pattern can be read off the data either.",
     action: null,
     deadline: null,
     cite: null,
@@ -78,16 +78,16 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "APPLICATION ON HOLD": {
     kind: "queue",
     summary:
-      "The case is pending and has been set aside from the ordinary queue. DOL publishes no definition for this state, so this page can't tell you what put a particular case into it.",
+      "The case is pending and has been set aside from the ordinary queue. DOL publishes no definition for this state, so this page can't tell you what put a particular case there.",
     action:
-      "The employer's attorney can ask DOL directly. Nothing on a public page will answer it.",
+      "The employer's attorney can ask DOL directly. Nothing on a public page will answer that.",
     deadline: null,
     cite: null,
   },
   "RFI ISSUED": {
     kind: "action",
     summary:
-      "DOL has asked the employer for more information before it decides. The regulation lets the Certifying Officer request supplemental information or documentation at any point before a final determination. An RFI isn't an audit. An audit is a formal instrument under a different subsection with a fixed 30-day clock, and DOL runs the two as separate statuses in separate queues.",
+      "DOL has asked the employer for more information before deciding. The regulation lets the Certifying Officer request supplemental information or documentation at any point before a final determination. An RFI isn't an audit. An audit is a formal instrument under a different subsection with a fixed 30-day clock, and DOL runs the two as separate statuses in separate queues.",
     action:
       "The employer has to answer by the deadline the letter itself sets. A missed deadline is how a case that was going to be certified gets denied instead.",
     deadline:
@@ -99,7 +99,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
     summary:
       "The case was selected for audit, either because the review raised something or at random for quality control, and DOL is waiting on the documents.",
     action:
-      "The employer has to send the documentation the audit letter lists. Missing the date risks a denial. It also counts as a refusal to exhaust administrative remedies, which closes the door on a BALCA appeal.",
+      "The employer has to send the documentation the audit letter lists. Missing the date risks a denial. Missing the date also counts as a refusal to exhaust administrative remedies, which closes the door on a BALCA appeal.",
     deadline:
       "30 days from the date of the audit letter. The Certifying Officer may grant one extension of up to 30 more days, at their discretion.",
     cite: { label: "20 CFR 656.20(a)(2)", href: CFR("656.20") },
@@ -107,7 +107,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "SUPERVISED RECRUITMENT": {
     kind: "action",
     summary:
-      "DOL has taken over the recruitment. The employer has to advertise again where DOL tells it to, with wording DOL approves first. Applications go to the Certifying Officer instead of the employer.",
+      "DOL has taken over the recruitment. The employer has to advertise again where DOL says to, with wording DOL approves first. Applications go to the Certifying Officer instead of the employer.",
     action:
       "The employer has to supply a draft advertisement to the Certifying Officer for approval.",
     deadline:
@@ -117,9 +117,9 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "NORD ISSUED": {
     kind: "action",
     summary:
-      "DOL looked at the denial again and kept it. NORD is its Notice of Reconsideration Decision, the letter an employer gets when its request for reconsideration is turned down.",
+      "DOL looked at the denial again and didn't change the decision. NORD is DOL's Notice of Reconsideration Decision, the letter an employer gets when a request for reconsideration is turned down.",
     action:
-      "The employer can ask the Board of Alien Labor Certification Appeals (BALCA) to review the denial. It has to ask in writing, because DOL doesn't send the case on by itself. If it doesn't ask in time, DOL lists the case as denied.",
+      "The employer can ask the Board of Alien Labor Certification Appeals (BALCA) to review the denial. The employer has to ask in writing, because DOL doesn't send the case on automatically. Without a request in time, DOL lists the case as denied.",
     deadline: "30 calendar days from the date on the notice.",
     cite: { label: "20 CFR 656.26(a)(2)(i)", href: CFR("656.26") },
   },
@@ -134,7 +134,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "RECONSIDERATION APPEALS": {
     kind: "appeal",
     summary:
-      "The case was denied and the employer asked the Certifying Officer to look again. Reconsideration is narrow on purpose: it can only rely on documents DOL already received, or documents that existed when the application was filed and were kept to support it.",
+      "The case was denied and the employer asked the Certifying Officer to look again. Reconsideration is narrow on purpose, and can only rely on documents DOL already received, or documents that existed when the application was filed and were kept to support it.",
     action:
       "The Certifying Officer decides whether to reconsider, and may instead treat the request as an appeal to BALCA.",
     deadline:
@@ -161,7 +161,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "DENIED - BALCA DISMISSED": {
     kind: "decided",
     summary:
-      "A denied case whose appeal to BALCA ended without the Board ruling on its merits. DOL publishes no definition of this status. The words dismiss and dismissal don't appear anywhere in the section governing BALCA decisions. That section lists only three outcomes: affirming the denial, directing the officer to grant, or ordering a hearing.",
+      "A denied case whose appeal to BALCA ended without the Board ruling on the merits. DOL publishes no definition of this status. The words dismiss and dismissal don't appear anywhere in the section governing BALCA decisions. That section lists only three outcomes: affirming the denial, directing the officer to grant, or ordering a hearing.",
     action: null,
     deadline: null,
     cite: null,
@@ -169,7 +169,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "DENIED - BALCA AFFIRMED": {
     kind: "decided",
     summary:
-      "The employer appealed the denial to the Board of Alien Labor Certification Appeals, and the Board affirmed it. The Board reviews the record the decision was made on and must affirm the denial, direct the Certifying Officer to grant the certification, or order a hearing. Here it took the first of the three. The regulation names no further step inside DOL.",
+      "The employer appealed the denial to the Board of Alien Labor Certification Appeals, and the Board affirmed the denial. The Board reviews the record the decision was made on and must affirm the denial, direct the Certifying Officer to grant the certification, or order a hearing. Here it took the first of the three. The regulation names no further step inside DOL.",
     action: null,
     deadline: null,
     cite: { label: "20 CFR 656.27(c)", href: CFR("656.27") },
@@ -177,26 +177,26 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   CERTIFIED: {
     kind: "decided",
     summary:
-      "DOL granted the labor certification. That ends the PERM stage, and the certification is the document an employer files an I-140 with. It isn't a green card or a petition.",
+      "DOL granted the labor certification. That ends the PERM stage, and the certification is the document an employer files an I-140 with. The certification isn't a green card or a petition.",
     action:
       "The employer has to file the I-140 while the certification is still valid. A certification that isn't filed in time expires, and the whole PERM stage has to be done again.",
     deadline:
-      "180 calendar days from the date DOL granted it, to file in support of a Form I-140.",
+      "180 calendar days from the date of the certification, to file in support of a Form I-140.",
     cite: { label: "20 CFR 656.30(b)(1)", href: CFR("656.30") },
   },
   "CERTIFIED - EXPIRED": {
     kind: "decided",
     summary:
-      "DOL granted the certification and the 180-day window to file an I-140 with it has passed. The regulation is explicit: a certification expires if it isn't filed in support of an I-140 petition within 180 calendar days of the date DOL granted it.",
+      "DOL granted the certification and the 180-day window to file an I-140 has passed. The regulation is explicit: a certification expires unless filed in support of an I-140 petition within 180 calendar days of the date DOL granted it.",
     action:
-      "This is our reading rather than DOL's, because DOL publishes no note on it. Expiry is a calendar event. It doesn't mean nothing was filed. DOL grants the certification and USCIS receives the I-140. Nothing suggests DOL is told when one arrives. So a case where the employer filed on day 30 and a case where nobody ever filed both end up here. If an I-140 went in inside the window, it's unaffected. The employer's attorney knows which of the two happened, and this page can't.",
+      "This is our reading rather than DOL's, because DOL publishes no note on this status. Expiry is a calendar event, and doesn't mean nothing was filed. DOL grants the certification and USCIS receives the I-140. Nothing suggests DOL is told when one arrives. So a case where the employer filed on day 30 and a case where nobody ever filed both end up here. If an I-140 went in inside the window, it's unaffected. The employer's attorney knows which of the two happened, and this page can't.",
     deadline: null,
     cite: { label: "20 CFR 656.30(b)(1)", href: CFR("656.30") },
   },
   DENIED: {
     kind: "decided",
     summary:
-      "The Certifying Officer refused the application. The denial letter states the grounds, and there are two routes on from it: reconsideration by the same officer, or review by BALCA.",
+      "The Certifying Officer refused the application. The denial letter states the grounds, and there are two routes from there: reconsideration by the same officer, or review by BALCA.",
     action:
       "The employer can request reconsideration or ask BALCA to review. Missing both windows counts as a failure to exhaust administrative remedies and the denial becomes final. A fresh application is also an option and is often the faster one.",
     deadline:
@@ -206,7 +206,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   WITHDRAWN: {
     kind: "decided",
     summary:
-      "The employer withdrew the application. DOL records no reason, so nothing here can say why. A withdrawal isn't a denial, and it doesn't count against anybody.",
+      "The employer withdrew the application. DOL records no reason, so nothing here can say why. A withdrawal isn't a denial, and doesn't count against anybody.",
     action: null,
     deadline: null,
     cite: null,
@@ -260,7 +260,7 @@ export function statusFaq(queue: { n: number; total: number } | null, asOf: stri
     { q: "What does application on hold mean on a PERM case?", a: [hold.summary, hold.action].filter(Boolean).join(" ") },
     {
       q: "What does RFI issued mean on a PERM case?",
-      a: [rfi.summary, rfi.action, rfi.deadline ? `Its deadline: ${lowerFirst(rfi.deadline)}` : null].filter(Boolean).join(" "),
+      a: [rfi.summary, rfi.action, rfi.deadline ? `The deadline: ${lowerFirst(rfi.deadline)}` : null].filter(Boolean).join(" "),
     },
   ];
 }

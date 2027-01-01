@@ -129,7 +129,7 @@ export function WorkVisaAhead({ caseId, kind, caseData, today, mine, children }:
             );
           })}
         </ol>{" "}
-        <p className="mt-5 text-base text-soft">{keepWhole("Each one is on your calendar, and a reminder email comes before it.")}</p>
+        <p className="mt-5 text-base text-soft">{keepWhole("Each one is on your calendar, and a reminder email comes before the day.")}</p>
         </>
       ) : lines.some((l) => l.leg.start) ? null : (
         <p className="mt-3 text-soft">

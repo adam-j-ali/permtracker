@@ -169,7 +169,7 @@ export function validateETA9089(
           severity: 'error',
           field: 'eta9089_filing_date',
           message:
-            'Recruitment has to begin while the wage determination is valid, or the ETA 9089 be filed by its expiration (20 CFR § 656.40(c))',
+            'Recruitment has to begin while the wage determination is valid, or the ETA 9089 be filed by the day the wage expires (20 CFR § 656.40(c))',
           regulation: '20 CFR § 656.40(c)',
         });
       } else if (bearing === 'not-begun') {
@@ -180,7 +180,7 @@ export function validateETA9089(
           severity: 'warning',
           field: 'eta9089_filing_date',
           message:
-            'Filed after the PWD expiration. That is allowed only if recruitment began while the determination was valid, so add the recruitment dates to check it (20 CFR § 656.40(c))',
+            'Filed after the PWD expiration. That is allowed only if recruitment began while the determination was valid, so add the recruitment dates to check (20 CFR § 656.40(c))',
           regulation: '20 CFR § 656.40(c)',
         });
       } else if (bearing === 'determination-unknown') {
@@ -189,7 +189,7 @@ export function validateETA9089(
           severity: 'warning',
           field: 'eta9089_filing_date',
           message:
-            'Filed after the PWD expiration. That is allowed only if recruitment began on or after the determination date, so add the determination date to check it (20 CFR § 656.40(c))',
+            'Filed after the PWD expiration. That is allowed only if recruitment began on or after the determination date, so add the determination date to check (20 CFR § 656.40(c))',
           regulation: '20 CFR § 656.40(c)',
         });
       }

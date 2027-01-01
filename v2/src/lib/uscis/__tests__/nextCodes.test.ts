@@ -8,7 +8,7 @@ describe("what came next after a code", () => {
   it("names the usual one only when more than half the people saw it", () => {
     const iaf = nextCode("I-485", "IAF")!;
     expect(iaf.lead).toMatch(/^Usually FTA0, typically \d+ days later$/);
-    expect(nextCode("I-485", "FTA0")!.lead).toBe("It varies");
+    expect(nextCode("I-485", "FTA0")!.lead).toBe("Varies");
     expect(nextCode("I-485", "FTA0")!.rows.map((r) => r.label)).toContain("Another FTA0");
   });
 

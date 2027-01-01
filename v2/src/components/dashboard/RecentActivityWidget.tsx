@@ -49,7 +49,7 @@ export default function RecentActivityWidget(): ReactNode {
         // An invitation, never "no changes yet": the list fills as cases are added and changed.
         <WidgetEmptyState
           message="Changes to your cases show here"
-          description="Add a case, and each change to it lands here, newest first."
+          description="Add a case, and each change lands here, newest first."
           cta={{ href: "/cases/new", label: "Add a case" }}
         />
       ) : (

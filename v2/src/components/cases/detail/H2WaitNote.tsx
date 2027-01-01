@@ -51,7 +51,7 @@ export function H2WaitNote({ caseId, caseData, today }: { caseId: string; caseDa
     }
     return number ? null : (
       <Link href={buildEditUrl(caseId, "h2CaseNumber")} className="link inline-flex min-h-11 items-center font-semibold">
-        Add the DOL case number to see when DOL usually decides it
+        Add the DOL case number to see when DOL usually decides a case like this
       </Link>
     );
   }

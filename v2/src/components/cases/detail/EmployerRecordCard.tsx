@@ -121,7 +121,7 @@ function SeasonalPart({ seasonal }: { seasonal: SeasonalRecord }) {
         ))}
       </dl>{" "}
       <p className="mt-2 text-sm text-soft">
-        {keepWhole("H-2A, H-2B and CW-1 applications together, from DOL's seasonal disclosure files and its live case status.")}
+        {keepWhole("H-2A, H-2B and CW-1 applications together, from DOL's seasonal disclosure files and live case status.")}
       </p>
     </>
   );
@@ -162,7 +162,7 @@ function JobOrderMatchCard({ match }: { match: CaseJobOrder }) {
   return (
     <section aria-labelledby="work-visa-job-order" className="object p-4 sm:p-6">
       <h2 id="work-visa-job-order" className={CARD_TITLE}>
-        The job order is matched to its application
+        The job order is matched to the application
       </h2>{" "}
       <dl className="mt-2 grid grid-cols-1 gap-x-6 [&>*]:min-w-0 sm:grid-cols-2">
         <div>
@@ -172,7 +172,7 @@ function JobOrderMatchCard({ match }: { match: CaseJobOrder }) {
           <dt className="text-sm">{keepWhole("H-2A application")}</dt> <dd>{link(match.application)}</dd>
         </div>
       </dl>{" "}
-      <p className="mt-2 text-sm text-soft">{"From DOL's SeasonalJobs feed, which lists the applications it has accepted."}</p>
+      <p className="mt-2 text-sm text-soft">{"From DOL's SeasonalJobs feed, which lists the applications DOL has accepted."}</p>
     </section>
   );
 }

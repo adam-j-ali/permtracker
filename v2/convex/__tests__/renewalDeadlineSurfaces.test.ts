@@ -78,10 +78,10 @@ describe("a pending I-485's work permit and travel document, saved through the a
     const { me } = await owner();
     await expect(
       me.mutation(api.cases.create, { ...PENDING, eadExpirationDate: "2025-06-01" }),
-    ).rejects.toThrow(/V-GC-20.*The work permit card can't expire before the day it was approved/);
+    ).rejects.toThrow(/V-GC-20.*The work permit card can't expire before the approval day/);
     const id = await me.mutation(api.cases.create, PENDING);
     await expect(me.mutation(api.cases.update, { id, apExpirationDate: "2025-01-01" })).rejects.toThrow(
-      /V-GC-21.*The travel document can't expire before the day it was approved/,
+      /V-GC-21.*The travel document can't expire before the approval day/,
     );
   });
 

@@ -163,7 +163,7 @@ function VisaRefused({ on, ground, post, today }: { on: string; ground: string |
         <p>
           <span className="font-semibold">{keepWhole(`Refused ${longDate(on)}${named ? `: ${named}` : ""}.`)}</span>{" "}
           {by >= today
-            ? `If new evidence answers the ground, get it to the consulate by ${longDate(by)}. Within a year of the refusal it has to look at the case again, with no new application fee.`
+            ? `If new evidence answers the ground, get the evidence to the consulate by ${longDate(by)}. Within a year of the refusal the consulate has to look at the case again, with no new application fee.`
             : `The year to send new evidence without a new application fee ended ${longDate(by)}.`}{" "}
           <a href="https://www.ecfr.gov/current/title-22/section-42.81" target="_blank" rel="noopener noreferrer" className="link">
             The rule, 22 CFR 42.81(e)

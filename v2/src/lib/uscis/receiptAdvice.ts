@@ -41,7 +41,7 @@ function denialLine(seen: SeenStatus, today: string): string | null {
     `The last day to ${what} is ${longDate(last.due)}` +
     (mailed === last.due ? "" : `, or ${longDate(mailed)} if USCIS mailed the decision`) +
     `: ${MOTION_DAYS} days from the date USCIS gives, plus ${MOTION_MAIL_DAYS} for the mail. ` +
-    "The decision letter says which one your case has and why USCIS said no, so take it to an immigration attorney now."
+    "The decision letter says which one your case has and why USCIS said no, so take the letter to an immigration attorney now."
   );
 }
 
@@ -61,11 +61,11 @@ function answerLine(seen: SeenStatus, today: string): string | null {
   if (today > last)
     return (
       `The latest day an answer could be due was ${longDate(last)}. If you answered, contact the USCIS Contact Center to ` +
-      "make sure the reply is on file. If you didn't, ask an immigration attorney now: USCIS can deny a case it got no answer for."
+      "make sure the reply is on file. If you didn't, ask an immigration attorney now: USCIS can deny a case when no answer came."
     );
   return (
-    `Answer by the deadline printed on the notice. It can't be later than ${longDate(last)}, and USCIS must have your reply ` +
-    "by then. The case waits until it does."
+    `Answer by the deadline printed on the notice, which can't be later than ${longDate(last)}, and USCIS must have your reply ` +
+    "by then. The case waits until the answer arrives."
   );
 }
 
@@ -82,7 +82,7 @@ const CARD_DUE_DAYS = 30;
 function lateCardLine(seen: SeenStatus, today: string): string | null {
   if (!seen.usc_on || !CARD_ON_ITS_WAY.has(seen.status) || daysBetween(seen.usc_on, today) <= CARD_DUE_DAYS) return null;
   return (
-    "Nothing, if the card came: this often stays the last status. If it didn't, look up the USPS tracking number in your " +
+    "Nothing, if the card came: this often stays the last status. If no card came, look up the USPS tracking number in your " +
     "USCIS online account and check your address there, then contact the USCIS Contact Center."
   );
 }

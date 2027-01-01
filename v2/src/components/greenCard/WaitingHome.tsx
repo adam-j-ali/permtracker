@@ -284,7 +284,7 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
         </div>
       ) : (
         <p className="mt-4 text-base">
-          <KeepWhole>Add the first day on your card, and the days without a job count from it.</KeepWhole>
+          <KeepWhole>Add the first day on your card, and the days without a job count from there.</KeepWhole>
         </p>
       )}{" "}
       <OptCapGapNote caseData={c} visa={visa} className="mt-4" />{" "}

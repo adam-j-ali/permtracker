@@ -76,7 +76,7 @@ export function UscisCallsView({ calls, on }: { calls: UscisCall[] | null; on: b
         <p className="mt-2 max-w-prose text-base">
           {on
             ? "Your receipt lookup is on USCIS's test system in this browser, for up to two hours."
-            : "Your receipt lookup is the public one. Switch it to USCIS's test system for this browser only."}
+            : "Your receipt lookup is the public one. Switch the lookup to USCIS's test system for this browser only."}
         </p>
       </header>
       <div className="flex flex-wrap gap-3">

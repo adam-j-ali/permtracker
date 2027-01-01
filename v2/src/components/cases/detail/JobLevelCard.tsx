@@ -30,7 +30,7 @@ export function JobLevelCard({ caseData }: { caseData: Record<string, unknown> }
       <h3 id="job-level-title" className="font-heading text-xl font-bold">
         What DOL says your job should pay
       </h3>{" "}
-      {soc && state ? null : <p className="mt-1 text-base">{"Add your job and the state you work in, and this shows DOL's four wage levels for it."}</p>}{" "}
+      {soc && state ? null : <p className="mt-1 text-base">{"Add your job and the state you work in, and this shows DOL's four wage levels for the job."}</p>}{" "}
       <ul className="mt-3 flex flex-wrap gap-2">
         {facts.map(({ label, said, page, field }) => (
           <li key={field}>

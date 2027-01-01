@@ -256,7 +256,7 @@ export function getPWDDateConstraints(values: Partial<CaseFormData>) {
       max: todayStr,
       happened: true as const,
       hint: pwdFilingDate
-        ? `Must be after filing (${formatDateForDisplay(pwdFilingDate)}). The expiration date fills in from it.`
+        ? `Must be after filing (${formatDateForDisplay(pwdFilingDate)}). The expiration date fills in from there.`
         : "Enter filing date first. The expiration date fills in from this one.",
     },
     pwdExpirationDate: { min: pwdDeterminationDate ? addDaysToDateStr(pwdDeterminationDate, 1) : undefined },
@@ -362,7 +362,7 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
       min: minAfterPwd,
       ...lastDay(deadlines.jobOrder),
       hint: pwdDet
-        ? rangeHint(`After ${pwdDisplay}`, minAfterPwd, deadlines.jobOrder, `After ${pwdDisplay}. The end date fills in from it.`)
+        ? rangeHint(`After ${pwdDisplay}`, minAfterPwd, deadlines.jobOrder, `After ${pwdDisplay}. The end date fills in from there.`)
         : "Job order posting start. Enter PWD determination first.",
     },
     jobOrderEndDate: {
@@ -385,7 +385,7 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
 /** A step's range as one hint: its first day, then its last with the reason; when the last came before the first, that. */
 function rangeHint(first: string, min: string | undefined, { maxDate, hint }: StepDeadline, noDeadline: string): string {
   if (!maxDate || !hint) return noDeadline;
-  return min && min > maxDate ? `No day is left for this one. It had to be ${hint.replace(/^By /, "by ")}` : `${first}. ${hint}`;
+  return min && min > maxDate ? `No day is left for this one. The day had to be ${hint.replace(/^By /, "by ")}` : `${first}. ${hint}`;
 }
 
 /**
@@ -600,7 +600,7 @@ export function getETA9089DateConstraints(values: Partial<CaseFormData>) {
       min: eta9089AuditDate || undefined,
       max: todayStr,
       happened: true as const,
-      hint: "The day you sent it. Stops the reminders",
+      hint: "The day you sent the answer. Stops the reminders",
     },
     eta9089CertificationDate: {
       min: certMinRef ? addDaysToDateStr(certMinRef, 1) : undefined,
@@ -641,7 +641,7 @@ function getDenialReviewConstraints(v: {
       min: v.certMinRef ? addDaysToDateStr(v.certMinRef, 1) : undefined,
       max: v.todayStr,
       happened: true as const,
-      hint: "The date on DOL's Final Determination letter, if it denied the case",
+      hint: "The date on DOL's Final Determination letter, if DOL denied the case",
     },
     eta9089ReconsiderationDate: {
       min: denial,

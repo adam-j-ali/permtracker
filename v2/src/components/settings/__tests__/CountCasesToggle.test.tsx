@@ -27,7 +27,7 @@ describe("CountCasesToggle", () => {
     const sw = screen.getByRole("switch", { name: "Count my cases in the public figures" });
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(screen.getByText(/No name, employer, job or case number is shared/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "How it's handled" })).toHaveAttribute("href", "/privacy#counted-cases");
+    expect(screen.getByRole("link", { name: "How your cases are handled" })).toHaveAttribute("href", "/privacy#counted-cases");
   });
 
   it("saves the choice when switched", async () => {

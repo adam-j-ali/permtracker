@@ -61,11 +61,11 @@ export default function CountCasesToggle() {
                 ? "The days your steps were filed and decided, the I-140's category and premium processing count toward the wait " +
                   "times on our public pages. "
                 : "The steps, dates, country and office on your cases count toward the wait times on our public pages. ") +
-                "No name, employer, job or case number is shared, and no case is ever shown on its own. Switch it off and " +
+                "No name, employer, job or case number is shared, and no case is ever shown alone. Switch this off and " +
                 "they leave the figures within the hour."}
             </KeepWhole>{" "}
             <Link href="/privacy#counted-cases" className="link">
-              How it&apos;s handled
+              How your cases are handled
             </Link>
           </SwitchNote>
         </div>

@@ -43,13 +43,13 @@ const RFE_ASKS: Record<StepRfeQuestion, { tile: string; question: string; help: 
   responseSubmittedDate: {
     tile: "Answered",
     question: "What day did you send your answer?",
-    help: "Leave it empty if you haven't answered yet.",
+    help: "Leave this empty if you haven't answered yet.",
     optional: true,
   },
 };
 const PETITION_ASKS: Partial<Record<StepRfeQuestion, { question: string; help?: string }>> = {
   responseDueDate: { question: "When is the answer due?" },
-  responseSubmittedDate: { question: "What day was the answer sent?", help: "Leave it empty if it hasn't been answered yet." },
+  responseSubmittedDate: { question: "What day was the answer sent?", help: "Leave this empty if there's no answer yet." },
 };
 
 /** What USCIS sent, as the step asks it, heads it and names it in a question. */
@@ -241,7 +241,7 @@ export function StepRfe({
           </label>{" "}
           <p id={helpId} className="mt-1 text-base text-muted-foreground">
             {ask.help}
-            {question === "responseDueDate" && latest ? ` It can't be later than ${longDate(latest)}.` : null}
+            {question === "responseDueDate" && latest ? ` The day can't be later than ${longDate(latest)}.` : null}
           </p>{" "}
           <div className="mt-2 sm:w-72">
             <input

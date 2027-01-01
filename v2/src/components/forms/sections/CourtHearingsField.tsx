@@ -96,7 +96,7 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
     <div className="space-y-4">
       <h3 className="text-sm font-semibold">Immigration court</h3>{" "}
       <p className="text-sm text-soft">
-        Only if the case is in immigration court. We remind you before each hearing, and put it on your calendar if
+        Only if the case is in immigration court. We remind you before each hearing, and put each one on your calendar if
         you turn on court hearings in Settings.
       </p>{" "}
       <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
@@ -124,7 +124,7 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
             label={CASE_OUTCOME_LABELS.noticeToAppearDate}
             name="noticeToAppearDate"
             error={errors?.noticeToAppearDate}
-            hint={keepWhole("Form I-862, the paper that started the case. We count how long the case has been open from it")}
+            hint={keepWhole("Form I-862, the paper that started the case. We count how long the case has been open from that date")}
           >
             <DateInput
               id="noticeToAppearDate"

@@ -69,9 +69,9 @@ export function YourNumbers({
           <KeepWhole>
             {dolRoad
               ? "Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
-                "shows here with its status and the day it was filed."
-              : "Nothing of yours here yet. Add the receipt number on a USCIS notice, and it shows here with its status " +
-                "and the day it was filed."}
+                "shows here with the status and the filing day."
+              : "Nothing of yours here yet. Add the receipt number on a USCIS notice, and the case shows here with the status " +
+                "and the filing day."}
           </KeepWhole>
         </p>
       )}{" "}
@@ -127,7 +127,7 @@ function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber;
               <div className="mt-2 max-w-md">
                 <ApprovedBar mix={n.block.mix} label={`The ${n.block.form} cases in ${n.block.id}`} />{" "}
                 <IntentLink href={`/uscis-receipt-blocks/${n.block.id}#form=${n.block.form}`} className="link mt-2 inline-flex min-h-11 items-center text-base">
-                  Every case around it
+                  Every case nearby
                 </IntentLink>
               </div>
             </Fold>
@@ -137,7 +137,7 @@ function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber;
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {control ?? (
           <p className="text-base">
-            {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No email when it changes yet."}{" "}
+            {n.alert === "on" ? "You get an email when the status changes." : n.alert === "pending" ? "Confirm the email we sent to start the alerts." : "No email when the status changes yet."}{" "}
             {n.alert === "off" ? (
               <IntentLink href="/settings?tab=numbers" className="link inline-flex min-h-11 items-center">
                 Your alert settings
@@ -146,7 +146,7 @@ function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber;
           </p>
         )}{" "}
         <IntentLink href={n.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
-          {n.kind === "case" ? "Open its case" : "Look it up"}
+          {n.kind === "case" ? "Open the case" : "Look up this number"}
           <span className="sr-only" data-private>{`: ${n.form} ${n.number}`}</span>
         </IntentLink>{" "}
         {isUndecided(n) && !readerSaid ? (

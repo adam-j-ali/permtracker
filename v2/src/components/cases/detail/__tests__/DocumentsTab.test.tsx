@@ -82,7 +82,7 @@ describe("deleting a document", () => {
 
     await user.click(screen.getByRole("button", { name: "Delete certification.pdf" }));
     expect(await screen.findByText("Delete this document?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    await user.click(screen.getByRole("button", { name: "Keep" }));
     expect(onDelete).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Delete certification.pdf" }));
@@ -100,7 +100,7 @@ describe("the delete dialog and focus", () => {
     const trash = screen.getByRole("button", { name: "Delete offer.pdf" });
     // Act
     await user.click(trash);
-    await user.click(await screen.findByRole("button", { name: "Keep it" }));
+    await user.click(await screen.findByRole("button", { name: "Keep" }));
     // Assert
     await waitFor(() => expect(trash).toHaveFocus());
   });

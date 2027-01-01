@@ -44,7 +44,7 @@ export function ConfirmDeleteDialog({
           <AlertDialogDescription>{`${count === 1 ? "It's" : "They're"} deleted for good and can't be brought back.`}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleting}>{count === 1 ? "Keep it" : "Keep them"}</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleting}>{count === 1 ? "Keep" : "Keep them"}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();

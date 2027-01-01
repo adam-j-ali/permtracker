@@ -17,7 +17,7 @@ const WORDS: Record<FormSectionContextValue["side"], { label: string; hint: stri
   },
   own: {
     label: "Job code",
-    hint: "The government's code for the job. Search by title and pick it, or type it.",
+    hint: "The government's code for the job. Search by title and pick one, or type the code.",
     pending: "Pick a job from the list, or type a code such as 15-1252. Words alone aren't saved.",
   },
 };

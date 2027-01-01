@@ -32,7 +32,7 @@ export function JoinTeamClient() {
   if (invitation.state === "own") {
     return (
       <InvitationNotice title="This is your own team" href="/settings?tab=team" label="Open your team">
-        You sent this invitation. The colleague you invited opens the link in the email to accept it.
+        You sent this invitation. The colleague you invited opens the link in the email to accept.
       </InvitationNotice>
     );
   }
@@ -56,7 +56,7 @@ export function JoinTeamClient() {
         <li>{`You can ${COLLEAGUE_CAN}.`}</li>{" "}
         <li>{COLLEAGUE_CANT}</li>{" "}
         <li>{COLLEAGUE_SEEN}</li>{" "}
-        <li>Either of you can end it at any time.</li>
+        <li>Either of you can end the sharing at any time.</li>
       </ul>{" "}
       <InvitationAnswer
         expiresAt={invitation.expiresAt}

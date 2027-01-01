@@ -55,7 +55,7 @@ export function SundayAdDates() {
         field="sundayAdFirstDate"
         label={adName("first", formData)}
         fallbackHint={firstOnSunday ? "Must be a Sunday" : undefined}
-        ownHint={firstOnSunday ? "The Sunday it ran." : "The day it ran."}
+        ownHint={firstOnSunday ? "The Sunday the ad ran." : "The day the ad ran."}
         sundayOnly={firstOnSunday}
       />
       <div className="space-y-2">
@@ -64,7 +64,7 @@ export function SundayAdDates() {
           label={adName("second", formData)}
           hint={journal ? undefined : gapSaid(formData)}
           fallbackHint={journal ? undefined : secondOnSunday ? "Must be a Sunday, after first ad" : "After the first ad"}
-          ownHint={journal ? "The day it ran in the journal." : (gapSaid(formData) ?? (secondOnSunday ? "A later Sunday than the first." : "A later day than the first."))}
+          ownHint={journal ? "The day the ad ran in the journal." : (gapSaid(formData) ?? (secondOnSunday ? "A later Sunday than the first." : "A later day than the first."))}
           sundayOnly={secondOnSunday}
         />
         {!journal && first && (!firstOnSunday || isSunday(first)) ? (

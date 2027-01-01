@@ -237,7 +237,7 @@ function chartSentence(chart: ChartKind, e: PriorityDateEstimate): string {
   if (e.isCurrent) return `Current on the ${name} chart.`;
   if (e.latest.kind === "date" && e.daysFromCutoff !== null) {
     const months = Math.max(1, Math.round(Math.abs(e.daysFromCutoff) / 30.44));
-    return `Not current yet on the ${name} chart: its cutoff is ${fmtISODate(e.latest.iso)}, about ${months.toLocaleString("en-US")} ${months === 1 ? "month" : "months"} before the priority date.`;
+    return `Not current yet on the ${name} chart: the cutoff is ${fmtISODate(e.latest.iso)}, about ${months.toLocaleString("en-US")} ${months === 1 ? "month" : "months"} before the priority date.`;
   }
   return `Not current yet on the ${name} chart.`;
 }
@@ -369,7 +369,7 @@ export function I130Card({ caseData }: { caseData: CaseDetailData }) {
       {!caseData.familyCategory && !holdsAny(I130_ROWS, caseData) ? (
         <StepNotStarted
           picture="family"
-          words="The I-130 goes here: the day it's filed, its receipt number and USCIS's decision."
+          words="The I-130 goes here: the filing day, the receipt number and USCIS's decision."
           href={buildEditSectionUrl(caseData._id, "i130")}
         />
       ) : (
@@ -528,7 +528,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
               subtitle="USCIS"
               entries={entries}
               emptyIcon={<ShieldIcon className="h-8 w-8" />}
-              emptyDescription={`If USCIS asks for evidence during ${form} review, add it and it shows here.`}
+              emptyDescription={`If USCIS asks for evidence during ${form} review, add the request and the dates show here.`}
             />
           </CardEditLink>
         ) : null;

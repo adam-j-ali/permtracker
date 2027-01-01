@@ -34,7 +34,7 @@ function DolEmail({ row, caseEmails }: { row: AccountNumberRow; caseEmails: bool
   const turnOff = useMutation(api.emailPrefs.turnOffMine);
   const { caseId, followId, watched } = row;
   if (row.email === "off" && !normaliseFlagCaseNumber(row.number)) return null;
-  if (row.email === "off" && !watched) return <p className="text-base">The emails about this case follow its other DOL number.</p>;
+  if (row.email === "off" && !watched) return <p className="text-base">The emails about this case follow the other DOL number.</p>;
   if (row.email === "off" && !caseEmails) {
     return (
       <p className="text-base">
@@ -49,7 +49,7 @@ function DolEmail({ row, caseEmails }: { row: AccountNumberRow; caseEmails: bool
   return (
     <AlertControl
       state={row.email === "pending" ? "pending" : row.email === "on" ? "on" : "off"}
-      onWords="We email you when DOL changes it."
+      onWords="We email you when DOL changes the status."
       start={
         caseId && {
           words: "Email me changes",
@@ -67,7 +67,7 @@ function DolEmail({ row, caseEmails }: { row: AccountNumberRow; caseEmails: bool
         run: async () => {
           if (followId) await turnOff({ kind: "case", id: followId });
           if (caseId && watched) await setWatch({ id: caseId, enabled: false });
-          return { message: `We've stopped the emails about ${row.number}.${caseId && watched ? " Its case won't show DOL's new statuses until you turn them back on." : ""}` };
+          return { message: `We've stopped the emails about ${row.number}.${caseId && watched ? " The case won't show DOL's new statuses until you turn the checks back on." : ""}` };
         },
       }}
     />
@@ -97,7 +97,7 @@ export function NumberPhone({ row, browser }: { row: AccountNumberRow; browser: 
     <AlertControl
       second
       state={row.phone ? "on" : "off"}
-      onWords="This device is notified when it changes."
+      onWords="This device is notified when the status changes."
       start={{
         words: "Notify this device",
         label: `Notify this device when the ${label} changes`,
@@ -106,7 +106,7 @@ export function NumberPhone({ row, browser }: { row: AccountNumberRow; browser: 
         run: async () => {
           const said = await startBrowserAlert({ subscribePath, stopPath, fields: { [field]: row.number } });
           await browser.refresh();
-          return { ok: said.ok, message: said.message ?? "This device will be notified when it changes." };
+          return { ok: said.ok, message: said.message ?? "This device will be notified when the status changes." };
         },
       }}
       stop={{ label: `Stop notifying this device about the ${label}`, run: () => stopPhone(row, browser) }}

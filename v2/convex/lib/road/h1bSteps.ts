@@ -64,7 +64,7 @@ export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
   const grantedBefore = begun && !receipt && !filed && !denied && !revoked;
   const raw = [
     { key: "lca" as const, name: "LCA", done: lcaDone, open: !!lca && !lcaDone, started: nonBlankString(c.lcaFilingDate),
-      note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lcaDone ? "Before the petition" : lca ? "Filed" : "Its number starts it" },
+      note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lcaDone ? "Before the petition" : lca ? "Filed" : "The number starts this step" },
     { key: "petition" as const, name: "I-129 petition", done: !!approved || grantedBefore, open: !approved && (!!receipt || !!filed || !!denied || !!revoked), started: denied || revoked ? null : filed,
       note: revoked ? `Approval revoked ${longDate(revoked)}` : denied ? `Denied ${longDate(denied)}` : approved ? `Approved ${longDate(approved)}` : grantedBefore ? "Before the stay began" : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },
     { key: "status" as const, name: "In H-1B status", done: !denied && ((!!end && end < today) || (!!revoked && !!start && start <= revoked)), open: !denied && !revoked && !!start && start <= today && (!end || end >= today), started: start,

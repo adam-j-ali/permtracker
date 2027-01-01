@@ -155,7 +155,7 @@ export function AddByNumberFields({ state, label = "Case numbers" }: { state: Ad
   async function readFile(file: File | undefined) {
     if (!file) return;
     if (file.size > FILE_MAX_BYTES) {
-      setFileNote(`${file.name} is larger than a list of case numbers would be. Copy the numbers from it and paste them instead.`);
+      setFileNote(`${file.name} is larger than a list of case numbers would be. Copy the numbers out and paste them instead.`);
       return;
     }
     try {

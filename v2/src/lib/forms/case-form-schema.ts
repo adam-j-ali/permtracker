@@ -176,7 +176,7 @@ const additionalRecruitmentMethodSchema = z.object({
 /** V-RFI-03 and V-RFE-03 on a request already answered: the validators judge each list's open one alone. */
 const answeredOnceItCame = (e: { receivedDate: string; responseSubmittedDate?: string }) =>
   !e.responseSubmittedDate || e.responseSubmittedDate >= e.receivedDate;
-const ANSWERED_TOO_EARLY = { path: ['responseSubmittedDate'], message: "It can't be answered before the day it came" };
+const ANSWERED_TOO_EARLY = { path: ['responseSubmittedDate'], message: "The answer can't be before the day the request came" };
 
 /**
  * RFI entry schema - due date filled in as received + 30 days, replaced by the day DOL's letter prints.

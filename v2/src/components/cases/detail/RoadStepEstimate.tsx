@@ -106,7 +106,7 @@ export function RoadStepEstimate({
         </>
       ) : null}{" "}
       {more.length > 0 ? (
-        <Fold name="step-figures" summary={more.some((m) => m.kind === "community") ? "Our count of the month, and people's reports" : "Our count of the month it was filed"}>
+        <Fold name="step-figures" summary={more.some((m) => m.kind === "community") ? "Our count of the month, and people's reports" : "Our count of the filing month"}>
           <FigureRow>
             {more.map((m) => (
               <Figure key={m.kind} kind={m.kind} label={m.label} value={m.value} note={m.note} />

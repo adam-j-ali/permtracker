@@ -111,7 +111,7 @@ const DEADLINE_TYPES = [
   {
     key: "emailDeadlineReminderNvc",
     label: "National Visa Center",
-    description: "When NVC reaches the day it received a case, or the day its DS-260 went in",
+    description: "When NVC reaches the day your case arrived there, or the day your DS-260 went in",
   },
 ] as const;
 
@@ -609,7 +609,7 @@ export default function NotificationPreferencesSection({
   const handleWeeklyDigestToggle = useCallback((value: boolean): void => {
     if (!value) {
       toast(`${MAIL_KINDS.digest.name} turned off`, {
-        description: "It won’t arrive any more.",
+        description: "That email won’t arrive any more.",
         action: {
           label: "Undo",
           onClick: () => handleToggle("emailWeeklyDigest", true, setWeeklyDigest),
@@ -717,7 +717,7 @@ export default function NotificationPreferencesSection({
               <ToggleRow
                 id="email-client-dates"
                 label="Dates your clients suggest"
-                description="When a client you share a case with suggests a date that’s missing from it. One email a day for each case at most."
+                description="When a client you share a case with suggests a missing date. One email a day for each case at most."
                 checked={clientDates}
                 onCheckedChange={(value) => handleToggle("emailClientDates", value, setClientDates)}
                 disabled={!emailEnabled}
@@ -763,8 +763,8 @@ export default function NotificationPreferencesSection({
               </Label>
               <SwitchNote id="watch-saved-cases">
                 {waitingSide
-                  ? "Check DOL's record for each of your cases with a DOL case number, and show its status on your road. An email comes only when case updates above are on."
-                  : "Check DOL for each saved case that has a case number, and flag it when its status changes. DOL’s status shows on the case, and it never changes the stage you set. An email is sent only when status updates above are on."}
+                  ? "Check DOL's record for each of your cases with a DOL case number, and show the status on your road. An email comes only when case updates above are on."
+                  : "Check DOL for each saved case that has a case number, and flag the case when the status changes. DOL’s status shows on the case, and never changes the stage you set. An email is sent only when status updates above are on."}
               </SwitchNote>
             </div>
             <Switch
@@ -804,7 +804,7 @@ export default function NotificationPreferencesSection({
               When a deadline is urgent
             </Label>
             <p className="text-sm text-muted-foreground mt-0.5 mb-3">
-              Mark a deadline urgent when it’s this many days away or fewer
+              Mark a deadline urgent this many days ahead
             </p>
             <div className="flex items-center gap-2">
               <Button
@@ -876,7 +876,7 @@ export default function NotificationPreferencesSection({
 
           <WarningBanner visible={pushStatus?.supported === false} variant="muted">
             {needsHomeScreen
-              ? "On an iPhone or iPad, notifications work only once PERM Tracker is on your home screen. Add it at the foot of this page, then open it from there."
+              ? "On an iPhone or iPad, notifications work only once PERM Tracker is on your home screen. Add PERM Tracker at the foot of this page, then open the app from there."
               : "Push notifications aren’t supported in this browser. Try using Chrome, Firefox, or Edge."}
           </WarningBanner>
         </div>
@@ -968,7 +968,7 @@ export default function NotificationPreferencesSection({
 
       {/* The app on this device: the browser's own install prompt or its steps (the /app page's box). On an
           iPhone it comes before push, which iOS delivers only to a site on the home screen. */}
-      <SettingsCard boxed title="On your home screen" description="Add PERM Tracker to this device, so it opens like an app">
+      <SettingsCard boxed title="On your home screen" description="Add PERM Tracker to this device, to open like an app">
         <InstallPanel where="settings" />
       </SettingsCard>
 

@@ -119,7 +119,7 @@ export function ReportedI140ForCase({
         {!cat ? (
           <p className="text-base text-muted-foreground">
             <KeepWhole>
-              {"Add the I-140's category in the case form to compare it with the I-140s people reported."}
+              {"Add the I-140's category in the case form to compare yours with the I-140s people reported."}
             </KeepWhole>
           </p>
         ) : got.kind === "loading" ? (
@@ -133,7 +133,7 @@ export function ReportedI140ForCase({
         )}{" "}
         {cat ? <I140OverTime category={cat} premium={premium} /> : null}{" "}
         <p className="text-sm text-muted-foreground">
-          <KeepWhole>{`From the I-140s people posted publicly or shared on PERM Tracker. USCIS posts its own processing times as well.`}</KeepWhole>{" "}
+          <KeepWhole>{`From the I-140s people posted publicly or shared on PERM Tracker. USCIS posts processing times as well.`}</KeepWhole>{" "}
           <Link href="/uscis-processing-times/i-140" className="link">
             USCIS&apos;s posted times and every category
           </Link>

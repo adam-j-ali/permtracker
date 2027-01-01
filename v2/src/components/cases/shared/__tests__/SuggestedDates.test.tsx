@@ -57,7 +57,7 @@ describe("the client's part", () => {
     state.client = { missing: ["cardReceivedDate"], mine: [{ field: "i485BiometricsDate", date: "2026-09-14", refused: false }, { field: "cardReceivedDate", date: "2026-12-01", refused: true }] };
     client();
     expect(screen.getByText("Waiting for Jordan Lee.")).toBeInTheDocument();
-    expect(screen.getByText(/Jordan Lee didn't add it/)).toBeInTheDocument();
+    expect(screen.getByText(/Jordan Lee didn't add this date/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Take the date back: I-485 fingerprints/ }));
     expect(state.takeBack).toHaveBeenCalledWith({ linkId, field: "i485BiometricsDate" });
   });

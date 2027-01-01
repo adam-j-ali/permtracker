@@ -38,7 +38,7 @@ export default function PrivacyMaskToggle() {
             <kbd className="font-mono">{PRIVACY_MASK_SHORTCUT}</kbd>{" "}
             <span>(</span>
             <kbd className="font-mono">{PRIVACY_MASK_SHORTCUT_MAC}</kbd>{" "}
-            <span>on a Mac) turns it on or off from any page.</span>
+            <span>on a Mac) turns the blur on or off from any page.</span>
           </p>
         </div>
         <Switch

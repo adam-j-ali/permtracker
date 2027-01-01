@@ -77,7 +77,7 @@ export function stageLines(stats: StageStats | null, status: string): string[] {
         `${formatInt(recon.reopened)} went back for review or on hold, and ${formatInt(recon.refused)} were refused.`,
     );
   } else if (next) {
-    out.push(`Of ${formatInt(next.observed)} cases we've seen leave it, the most common next status was ${stageMeta(next.to).label} (${formatShareOf(next.share, 1)}).`);
+    out.push(`Of ${formatInt(next.observed)} cases we've seen leave this status, the most common next one was ${stageMeta(next.to).label} (${formatShareOf(next.share, 1)}).`);
   }
   return out;
 }

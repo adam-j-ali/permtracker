@@ -71,7 +71,7 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
             {one ? "Is this the case you're waiting on?" : "Which of these is the case you're waiting on?"}
           </h2>{" "}
           <p className="mt-1 max-w-2xl text-base text-muted-foreground">
-            Every number you add lands on the case you pick, and your weekly email follows it.
+            Every number you add lands on the case you pick, and your weekly email follows that case.
           </p>{" "}
           <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
             {ask.cases.map((c) => (
@@ -100,7 +100,7 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
               onClick={() => run("none", () => answer({ answer: "none" }))}
               className="inline-flex min-h-11 items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-60"
             >
-              {one ? "It's someone else's" : "None of these"}
+              {one ? "Someone else's" : "None of these"}
             </button>
           </div>{" "}
           <p role="status" aria-live="polite" className="mt-2 text-sm empty:mt-0">

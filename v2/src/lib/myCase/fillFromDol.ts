@@ -47,7 +47,7 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
       return null;
     }
     const filed = got.record.filed ? longDate(got.record.filed) : null;
-    if (!got.fromDol) return filed ? `DOL hasn't listed it yet, so its filing day comes from the number: ${filed}.` : null;
+    if (!got.fromDol) return filed ? `DOL hasn't listed this case yet, so the filing day comes from the number: ${filed}.` : null;
     const decided = got.record.decided ? longDate(got.record.decided) : null;
     const seen = !decided && got.record.seenDecided ? longDate(got.record.seenDecided) : null;
     const status = got.record.outcome ? got.record.outcome.toLowerCase() : null;
@@ -85,7 +85,7 @@ export async function knownReceipt(typed: string): Promise<KnownReceipt | null> 
 }
 
 /**
- * A receipt our records know fills its step's filing and receipt dates with the day USCIS received it, when those are
+ * A receipt our records know fills its step's filing and receipt dates with the day USCIS received the filing, when those are
  * empty, and says USCIS's newest status the way the public lookup does. Returns the sentence, or null.
  */
 export function useFillReceiptDates(): (caseId: Id<"cases">, form: RoadForm, known: KnownReceipt) => Promise<string | null> {
@@ -110,7 +110,7 @@ export function useFillReceiptDates(): (caseId: Id<"cases">, form: RoadForm, kno
         return said;
       }
     }
-    return [said, `USCIS received it ${longDate(known.receivedOn)}.`].filter(Boolean).join(" ");
+    return [said, `USCIS received the filing ${longDate(known.receivedOn)}.`].filter(Boolean).join(" ");
   };
 }
 
@@ -121,6 +121,6 @@ export function useFillReceiptDates(): (caseId: Id<"cases">, form: RoadForm, kno
 export function withDecisionNoted(message: string, filled: string | null): string {
   if (!filled || !/\b(certified|full certification|partial certification|denied|withdrawn|determination issued)\b/i.test(filled)) return message;
   return message
-    .replace(" Confirm the email we just sent, and we'll email you when DOL decides it.", " Confirm the email we just sent to keep its alerts on.")
-    .replace(" We'll email you when DOL decides it.", "");
+    .replace(" Confirm the email we just sent, and we'll email you when DOL decides.", " Confirm the email we just sent to keep the alerts on.")
+    .replace(" We'll email you when DOL decides.", "");
 }

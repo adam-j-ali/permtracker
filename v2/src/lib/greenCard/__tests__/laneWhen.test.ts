@@ -146,7 +146,7 @@ describe("when, on a green card road at the visa bulletin, the I-485 or the cons
     expect(when(current)).toBe("If you're in the United States, you can file your I-485 from January 1, 2027.");
     expect(when({ ...current, greenCardPath: "adjustment", i485OpensOn: TODAY })).toBe("You can file your I-485 now.");
     expect(when({ ...current, greenCardPath: "consular" })).toBe(
-      "Your priority date, March 1, 2024, is before the cutoff of January 1, 2025 on the January 2027 Final Action chart, so it's current.",
+      "Your priority date, March 1, 2024, is before the cutoff of January 1, 2025 on the January 2027 Final Action chart, so your date is current.",
     );
     expect(when({ ...current, greenCardPath: "adjustment", i485FilingDate: "2026-12-01" })).not.toContain("can file");
   });

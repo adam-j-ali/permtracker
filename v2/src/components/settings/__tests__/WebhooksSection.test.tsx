@@ -50,7 +50,7 @@ describe("WebhooksSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add the endpoint" }));
     await waitFor(() => expect(screen.getByText("whsec_abc")).toBeInTheDocument());
     expect(createEndpoint).toHaveBeenCalledWith({ url: "https://h.example.com/x", events: ["case.status_changed"] });
-    expect(screen.getByText(/it isn.t shown again/)).toBeInTheDocument();
+    expect(screen.getByText(/the only time you.ll see the whole secret/)).toBeInTheDocument();
   });
 
   it("says why an endpoint wasn't made", async () => {
@@ -79,7 +79,7 @@ describe("WebhooksSection", () => {
       ],
     };
     render(<WebhooksSection />);
-    expect(screen.getByText(/Events from the last 30 days wait for it/)).toBeInTheDocument();
+    expect(screen.getByText(/Events from the last 30 days wait, and go out/)).toBeInTheDocument();
     expect(screen.getByText(/12:00 PM ET, Oct 9/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(mutation).toHaveBeenCalledWith({ endpointId: "e1" });
@@ -113,7 +113,7 @@ describe("WebhooksSection", () => {
     await screen.findByText("whsec_e3");
     expect(screen.getByText("whsec_e2")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "The signing secret for https://h.example.com/staging" })).toHaveFocus();
-    fireEvent.click(screen.getAllByRole("button", { name: "I've saved it" })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "I've saved the secret" })[0]!);
     expect(screen.queryByText("whsec_e3")).toBeNull();
     expect(screen.getByText("whsec_e2")).toBeInTheDocument();
   });

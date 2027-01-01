@@ -369,7 +369,7 @@ describe("getProfessionalDateConstraints", () => {
         pwdExpirationDate: "2024-05-01",
         additionalRecruitmentStartDate: "2024-04-20",
       }).additionalRecruitmentEndDate;
-      expect(hint).toBe("No day is left for this one. It had to be by Apr 1, 2024, 30 days before the PWD expires");
+      expect(hint).toBe("No day is left for this one. The day had to be by Apr 1, 2024, 30 days before the PWD expires");
     });
 
     it("end date must be after start date (strictly, not same day)", () => {

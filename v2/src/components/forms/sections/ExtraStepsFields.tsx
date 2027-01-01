@@ -244,8 +244,8 @@ function StepDays(part: StepPart) {
   if (kind === "date-range") {
     return (
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-3 @2xl:grid-cols-3">
-        <StepDay {...part} field="startDate" name={`method-start-${index}`} label="Start date" rule={rules.startDate} ownHint="The day it went up." required={chosen} />
-        <StepDay {...part} field="endDate" name={`method-end-${index}`} label="End date" rule={rules.endDate} ownHint={step.startDate ? "The day it came down." : "Add the start date first."} disabled={!step.startDate} />
+        <StepDay {...part} field="startDate" name={`method-start-${index}`} label="Start date" rule={rules.startDate} ownHint="The day the posting went up." required={chosen} />
+        <StepDay {...part} field="endDate" name={`method-end-${index}`} label="End date" rule={rules.endDate} ownHint={step.startDate ? "The day the posting came down." : "Add the start date first."} disabled={!step.startDate} />
         <StepDescription {...part} placeholder="e.g., posting details" />
       </div>
     );
@@ -269,7 +269,7 @@ function StepDays(part: StepPart) {
   }
   return (
     <div className="grid [&>*]:min-w-0 grid-cols-1 gap-3 @2xl:grid-cols-2">
-      <StepDay {...part} field="date" name={`method-date-${index}`} label="Date" rule={rules.date} fallbackHint="Date of recruitment activity" ownHint="The day it happened." required={chosen} />
+      <StepDay {...part} field="date" name={`method-date-${index}`} label="Date" rule={rules.date} fallbackHint="Date of recruitment activity" ownHint="The day this happened." required={chosen} />
       <StepDescription {...part} placeholder="e.g., publication name" />
     </div>
   );

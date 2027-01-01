@@ -152,7 +152,7 @@ export const NEXT_LINKS = {
   },
   uscisLookup: {
     href: at(NEXT_PATHS.uscisLookup),
-    text: "USCIS case status: look up a receipt number, and get an email when it changes",
+    text: "USCIS case status: look up a receipt number, and get an email when the status changes",
   },
   planner: {
     href: at(NEXT_PATHS.planner),
@@ -168,7 +168,7 @@ export const NEXT_LINKS = {
   },
   consulates: {
     href: at(NEXT_PATHS.consulates),
-    text: "Consulates: the month each one is scheduling, and the visas it issues",
+    text: "Consulates: the month each one is scheduling, and the visas issued there",
   },
   rfeDeadline: {
     href: at(NEXT_PATHS.rfeDeadline),
@@ -182,7 +182,7 @@ export const NEXT_LINKS = {
 
 /** What follows a filing at USCIS: the receipt number, and the alert that watches it. */
 function receiptSentence(filing: string): string {
-  return `Once ${filing} is filed, USCIS sends a receipt number, and our USCIS page emails you when its status changes.`;
+  return `Once ${filing} is filed, USCIS sends a receipt number, and our USCIS page emails you when the status changes.`;
 }
 
 /**
@@ -292,8 +292,8 @@ function permCertified(input: NextStepInput): NextSteps {
       {
         title: "The I-140",
         body: due
-          ? `The employer files it with USCIS within 180 days of the certification, so by about ${longDate(due)}. The exact last day is the expiration date DOL printed on the certification.`
-          : "The employer files it with USCIS within 180 days of the certification. The exact last day is the expiration date DOL printed on the certification.",
+          ? `The employer files the I-140 with USCIS within 180 days of the certification, so by about ${longDate(due)}. The exact last day is the expiration date DOL printed on the certification.`
+          : "The employer files the I-140 with USCIS within 180 days of the certification. The exact last day is the expiration date DOL printed on the certification.",
         link: NEXT_LINKS.i140Wait,
       },
       {
@@ -303,8 +303,8 @@ function permCertified(input: NextStepInput): NextSteps {
       },
       priorityDateStep(
         pd
-          ? `It's ${longDate(pd)}, this case's PERM filing date on DOL's record, and the visa bulletin decides when it can be used.`
-          : "It's this case's PERM filing date, and the visa bulletin decides when it can be used.",
+          ? `The priority date is ${longDate(pd)}, the day DOL's record gives for this PERM filing. The visa bulletin decides when that date can be used.`
+          : "The priority date is this case's PERM filing date. The visa bulletin decides when that date can be used.",
         pd,
         input.bulletinUrl,
       ),
@@ -327,8 +327,8 @@ function permDenied(input: NextStepInput, status: string): NextSteps {
         {
           title: "The employer's options",
           body: due
-            ? `It can ask DOL to reconsider, or ask DOL's appeals board to review the denial, by about ${longDate(due)}. The exact last day is 30 days from the date on the denial letter.`
-            : "It can ask DOL to reconsider, or ask DOL's appeals board to review the denial, within 30 days of the date on the denial letter.",
+            ? `The employer can ask DOL to reconsider, or ask DOL's appeals board to review the denial, by about ${longDate(due)}. The exact last day is 30 days from the date on the denial letter.`
+            : "The employer can ask DOL to reconsider, or ask DOL's appeals board to review the denial, within 30 days of the date on the denial letter.",
           link: { href: at(NEXT_PATHS.appealGuide), text: "How reconsideration and the appeals board work" },
         },
         // A Telegram chat's follow ends with the decision, so only the email can say it's still watching.
@@ -337,7 +337,7 @@ function permDenied(input: NextStepInput, status: string): NextSteps {
           : [
               {
                 title: "We're still watching",
-                body: "If the employer asks, DOL's record moves to RECONSIDERATION APPEALS or BALCA APPEALS, and we'll email you when it does.",
+                body: "If the employer asks, DOL's record moves to RECONSIDERATION APPEALS or BALCA APPEALS, and we'll email you when that happens.",
                 link: {
                   href: at(stagePagePath("RECONSIDERATION APPEALS")!),
                   text: "How long reconsideration is taking, from the cases we've followed",
@@ -353,7 +353,7 @@ function permDenied(input: NextStepInput, status: string): NextSteps {
     steps: [
       {
         title: "The end of DOL's review",
-        body: "The appeals board's decision is the last step at DOL, and the guide covers what can follow it, filing again included.",
+        body: "The appeals board's decision is the last step at DOL, and the guide covers what can follow, filing again included.",
         link: { href: at(NEXT_PATHS.denialGuide), text: "What a denial means, and the options after one" },
       },
     ],
@@ -367,14 +367,14 @@ function pwdIssued(input: NextStepInput): NextSteps {
       steps: [
         {
           title: "The LCA",
-          body: "This wage is for an H-1B, H-1B1 or E-3 job, so the next filing is usually the LCA, where the employer can use it as the prevailing wage.",
+          body: "This wage is for an H-1B, H-1B1 or E-3 job, so the next filing is usually the LCA, where the employer can use this wage as the prevailing wage.",
           link: { href: at(NEXT_PATHS.lcaGuide), text: "What an LCA is, and how to look one up" },
         },
       ],
       links: [],
     };
   }
-  const tell = input.channel === "telegram" ? "we'll send its case number here" : "we'll email you its case number";
+  const tell = input.channel === "telegram" ? "we'll send the case number here" : "we'll email you the case number";
   const who =
     input.employerName && input.jobTitle
       ? `If DOL's record shows a PERM application from ${input.employerName} for ${input.jobTitle}, ${tell}.`
@@ -388,12 +388,12 @@ function pwdIssued(input: NextStepInput): NextSteps {
       },
       {
         title: "We'll watch for the PERM",
-        body: `${who} DOL's record doesn't name the worker, so we'll say it may be yours.`,
+        body: `${who} DOL's record doesn't name the worker, so we'll say the case may be yours.`,
       },
     ],
     links: [
       { href: at(NEXT_PATHS.pwdValidity), text: "Wage determination validity: the day this wage expires" },
-      { href: at(NEXT_PATHS.queueAlert), text: "Once the PERM is filed, an email when DOL's queue reaches its month" },
+      { href: at(NEXT_PATHS.queueAlert), text: "Once the PERM is filed, an email when DOL's queue reaches the filing month" },
     ],
   };
 }
@@ -404,7 +404,7 @@ function lcaCertified(caseNumber: string): NextSteps {
     visa === "H-1B"
       ? {
           title: "The H-1B petition",
-          body: `The employer files it with USCIS on Form I-129, with this certified LCA. ${receiptSentence("the petition")}`,
+          body: `The employer files the petition with USCIS on Form I-129, with this certified LCA. ${receiptSentence("the petition")}`,
           link: NEXT_LINKS.uscisLookup,
         }
       : {
@@ -416,8 +416,8 @@ function lcaCertified(caseNumber: string): NextSteps {
       first,
       {
         title: "If a green card comes later",
-        body: "Its first DOL step is a prevailing wage request, and you can watch that one here too, by its P- number.",
-        link: { href: at(NEXT_PATHS.pwdGuide), text: "If a green card follows: watching its wage request" },
+        body: "The first DOL step is a prevailing wage request, and you can watch that one here too, by P- number.",
+        link: { href: at(NEXT_PATHS.pwdGuide), text: "If a green card follows: watching the wage request" },
       },
     ],
     // The rating page shows these links without the steps above them, so each says what it's for on its own.
@@ -466,7 +466,7 @@ export function stepsForEmail(next: NextSteps | null, timelineUrl: string | null
 export function roadBox(number: string, is: { isFinal: boolean; bad: boolean }): { title: string; body: string; href: string; button: string } | null {
   const href = is.isFinal || is.bad ? null : roadAuthUrl("/signup", number);
   if (!href) return null;
-  return { title: "See what comes after this", body: "Your own road shows when it's likely decided and every step after it.", href, button: "See my road" };
+  return { title: "See what comes after this", body: "Your own road shows the likely decision date and every step that follows.", href, button: "See my road" };
 }
 
 /** The road's next step for a receipt alert: null beside another button, after bad news, and when only a date is new. */
@@ -481,7 +481,7 @@ export function receiptsBox(
   // Every receipt this address follows shows in an account opened with it (caseReceipts.mine's followed).
   return {
     title: "See them all on one road",
-    body: "An account with this address shows every receipt you follow, when each is likely decided and every step after it.",
+    body: "An account with this address shows every receipt you follow, when each is likely decided and every step that follows.",
     href: `${SITE_URL}/signup?side=waiting`,
     button: "See my road",
   };
@@ -641,7 +641,7 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
     return [
       {
         title: "Ask for a new appointment within 10 days",
-        body: "USCIS counts 10 calendar days from the missed date and asks for proof of why. After that it can dismiss the case or send it to immigration court.",
+        body: "USCIS counts 10 calendar days from the missed date and asks for proof of why. After that USCIS can dismiss the case or send the case to immigration court.",
         link: { href: at(`${NEXT_PATHS.uscisStatuses}#${statusAnchor(r.toStatus!)}`), text: "What to do after a missed appointment" },
       },
     ];
@@ -650,7 +650,7 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
     return [
       {
         title: "The answer to USCIS",
-        body: "USCIS's notice gives the day it must receive the answer.",
+        body: "USCIS's notice gives the day the answer must arrive.",
         link: NEXT_LINKS.rfeDeadline,
       },
     ];
@@ -660,7 +660,7 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
       priorityDateStep("The visa bulletin decides when the I-140's priority date can be used.", null),
       {
         title: "What to do now",
-        body: "When the I-485 can go in, what the approval already gives, and what can undo it.",
+        body: "When the I-485 can go in, what the approval already gives, and what can undo the approval.",
         link: { href: at(NEXT_PATHS.approvedPetitionGuide), text: "I-140 approved: what happens next" },
       },
     ];
@@ -670,7 +670,7 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
   if (r.tone === "good" && r.isFinal && form && CARD_FORMS.includes(form)) {
     const mail: NextStep = {
       title: form === "I-485" ? "Your green card in the mail" : "Your card or document in the mail",
-      body: "USCIS mails it to the address on the case. This receipt stays watched, so you'll hear when it's mailed and delivered.",
+      body: "USCIS mails the card to the address on the case. This receipt stays watched, so you'll hear about the mailing and the delivery.",
       link: { href: at(NEXT_PATHS.uscisStatuses), text: "What each USCIS status means, the card's too" },
     };
     if (form !== "I-485") return [mail];
@@ -678,11 +678,11 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
       mail,
       {
         title: "Your work permit and travel document",
-        body: "One still pending when the green card is approved is often closed, because the card replaces it.",
+        body: "One still pending when the green card is approved is often closed, because the card takes over.",
       },
       {
         title: "Your timeline",
-        body: "Your dates help people at your office see how long each step takes. It's anonymous and takes a minute.",
+        body: "Your dates help people at your office see how long each step takes. Sharing is anonymous and takes a minute.",
         // An approved I-485 adjusted status in the US; the receipt doesn't say its basis, so the form asks it.
         link: { href: at(shareTimelineHref({ basis: null, route: "adjustment" })), text: "Add your dates to the green card timelines" },
         button: true,
@@ -696,13 +696,13 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
 /** How long the form takes: its own processing-time page, or the index for a form without one. */
 function waitStep(form: string | null): NextStep {
   if (form === "I-140") {
-    return { title: "How long the I-140 takes", body: "USCIS publishes its own figures, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
+    return { title: "How long the I-140 takes", body: "USCIS publishes figures too, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
   }
   // USCIS posts no processing time for these: their pages have what's waiting and completed instead.
   if (form === "I-589" || form === "N-648" || form === "I-192") {
     return {
       title: `How many ${form}s are waiting`,
-      body: "USCIS posts no processing time for this form. It does publish how many are waiting and how many it completes.",
+      body: "USCIS posts no processing time for this form. USCIS does publish how many are waiting and how many are completed.",
       link: { href: at(`${NEXT_PATHS.uscisTimes}/${form.toLowerCase()}`), text: `The ${form}, in USCIS's own figures` },
     };
   }
@@ -710,11 +710,11 @@ function waitStep(form: string | null): NextStep {
     return {
       title: `How long the ${form} takes`,
       // Some forms' pages carry only the time USCIS posts (no quarterly row of their own), so no "quarter by quarter".
-      body: "USCIS publishes how long it takes to decide one.",
+      body: "USCIS publishes how long a decision takes.",
       link: { href: at(`${NEXT_PATHS.uscisTimes}/${form.toLowerCase()}`), text: `${form} processing time: USCIS's own figures` },
     };
   }
-  return { title: "How long it takes", body: "USCIS publishes how long each form takes to decide.", link: NEXT_LINKS.uscisTimes };
+  return { title: "How long this form takes", body: "USCIS publishes how long each form takes to decide.", link: NEXT_LINKS.uscisTimes };
 }
 
 /**
@@ -726,7 +726,7 @@ function waitStep(form: string | null): NextStep {
 const WHILE_IT_WAITS: Readonly<Record<string, readonly NextStep[]>> = {
   "I-485": [
     {
-      title: "Work and travel while it waits",
+      title: "Work and travel while the I-485 waits",
       body: "Leaving the US without the travel document can end the application, though H-1B and L-1 status carries an exception.",
       link: { href: at(NEXT_PATHS.workAndTravelGuide), text: "The work permit and travel document while an I-485 waits" },
     },
@@ -738,9 +738,9 @@ const WHILE_IT_WAITS: Readonly<Record<string, readonly NextStep[]>> = {
   ],
   "I-765": [
     {
-      title: "If it's a renewal",
-      body: "A renewal filed since October 30, 2025 doesn't extend the old card while it waits.",
-      link: { href: at(NEXT_PATHS.eadRenewalGuide), text: "EAD renewals no longer extend automatically: who it hits" },
+      title: "If this is a renewal",
+      body: "A renewal filed since October 30, 2025 doesn't extend the old card during the wait.",
+      link: { href: at(NEXT_PATHS.eadRenewalGuide), text: "EAD renewals no longer extend automatically: who is affected" },
     },
   ],
 };
@@ -775,7 +775,7 @@ function allBulletinSteps(category?: string): NextSteps {
       steps: [
         {
           title: "Your own date",
-          body: "Your priority date is the day USCIS received the I-130. Read it against the new cutoff, and against how far each family line has moved.",
+          body: "Your priority date is the day USCIS received the I-130. Read that date against the new cutoff, and against how far each family line has moved.",
           link: NEXT_LINKS.familyCutoffs,
         },
         {
@@ -820,8 +820,8 @@ const QUEUE_OFFER: ConfirmOffer = {
 
 const CASE_OFFER: ConfirmOffer = {
   href: at(NEXT_PATHS.caseLookup),
-  label: "Alerts on the case itself, by its case number",
-  detail: "Look the case up, then choose Email me changes. Every move DOL records, as it happens.",
+  label: "Alerts on the case itself, by case number",
+  detail: "Look the case up, then choose Email me changes. You'll hear about every move DOL records.",
 };
 
 const BULLETIN_OFFER: ConfirmOffer = {
@@ -832,7 +832,7 @@ const BULLETIN_OFFER: ConfirmOffer = {
 
 const RECEIPT_OFFER: ConfirmOffer = {
   href: at(NEXT_PATHS.uscisLookup),
-  label: "After the I-140 is filed, an email when USCIS changes its status",
+  label: "After the I-140 is filed, an email when USCIS changes the status",
   detail: "Type the receipt number on the USCIS case status page, then add your email under the answer.",
 };
 
@@ -865,7 +865,7 @@ export function confirmOffers(
   if (caseNumbers.some(isPermWageRequest)) {
     offers.push({
       ...QUEUE_OFFER,
-      label: "Once the PERM is filed, an email when DOL's queue reaches its month",
+      label: "Once the PERM is filed, an email when DOL's queue reaches the filing month",
     });
   }
   // One link per destination, whichever program asked for it first.

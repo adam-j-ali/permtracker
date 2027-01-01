@@ -68,7 +68,7 @@ describe("deleting a note", () => {
     // Act: the row's trash button, then Keep it
     await user.click(screen.getByRole("button", { name: "Delete note: Note number 2" }));
     expect(await screen.findByText("Delete this note?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    await user.click(screen.getByRole("button", { name: "Keep" }));
     // Assert
     expect(onUpdateNotes).not.toHaveBeenCalled();
 
@@ -87,7 +87,7 @@ describe("deleting a note", () => {
     const trash = screen.getByRole("button", { name: "Delete note: Note number 2" });
     // Act
     await user.click(trash);
-    await user.click(await screen.findByRole("button", { name: "Keep it" }));
+    await user.click(await screen.findByRole("button", { name: "Keep" }));
     // Assert
     await waitFor(() => expect(trash).toHaveFocus());
   });

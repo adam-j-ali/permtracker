@@ -75,7 +75,7 @@ export function RequirementsCheckBox({ soc }: { soc: string }) {
             <p className="font-bold">
               {check ? `${check.verdict === "over" ? "Over DOL's limit. " : ""}${requirementsText(check, degree)}` : "Type the months of experience, from 0 to 600."}
             </p>{" "}
-            {language ? <p>A language requirement always needs its business necessity documented, whatever the occupation.</p> : null}
+            {language ? <p>A language requirement always needs a documented business necessity, whatever the occupation.</p> : null}
           </div>{" "}
           <p className="text-sm text-muted-foreground">
             The limit is the top of Job Zone {row.jobZone} (20 CFR 656.17(h)). DOL counts a bachelor&apos;s as 2 years, a

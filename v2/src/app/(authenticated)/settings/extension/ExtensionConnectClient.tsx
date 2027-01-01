@@ -18,11 +18,11 @@ import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** What a connected browser can and can't do, said before the yes. */
 const CAN = [
-  "See your saved cases: each one's stage, DOL's status, its next deadline, its USCIS receipts and its visa bulletin line.",
+  "See your saved cases: each one's stage, DOL's status, next deadline, USCIS receipts and visa bulletin line.",
   "See the alerts we email you, and stop any of them.",
   "Watch a case or a receipt you look up, by email to this account's address, and turn a saved case's watch on or off.",
 ];
-const CANNOT = "It can't edit or delete a case, read your notes or documents, or see your password.";
+const CANNOT = "The extension can't edit or delete a case, read your notes or documents, or see your password.";
 
 /**
  * With `?connect=<extension id>`: the yes for one browser. Without it: how many browsers are signed in, and a way to
@@ -82,7 +82,7 @@ export function ExtensionConnectClient() {
         />{" "}
         <section aria-labelledby="ext-can" className="mt-6 border-2 border-border bg-card p-5 sm:p-6">
           <h2 id="ext-can" className={CARD_TITLE}>
-            Once connected, it can
+            Once connected, the extension can
           </h2>{" "}
           <ul className="mt-3 space-y-2 text-base leading-relaxed">
             {CAN.map((line) => (
@@ -94,7 +94,7 @@ export function ExtensionConnectClient() {
           </ul>{" "}
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">{CANNOT}</p>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            It stays signed in for 180 days, or until you sign it out here or in the extension.
+            The extension stays signed in for 180 days, or until you sign out here or in the extension.
           </p>
         </section>{" "}
         <div className="mt-6 flex flex-wrap gap-3">

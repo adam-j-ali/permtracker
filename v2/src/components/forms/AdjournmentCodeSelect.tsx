@@ -5,11 +5,11 @@ import { LISTED_CODES, adjournmentCode, codeWithVenue, venueAsked, type ClockEff
 export const CLOCK_WORDS: Readonly<Record<ClockEffect, string>> = {
   runs: "runs the clock",
   stops: "stops the clock",
-  neutral: "leaves the clock as it was",
+  neutral: "leaves the clock unchanged",
 };
 
 /** 8A and 8B: what they do depends on the question asked when one is picked. */
-export const VENUE_WORDS = "stops the clock, or runs it if the judge moved the case to another court";
+export const VENUE_WORDS = "stops the clock, or keeps the clock running if the judge moved the case to another court";
 
 const MOVED = [
   { value: "no", label: "No" },

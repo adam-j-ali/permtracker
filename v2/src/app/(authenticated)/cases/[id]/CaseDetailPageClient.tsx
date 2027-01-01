@@ -301,12 +301,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       // The server keeps the first 255 characters of a name; say so when it did.
       toast.success(
         file.name.length > MAX_DOCUMENT_NAME_LENGTH
-          ? `Document uploaded. Its name was shortened to ${MAX_DOCUMENT_NAME_LENGTH} characters, the longest a document name can be.`
+          ? `Document uploaded. The name was shortened to ${MAX_DOCUMENT_NAME_LENGTH} characters, the longest a document name can be.`
           : "Document uploaded"
       );
       return null;
     } catch (error) {
-      const message = caseWriteErrorMessage(error, "Couldn’t upload it. Try again.");
+      const message = caseWriteErrorMessage(error, "Couldn’t upload the document. Try again.");
       handleOperationError(error, { userMessage: message, silent: true });
       return message;
     }
@@ -554,7 +554,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                           : caseData.calendarSyncEnabled && isGoogleConnected
                           ? "Synced to Google Calendar"
                           : caseData.calendarSyncEnabled
-                            ? "Calendar not connected: open settings to connect it"
+                            ? "Calendar not connected: open settings to connect yours"
                             : "Not synced to Google Calendar"
                       }
                       aria-label={

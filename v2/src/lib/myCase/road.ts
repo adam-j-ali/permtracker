@@ -202,7 +202,7 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
 }
 
 /** The I-907's own number, on a step that has the petition's too: most cases have only the petition's. */
-const I907_NAME = `${STEP_DETAIL_LABELS.i907ReceiptNumber}, if it has its own`;
+const I907_NAME = `${STEP_DETAIL_LABELS.i907ReceiptNumber}, if there's a separate one`;
 
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
@@ -621,8 +621,8 @@ const H4_STAY: OwnCaseRoad = {
     const w = whoseOf({ householdRole: val("householdRole") });
     const waiting = now !== null;
     return [
-      { field: "i539ReceiptNumber", kind: "number", question: `What's ${w.whose} I-539 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-539 for H-4 status", reached: waiting },
-      { field: "i539FilingDate", kind: "date", question: `When was ${w.whose} I-539 filed?`, help: "The day on the receipt notice. It dates the estimate after it.", step: "I-539 for H-4 status", reached: waiting },
+      { field: "i539ReceiptNumber", kind: "number", question: `What's ${w.whose} I-539 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS changes the status.", step: "I-539 for H-4 status", reached: waiting },
+      { field: "i539FilingDate", kind: "date", question: `When was ${w.whose} I-539 filed?`, help: "The day on the receipt notice. That day dates the estimate that follows.", step: "I-539 for H-4 status", reached: waiting },
     ];
   },
 };
@@ -661,14 +661,14 @@ function otherSpec(c: CaseLike): OwnCaseRoad {
       const early = now?.key === "otherFiled" || now?.key === "otherBiometrics";
       const picked = otherFormEntry(c.otherForm) !== undefined;
       return [
-        { field: "otherForm", kind: "choice", question: "Which form is it?", help: "The form number is on your receipt notice.", step: null, reached: true },
-        { field: "otherReceiptNumber", kind: "number", question: `What's your ${form} receipt number?`, help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: form, reached: picked && early },
-        { field: "otherFilingDate", kind: "date", question: `When was your ${form} filed?`, help: "The day on your receipt notice. The days are counted from it.", step: form, reached: picked && early },
+        { field: "otherForm", kind: "choice", question: "Which form is this?", help: "The form number is on your receipt notice.", step: null, reached: true },
+        { field: "otherReceiptNumber", kind: "number", question: `What's your ${form} receipt number?`, help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS changes the status.", step: form, reached: picked && early },
+        { field: "otherFilingDate", kind: "date", question: `When was your ${form} filed?`, help: "The day on your receipt notice. The days are counted from there.", step: form, reached: picked && early },
         ...(askOffice
-          ? [{ field: "i485FieldOffice", kind: "office" as const, question: "Which field office has your case?", help: `USCIS posts its ${form} time for each field office. It's the office for your address, and your notices name it.`, step: form, reached: early }]
+          ? [{ field: "i485FieldOffice", kind: "office" as const, question: "Which field office has your case?", help: `USCIS posts the ${form} time for each field office. Yours is the office for your address, and your notices name that office.`, step: form, reached: early }]
           : []),
         { field: "otherBiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: has.has("otherBiometricsDate") && now?.key === "otherBiometrics" },
-        { field: "otherInterviewDate", kind: "date", question: "When is your interview?", help: "If you get an interview notice, its day goes here; if not, skip this.", step: "Interview", reached: has.has("otherInterviewDate") && now?.key === "otherInterview" },
+        { field: "otherInterviewDate", kind: "date", question: "When is your interview?", help: "If you get an interview notice, that day goes here; if not, skip this.", step: "Interview", reached: has.has("otherInterviewDate") && now?.key === "otherInterview" },
       ];
     },
   };
@@ -692,9 +692,9 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
     asks: (now) => {
       const early = filedOrBiometrics(now, "tpsFiled", "tpsBiometrics");
       return [
-        { field: "tpsCountry", kind: "choice", question: "Which country is your TPS for?", help: "It sets your re-registration window, from the Federal Register.", step: null, reached: true },
-        { field: "i821ReceiptNumber", kind: "number", question: "What's your I-821 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-821", reached: early },
-        { field: "i821FilingDate", kind: "date", question: "When was your I-821 filed?", help: "The day on your receipt notice. It dates every estimate after it.", step: "I-821", reached: early },
+        { field: "tpsCountry", kind: "choice", question: "Which country is your TPS for?", help: "This sets your re-registration window, from the Federal Register.", step: null, reached: true },
+        { field: "i821ReceiptNumber", kind: "number", question: "What's your I-821 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS changes the status.", step: "I-821", reached: early },
+        { field: "i821FilingDate", kind: "date", question: "When was your I-821 filed?", help: "The day on your receipt notice. That day dates every estimate that follows.", step: "I-821", reached: early },
         { field: "i821BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "tpsBiometrics" },
       ];
     },
@@ -721,11 +721,11 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
       const waiting = decision?.state !== "done";
       const approved = !!decision?.dates.find((d) => d.field === "i821dApprovalDate")?.value;
       return [
-        { field: "i821dReceiptNumber", kind: "number", question: "What's your I-821D receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-821D", reached: early },
-        { field: "i821dFilingDate", kind: "date", question: "When was your I-821D filed?", help: "The day on your receipt notice. It dates every estimate after it.", step: "I-821D", reached: early },
+        { field: "i821dReceiptNumber", kind: "number", question: "What's your I-821D receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS changes the status.", step: "I-821D", reached: early },
+        { field: "i821dFilingDate", kind: "date", question: "When was your I-821D filed?", help: "The day on your receipt notice. That day dates every estimate that follows.", step: "I-821D", reached: early },
         { field: "dacaRequestType", kind: "choice", question: "Is this your first DACA request, or a renewal?", help: "Part 1 of your I-821D says which. USCIS posts a time for renewals only.", step: null, reached: waiting },
         { field: "i821dBiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "dacaBiometrics" },
-        { field: "dacaExpirationDate", kind: "date", question: "When does your DACA end?", help: "The end date on your I-797 approval notice. USCIS recommends filing your renewal 120 to 150 days before it.", step: "Renewal", reached: approved && !waiting },
+        { field: "dacaExpirationDate", kind: "date", question: "When does your DACA end?", help: "The end date on your I-797 approval notice. USCIS recommends filing your renewal 120 to 150 days earlier.", step: "Renewal", reached: approved && !waiting },
       ];
     },
   },
@@ -743,7 +743,7 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
     fields: {
       n400Filed: { numbers: [["n400ReceiptNumber", "number", "N-400 receipt number"]], dates: [["n400FilingDate", "Filed"]] },
       n400Biometrics: { numbers: [], dates: [["n400BiometricsDate", "Appointment"]] },
-      // The field office is the I-485's own field: USCIS posts its N-400 time by it.
+      // The field office is the I-485's own field: USCIS posts the N-400 time by it.
       n400Interview: { numbers: [["i485FieldOffice", "office", "Field office"]], dates: [["n400InterviewDate", "Interview"]] },
       n400Decision: { numbers: [], dates: [["n400ApprovalDate", "Approved"], ["n400DenialDate", "Denied"]] },
       n400Oath: { numbers: [], dates: [["n400OathDate", "Took the oath"]] },
@@ -757,14 +757,14 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
       const interview = now?.key === "n400Interview";
       const filed = !notFiled && (interview || now?.key === "n400Biometrics");
       return [
-        { field: "residentSinceDate", kind: "date", question: "When did you become a permanent resident?", help: "The date under Resident since on your green card. Your first day to file is counted from it.", step: null, reached: notFiled },
+        { field: "residentSinceDate", kind: "date", question: "When did you become a permanent resident?", help: "The date under Resident since on your green card. Your first day to file is counted from there.", step: null, reached: notFiled },
         { field: "naturalizationPath", kind: "choice", question: "Which rule are you filing under?", help: "Five years as a permanent resident, or three years married to and living with a U.S. citizen.", step: null, reached: notFiled },
         { field: "n400MarriageDate", kind: "date", question: "When did you marry your U.S. citizen spouse?", help: "The three years count from your wedding, or from the day your spouse became a citizen if that came later.", step: null, reached: notFiled && three },
         { field: "n400SpouseCitizenDate", kind: "date", question: "When did your spouse become a U.S. citizen?", help: "If they were already a citizen when you married, your wedding day works.", step: null, reached: notFiled && three },
-        { field: "n400ReceiptNumber", kind: "number", question: "What's your N-400 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "N-400", reached: early },
-        { field: "n400FilingDate", kind: "date", question: "When was your N-400 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "N-400", reached: early },
+        { field: "n400ReceiptNumber", kind: "number", question: "What's your N-400 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS changes the status.", step: "N-400", reached: early },
+        { field: "n400FilingDate", kind: "date", question: "When was your N-400 filed?", help: "The day on your receipt notice. That day dates the estimate that follows.", step: "N-400", reached: early },
         { field: "n400BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "n400Biometrics" },
-        { field: "i485FieldOffice", kind: "office", question: "Which field office has your case?", help: "USCIS posts its N-400 time for each field office, so this dates your decision. It's the office for your address, and it's on your interview notice.", step: "Interview", reached: filed },
+        { field: "i485FieldOffice", kind: "office", question: "Which field office has your case?", help: "USCIS posts an N-400 time for each field office, so this dates your decision. Yours is the office for your address, printed on your interview notice.", step: "Interview", reached: filed },
         { field: "n400InterviewDate", kind: "date", question: "When is your interview?", help: "The day on your interview notice.", step: "Interview", reached: interview },
       ];
     },
@@ -780,7 +780,7 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
         // A request for evidence is an entry with its due date (stepRfe.ts); the two days kept from before show while held.
         dates: [["o1RfeIssuedDate", "Evidence requested"], ["o1RfeResponseDate", "Answer sent"], ["o1ApprovalDate", "Approved"], ["o1DenialDate", "Denied"], ["petitionRevokedDate", LATER_DECISION_LABELS.petitionRevokedDate]],
       },
-      o1Visa: { numbers: [["o1StatusPath", "choice", "How it's taken up"]], dates: [["o1VisaIssuedDate", "Visa stamped"]] },
+      o1Visa: { numbers: [["o1StatusPath", "choice", "How you'll use the approval"]], dates: [["o1VisaIssuedDate", "Visa stamped"]] },
       // The period as the approval notice prints it (8 CFR 214.2(o)(6)(i)), and the extension that keeps it.
       o1Period: { numbers: [], dates: [["o1ValidFromDate", "Valid from"], ["o1ValidUntilDate", "Valid until"], ["o1ExtensionFilingDate", "Extension filed"]] },
     },
@@ -790,12 +790,12 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
       const waiting = now?.key === "o1Filed" || now?.key === "o1Decision";
       const approved = steps[1]?.state === "done";
       return [
-        { field: "o1ReceiptNumber", kind: "number", question: "What's your I-129 receipt number?", help: "Three letters and ten digits, at the top of the I-797C receipt notice, which goes to your employer or agent. We'll email you when USCIS moves it.", step: "I-129 petition", reached: waiting },
-        { field: "o1FilingDate", kind: "date", question: "When was your I-129 filed?", help: "The day on the receipt notice. It dates the estimate after it.", step: "I-129 petition", reached: waiting },
-        { field: "o1Premium", kind: "choice", question: "Was premium processing asked for?", help: `With it, USCIS acts within ${O_PREMIUM.businessDays} business days, unless it asks for evidence.`, step: "I-129 petition", reached: waiting },
+        { field: "o1ReceiptNumber", kind: "number", question: "What's your I-129 receipt number?", help: "Three letters and ten digits, at the top of the I-797C receipt notice, which goes to your employer or agent. We'll email you when USCIS changes the status.", step: "I-129 petition", reached: waiting },
+        { field: "o1FilingDate", kind: "date", question: "When was your I-129 filed?", help: "The day on the receipt notice. That day dates the estimate that follows.", step: "I-129 petition", reached: waiting },
+        { field: "o1Premium", kind: "choice", question: "Was premium processing asked for?", help: `With it, USCIS acts within ${O_PREMIUM.businessDays} business days, unless USCIS asks for evidence.`, step: "I-129 petition", reached: waiting },
         { field: "o1StatusPath", kind: "choice", question: "How are you taking up your O-1?", help: "With a visa stamped at a U.S. consulate abroad, or a change of status approved in the United States.", step: "Visa or change of status", reached: approved },
         { field: "o1VisaIssuedDate", kind: "date", question: "When was your visa stamped?", help: "The issue date on the visa in your passport.", step: "Visa or change of status", reached: approved && val("o1StatusPath") === "consular" },
-        { field: "o1ValidUntilDate", kind: "date", question: "When does your O-1 period end?", help: "The last day of the validity period on your I-797 approval notice. You can work through it, and an extension has to be filed by then.", step: "O-1 period", reached: approved },
+        { field: "o1ValidUntilDate", kind: "date", question: "When does your O-1 period end?", help: "The last day of the validity period on your I-797 approval notice. You can work through that day, and an extension has to be filed by then.", step: "O-1 period", reached: approved },
         { field: "o1ValidFromDate", kind: "date", question: "When does your O-1 period start?", help: "The first day of the validity period on your approval notice.", step: "O-1 period", reached: approved },
       ];
     },
@@ -819,12 +819,12 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
       const waiting = now?.key === "optFiled" || now?.key === "optDecision";
       const card = steps[2]?.state === "done";
       return [
-        { field: "optCategory", kind: "choice", question: "Which OPT is this?", help: "The category on your I-765: (c)(3)(B) after your studies, or (c)(3)(C) for the STEM extension. It sets how many days without a job are allowed.", step: null, reached: true },
-        { field: "optReceiptNumber", kind: "number", question: "What's your I-765 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-765 for OPT", reached: waiting },
-        { field: "optFilingDate", kind: "date", question: "When was your I-765 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "I-765 for OPT", reached: waiting },
-        { field: "optStartDate", kind: "date", question: "When does your OPT start?", help: "The first day on your card. Every day from it without a job counts toward the limit.", step: "OPT period", reached: card || now?.key === "optCard" },
+        { field: "optCategory", kind: "choice", question: "Which OPT is this?", help: "The category on your I-765: (c)(3)(B) after your studies, or (c)(3)(C) for the STEM extension. The category sets how many days without a job are allowed.", step: null, reached: true },
+        { field: "optReceiptNumber", kind: "number", question: "What's your I-765 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS changes the status.", step: "I-765 for OPT", reached: waiting },
+        { field: "optFilingDate", kind: "date", question: "When was your I-765 filed?", help: "The day on your receipt notice. That day dates the estimate that follows.", step: "I-765 for OPT", reached: waiting },
+        { field: "optStartDate", kind: "date", question: "When does your OPT start?", help: "The first day on your card. Every day from then without a job counts toward the limit.", step: "OPT period", reached: card || now?.key === "optCard" },
         { field: "optEndDate", kind: "date", question: "When does your OPT end?", help: "The last day on your card.", step: "OPT period", reached: card || now?.key === "optCard" },
-        { field: "optEmploymentStartDate", kind: "date", question: "When did you start work on OPT?", help: "The first day at your first OPT job. Days before it count as days without a job.", step: "First job", reached: card },
+        { field: "optEmploymentStartDate", kind: "date", question: "When did you start work on OPT?", help: "The first day at your first OPT job. Earlier days count as days without a job.", step: "First job", reached: card },
         { field: "optUnemploymentDaysBefore", kind: "days", question: "How many days without a job did you use on post-completion OPT?", help: "They count toward the 150 of your STEM extension. Your school's designated school official can see the number in SEVIS.", step: "OPT period", reached: card && val("optCategory") === "c3c" },
       ];
     },
@@ -845,9 +845,9 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
       const waiting = now?.key === "h4Filed" || now?.key === "h4Decision";
       return [
         { field: "h4Basis", kind: "choice", question: `What does ${w.whose} H-4 work permit rest on?`, help: "USCIS gives one to an H-4 spouse when the H-1B spouse has an approved I-140, or an H-1B extended past six years.", step: null, reached: true },
-        { field: "h4ReceiptNumber", kind: "number", question: `What's ${w.whose} I-765 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-765 for an H-4 spouse", reached: waiting },
-        { field: "h4FilingDate", kind: "date", question: `When was ${w.whose} I-765 filed?`, help: "The day on the receipt notice. It dates the estimate after it.", step: "I-765 for an H-4 spouse", reached: waiting },
-        { field: "h4CardEndDate", kind: "date", question: `When does ${w.whose} work permit card end?`, help: "The date under \"Card Expires\". The renewal is counted back from it.", step: "Renewal", reached: now?.key === "h4Card" || now?.key === "h4Renewal" },
+        { field: "h4ReceiptNumber", kind: "number", question: `What's ${w.whose} I-765 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS changes the status.", step: "I-765 for an H-4 spouse", reached: waiting },
+        { field: "h4FilingDate", kind: "date", question: `When was ${w.whose} I-765 filed?`, help: "The day on the receipt notice. That day dates the estimate that follows.", step: "I-765 for an H-4 spouse", reached: waiting },
+        { field: "h4CardEndDate", kind: "date", question: `When does ${w.whose} work permit card end?`, help: "The date under \"Card Expires\". The renewal is counted back from there.", step: "Renewal", reached: now?.key === "h4Card" || now?.key === "h4Renewal" },
       ];
     },
   },
@@ -888,11 +888,11 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
       const visa = now?.key === "k1Visa";
       const card = now?.key === "k1GreenCard";
       return [
-        { field: "k1ReceiptNumber", kind: "number", question: "What's your I-129F receipt number?", help: "Three letters and ten digits, at the top of the I-797 notice USCIS sent the citizen who filed. We'll email you when USCIS moves it.", step: "I-129F petition", reached: petition },
-        { field: "k1FilingDate", kind: "date", question: "When was your I-129F filed?", help: "The day on the receipt notice. It dates the estimate after it.", step: "I-129F petition", reached: petition },
+        { field: "k1ReceiptNumber", kind: "number", question: "What's your I-129F receipt number?", help: "Three letters and ten digits, at the top of the I-797 notice USCIS sent the citizen who filed. We'll email you when USCIS changes the status.", step: "I-129F petition", reached: petition },
+        { field: "k1FilingDate", kind: "date", question: "When was your I-129F filed?", help: "The day on the receipt notice. That day dates the estimate that follows.", step: "I-129F petition", reached: petition },
         { field: "k1InterviewDate", kind: "date", question: `When is ${w.whose} visa interview?`, help: "The day on the interview letter.", step: "Interview and visa", reached: visa },
-        { field: "k1EntryDate", kind: "date", question: `When did ${w.who} enter the US?`, help: w === SELF ? "The admission date on your I-94. Your 90 days to marry count from it." : "The admission date on their I-94.", step: "Entry to the US", reached: now?.key === "k1Entry" },
-        { field: "i485ReceiptNumber", kind: "number", question: `What's ${w.whose} I-485 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS moves it.", step: "Green card (I-485)", reached: card },
+        { field: "k1EntryDate", kind: "date", question: `When did ${w.who} enter the US?`, help: w === SELF ? "The admission date on your I-94. Your 90 days to marry count from there." : "The admission date on their I-94.", step: "Entry to the US", reached: now?.key === "k1Entry" },
+        { field: "i485ReceiptNumber", kind: "number", question: `What's ${w.whose} I-485 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS changes the status.", step: "Green card (I-485)", reached: card },
         { field: "i485FilingDate", kind: "date", question: `When was ${w.whose} I-485 filed?`, help: "The day on the receipt notice.", step: "Green card (I-485)", reached: card },
       ];
     },
@@ -913,11 +913,11 @@ const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = 
       const notFiled = steps[0]?.state !== "done";
       const early = filedOrBiometrics(now, "i751Filed", "i751Biometrics");
       return [
-        { field: "conditionalCardEndDate", kind: "date", question: "When does your conditional green card end?", help: "The date under Card expires on your two-year green card. Your 90 days to file your I-751 count back from it.", step: null, reached: notFiled },
-        { field: "i751ReceiptNumber", kind: "number", question: "What's your I-751 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-751", reached: early },
-        { field: "i751FilingDate", kind: "date", question: "When was your I-751 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "I-751", reached: early },
+        { field: "conditionalCardEndDate", kind: "date", question: "When does your conditional green card end?", help: "The date under Card expires on your two-year green card. Your 90 days to file your I-751 count back from there.", step: null, reached: notFiled },
+        { field: "i751ReceiptNumber", kind: "number", question: "What's your I-751 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS changes the status.", step: "I-751", reached: early },
+        { field: "i751FilingDate", kind: "date", question: "When was your I-751 filed?", help: "The day on your receipt notice. That day dates the estimate that follows.", step: "I-751", reached: early },
         { field: "i751BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "i751Biometrics" },
-        { field: "i751InterviewDate", kind: "date", question: "When is your interview?", help: "USCIS waives the interview for many I-751s. If you get an interview notice, its day goes here; if not, skip this.", step: "Interview", reached: now?.key === "i751Interview" },
+        { field: "i751InterviewDate", kind: "date", question: "When is your interview?", help: "USCIS waives the interview for many I-751s. If you get an interview notice, that day goes here; if not, skip this.", step: "Interview", reached: now?.key === "i751Interview" },
       ];
     },
   },
@@ -1032,7 +1032,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
       field: "eta9089CertificationDate",
       kind: "date",
       question: `When was ${w.whose} PERM certified?`,
-      help: "The certification date on the ETA 9089. The I-140 must be filed within 180 days of it, so this sets that deadline.",
+      help: "The certification date on the ETA 9089. The I-140 must be filed within 180 days of that date, so this sets the deadline.",
       step: "PERM",
     };
   }
@@ -1042,7 +1042,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
       field: "ebCategory",
       kind: "category",
       question: `Which green card category ${w.are} ${w.who} in?`,
-      help: w === SELF ? "It's on your PERM or petition papers, and it decides which line you wait in." : "It's on the petition their green card rests on, and it decides which line they wait in.",
+      help: w === SELF ? "Look on your PERM or petition papers. The category decides which line you wait in." : "Look on the petition their green card rests on. The category decides which line they wait in.",
       step: null,
     };
   }
@@ -1052,7 +1052,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
       field: "familyCategory",
       kind: "choice",
       question: `Which family category ${w.are} ${w.who} in?`,
-      help: "It's on the I-130's approval or receipt notice, and it decides which line in the visa bulletin applies.",
+      help: "Look on the I-130's approval or receipt notice. The category decides which line in the visa bulletin applies.",
       step: null,
     };
   }
@@ -1078,7 +1078,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
       field: number.field,
       kind: "post",
       question: `Which post (US embassy or consulate) has ${w.whose} case?`,
-      help: "The US embassy or consulate that will interview you. It sets the waits we compare you with.",
+      help: "The US embassy or consulate that will interview you. That post sets the waits we compare you with.",
       step: now.title,
     };
   }
@@ -1087,27 +1087,27 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
     return {
       field: number.field,
       kind: "number",
-      question: maybeFiled ? `If ${w.whose} PERM is filed, what's its case number?` : `What's ${w.whose} ${number.label}?`,
+      question: maybeFiled ? `If ${w.whose} PERM is filed, what's the case number?` : `What's ${w.whose} ${number.label}?`,
       help: maybeFiled
-        ? "It's on the filing receipt your attorney or employer has. We'll email you when DOL moves it. Not filed yet? Skip this."
+        ? "Look on the filing receipt your attorney or employer has. We'll email you when DOL changes the status. Not filed yet? Skip this."
         : number.field === "i589ReceiptNumber"
           ? "Three letters and ten digits, at the top of your I-797C receipt notice."
           : receipt
-            ? "Three letters and ten digits, at the top of your I-797 notice. We'll email you when USCIS moves it."
-            : "It's on the filing receipt your attorney or employer has. We'll email you when DOL moves it.",
+            ? "Three letters and ten digits, at the top of your I-797 notice. We'll email you when USCIS changes the status."
+            : "Look on the filing receipt your attorney or employer has. We'll email you when DOL changes the status.",
       step: now.title,
     };
   }
   const filed = now.dates[0];
   if (filed && !filed.value && now.key !== "card" && !skip.has(filed.field)) {
-    if (maybeFiled) return { field: filed.field, kind: "date", question: `If ${w.whose} PERM is filed, what day was it filed?`, help: "It dates every estimate after it. Not filed yet? Skip this.", step: now.title };
+    if (maybeFiled) return { field: filed.field, kind: "date", question: `If ${w.whose} PERM is filed, what was the filing day?`, help: "That day dates every estimate that follows. Not filed yet? Skip this.", step: now.title };
     const question = now.key === "consulate" ? `When did NVC create ${w.whose} case?` : `When was ${w.whose} ${now.title} filed?`;
-    return { field: filed.field, kind: "date", question, help: "The day on your receipt notice. It dates every estimate after it.", step: now.title };
+    return { field: filed.field, kind: "date", question, help: "The day on your receipt notice. That day dates every estimate that follows.", step: now.title };
   }
   // Which kind of special immigrant, once the I-360 waits: it picks the posted time, and nothing else reads it.
   const petitionKind = now.numbers.find((f) => f.field === "petitionKind");
   if (petitionKind && !petitionKind.value && !skip.has("petitionKind")) {
-    return { field: "petitionKind", kind: "choice", question: `Which kind of petition is ${w.whose} I-360?`, help: `${PETITION_KIND_HINTS.eb4} We use it only to show that time.`, step: now.title };
+    return { field: "petitionKind", kind: "choice", question: `Which kind of petition is ${w.whose} I-360?`, help: `${PETITION_KIND_HINTS.eb4} We use this only to show that time.`, step: now.title };
   }
   return null;
 }

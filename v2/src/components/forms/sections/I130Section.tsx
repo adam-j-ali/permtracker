@@ -85,7 +85,7 @@ export function I130Section({ detailsOpen = false, ...props }: I130SectionProps)
         {receiptField("i130ReceiptNumber")}
         {detailsOpen || values.i130InterviewDate ? dateField("i130InterviewDate", "Only if USCIS set one: the day on the interview notice") : null}
         {dateField("i130ApprovalDate", "The date on the approval notice")}
-        {dateField("i130DenialDate", "Only if USCIS denied it: the date on the denial notice")}
+        {dateField("i130DenialDate", "Only if USCIS denied the I-130: the date on the denial notice")}
         {laterDecisionOffered("petitionRevokedDate", values, "form") ? dateField("petitionRevokedDate", "Only if USCIS took the approval back: the date on the revocation notice") : null}
       </div>
 

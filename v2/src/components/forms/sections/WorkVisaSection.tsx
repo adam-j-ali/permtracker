@@ -106,7 +106,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
       : null;
   const premiumReceipt =
     kind !== "h2a" && kind !== "cw1" && (v.i907ReceiptNumber || (stepDetailsOpen && v.premiumStartDate))
-      ? receiptField("i907ReceiptNumber", "Only if the I-907 has a receipt notice with its own number")
+      ? receiptField("i907ReceiptNumber", "Only if the I-907 has a receipt notice with a separate number")
       : null;
 
   // `kind` is the section's own, so a form that hasn't set it yet reads the same.
@@ -148,9 +148,9 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
             </div>
           ) : null}
           {dateField("lcaStartDate", hintOf([lcaOpens && `The LCA can be filed from ${lcaOpens}.`], "The first day of work on the LCA"))}
-          {dateField("lcaEndDate", hintOf([lcaGood && `It covers work through ${lcaGood}.`], "The last day of work on the LCA"))}
+          {dateField("lcaEndDate", hintOf([lcaGood && `The certification covers work through ${lcaGood}.`], "The last day of work on the LCA"))}
           {dateField("lcaFilingDate", "When the LCA went to DOL")}
-          {dateField("lcaCertificationDate", "The date DOL certified it")}
+          {dateField("lcaCertificationDate", "The date DOL certified the application")}
         </Group>{" "}
         <Group title="The H-1B petition (I-129)">
           {kindOpen || v.petitionKind ? (
@@ -161,7 +161,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
           {dateField(
             "h1bEndDate",
             hintOf(
-              [petitionLast && `It can run through ${petitionLast} at most.`, extensionOpens && `An extension can be filed from ${extensionOpens}.`],
+              [petitionLast && `The period can run through ${petitionLast} at most.`, extensionOpens && `An extension can be filed from ${extensionOpens}.`],
               "The last day on the approval notice",
             ),
           )}
@@ -169,14 +169,14 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
           {premiumDay}
           {premiumReceipt}
           {dateField("h1bApprovalDate", "The date on the approval notice")}
-          {dateField("h1bDenialDate", "Only if USCIS denied it: the date on the denial")}
+          {dateField("h1bDenialDate", "Only if USCIS denied the petition: the date on the denial")}
           {revoked}
         </Group>{" "}
         <FormRfes form="I-129" filed={v.h1bFilingDate} />{" "}
         <Group title="After the approval">
           {dateField(
             "h1bExtensionFilingDate",
-            hintOf([workThrough && `Work for the same employer can go on through ${workThrough} while it waits.`], "When USCIS received the extension (a new I-129)"),
+            hintOf([workThrough && `Work for the same employer can go on through ${workThrough} while the petition waits.`], "When USCIS received the extension (a new I-129)"),
           )}
           {jobEnded("h1bJobEndedDate", v.h1bEndDate)}
         </Group>{" "}
@@ -211,7 +211,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
   const applicationDue = need && kind === "h2a" ? dayFrom(() => h2aApplicationDue(need)) : null;
   const cw1Opens = need && kind === "cw1" ? dayFrom(() => cw1ApplicationOpens(need)) : null;
   const needHint = cw1Opens
-    ? `The application can go to DOL from ${cw1Opens}. To extend a worker's CW-1, it can go in up to ${CW1_EXTENSION_OPENS_DAYS} days before that status ends.`
+    ? `The application can go to DOL from ${cw1Opens}. To extend a worker's CW-1, the petition can go in up to ${CW1_EXTENSION_OPENS_DAYS} days before that status ends.`
     : h2bWindow
     ? `The application goes to DOL from ${longDate(h2bWindow.opens)} to ${longDate(h2bWindow.closes)}.`
     : jobOrder && applicationDue
@@ -227,7 +227,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
           "h2DenialDate",
           hintOf(
             [appealBy && (kind !== "h2b" ? `DOL's judges and the officer who decided must have your appeal by ${appealBy}.` : `Your appeal must be sent by ${appealBy}.`)],
-            "Only if DOL denied it or granted part of it: the date on the decision",
+            "Only if DOL denied the application or granted part: the date on the decision",
           ),
         )}
         {v.h2DenialDate ? dateField("h2ReviewRequestDate", "When your appeal went in") : null}
@@ -239,7 +239,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
       <>
         {dateField(
           "h2DeficiencyDate",
-          hintOf([noticeDue && `Your answer is due by ${noticeDue}.`], kind === "h2a" ? "Only if DOL sent one: the day you received it" : "Only if DOL sent one: the date on the notice"),
+          hintOf([noticeDue && `Your answer is due by ${noticeDue}.`], kind === "h2a" ? "Only if DOL sent one: the day you received the notice" : "Only if DOL sent one: the date on the notice"),
         )}
         {v.h2DeficiencyDate ? dateField("h2DeficiencyResponseDate", "When your answer went to DOL") : null}
       </>
@@ -265,8 +265,8 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
         {dateField("h2ApplicationDate", "When the application went to DOL")}
         {deficiency}
         {appeal}
-        {dateField("h2RecruitmentReportDue", "The day DOL set in its notice of acceptance")}
-        {dateField("h2CertificationDate", "The date DOL certified it")}
+        {dateField("h2RecruitmentReportDue", "The day DOL set in the notice of acceptance")}
+        {dateField("h2CertificationDate", "The date DOL certified the application")}
       </Group>{" "}
       <Group title={{ h2a: "The H-2A petition (I-129)", h2b: "The H-2B petition (I-129)", cw1: "The CW-1 petition (I-129CW)" }[kind]}>
         {receiptField("h2ReceiptNumber")}
@@ -274,7 +274,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
         {premiumDay}
         {premiumReceipt}
         {dateField("h2PetitionApprovalDate", "The date on the approval notice")}
-        {later("h2PetitionDenialDate", "Only if USCIS denied it: the date on the denial")}
+        {later("h2PetitionDenialDate", "Only if USCIS denied the petition: the date on the denial")}
         {revoked}
         {kind === "cw1" ? null : dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
         {jobEnded("h2JobEndedDate", v.h2EndDate)}

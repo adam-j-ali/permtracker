@@ -24,7 +24,7 @@ export function O1RfeNote({ caseData, className }: { caseData: Record<string, un
   return (
     <p className={cn("text-base leading-relaxed", className)}>
       <KeepWhole>
-        {`USCIS asked for evidence on ${day(asked)}. Add the day the answer was sent, and the estimate starts again from it.` +
+        {`USCIS asked for evidence on ${day(asked)}. Add the day the answer was sent, and the estimate starts again from that day.` +
           (premium ? ` With premium processing, a new period of ${O_PREMIUM.businessDays} business days starts when USCIS receives the answer.` : "")}
       </KeepWhole>
     </p>
@@ -62,7 +62,7 @@ export function O1GreenCardNote(): ReactNode {
       <p>
         <KeepWhole>
           An O-1 can be held while you seek a green card. EB-1A, for extraordinary ability, needs no job offer and no labor
-          certification, so you can petition for it yourself.
+          certification, so you can petition yourself.
         </KeepWhole>
       </p>{" "}
       <p>

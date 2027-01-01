@@ -90,7 +90,7 @@ export function CaseNumberSuggestion({
     setBusy(num);
     try {
       await updateCase({ id: caseId, caseNumber: num });
-      toast.success("Linked DOL's record. We'll watch it for changes.");
+      toast.success("Linked DOL's record. We'll watch for changes.");
     } catch {
       toast.error("Couldn't link that number. Try again.");
     } finally {
@@ -116,7 +116,7 @@ export function CaseNumberSuggestion({
           <p className="text-muted-foreground">
             This looks like this case on DOL:{" "}
             <PublicNumber isPrivate value={one.caseNumber} href={dolCasePageHref(one.caseNumber)} className="font-mono font-semibold text-foreground" />{" "}
-            ({detail(one)}). Is this it?
+            ({detail(one)}). Is this your case?
           </p>{" "}
           <span className="flex shrink-0 gap-2">
             <Button size="sm" disabled={!!busy} onClick={() => link(one.caseNumber)}>
@@ -130,8 +130,7 @@ export function CaseNumberSuggestion({
       ) : (
         <div className="space-y-2">
           <p className="text-muted-foreground">
-            DOL has a few cases <span data-private>{employerName}</span> filed around then. Pick yours to watch its live
-            status:
+            DOL has a few cases <span data-private>{employerName}</span> filed around then. Pick yours to watch the live status:
           </p>{" "}
           <ul className="space-y-1.5">
             {result.candidates.map((c) => (

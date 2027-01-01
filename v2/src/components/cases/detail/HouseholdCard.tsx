@@ -104,7 +104,7 @@ function AddFamilyCase({ own, mainCaseId, follows }: { own: boolean; mainCaseId:
         <Link href="/cases/new" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
           <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add a spouse&apos;s or child&apos;s case
         </Link>{" "}
-        <span className="text-muted-foreground">Then link it here.</span>
+        <span className="text-muted-foreground">Then link the case here.</span>
       </p>
     );
   }
@@ -225,7 +225,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, wo
       await unlink({ caseId: target });
       toast.success("Unlinked. The case stands on its own again.");
     } catch {
-      toast.error("Couldn’t unlink it. Try again.");
+      toast.error("Couldn’t unlink the case. Try again.");
     } finally {
       setBusy(false);
     }
@@ -246,19 +246,19 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, wo
           {h1b
             ? keepWhole(
                 own
-                  ? "Your spouse and unmarried children under 21 can have H-4 status through your H-1B. Link their cases to follow each one here; every case keeps its own dates and alerts."
+                  ? "Your spouse and unmarried children under 21 can have H-4 status through your H-1B. Link their cases to follow each one here; every case keeps separate dates and alerts."
                   : "Link the cases of this worker's spouse and children, who can have H-4 status through the H-1B. Linking changes nothing in any case.",
               )
             : k1
             ? keepWhole(
                 own
-                  ? "Your unmarried children under 21 can come on a K-2 visa through your I-129F. Add theirs to follow each one here; every case keeps its own dates and alerts."
+                  ? "Your unmarried children under 21 can come on a K-2 visa through your I-129F. Add theirs to follow each one here; every case keeps separate dates and alerts."
                   : "Link the cases of this person's children, who can come on a K-2 visa through the I-129F. Linking changes nothing in any case.",
               )
             : own && !follows
-            ? "Add a spouse's or child's own case to follow it here beside yours. Every case keeps its own dates and alerts."
+            ? "Add a spouse's or child's own case to follow both here. Every case keeps separate dates and alerts."
             : own
-            ? "Your spouse and unmarried children under 21 can usually get their green cards through your case. Add theirs to follow each one here; every case keeps its own dates and alerts."
+            ? "Your spouse and unmarried children under 21 can usually get their green cards through your case. Add theirs to follow each one here; every case keeps separate dates and alerts."
             : "Link derivative applications to the main applicant's case. Linking changes nothing in any case."}
         </p>{" "}
         {view.members.length > 0 ? (
@@ -306,7 +306,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, wo
                   </select>
                 </div>{" "}
                 <fieldset>
-                  <legend className="text-sm font-bold">Whose case is it?</legend>
+                  <legend className="text-sm font-bold">Whose case is this?</legend>
                   <div className="mt-2 flex gap-2">
                     {roles.map((r) => (
                       <label
@@ -352,7 +352,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, wo
                 <Fold name="h4-cases" summary="On an H-1B? Add your family's H-4 cases">
                   <div className="space-y-3">
                     <p className="text-base text-muted-foreground">
-                      {keepWhole("Your spouse and children can have H-4 status through it, and your spouse can usually ask for a work permit once your I-140 is approved.")}
+                      {keepWhole("Your spouse and children can have H-4 status through your H-1B, and your spouse can usually ask for a work permit once your I-140 is approved.")}
                     </p>{" "}
                     <AddH4Cases mainCaseId={view.main.caseId} statusOpen={statusOpen} />
                   </div>

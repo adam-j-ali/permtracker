@@ -69,8 +69,8 @@ export function CaseTimelineShare({ caseData, own = false, caseId }: { caseData:
         <p>
           {own
             ? "Add your road's dates to the green card timelines people compare their waits with. We've filled them in from your case."
-            : "Add this case's steps to the green card timelines people compare their waits with. We've filled in its dates."}{" "}
-          Nothing is sent until you press Save, and it shows once it passes our checks.
+            : "Add this case's steps to the green card timelines people compare their waits with. We've filled in the dates."}{" "}
+          Nothing is sent until you press Save, and your timeline shows once our checks are done.
         </p>{" "}
         {picture ? <TimelinePicturePanel form={prefill} labor={caseData as LaborDates} /> : null}{" "}
         {open ? (

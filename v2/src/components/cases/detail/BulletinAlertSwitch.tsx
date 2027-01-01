@@ -45,7 +45,7 @@ export function BulletinAlertToggle({
       </span>{" "}
       <p className="text-sm text-soft">
         {state === "pending"
-          ? "Check your inbox to confirm the address first. The alert starts once it's confirmed."
+          ? "Check your inbox to confirm the address first. The alert starts once the address is confirmed."
           : "One email when a new bulletin moves this line's Final Action date, with a link to stop."}
       </p>
     </div>

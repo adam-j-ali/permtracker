@@ -151,10 +151,10 @@ export function ProcessingTimeEstimate({
         <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <p>
           {isPremiumProcessing
-            ? "Premium processing guarantees a first review inside the window. It doesn’t guarantee approval, and the clock restarts if USCIS issues a request for evidence."
+            ? "Premium processing guarantees a first review inside the window. Approval isn’t guaranteed, and the clock restarts if USCIS issues a request for evidence."
             : range.subtypes.length > 1
-              ? "Each figure is the time USCIS took to finish 80% of the petitions of that kind it decided over the past six months. The top line spans the fastest and slowest."
-              : "The time USCIS took to finish 80% of the petitions of this kind it decided over the past six months."}{" "}
+              ? "Each figure is the time USCIS took to finish 80% of the petitions of that kind decided over the past six months. The top line spans the fastest and slowest."
+              : "The time USCIS took to finish 80% of the petitions of this kind decided over the past six months."}{" "}
           Read from USCIS&apos;s page on {formatAsOf(PROCESSING_TIMES_AS_OF)}.{" "}
           <a
             href={PROCESSING_TIMES_SOURCE_URL}

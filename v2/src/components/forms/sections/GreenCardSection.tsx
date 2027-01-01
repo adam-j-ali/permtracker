@@ -68,7 +68,7 @@ const PATH_STAGE: Record<GreenCardPath, "i485" | "consular"> = { adjustment: "i4
 
 /** What a path's choice says beneath its title, in one sentence. */
 const PATH_NOTE: Record<GreenCardPath, string> = {
-  adjustment: "For someone in the US. The work permit and travel document are usually filed with it.",
+  adjustment: "For someone in the US. The work permit and travel document are usually filed with the I-485.",
   consular: "For someone abroad, or who chooses to finish at a consulate. The card follows entry to the US.",
 };
 
@@ -193,12 +193,12 @@ function lineMissing(values: Partial<CaseFormData>): string {
       return "None: an immediate relative isn't in the visa bulletin, since a visa is always available.";
     }
     return values.familyCategory
-      ? "Add the country of birth to name it."
-      : "Pick the family category in the I-130 section and add the country of birth to name it.";
+      ? "Add the country of birth to name the line."
+      : "Pick the family category in the I-130 section and add the country of birth to name the line.";
   }
   return values.ebCategory || values.i140Category
-    ? "Add the country of birth to name it."
-    : "Pick the preference category under Basic information and add the country of birth to name it.";
+    ? "Add the country of birth to name the line."
+    : "Pick the preference category under Basic information and add the country of birth to name the line.";
 }
 
 export function GreenCardSection(props: GreenCardSectionProps) {
@@ -286,10 +286,10 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             </div>
             {props.i485jOpen || values.i485jReceiptNumber ? receiptField("i485jReceiptNumber") : null}
             {dateField("i485BiometricsDate", "The fingerprint appointment")}
-            {dateField("i485TransferDate", "When USCIS moved it to a field office, the newest move")}
+            {dateField("i485TransferDate", "When USCIS moved the case to a field office, the newest move")}
             {dateField("i485InterviewDate", "Only when USCIS calls one")}
             {dateField("i485ApprovalDate", "The date on the approval notice")}
-            {dateField("i485DenialDate", "Only if USCIS denied it: the date on the denial notice")}
+            {dateField("i485DenialDate", "Only if USCIS denied this: the date on the denial notice")}
           </div>
           <FormRfes form="I-485" filed={values.i485FilingDate} />
           <h3 className="text-sm font-semibold"><KeepWhole>{"Work permit (I-765) and travel document (I-131)"}</KeepWhole></h3>
@@ -298,16 +298,16 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {receiptField("eadReceiptNumber")}
             {dateField("eadBiometricsDate", "Only if USCIS set one for the work permit itself")}
             {dateField("eadApprovalDate", "The date on the approval notice")}
-            {laterDecisionOffered("eadDenialDate", values, "form") ? dateField("eadDenialDate", "Only if USCIS denied it: the date on the denial notice") : null}
+            {laterDecisionOffered("eadDenialDate", values, "form") ? dateField("eadDenialDate", "Only if USCIS denied this: the date on the denial notice") : null}
             {dateField("eadExpirationDate", "The end date printed on the card, for the renewal reminders")}
             {dateField("eadReceivedDate", "The day the card came")}
             {dateField("apFilingDate", "Usually filed with the I-485")}
             {receiptField("apReceiptNumber")}
             {dateField("apBiometricsDate", "Only if USCIS set one for the travel document itself")}
             {dateField("apApprovalDate", "The date on the approval notice")}
-            {laterDecisionOffered("apDenialDate", values, "form") ? dateField("apDenialDate", "Only if USCIS denied it: the date on the denial notice") : null}
+            {laterDecisionOffered("apDenialDate", values, "form") ? dateField("apDenialDate", "Only if USCIS denied this: the date on the denial notice") : null}
             {dateField("apExpirationDate", "The end date printed on the document")}
-            {dateField("apReceivedDate", "The day it came")}
+            {dateField("apReceivedDate", "The day the document came")}
           </div>
           <FormRfes form="I-765" filed={values.eadFilingDate} />
           <FormRfes form="I-131" filed={values.apFilingDate} />
@@ -349,7 +349,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("consularInterviewDate", "The interview at the consulate")}
             {dateField("consularAdminProcessingDate", "Only if the officer refused under 221(g) for more processing")}
             {props.refusalOpen ? (
-              <FormField label={VISA_REFUSAL_LABELS.visaRefusalDate} name="visaRefusalDate" error={errors?.visaRefusalDate} hint="The day on the refusal letter, when it was for a ground other than 221(g)">
+              <FormField label={VISA_REFUSAL_LABELS.visaRefusalDate} name="visaRefusalDate" error={errors?.visaRefusalDate} hint="The day on the refusal letter, when the ground wasn't 221(g)">
                 <DateInput
                   id="visaRefusalDate"
                   name="visaRefusalDate"
@@ -398,7 +398,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
           <h3 className="text-sm font-semibold">The card</h3>
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
             {dateField("cardProducedDate", "When USCIS says the card was made")}
-            {dateField("cardReceivedDate", "When it arrived. This completes the case.")}
+            {dateField("cardReceivedDate", "When the card arrived. This completes the case.")}
           </div>
         </div>
       ) : null}

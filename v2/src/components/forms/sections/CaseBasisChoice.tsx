@@ -51,15 +51,15 @@ const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
 const BASIS_NOTE: Record<CaseBasis, string> = {
   employment: "An employer sponsors the green card through PERM, or files the I-140 directly.",
   family: "A US citizen or green card holder files for a relative: a spouse, child, parent, brother or sister.",
-  asylum: "The person asked for asylum on Form I-589, and adjusts to a green card a year after it's granted.",
+  asylum: "The person asked for asylum on Form I-589, and adjusts to a green card a year after asylum is granted.",
   tps: "The person applied for Temporary Protected Status on Form I-821, and re-registers each period the Federal Register sets.",
-  daca: "The person asked for Deferred Action for Childhood Arrivals on Form I-821D, and renews it before it ends.",
+  daca: "The person asked for Deferred Action for Childhood Arrivals on Form I-821D, and renews before each period ends.",
   n400: "The person applied to become a U.S. citizen on Form N-400, and becomes one at the oath ceremony.",
-  o1: "An O-1 petition on Form I-129, for extraordinary ability, then a visa or a change of status and the period it gives.",
-  opt: "An F-1 student's Optional Practical Training on Form I-765, then the card, the job and the days without one it allows.",
-  h4: "The spouse of an H-1B worker applies for a work permit on Form I-765, and renews it before the card ends.",
+  o1: "An O-1 petition on Form I-129, for extraordinary ability, then a visa or a change of status and the approved period.",
+  opt: "An F-1 student's Optional Practical Training on Form I-765, then the card, the job and the days allowed without one.",
+  h4: "The spouse of an H-1B worker applies for a work permit on Form I-765, and renews before the card ends.",
   k1: "A U.S. citizen's fiancé(e) comes on a K-1 visa, marries within 90 days, then applies for the green card on Form I-485.",
-  i751: "A two-year green card through marriage, and Form I-751 to remove its conditions, filed in the 90 days before it ends.",
+  i751: "A two-year green card through marriage, and Form I-751 to remove the conditions, filed in the 90 days before the card ends.",
   other: "An I-90, I-129, I-131, I-290B, I-526E, I-539, I-601, I-601A, I-730, I-824, I-829, N-336, N-565, N-600 or N-600K, tracked on its own.",
 };
 
@@ -127,7 +127,7 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
   return (
     <fieldset className="space-y-2">
       <legend id={headingId} className="text-sm font-semibold">
-        {others.length > 0 ? "What kind of case it is" : "What the green card rests on"}
+        {others.length > 0 ? "What kind of case this is" : "What the green card rests on"}
       </legend>{" "}
       <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
         {(["employment", "family"] as const).map((b) => {
@@ -201,7 +201,7 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
           </div>
         </details>
       ) : null}{" "}
-      <p className="text-sm text-soft">Chosen once: a saved case keeps its basis.</p>
+      <p className="text-sm text-soft">Chosen once: a saved case keeps the same basis.</p>
     </fieldset>
   );
 }

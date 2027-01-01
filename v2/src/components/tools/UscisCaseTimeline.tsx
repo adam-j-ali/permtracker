@@ -256,7 +256,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             </select>{" "}
             <SelectedInFull label={row?.officeLabel} />{" "}
             {NBC_READS_FIELD_OFFICE.has(form) ? (
-              <p className="mt-1 text-sm text-muted-foreground">If it says National Benefits Center, pick your local field office, as USCIS says to.</p>
+              <p className="mt-1 text-sm text-muted-foreground">If yours says National Benefits Center, pick your local field office, as USCIS says to.</p>
             ) : null}
           </div>{" "}
           <div>
@@ -286,7 +286,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             <>
               <h3 className="mt-8 font-heading text-lg font-bold">What USCIS posts</h3>{" "}
               <p className="mt-1 max-w-3xl text-base leading-relaxed">
-                USCIS&apos;s time looks back at cases it finished. Ours looks at the people still waiting, so the two can differ.
+                USCIS&apos;s time looks back at finished cases. Ours looks at the people still waiting, so the two can differ.
               </p>
             </>
           ) : null}
@@ -302,12 +302,11 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             <p className="mt-4 text-base text-muted-foreground">Enter the receipt date on your notice to see your case&apos;s dates.</p>
           ) : answer.kind === "now" ? (
             <Verdict small={ours !== null || n400.busy} tone="good" headline="You can ask USCIS about your case now.">
-              USCIS takes questions for this one when the receipt date is before {long(answer.cutoff)}, and yours is.
-              Its posted time here is {postedInSentence(row?.postedText) ?? "not printed"}.
+              USCIS takes questions for this one when the receipt date is before {long(answer.cutoff)}, and yours is. The posted time here is {postedInSentence(row?.postedText) ?? "not printed"}.
             </Verdict>
           ) : answer.kind === "edge" ? (
             <Verdict small={ours !== null || n400.busy} tone="warn" headline="Your receipt date is USCIS's cutoff day itself.">
-              That&apos;s too close to call from the posting. Check it with USCIS&apos;s own tool, linked below, before you ask.
+              That&apos;s too close to call from the posting. Check your date with USCIS&apos;s own tool, linked below, before you ask.
             </Verdict>
           ) : answer.kind === "later" ? (
             <Verdict small={ours !== null || n400.busy} tone="wait" headline={`You can ask from about ${long(answer.from)}.`}>
@@ -317,14 +316,14 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             </Verdict>
           ) : (
             <Verdict small={ours !== null || n400.busy} tone={answer.now ? "good" : "wait"} headline={answer.now ? "You can ask USCIS about your case now." : `You can ask from ${long(answer.from)}.`}>
-              USCIS posts no time for this one, so its default applies: a case may be asked about once it has been pending six months.
+              USCIS posts no time for this one, so the default applies: a case may be asked about after six months pending.
             </Verdict>
           )}
           {dated && marks && (marks.half || marks.eightInTen || formWide) ? (
             <ul className="mt-5 space-y-2 text-base leading-relaxed">
               {marks.half && row?.median ? (
                 <li>
-                  <b className="font-bold">{decidedByWords("Half of cases like yours", marks.half, today, `its typical time of ${row.median.months} months`)}</b>{" "}
+                  <b className="font-bold">{decidedByWords("Half of cases like yours", marks.half, today, `the typical time of ${row.median.months} months`)}</b>{" "}
                   {marks.half < today ? <>USCIS&apos;s typical time for this kind of case was {row.median.months} months in</> : <>That time is for this kind of case in</>}{" "}
                   {row.median.quarter}, across every office.
                 </li>
@@ -332,7 +331,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
               {marks.eightInTen ? (
                 <li>
                   <b className="font-bold">
-                    {decidedByWords("Eight in ten", marks.eightInTen, today, `its posted time of ${postedInSentence(row?.postedText) ?? `${row?.posted} months`}`)}
+                    {decidedByWords("Eight in ten", marks.eightInTen, today, `the posted time of ${postedInSentence(row?.postedText) ?? `${row?.posted} months`}`)}
                   </b>{" "}
                   {marks.eightInTen < today ? <>USCIS&apos;s posted time for this office is {postedInSentence(row?.postedText) ?? "not printed"}.</> : null}{" "}
                   {/* No window given: the ruler above already counts the days past. */}
@@ -342,7 +341,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
               {formWide && row ? (
                 <li>
                   Across every {row.form} category together, half were decided within {formWide.months} months in{" "}
-                  {formWide.quarter}. That figure counts all of them, so it isn&apos;t a date for yours.
+                  {formWide.quarter}. That figure counts all of them, so don&apos;t read a date for yours.
                 </li>
               ) : null}
             </ul>
@@ -358,7 +357,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
                   , on the receipts we check as of {long(filedWithYou.asOf)}.{" "}
                 </>
               )}
-              <Link href={filed.monthHref.replace("{month}", encodeURIComponent(filedMonth))} className="link">See that month and the ones around it</Link>
+              <Link href={filed.monthHref.replace("{month}", encodeURIComponent(filedMonth))} className="link">See that month and the ones nearby</Link>
               {filed.officesHref && !ours ? (
                 <>
                   , or{" "}
@@ -383,7 +382,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           forms={[monthFollow]}
           pageMonth={filedMonth}
           source="uscis-case-inquiry"
-          intro={`Want one email when USCIS reaches ${monthYear(filedMonth)}? It comes when at least half the ${form}s filed that month that we check are decided.`}
+          intro={`Want one email when USCIS reaches ${monthYear(filedMonth)}? That day comes when at least half the ${form}s filed that month that we check are decided.`}
           className="border-2 border-border bg-card p-5"
         />
       ) : extras.postedFollows.includes(form) ? (
@@ -395,7 +394,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
       {form === "I-485" && (pickedSubtype === "131A" || pickedSubtype === "131A-FAM") ? (
         <p className="max-w-3xl border-l-[6px] border-l-data-warn pl-4 text-base leading-relaxed">
           <b className="font-bold">One thing the dates above can&apos;t see: your priority date.</b> USCIS can approve this application
-          only while a visa number is available for it. The{" "}
+          only while a visa number is available. The{" "}
           <Link href="/tools/i485-queue-position" className="link">place-in-line page</Link>{" "}
           checks yours against this month&apos;s visa bulletin.
         </p>
@@ -407,7 +406,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           USCIS mails a receipt notice with your receipt number, and for many forms an appointment to take fingerprints and a photo.
         </p>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed">
-          It may send a request for evidence or schedule an interview before it decides. None of these has a posted time, so the
+          USCIS may send a request for evidence or schedule an interview before deciding. None of these has a posted time, so the
           calendar above doesn&apos;t date them. The{" "}
           <Link href="/uscis-case-status" className="link">USCIS case status lookup</Link>{" "}
           shows the step your own case is on.
@@ -416,7 +415,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
       </section>{" "}
 
       <section id="if-it-runs-late" className="scroll-mt-24" aria-labelledby={`${ids.form}-steps`}>
-        <h2 id={`${ids.form}-steps`} className={SECTION_TITLE}>If it runs late: the steps, in order</h2>{" "}
+        <h2 id={`${ids.form}-steps`} className={SECTION_TITLE}>If the case runs late: the steps, in order</h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
           Waiting longer than other people at your field office doesn&apos;t open these steps by itself: your case inquiry date does,
           and the boxes above work yours out.
@@ -434,7 +433,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           <Step n={1} shown={step === "ask"} title="Ask USCIS" now={canAsk}>
             Once you&apos;re past the date above, send a case inquiry through{" "}
             <a href={E_REQUEST} className="link" target="_blank" rel="noopener noreferrer">USCIS&apos;s e-Request</a>, or call the Contact Center at
-            800-375-5283. Keep the reference number USCIS sends: the Ombudsman asks for it later. USCIS gives no time for an answer.
+            800-375-5283. Keep the reference number USCIS sends: the Ombudsman asks for that number later. USCIS gives no time for an answer.
           </Step>{" "}
           <Step n={2} shown={step === "congress"} title="Ask your representative or senators">
             <p>
@@ -445,22 +444,22 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
               Find yours at{" "}
             <a href={HOUSE} className="link" target="_blank" rel="noopener noreferrer">house.gov</a> or{" "}
             <a href={SENATE} className="link" target="_blank" rel="noopener noreferrer">senate.gov</a>. The release form is on the office&apos;s own
-            site. Many House offices take it online instead of on paper, through the House&apos;s Digital Privacy Release Form
+            site. Many House offices take the form online instead of on paper, through the House&apos;s Digital Privacy Release Form
             (digitalprf.house.gov), which you open from your representative&apos;s casework page. The note below drafts the message.
             </p>
           </Step>{" "}
           <Step n={3} shown={step === "ombudsman"} title="Ask the CIS Ombudsman">
             The{" "}
             <a href={OMBUDSMAN_PAGE} className="link" target="_blank" rel="noopener noreferrer">Ombudsman</a>{" "}
-            takes a delayed case once you asked USCIS in the last {OMBUDSMAN.contactWithinDays} days and gave it at least {OMBUDSMAN.waitAtLeastDays},
-            and not within {OMBUDSMAN.afterCongressDays} days of a congressional inquiry. It gives no time for an answer, and{" "}
+            takes a delayed case once you asked USCIS in the last {OMBUDSMAN.contactWithinDays} days and gave the office at least {OMBUDSMAN.waitAtLeastDays},
+            and not within {OMBUDSMAN.afterCongressDays} days of a congressional inquiry. The Ombudsman gives no time for an answer, and{" "}
             <a
               href="https://www.npr.org/2025/03/21/nx-s1-5336738/homeland-security-rif-cuts-dhs"
               className="link"
               target="_blank"
               rel="noopener noreferrer"
             >
-              DHS cut its staff in March 2025
+              DHS cut the office&apos;s staff in March 2025
             </a>
             .
             {DATE_RE.test(asked) ? ` If you asked USCIS on ${long(asked)}, that's from ${long(ombudsmanFrom(asked, null))}.` : ""}
@@ -473,10 +472,9 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
       </section>{" "}
 
       <section aria-labelledby={`${ids.form}-note`}>
-        <SectionFold headingId={`${ids.form}-note`} foldOnWide title="A note for a congressional office" line="Fill in what you have and copy it. It stays in this browser.">
+        <SectionFold headingId={`${ids.form}-note`} foldOnWide title="A note for a congressional office" line="Fill in what you have and copy the note. Nothing leaves this browser.">
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-          Fill in what you have, then copy the note into the office&apos;s form or email. It stays in this browser, and nothing is sent anywhere.
-          Never put a Social Security number in it.
+          Fill in what you have, then copy the note into the office&apos;s form or email. The note stays in this browser, and nothing is sent anywhere. Never include a Social Security number.
         </p>{" "}
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div>

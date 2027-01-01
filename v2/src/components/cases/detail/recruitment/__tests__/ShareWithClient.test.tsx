@@ -41,7 +41,7 @@ describe("sharing the record with the client", () => {
     state.link = null;
     render(<ShareWithClient caseId={caseId} />);
     expect(screen.getByRole("heading", { name: "Share with your client" })).toBeInTheDocument();
-    expect(screen.getByText(/Anyone with the link can see it, with no sign-in\./)).toBeInTheDocument();
+    expect(screen.getByText(/Anyone with the link can see the page, with no sign-in\./)).toBeInTheDocument();
     expect(screen.getByText(/beneficiary, notes, documents, case numbers and the wage aren't shown/)).toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe("sharing the record with the client", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share with your client" }));
     await waitFor(() => expect(screen.getByText(URL)).toBeInTheDocument());
     expect(state.create).toHaveBeenCalledWith({ caseId });
-    expect(screen.getByText(/Copy it now: it isn't shown again\./)).toBeInTheDocument();
+    expect(screen.getByText(/Copy the link now: this is the only time you'll see it here\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
   });
 
@@ -68,7 +68,7 @@ describe("sharing the record with the client", () => {
   it("says when a live link was made and last opened, and never shows the link again", () => {
     state.link = { createdAt: MADE, lastViewedOn: "2026-11-21" };
     render(<ShareWithClient caseId={caseId} />);
-    expect(screen.getByText(/The link is on\. Anyone with it can see this record\./)).toBeInTheDocument();
+    expect(screen.getByText(/The link is on\. Anyone with the link can see this record\./)).toBeInTheDocument();
     expect(screen.getByText(/Made November 20, 2026\. Last opened November 21, 2026/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Share with your client" })).toBeNull();
     expect(screen.queryByText(/share\/recruitment\//)).toBeNull();
@@ -87,7 +87,7 @@ describe("sharing the record with the client", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Turn off the link" }));
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Keep it on" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep the link on" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(state.turnOff).not.toHaveBeenCalled();
 

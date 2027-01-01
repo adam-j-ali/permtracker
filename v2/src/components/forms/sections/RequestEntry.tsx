@@ -68,7 +68,7 @@ export const REQUEST_KINDS: Record<RequestKind, RequestKindCopy> = {
     agency: "DOL",
     priorFiling: "ETA 9089",
     titlePlaceholder: "e.g., Clarification on job duties",
-    dueHint: "Filled in as 30 days from the day you received it. If DOL's letter prints another day, type that one.",
+    dueHint: "Filled in as 30 days from the day you received the request. If DOL's letter prints another day, type that one.",
     calculateDueDate: calculateRFIDueDate,
   },
   rfe: {
@@ -88,7 +88,7 @@ const RFE_TITLE_PLACEHOLDER: Record<Exclude<RfeEntryForm, "I-140">, string> = {
   "I-485": "e.g., Updated medical exam",
   "I-765": "e.g., Proof of eligibility category",
   "I-131": "e.g., Passport-style photos",
-  "I-129": "e.g., More about the job and its duties",
+  "I-129": "e.g., More about the job and the duties",
   "I-130": "e.g., More proof of the relationship",
   "I-129F": "e.g., Proof that you met in person",
   "N-400": "e.g., Tax transcripts",
@@ -148,10 +148,10 @@ const ENTRY_WORDS: Record<CaseSide, (copy: RequestKindCopy) => Record<"remove" |
     titleHint: "In a few words.",
     came: `${copy.agency} asked`,
     due: "Answer due",
-    dueHint: `Filled in as ${RFI_DUE_DAYS} days from the day it came. If the letter names another day, type that one.`,
+    dueHint: `Filled in as ${RFI_DUE_DAYS} days from the day the request came. If the letter names another day, type that one.`,
     sent: "Answered",
     sentFirst: `Add the day ${copy.agency} asked first.`,
-    notesHint: "Anything to keep with it.",
+    notesHint: "Anything to keep with this request.",
   }),
 };
 
@@ -398,13 +398,13 @@ function RequestEntryComponent({
   const autoCalculatedDueDate = !!filledInDue && responseDueDate === filledInDue;
   const dueLater =
     filledInDue && responseDueDate && responseDueDate > filledInDue
-      ? `That's more than ${RFI_DUE_DAYS} days after you received it. Check the day on DOL's letter. It's saved as typed.`
+      ? `That's more than ${RFI_DUE_DAYS} days after you received the request. Check the day on DOL's letter. The day is saved as typed.`
       : undefined;
 
   // Memoized hint text to prevent recalculation
   const receivedHint = useMemo(() => {
     if (receivedDisabled?.disabled) return receivedDisabled.reason;
-    if (side === "own") return `The day the letter from ${copy.agency} came. It goes to your employer or its law firm.`;
+    if (side === "own") return `The day the letter from ${copy.agency} came. DOL writes to your employer or the law firm.`;
     if (minReceivedDate && maxReceivedDate) {
       return `Must be between ${formatDateForDisplay(minReceivedDate)} and ${formatDateForDisplay(maxReceivedDate)}`;
     }
@@ -418,13 +418,13 @@ function RequestEntryComponent({
   // (V-RFI-04 and V-RFE-04 warn and never refuse). A late one says so, as a warning.
   const submittedHint = useMemo(() => {
     if (!receivedDate) return words.sentFirst;
-    if (side === "own") return "The day the answer went out. It stops the reminders.";
+    if (side === "own") return "The day the answer went out. That stops the reminders.";
     if (!responseDueDate) return "Enter response due date first";
     return `On or after the received date (${receivedDate})`;
   }, [receivedDate, responseDueDate, side, words.sentFirst]);
   const submittedLate =
     responseSubmittedDate && responseDueDate && responseSubmittedDate > responseDueDate
-      ? `Sent after the due date (${formatDateForDisplay(responseDueDate)}). It's saved as sent.`
+      ? `Sent after the due date (${formatDateForDisplay(responseDueDate)}). The answer is saved as sent.`
       : undefined;
 
   const titleBox = (
@@ -592,7 +592,7 @@ function RequestEntryComponent({
         ) : (
           <>
             {daysBoxes}
-            <Fold name={fieldId("about")} summary="What it asked, and your notes" said={[title, notes].filter(Boolean).join(". ") || undefined}>
+            <Fold name={fieldId("about")} summary="What was asked, and your notes" said={[title, notes].filter(Boolean).join(". ") || undefined}>
               <div className="mt-2 space-y-4 pb-2">
                 {titleBox}
                 {description ? descriptionBox : null}

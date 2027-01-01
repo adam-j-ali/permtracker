@@ -88,7 +88,7 @@ export const PERM_WAITING: GreenCardHomeData = {
     share: 0.61,
     standing: "waiting",
     rows: [
-      { kind: "official", text: "DOL's posted analyst review time, read from its page each day." },
+      { kind: "official", text: "DOL's posted analyst review time, read from DOL's page each day." },
       { kind: "measured", text: "4,102 April cases still in review today, from DOL's case records." },
       { kind: "community", text: "A median 236 days from filing to decision, from 412 people in the last six months." },
     ],
@@ -232,7 +232,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
       block: { id: "IOE00000", form: "I-485", mix: WAITING_MIX },
       alert: "on",
       href: "/uscis-case-status",
-      compare: "210 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
+      compare: "210 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (USCIS's posted time, Nov 20, 2026).",
     },
     {
       key: "i765",
@@ -313,7 +313,7 @@ export const CONSULATE_PAUSED: GreenCardHomeData = {
       { kind: "measured", text: "Mumbai's scheduling month hasn't moved since July 8, from State's own scheduling tool." },
       { kind: "community", text: "6 Mumbai interviews reported this year, the newest in August." },
     ],
-    source: "State's notices, our read of its scheduling tool, and people's reports",
+    source: "State's notices, our read of State's scheduling tool, and people's reports",
     href: "/consular-posts",
   },
   next: [

@@ -10,13 +10,13 @@ const STEPS = [
   {
     icon: PuzzlePieceIcon,
     title: "Add the PERM Tracker extension to Chrome",
-    text: "It reads only what your own USCIS account page receives, and removes your name, A-Number and other details first.",
+    text: "The extension reads only what your own USCIS account page receives, and removes your name, A-Number and other details first.",
     tile: "bg-primary text-primary-foreground",
   },
   {
     icon: BellRingingIcon,
     title: "Open your USCIS account as you always do",
-    text: "Each update lands on your case with what its code means.",
+    text: "Each update lands on your case with what the code means.",
     tile: "bg-foreground text-background",
   },
 ] as const;

@@ -45,10 +45,10 @@ export default function UscisReadingSection() {
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">
         {mine.on && mine.consentedAt
-          ? `On since ${checkedLabel(mine.consentedAt)}. It reads what your account shows when you open it in that browser.`
+          ? `On since ${checkedLabel(mine.consentedAt)}. The extension reads what your account shows when you open the USCIS site in that browser.`
           : mine.consentedAt
-            ? "Reading is off. What it saved stays until you delete it."
-            : "What you saved from the reader. It stays until you delete it."}
+            ? "Reading is off. What was saved stays until you delete each update."
+            : "What you saved from the reader, kept until you delete each update."}
       </p>{" "}
       {mine.on && mine.background ? (
         <p
@@ -79,7 +79,7 @@ export default function UscisReadingSection() {
                 <span className="block text-sm text-muted-foreground">Saved {checkedLabel(r.readAt)}</span>{" "}
                 {r.caseId ? (
                   <Link href={`/cases/${r.caseId}`} className="link inline-flex min-h-11 items-center">
-                    See it on the case
+                    See the update on the case
                   </Link>
                 ) : (
                   <span className="block text-sm text-muted-foreground">Not on a case.</span>

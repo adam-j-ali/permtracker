@@ -8,12 +8,12 @@ import { SectionDateField } from "./SectionDateField";
 export function JobOrderDays() {
   return (
     <>
-      <SectionDateField field="jobOrderStartDate" label="Job order start" fallbackHint="Start date of job order posting" ownHint="The day it was posted." />
+      <SectionDateField field="jobOrderStartDate" label="Job order start" fallbackHint="Start date of job order posting" ownHint="The day the job order was posted." />
       <SectionDateField
         field="jobOrderEndDate"
         label="Job order end"
         fallbackHint={`Auto-suggested +${JOB_ORDER_MIN_DAYS} days, editable`}
-        ownHint={`The day it came down, at least ${JOB_ORDER_MIN_DAYS} days later.`}
+        ownHint={`The day the job order came down, at least ${JOB_ORDER_MIN_DAYS} days later.`}
       />
     </>
   );

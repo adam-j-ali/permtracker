@@ -86,7 +86,7 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
             <ul className="mt-2 space-y-1 text-muted-foreground list-disc pl-4">
               {perm ? (
                 <>
-                  <li>Each section opens once you enter the dates it depends on</li>{" "}
+                  <li>Each section opens once you enter the dates needed first</li>{" "}
                   <li>Some dates fill themselves in (marked with an &ldquo;auto&rdquo; badge)</li>
                 </>
               ) : null}{" "}
@@ -107,9 +107,9 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
               { field: "Filing date", desc: "When you submitted the PWD request to DOL" },
               { field: "Determination date", desc: "When DOL issued the determination. Entering this opens the Recruitment section." },
               { field: "Expiration date", desc: "Fills itself in from the determination date: 90 days later, or the next June 30. Recruitment has to begin, or the application be filed, by this date." },
-              { field: "Wage amount and level", desc: "The prevailing wage and its level (I to IV), from the determination" },
+              { field: "Wage amount and level", desc: "The prevailing wage and the wage level (I to IV), from the determination" },
             ]} />
-            <Example>Enter the determination date first. It fills in the expiration and opens Recruitment.</Example>
+            <Example>Enter the determination date first. That date fills in the expiration and opens Recruitment.</Example>
           </section>
 
           {/* Recruitment Section */}
@@ -135,7 +135,7 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
           <section>
             <SectionHeading>3. ETA 9089 (PERM Application)</SectionHeading>
             <p className="text-muted-foreground mb-2">
-              The PERM application itself. This section opens once recruitment is complete and the 30-day wait after it is over.
+              The PERM application itself. This section opens once recruitment is complete and the 30-day wait afterwards is over.
             </p>
             <FieldList items={[
               { field: "Filing date", desc: "When the ETA 9089 was filed with DOL" },
@@ -145,7 +145,7 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
             ]} />
             <h4 className="font-bold text-sm mt-3 mb-1">RFI (Request for Information)</h4>{" "}
             <p className="text-muted-foreground">
-              If DOL asks for more information, enter the received date and the due date fills in as 30 days later. If DOL&apos;s letter prints another day, type that one. DOL denies a case that misses it.
+              If DOL asks for more information, enter the received date and the due date fills in as 30 days later. If DOL&apos;s letter prints another day, type that one. DOL denies a case that misses the due date.
             </p>
           </section>
 
@@ -164,11 +164,11 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
             <FieldList items={[
               { field: "Filing date", desc: "When the I-140 was filed with USCIS" },
               { field: "Receipt number", desc: "The USCIS receipt number (like EAC-12-345-67890)" },
-              { field: "Approval or denial date", desc: "The day USCIS decided. Entering it marks the section done." },
+              { field: "Approval or denial date", desc: "The day USCIS decided. Entering that day marks the section done." },
             ]} />
             <h4 className="font-bold text-sm mt-3 mb-1">RFE (Request for Evidence)</h4>{" "}
             <p className="text-muted-foreground">
-              If USCIS asks for evidence, enter the day it arrived and the due date printed on the letter. USCIS sets that day case by case, usually up to about 87 days, so it doesn&rsquo;t fill itself in.
+              If USCIS asks for evidence, enter the day the request arrived and the due date printed on the letter. USCIS sets that day case by case, usually up to about 87 days, so you type that day yourself.
             </p>
           </section>
           ) : null}
@@ -180,7 +180,7 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
               <li><strong className="text-foreground">Red asterisks (*)</strong>: required before you can save.</li>{" "}
               <li><strong className="text-data-warn-ink">Orange warnings</strong>: something to check. You can still save.</li>{" "}
               <li><strong className="text-foreground">Greyed-out dates</strong>: days that can&rsquo;t be right, like a certification before the filing.</li>{" "}
-              <li><strong className="text-foreground">The stage</strong>: it follows your dates. Switch that off in Basic information to set it yourself.</li>
+              <li><strong className="text-foreground">The stage</strong>: the status follows your dates. Switch that off in Basic information to set the status yourself.</li>
             </ul>
           </section>
 
@@ -190,7 +190,7 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
           <section>
             <SectionHeading>Dates that fill themselves in</SectionHeading>
             <p className="text-muted-foreground mb-2">
-              A field with an &ldquo;auto&rdquo; badge fills in when you enter the date it counts from:
+              A field with an &ldquo;auto&rdquo; badge fills in when you enter the starting date:
             </p>
             <ul className="space-y-1 text-muted-foreground list-disc pl-4">
               <li><strong className="text-foreground">PWD expiration</strong>: determined Apr 2 to Jun 30, 90 days later. Otherwise, the next June 30 (20 CFR 656.40(c))</li>{" "}
@@ -206,11 +206,11 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
           <section>
             <SectionHeading>Tips</SectionHeading>
             <ul className="space-y-1.5 text-muted-foreground list-disc pl-4">
-              <li>Enter the PWD determination date first, because everything else depends on it</li>{" "}
+              <li>Enter the PWD determination date first, because everything else depends on that date</li>{" "}
               <li>We count the 30-day wait between recruitment and filing the ETA 9089 for you</li>{" "}
-              <li>Filing window = 180 days from first recruitment activity. Recruitment has to begin before the PWD expires. Once it has, the expiry no longer limits the filing</li>{" "}
+              <li>Filing window = 180 days from first recruitment activity. Recruitment has to begin before the PWD expires. After that, the expiry no longer limits the filing</li>{" "}
               <li>Use the progress bar at the top to see how far along the case is</li>{" "}
-              <li>Click any section&rsquo;s heading to open or close it, even before its earlier dates are in</li>
+              <li>Click any section&rsquo;s heading to open or close the section, even before the earlier dates are in</li>
             </ul>
           </section>
 
@@ -221,7 +221,7 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
               <li><strong className="text-foreground">20 CFR § 656.17(e)(1)(i)(A)</strong>: Job order: 30 calendar days minimum</li>{" "}
               <li><strong className="text-foreground">20 CFR § 656.10(d)</strong>: Notice of filing: 10 business days</li>{" "}
               <li><strong className="text-foreground">20 CFR § 656.17(e)</strong>: the 30-day wait and the 180-day filing window</li>{" "}
-              <li><strong className="text-foreground">20 CFR § 656.40</strong>: PWD validity: 90 days, or the next June 30, depending on the determination date. Recruitment has to begin inside it</li>
+              <li><strong className="text-foreground">20 CFR § 656.40</strong>: PWD validity: 90 days, or the next June 30, depending on the determination date. Recruitment has to begin inside that period</li>
             </ul>
           </section>
           </>

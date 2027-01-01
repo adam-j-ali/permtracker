@@ -482,7 +482,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         ) : ownSteps ? (
           <>
             <p className="border-2 border-border bg-tint p-4 text-base">
-              {keepWhole(mode === "add" ? "Save the case, and its page opens with each step to fill in: its receipt number, its dates and its decision." : "This case's steps are filled in on its own page.")}
+              {keepWhole(mode === "add" ? "Save the case, and the case page opens with each step to fill in: the receipt number, the dates and the decision." : "This case's steps are filled in on the case page.")}
             </p>{" "}
             {/* Its court and hearings are a list, edited here: the court card on the case's page links to this block. */}
             {COURT_FORM_BASES.has(caseBasisOf(formData)) && mode === "edit" && HEARING_DATES_OPEN ? (
@@ -533,7 +533,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
         {workVisa || ownSteps || later.includes("greenCard") ? null : (
-        <CollapsibleSection name="greenCard" picture="card" title="Green card (I-485 or consular processing)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
+        <CollapsibleSection name="greenCard" picture="card" title="Green card (I-485 or consular processing)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, the dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, the dates and receipts, and the visa bulletin line"}>
           <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} outcomesOpen={outcomesOpen} refusalOpen={refusalOpen} />
         </CollapsibleSection>
         )}

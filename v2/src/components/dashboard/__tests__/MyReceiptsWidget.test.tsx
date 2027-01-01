@@ -116,8 +116,8 @@ describe("MyReceiptsWidget", () => {
     expect(screen.getByText("Waiting")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "50% of the I-485s received the same days are approved" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE00000#form=I-485");
     // The alert's checker holds this one and hasn't read it: the next check, and the lookup to ask now.
-    expect(screen.getByText("We’ll read it soon.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Check it now" })).toHaveAttribute("href", "/uscis-case-status?receipt=LIN5590000001");
+    expect(screen.getByText("We’ll read this receipt soon.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Check now" })).toHaveAttribute("href", "/uscis-case-status?receipt=LIN5590000001");
     // Each row opens its case's green card tab.
     expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute("href", "/cases/case1?tab=greenCard");
     // Off offers the alert; on offers the stop.

@@ -114,7 +114,7 @@ describe("what comes next after a case alert", () => {
     const text = words(nextStepsFor({ ...base, certifiedOn: null, priorityDate: null }));
     expect(text).not.toContain("about");
     expect(text).toContain("within 180 days of the certification.");
-    expect(text).toContain("It's this case's PERM filing date, and the visa bulletin decides when it can be used.");
+    expect(text).toContain("The priority date is this case's PERM filing date. The visa bulletin decides when that date can be used.");
   });
 
   it("gives a denial its two 30-day options and says we keep watching", () => {
@@ -355,16 +355,16 @@ describe("what comes next after a USCIS receipt moves", () => {
     ])!;
     expect(next.steps.map((s) => s.title)).toEqual([
       "How long the I-485 takes",
-      "Work and travel while it waits",
+      "Work and travel while the I-485 waits",
       "The steps still ahead",
       "How long the I-765 takes",
-      "If it's a renewal",
+      "If this is a renewal",
     ]);
   });
 
   it("a receipt still waiting also says what the wait means: work and travel for an I-485, the renewal rule for an I-765", () => {
     const i485 = one("I-485", "neutral", false)!;
-    expect(i485.steps.map((s) => s.title)).toEqual(["How long the I-485 takes", "Work and travel while it waits", "The steps still ahead"]);
+    expect(i485.steps.map((s) => s.title)).toEqual(["How long the I-485 takes", "Work and travel while the I-485 waits", "The steps still ahead"]);
     expect(allLinks(i485).map((l) => l.href)).toEqual([
       "https://permtracker.app/uscis-processing-times/i-485",
       "https://permtracker.app/guides/ead-and-advance-parole-timelines",
@@ -373,7 +373,7 @@ describe("what comes next after a USCIS receipt moves", () => {
     // 8 CFR 245.2(a)(4)(ii)(C): a trip in H-1B or L-1 status doesn't abandon the I-485, so the warning names the exception.
     expect(i485.steps[1]?.body).toMatch(/H-1B and L-1/);
     const i765 = one("I-765", "neutral", false)!;
-    expect(i765.steps.map((s) => s.title)).toEqual(["How long the I-765 takes", "If it's a renewal"]);
+    expect(i765.steps.map((s) => s.title)).toEqual(["How long the I-765 takes", "If this is a renewal"]);
     expect(i765.steps[1]?.link?.href).toBe("https://permtracker.app/guides/ead-renewal-no-automatic-extension");
     // Every other form keeps its one step, and an evidence request is about the answer, never the wait.
     expect(one("I-130", "neutral", false)!.steps).toHaveLength(1);

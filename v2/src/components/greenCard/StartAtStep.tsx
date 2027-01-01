@@ -48,7 +48,7 @@ const dayFor = (step: string, kind: Kind): Asked => {
 const ABOUT: Readonly<Record<string, string>> = {
   recruitment: "The job is advertised, then 30 days pass before the PERM is filed.",
   i130: "USCIS checks the family tie first, and the filing day keeps your place in line.",
-  visa: "Your priority date waits for the visa bulletin to reach it.",
+  visa: "Your priority date waits for the visa bulletin to reach that day.",
   card: "Every step is done, and citizenship comes next.",
 };
 
@@ -91,7 +91,7 @@ export function StartAtStep({ onAdded, onNeedsNumber }: { onAdded?: (message: st
     if (kind === "else" || !asked) return;
     const clean = cleanValue({ field: asked.field as never, kind: "date" }, day);
     if (!clean.ok || clean.value > today) {
-      setProblem(clean.ok ? "Pick today or a day before it." : "Pick the day first.");
+      setProblem(clean.ok ? "Pick today or an earlier day." : "Pick the day first.");
       return;
     }
     setBusy(true);
@@ -100,7 +100,7 @@ export function StartAtStep({ onAdded, onNeedsNumber }: { onAdded?: (message: st
       const { caseId } = await start({ basis: kind });
       await update({ id: caseId, [asked.field]: clean.value } as Parameters<typeof update>[0]);
       analytics.capture("road_started_from_dates", { step: at });
-      onAdded?.("Your road is in. Add your number any time, and we'll email you when it moves.");
+      onAdded?.("Your road is in. Add your number any time, and we'll email you when the case moves.");
     } catch (error) {
       setProblem(plainError(error, "That couldn't be saved just now. Try again in a minute."));
     } finally {

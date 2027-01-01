@@ -50,7 +50,7 @@ describe("which statuses have a page", () => {
       expect(d.length, `${d.length} ${d}`).toBeLessThanOrEqual(155);
     }
     expect(statusDescription(all.find((p) => p.title === "Case Was Received")!)).toBe(
-      "“Case Was Received”: USCIS has the case and hasn't decided it. See what to do, and what usually comes next and how soon.",
+      "“Case Was Received”: USCIS has the case and hasn't decided. See what to do, and what usually comes next and how soon.",
     );
   });
 });

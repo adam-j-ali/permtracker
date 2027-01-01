@@ -26,7 +26,7 @@
  */
 import { USCIS_STATUS_GROUPS, ownNext, whatToDo } from "@/lib/uscis/statusGroups";
 
-/** The forms whose notices go to the employer or its lawyer, not the worker they're about. */
+/** The forms whose notices go to the employer or the employer&apos;s lawyer, not the worker they're about. */
 export const EMPLOYER_FILED: ReadonlySet<string> = new Set(["I-129", "I-140"]);
 
 /**
@@ -63,16 +63,16 @@ const A_MOTION = `USCIS must get a motion to reopen or reconsider (Form I-290B) 
 const MOTION = `There's no appeal. ${A_MOTION}`;
 
 const DENIED: Readonly<Record<string, string>> = {
-  "I-140": `The employer or its lawyer acts on this, or you if you filed for yourself. ${APPEAL}`,
-  "I-129": `The employer or its lawyer acts on this. ${APPEAL} Ask a lawyer now whether you can stay.`,
-  "I-130": "Whoever filed it can appeal to the Board of Immigration Appeals (Form EOIR-29), which USCIS must get within 30 days of the decision. A last day on a weekend or holiday moves to the next working day. A new I-130 can be filed too.",
+  "I-140": `The employer or the employer's lawyer acts on this, or you if you filed for yourself. ${APPEAL}`,
+  "I-129": `The employer or the employer's lawyer acts on this. ${APPEAL} Ask a lawyer now whether you can stay.`,
+  "I-130": "Whoever filed can appeal to the Board of Immigration Appeals (Form EOIR-29), which USCIS must get within 30 days of the decision. A last day on a weekend or holiday moves to the next working day. A new I-130 can be filed too.",
   "I-131": `A denied reentry permit or refugee travel document can be appealed, and a denied advance parole can't. USCIS must get that appeal, or a motion (Form I-290B), ${IN_TIME}`,
   "I-360": `${APPEAL} A widow or widower appeals to the Board of Immigration Appeals instead (Form EOIR-29).`,
   "I-485": `There's usually no appeal, and the letter says if there is. ${A_MOTION} An immigration judge can look at the application again if you're put in removal proceedings. See a lawyer now.`,
   "I-539": `${MOTION} Your stay may already be over, so ask a lawyer now.`,
-  "I-751": `${MOTION} An immigration judge can also review it. See a lawyer now.`,
-  "I-829": `${MOTION} An immigration judge can also review it. See a lawyer now.`,
-  "I-589": "Read the decision letter. It says whether the case goes to immigration court, where a judge can decide it again.",
+  "I-751": `${MOTION} An immigration judge can also review the decision. See a lawyer now.`,
+  "I-829": `${MOTION} An immigration judge can also review the decision. See a lawyer now.`,
+  "I-589": "Read the decision letter, which says whether the case goes to immigration court, where a judge can decide again.",
   "I-601A": "There's no appeal or motion. A new I-601A can be filed. Talk to a lawyer first.",
   "I-821D": "There's no appeal or motion. You can ask again with a new I-821D, after talking to a lawyer.",
   "N-400": `USCIS must get a hearing request (Form N-336) ${HEARING_IN_TIME}`,
@@ -92,13 +92,13 @@ export const APPROVAL_TITLES: ReadonlySet<string> = new Set([
 /** An approval of a form whose next step isn't "a card comes in the mail". */
 const APPROVED: Readonly<Record<string, string>> = {
   "I-485": "Watch the mail for the approval notice and your green card.",
-  "I-140": "The approval notice goes to the employer or its lawyer, or to you if you filed for yourself. There's no card. Next, watch your priority date in the visa bulletin.",
+  "I-140": "The approval notice goes to the employer or the employer's lawyer, or to you if you filed for yourself. There's no card. Next, watch your priority date in the visa bulletin.",
   "I-130": "This gives no card or status by itself. Once a visa number is open, your relative files an I-485 in the US or waits for the National Visa Center abroad.",
-  "I-129": "The approval notice goes to the employer or its lawyer, so ask for a copy. From outside the US, you usually get a visa at a consulate next.",
-  "I-539": "Watch the mail for the approval notice, and check the new end date on the I-94 that comes with it.",
-  "I-765": "Watch the mail for the work permit card. It shows the days you can work.",
-  "I-131": "Watch the mail for the document. With advance parole, don't leave the US before you have it.",
-  "I-821D": "Watch the mail for the approval notice. The work permit comes as its own card, from the I-765.",
+  "I-129": "The approval notice goes to the employer or the employer's lawyer, so ask for a copy. From outside the US, you usually get a visa at a consulate next.",
+  "I-539": "Watch the mail for the approval notice, and check the new end date on the I-94 in the same envelope.",
+  "I-765": "Watch the mail for the work permit card, which shows the days you can work.",
+  "I-131": "Watch the mail for the document. With advance parole, don't leave the US before the document is in your hands.",
+  "I-821D": "Watch the mail for the approval notice. The work permit comes as a separate card, from the I-765.",
   "I-129F": "The petition goes on to the National Visa Center and the consulate, where your fiancé or fiancée asks for the K-1 visa. The approval lasts four months and can be extended.",
   "I-360": "There's no card from this form. The notice says what comes next, often an I-485 once a visa number is open.",
   "I-824": "USCIS does what you asked, such as sending the approval to a consulate. There's no card.",
@@ -119,11 +119,11 @@ const OWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     "Appeal/Motion Was Dismissed": "The appeal or motion didn't succeed. The decision says why. Ask a lawyer what's left, which can be one motion or a court, and by when.",
   },
   "N-600": { "Oath Ceremony Was Scheduled": "Go on the day and time the notice gives, with the notice and your green card if you have one." },
-  "N-600K": { "Oath Ceremony Was Scheduled": "Take the child on the day and time the notice gives, with the notice and the papers it lists." },
+  "N-600K": { "Oath Ceremony Was Scheduled": "Take the child on the day and time the notice gives, with the notice and the papers listed there." },
 };
 
-const FILER_WAITS = "Nothing is due unless a notice asks for something. Notices go to the employer or its lawyer, so ask them to tell you when one comes.";
-const FILER_ANSWERS = "The employer or its lawyer answers by the deadline printed on the notice. Ask them what it asks for, since they may need your papers.";
+const FILER_WAITS = "Nothing is due unless a notice asks for something. Notices go to the employer or the employer's lawyer, so ask them to tell you when one comes.";
+const FILER_ANSWERS = "The employer or the employer's lawyer answers by the deadline printed on the notice. Ask them what USCIS wants, since they may need your papers.";
 
 /** What to do at a status for this form (`whatToDo` where the form changes nothing). */
 export function whatToDoFor(form: string | null | undefined, title: string): string | null {

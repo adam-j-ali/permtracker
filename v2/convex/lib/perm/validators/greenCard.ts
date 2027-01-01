@@ -167,8 +167,8 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-GC-18: The consulate is one of the site's posts, by its page's address segment
  *
  * The two cards' ends, as printed on them (V-GC-19 is the save's own refusal of the consulate's details, cases.ts):
- * - V-GC-20: The work permit card can't expire before the day it was approved
- * - V-GC-21: The travel document can't expire before the day it was approved
+ * - V-GC-20: The work permit card can't expire before the approval day
+ * - V-GC-21: The travel document can't expire before the approval day
  * - V-GC-33: The work permit's or the travel document's own biometrics appointment can't be before it was filed
  * - V-GC-34: The work permit card or the travel document can't arrive before it was filed or approved
  * - V-GC-32: NVC can't make the case before USCIS approved the petition it rides on (the earliest approval on the case)
@@ -255,24 +255,24 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
     if (a && b && a < b) errors.push(error(ruleId, field, message));
   };
 
-  notBefore('V-GC-01', 'i485_approval_date', input.i485_approval_date, input.i485_filing_date, 'I-485 approval date cannot be before its filing date');
-  notBefore('V-GC-02', 'ead_approval_date', input.ead_approval_date, input.ead_filing_date, 'Work permit approval date cannot be before its filing date');
-  notBefore('V-GC-03', 'ap_approval_date', input.ap_approval_date, input.ap_filing_date, 'Travel document approval date cannot be before its filing date');
-  notBefore('V-GC-04', 'i485_receipt_date', input.i485_receipt_date, input.i485_filing_date, 'I-485 receipt date cannot be before its filing date');
-  notBefore('V-GC-04', 'i485_biometrics_date', input.i485_biometrics_date, input.i485_filing_date, 'I-485 fingerprints date cannot be before its filing date');
-  notBefore('V-GC-04', 'i485_interview_date', input.i485_interview_date, input.i485_filing_date, 'I-485 interview date cannot be before its filing date');
+  notBefore('V-GC-01', 'i485_approval_date', input.i485_approval_date, input.i485_filing_date, 'I-485 approval date cannot be before the filing date');
+  notBefore('V-GC-02', 'ead_approval_date', input.ead_approval_date, input.ead_filing_date, 'Work permit approval date cannot be before the filing date');
+  notBefore('V-GC-03', 'ap_approval_date', input.ap_approval_date, input.ap_filing_date, 'Travel document approval date cannot be before the filing date');
+  notBefore('V-GC-04', 'i485_receipt_date', input.i485_receipt_date, input.i485_filing_date, 'I-485 receipt date cannot be before the filing date');
+  notBefore('V-GC-04', 'i485_biometrics_date', input.i485_biometrics_date, input.i485_filing_date, 'I-485 fingerprints date cannot be before the filing date');
+  notBefore('V-GC-04', 'i485_interview_date', input.i485_interview_date, input.i485_filing_date, 'I-485 interview date cannot be before the filing date');
   notBefore('V-GC-04', 'i485_transfer_date', input.i485_transfer_date, input.i485_filing_date, 'The move to a field office cannot be before the I-485 was filed');
   notBefore('V-GC-05', 'consular_interview_date', input.consular_interview_date, input.ds260_submitted_date, 'Consular interview date cannot be before the DS-260 was submitted');
-  notBefore('V-GC-08', 'i485_denial_date', input.i485_denial_date, input.i485_filing_date, 'I-485 denial date cannot be before its filing date');
+  notBefore('V-GC-08', 'i485_denial_date', input.i485_denial_date, input.i485_filing_date, 'I-485 denial date cannot be before the filing date');
   notBefore('V-GC-06', 'card_received_date', input.card_received_date, input.card_produced_date, 'Card received date cannot be before the card was produced');
 
   // The consulate's steps, in State's order.
   notBefore('V-GC-09', 'nvc_welcome_letter_date', input.nvc_welcome_letter_date, input.nvc_received_date, 'The NVC welcome letter cannot be dated before NVC made the case');
   notBefore('V-GC-10', 'nvc_fees_paid_date', input.nvc_fees_paid_date, input.nvc_welcome_letter_date, 'The NVC fees cannot be paid before the welcome letter');
   notBefore('V-GC-11', 'ds260_submitted_date', input.ds260_submitted_date, input.nvc_fees_paid_date, 'The DS-260 cannot be submitted before the NVC fees were paid');
-  notBefore('V-GC-12', 'nvc_documentarily_complete_date', input.nvc_documentarily_complete_date, latest(input.nvc_fees_paid_date, input.ds260_submitted_date), 'A case cannot be documentarily complete before its fees were paid and its DS-260 submitted');
+  notBefore('V-GC-12', 'nvc_documentarily_complete_date', input.nvc_documentarily_complete_date, latest(input.nvc_fees_paid_date, input.ds260_submitted_date), 'A case cannot be documentarily complete before the fees were paid and the DS-260 submitted');
   notBefore('V-GC-13', 'consular_interview_letter_date', input.consular_interview_letter_date, input.nvc_documentarily_complete_date, 'The interview letter cannot come before the case was documentarily complete');
-  notBefore('V-GC-14', 'consular_interview_date', input.consular_interview_date, latest(input.nvc_documentarily_complete_date, input.consular_interview_letter_date), 'The consular interview cannot be before the case was documentarily complete or before its interview letter');
+  notBefore('V-GC-14', 'consular_interview_date', input.consular_interview_date, latest(input.nvc_documentarily_complete_date, input.consular_interview_letter_date), 'The consular interview cannot be before the case was documentarily complete or before the interview letter');
   notBefore('V-GC-15', 'consular_admin_processing_date', input.consular_admin_processing_date, input.consular_interview_date, '221(g) administrative processing cannot begin before the interview');
   notBefore('V-GC-16', 'visa_issued_date', input.visa_issued_date, latest(input.consular_interview_date, input.consular_admin_processing_date), 'The visa cannot be issued before the interview or before administrative processing began');
   notBefore('V-GC-17', 'us_entry_date', input.us_entry_date, input.visa_issued_date, 'The entry to the US cannot be before the visa was issued');
@@ -283,10 +283,10 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // or the grant (8 CFR 274a.12(a)(5), (c)(8); workPermitOnAsylum), and stays on the case once the I-485 is filed. Nor
   // does their travel document need an I-485 (travelDocumentOnAsylum).
   if (input.case_basis !== 'k1' && input.case_basis !== 'asylum') {
-    notBefore('V-GC-29', 'ead_filing_date', input.ead_filing_date, input.i485_filing_date, 'The work permit cannot be filed before the I-485 it rides on');
+    notBefore('V-GC-29', 'ead_filing_date', input.ead_filing_date, input.i485_filing_date, 'The work permit cannot be filed before the related I-485');
   }
   if (input.case_basis !== 'asylum') {
-    notBefore('V-GC-29', 'ap_filing_date', input.ap_filing_date, input.i485_filing_date, 'The travel document cannot be filed before the I-485 it rides on');
+    notBefore('V-GC-29', 'ap_filing_date', input.ap_filing_date, input.i485_filing_date, 'The travel document cannot be filed before the related I-485');
   }
   notBefore('V-GC-30', 'card_produced_date', input.card_produced_date, latest(input.i485_approval_date, input.us_entry_date), 'The card cannot be made before the I-485 was approved or before the entry to the US');
   if (input.case_basis === 'asylum') {
@@ -295,7 +295,7 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // NVC makes a case once USCIS approves the petition and sends it on. A person can hold two petitions (an I-140 and
   // an I-130) and the NVC case can ride on either, so only a date before every approval on the case is refused.
   const approvals = [day(input.i140_approval_date), day(input.i130_approval_date)].filter((d): d is string => d !== null).sort();
-  notBefore('V-GC-32', 'nvc_sent_date', input.nvc_sent_date, approvals[0] || null, 'USCIS cannot send the case to NVC before it approved the petition');
+  notBefore('V-GC-32', 'nvc_sent_date', input.nvc_sent_date, approvals[0] || null, 'USCIS cannot send the case to NVC before approving the petition');
   notBefore('V-GC-32', 'nvc_received_date', input.nvc_received_date, approvals[0] || null, 'NVC cannot make the case before USCIS approved the petition');
   // The whole chain, not only each step's neighbour: with a step left blank, a later date still can't come before an
   // earlier one (Dec 13 2026: a DS-260 dated before NVC made the case saved while the fees date was blank). Only a date
@@ -325,10 +325,10 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   }
   // The two cards' ends: neither can come before the approval that issued it.
   // Each petition's own dates after its filing, the asylum steps in their order, and the card after the approval.
-  notBefore('V-GC-22', 'i140_denial_date', input.i140_denial_date, input.i140_filing_date, 'I-140 denial date cannot be before its filing date');
-  notBefore('V-GC-23', 'i140_receipt_date', input.i140_receipt_date, input.i140_filing_date, 'I-140 receipt date cannot be before its filing date');
+  notBefore('V-GC-22', 'i140_denial_date', input.i140_denial_date, input.i140_filing_date, 'I-140 denial date cannot be before the filing date');
+  notBefore('V-GC-23', 'i140_receipt_date', input.i140_receipt_date, input.i140_filing_date, 'I-140 receipt date cannot be before the filing date');
   notBefore('V-GC-24', 'asylum_interview_date', input.asylum_interview_date, input.i589_filing_date, 'The asylum interview cannot be before the I-589 was filed');
-  notBefore('V-GC-25', 'asylum_decision_date', input.asylum_decision_date, latest(input.i589_filing_date, input.asylum_interview_date), 'The asylum decision cannot be before the I-589 was filed or before its interview');
+  notBefore('V-GC-25', 'asylum_decision_date', input.asylum_decision_date, latest(input.i589_filing_date, input.asylum_interview_date), 'The asylum decision cannot be before the I-589 was filed or before the interview');
   notBefore('V-GC-26', 'card_received_date', input.card_received_date, input.i485_approval_date, 'The green card cannot arrive before the I-485 was approved');
   // A TPS case's I-821 (convex/lib/road/steps.ts TPS_ROAD): its biometrics and its decision come after its filing.
   // Nothing else is ordered: the decision a person tracks may be a re-registration's, filed after an earlier approval.
@@ -341,7 +341,7 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   notBefore('V-DACA-02', 'i821d_biometrics_date', input.i821d_biometrics_date, input.i821d_filing_date, 'The biometrics appointment cannot be before the I-821D was filed');
   notBefore('V-DACA-03', 'i821d_approval_date', input.i821d_approval_date, input.i821d_filing_date, 'DACA cannot be approved before the I-821D was filed');
   notBefore('V-DACA-03', 'i821d_denial_date', input.i821d_denial_date, input.i821d_filing_date, 'DACA cannot be denied before the I-821D was filed');
-  notBefore('V-DACA-04', 'daca_expiration_date', input.daca_expiration_date, input.i821d_approval_date, 'DACA cannot end before the day it was approved');
+  notBefore('V-DACA-04', 'daca_expiration_date', input.daca_expiration_date, input.i821d_approval_date, 'DACA cannot end before the approval day');
   if (input.daca_request_type && !(DACA_REQUEST_TYPES as readonly string[]).includes(input.daca_request_type)) {
     errors.push(error('V-DACA-05', 'daca_request_type', 'The I-821D is either a first request or a renewal.'));
   }
@@ -350,8 +350,8 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // oath's own day is never after today (V-DT-02, ./dates.ts): the person is a citizen from it (8 CFR 337.9(a)).
   notBefore('V-N400-02', 'n400_biometrics_date', input.n400_biometrics_date, input.n400_filing_date, 'The biometrics appointment cannot be before the N-400 was filed');
   notBefore('V-N400-02', 'n400_interview_date', input.n400_interview_date, input.n400_filing_date, 'The interview cannot be before the N-400 was filed');
-  notBefore('V-N400-03', 'n400_approval_date', input.n400_approval_date, input.n400_filing_date, 'The N-400 cannot be approved before it was filed');
-  notBefore('V-N400-03', 'n400_denial_date', input.n400_denial_date, input.n400_filing_date, 'The N-400 cannot be denied before it was filed');
+  notBefore('V-N400-03', 'n400_approval_date', input.n400_approval_date, input.n400_filing_date, 'The N-400 cannot be approved before the filing date');
+  notBefore('V-N400-03', 'n400_denial_date', input.n400_denial_date, input.n400_filing_date, 'The N-400 cannot be denied before the filing date');
   notBefore('V-N400-04', 'n400_oath_date', input.n400_oath_date, input.n400_approval_date, 'The oath cannot be before the N-400 was approved');
   if (input.naturalization_path && !(NATURALIZATION_PATHS as readonly string[]).includes(input.naturalization_path)) {
     errors.push(error('V-N400-05', 'naturalization_path', 'The N-400 is filed under the five-year rule or the three-year rule.'));
@@ -360,11 +360,11 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // filing, an answer after the request it answers, and the visa and the period after the approval whose notice gives
   // the period (8 CFR 214.2(o)(6)(i)). A decision, a request for evidence or a stamped visa is never after today (V-DT-02).
   notBefore('V-O1-02', 'o1_rfe_issued_date', input.o1_rfe_issued_date, input.o1_filing_date, 'USCIS cannot ask for evidence before the I-129 was filed');
-  notBefore('V-O1-02', 'o1_approval_date', input.o1_approval_date, input.o1_filing_date, 'The I-129 cannot be approved before it was filed');
-  notBefore('V-O1-02', 'o1_denial_date', input.o1_denial_date, input.o1_filing_date, 'The I-129 cannot be denied before it was filed');
+  notBefore('V-O1-02', 'o1_approval_date', input.o1_approval_date, input.o1_filing_date, 'The I-129 cannot be approved before the filing date');
+  notBefore('V-O1-02', 'o1_denial_date', input.o1_denial_date, input.o1_filing_date, 'The I-129 cannot be denied before the filing date');
   notBefore('V-O1-03', 'o1_rfe_response_date', input.o1_rfe_response_date, input.o1_rfe_issued_date, 'The answer cannot be sent before USCIS asked for evidence');
   notBefore('V-O1-04', 'o1_visa_issued_date', input.o1_visa_issued_date, input.o1_approval_date, 'A visa cannot be stamped before the I-129 was approved');
-  notBefore('V-O1-05', 'o1_valid_until_date', input.o1_valid_until_date, input.o1_valid_from_date, 'The O-1 period cannot end before it starts');
+  notBefore('V-O1-05', 'o1_valid_until_date', input.o1_valid_until_date, input.o1_valid_from_date, 'The O-1 period cannot end before the start date');
   notBefore('V-O1-05', 'o1_extension_filing_date', input.o1_extension_filing_date, input.o1_approval_date, 'An extension cannot be filed before the I-129 was approved');
   if (input.o1_premium && !(YES_NO_TEXT as readonly string[]).includes(input.o1_premium)) {
     errors.push(error('V-O1-06', 'o1_premium', 'Premium processing is either asked for or not.'));
@@ -376,12 +376,12 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // card after the approval, and no work before the card's first day: a student "may not begin OPT employment prior to
   // the approved start date on his or her Employment Authorization Document" (8 CFR 214.2(f)(11)(i)(D)). A decision or
   // a card received is never after today (V-DT-02).
-  notBefore('V-OPT-02', 'opt_approval_date', input.opt_approval_date, input.opt_filing_date, 'The I-765 cannot be approved before it was filed');
-  notBefore('V-OPT-02', 'opt_denial_date', input.opt_denial_date, input.opt_filing_date, 'The I-765 cannot be denied before it was filed');
+  notBefore('V-OPT-02', 'opt_approval_date', input.opt_approval_date, input.opt_filing_date, 'The I-765 cannot be approved before the filing date');
+  notBefore('V-OPT-02', 'opt_denial_date', input.opt_denial_date, input.opt_filing_date, 'The I-765 cannot be denied before the filing date');
   notBefore('V-OPT-03', 'opt_card_received_date', input.opt_card_received_date, input.opt_approval_date, 'The card cannot come before the I-765 was approved');
   notBefore('V-OPT-04', 'opt_employment_start_date', input.opt_employment_start_date, input.opt_start_date, 'Work on OPT cannot start before the first day on the card');
-  notBefore('V-OPT-05', 'opt_end_date', input.opt_end_date, input.opt_start_date, 'The card cannot end before it starts');
-  notBefore('V-OPT-05', 'opt_employment_end_date', input.opt_employment_end_date, input.opt_employment_start_date, 'A job cannot end before it starts');
+  notBefore('V-OPT-05', 'opt_end_date', input.opt_end_date, input.opt_start_date, 'The card cannot end before the start date');
+  notBefore('V-OPT-05', 'opt_employment_end_date', input.opt_employment_end_date, input.opt_employment_start_date, 'A job cannot end before the start date');
   if (input.opt_category && !(OPT_CATEGORIES as readonly string[]).includes(input.opt_category)) {
     errors.push(error('V-OPT-06', 'opt_category', 'OPT is either (c)(3)(B), after your studies, or (c)(3)(C), the STEM extension.'));
   }
@@ -392,8 +392,8 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   }
   // An H-4 spouse's I-765 (convex/lib/road/steps.ts H4_ROAD, convex/lib/h4Road.ts): the decision after the filing, the
   // card after the approval, and what it rests on, one of the two ways 8 CFR 214.2(h)(9)(iv) gives.
-  notBefore('V-H4-02', 'h4_approval_date', input.h4_approval_date, input.h4_filing_date, 'The I-765 cannot be approved before it was filed');
-  notBefore('V-H4-02', 'h4_denial_date', input.h4_denial_date, input.h4_filing_date, 'The I-765 cannot be denied before it was filed');
+  notBefore('V-H4-02', 'h4_approval_date', input.h4_approval_date, input.h4_filing_date, 'The I-765 cannot be approved before the filing date');
+  notBefore('V-H4-02', 'h4_denial_date', input.h4_denial_date, input.h4_filing_date, 'The I-765 cannot be denied before the filing date');
   notBefore('V-H4-03', 'h4_card_received_date', input.h4_card_received_date, input.h4_approval_date, 'The card cannot come before the I-765 was approved');
   notBefore('V-H4-04', 'h4_card_end_date', input.h4_card_end_date, input.h4_approval_date, 'The card cannot end before the I-765 was approved');
   if (input.h4_basis && !(H4_BASES as readonly string[]).includes(input.h4_basis)) {
@@ -402,8 +402,8 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // A K-1 case (convex/lib/road/steps.ts K1_ROAD, convex/lib/k1Road.ts): each step after the one before it, and the I-485
   // only "upon contracting a valid marriage to the petitioner" (8 CFR 214.2(k)(6)(ii)). A wedding past the 90 days is
   // kept as it happened. The entry and the wedding are never after today (V-DT-02).
-  notBefore('V-K1-02', 'k1_approval_date', input.k1_approval_date, input.k1_filing_date, 'The I-129F cannot be approved before it was filed');
-  notBefore('V-K1-02', 'k1_denial_date', input.k1_denial_date, input.k1_filing_date, 'The I-129F cannot be denied before it was filed');
+  notBefore('V-K1-02', 'k1_approval_date', input.k1_approval_date, input.k1_filing_date, 'The I-129F cannot be approved before the filing date');
+  notBefore('V-K1-02', 'k1_denial_date', input.k1_denial_date, input.k1_filing_date, 'The I-129F cannot be denied before the filing date');
   notBefore('V-K1-03', 'k1_nvc_received_date', input.k1_nvc_received_date, input.k1_approval_date, 'The National Visa Center cannot have the case before the I-129F was approved');
   notBefore('V-K1-03', 'k1_interview_date', input.k1_interview_date, latest(input.k1_approval_date, input.k1_nvc_received_date), 'The interview cannot be before the I-129F was approved or before the National Visa Center had the case');
   notBefore('V-K1-04', 'k1_visa_issued_date', input.k1_visa_issued_date, latest(input.k1_approval_date, input.k1_interview_date), 'The visa cannot be issued before the I-129F was approved or before the interview');
@@ -419,8 +419,8 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // never after today (V-DT-02).
   notBefore('V-I751-02', 'i751_biometrics_date', input.i751_biometrics_date, input.i751_filing_date, 'The biometrics appointment cannot be before the I-751 was filed');
   notBefore('V-I751-02', 'i751_interview_date', input.i751_interview_date, input.i751_filing_date, 'The interview cannot be before the I-751 was filed');
-  notBefore('V-I751-03', 'i751_approval_date', input.i751_approval_date, input.i751_filing_date, 'The I-751 cannot be approved before it was filed');
-  notBefore('V-I751-03', 'i751_denial_date', input.i751_denial_date, input.i751_filing_date, 'The I-751 cannot be denied before it was filed');
+  notBefore('V-I751-03', 'i751_approval_date', input.i751_approval_date, input.i751_filing_date, 'The I-751 cannot be approved before the filing date');
+  notBefore('V-I751-03', 'i751_denial_date', input.i751_denial_date, input.i751_filing_date, 'The I-751 cannot be denied before the filing date');
   // A card's date that isn't a real day dates nothing here (V-DT-01 names it).
   let windowOpens: string | null = null;
   try {
@@ -438,14 +438,14 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
   // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)
   if (input.case_basis === 'family') {
-    notBefore('V-GC-27', 'i485_filing_date', input.i485_filing_date, input.i130_filing_date, 'A family-based I-485 cannot be filed before its I-130');
+    notBefore('V-GC-27', 'i485_filing_date', input.i485_filing_date, input.i130_filing_date, 'A family-based I-485 cannot be filed before the I-130');
   }
   notBefore('V-GC-33', 'ead_biometrics_date', input.ead_biometrics_date, input.ead_filing_date, 'The work permit fingerprints date cannot be before the work permit was filed');
   notBefore('V-GC-33', 'ap_biometrics_date', input.ap_biometrics_date, input.ap_filing_date, 'The travel document fingerprints date cannot be before the travel document was filed');
-  notBefore('V-GC-34', 'ead_received_date', input.ead_received_date, latest(input.ead_filing_date, input.ead_approval_date), 'The work permit card cannot arrive before it was filed or approved');
-  notBefore('V-GC-34', 'ap_received_date', input.ap_received_date, latest(input.ap_filing_date, input.ap_approval_date), 'The travel document cannot arrive before it was filed or approved');
-  notBefore('V-GC-20', 'ead_expiration_date', input.ead_expiration_date, input.ead_approval_date, "The work permit card can't expire before the day it was approved");
-  notBefore('V-GC-21', 'ap_expiration_date', input.ap_expiration_date, input.ap_approval_date, "The travel document can't expire before the day it was approved");
+  notBefore('V-GC-34', 'ead_received_date', input.ead_received_date, latest(input.ead_filing_date, input.ead_approval_date), 'The work permit card cannot arrive before the filing or approval date');
+  notBefore('V-GC-34', 'ap_received_date', input.ap_received_date, latest(input.ap_filing_date, input.ap_approval_date), 'The travel document cannot arrive before the filing or approval date');
+  notBefore('V-GC-20', 'ead_expiration_date', input.ead_expiration_date, input.ead_approval_date, "The work permit card can't expire before the approval day");
+  notBefore('V-GC-21', 'ap_expiration_date', input.ap_expiration_date, input.ap_approval_date, "The travel document can't expire before the approval day");
   if (input.consular_post && !POST_SLUG.test(input.consular_post)) {
     errors.push(error('V-GC-18', 'consular_post', `The consulate must be one of the site's posts. Got: ${input.consular_post}`));
   }

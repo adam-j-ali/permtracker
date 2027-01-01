@@ -211,7 +211,7 @@ const DEADLINE_TYPES = [
   {
     id: "calendarSyncFilingWindow",
     label: "ETA 9089 filing window",
-    description: "The day the ETA 9089 is ready to file, and its filing deadline",
+    description: "The day the ETA 9089 is ready to file, and the filing deadline",
   },
   {
     id: "calendarSyncEta9089",
@@ -291,7 +291,7 @@ const HEARING_TYPES = [
   {
     id: "calendarSyncHearings",
     label: "Immigration court hearings",
-    description: "Each hearing you enter on a case, while it's ahead",
+    description: "Each hearing you enter on a case, until the day passes",
   },
 ] as const;
 
@@ -691,7 +691,7 @@ export default function CalendarSyncSection({
                   <p className="font-heading text-xl font-bold">{keepWhole(standing)}</p>{" "}
                   {waitsForDate ? (
                     <p className="mt-1 text-base text-soft">
-                      When {syncEligibleCount === 1 ? "your case" : "one of your cases"} gets a deadline, it goes on your calendar by itself.
+                      When {syncEligibleCount === 1 ? "your case" : "one of your cases"} gets a deadline, the date goes on your calendar automatically.
                     </p>
                   ) : null}{" "}
                   {connectedEmail ? (
@@ -743,7 +743,7 @@ export default function CalendarSyncSection({
                 <div>
                   <p className="font-heading text-xl font-bold">Your deadlines, on your own calendar</p>{" "}
                   <p className="mt-1 text-base text-soft">
-                    Each one goes on its day, and moves when a date on the case changes.
+                    Each one goes on the right day, and moves when a date on the case changes.
                   </p>
                 </div>
                 <Button onClick={handleConnect} disabled={isConnecting} loading={isConnecting} loadingText="Connecting...">
@@ -774,7 +774,7 @@ export default function CalendarSyncSection({
           ? group(
               "Appointments",
               APPOINTMENT_TYPES.map((t) => ({ id: t.id, label: t.label, description: detailsOpen ? t.withDetails : t.description })),
-              "Each appointment comes off once " + (detailsOpen ? "its form is decided or the card is made." : "the I-485 is decided or the card is made."),
+              "Each appointment comes off once " + (detailsOpen ? "the form is decided or the card is made." : "the I-485 is decided or the card is made."),
             )
           : null}
         {/* An immigration court case's hearings: shown while the Privacy Policy names them (HEARING_DATES_OPEN). */}

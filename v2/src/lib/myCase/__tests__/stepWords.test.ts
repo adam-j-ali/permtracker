@@ -47,8 +47,8 @@ describe("a step nothing dates", () => {
   it("says an asylee's I-485 only once asylum is granted and before it's filed", () => {
     const granted = { caseBasis: "asylum", i589FilingDate: "2023-05-01", asylumDecisionDate: "2026-06-01", asylumOfficeOutcome: "granted" };
     expect(words(granted)?.text).toMatch(/full year in the US since the grant/);
-    expect(words(granted)?.text).toMatch(/faster filed after that year\.$/);
-    expect(words({ ...granted, asylumDecisionDate: "2025-12-25" })?.text).toMatch(/by the time it decides\.$/);
+    expect(words(granted)?.text).toMatch(/a filing after that year may go faster\.$/);
+    expect(words({ ...granted, asylumDecisionDate: "2025-12-25" })?.text).toMatch(/by decision day\.$/);
     expect(words({ ...granted, asylumOfficeOutcome: undefined })?.text ?? "").not.toMatch(/can be filed/);
     expect(words({ ...granted, i485FilingDate: "2026-07-01" })).toBeNull();
     expect(words({ caseBasis: "asylum", i589FilingDate: "2023-05-01" })?.text).toMatch(/^Next is the asylum interview\./);
@@ -64,7 +64,7 @@ describe("a step nothing dates", () => {
   it("asks for the one fact missing, and stops once it's there", () => {
     // A receipt says it's filed, never when: the day is what every window counts from.
     const i485 = { greenCardPath: "adjustment", i140ApprovalDate: "2025-01-05", i485ReceiptNumber: "IOE0000000012" };
-    expect(stepAsk(i485)).toBe("Add the day your I-485 was filed to see when it's likely decided.");
+    expect(stepAsk(i485)).toBe("Add the day your I-485 was filed to see the likely decision date.");
     expect(stepAsk({ ...i485, i485FilingDate: "2026-01-05" })).toBeNull();
     expect(stepAsk({ caseBasis: "n400", n400FilingDate: "2026-10-01" })).toMatch(/field office/);
     expect(stepAsk({ caseBasis: "n400", n400FilingDate: "2026-10-01", i485FieldOffice: "ATL" })).toBeNull();

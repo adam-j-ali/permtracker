@@ -60,13 +60,13 @@ function Day<F extends string>({
 const RFI_WORDS: Record<CaseSide, Record<PwdRfiField, { label: string; hint: string }>> = {
   firm: {
     pwdRfiReceivedDate: { label: PWD_RFI_LABELS.pwdRfiReceivedDate, hint: "If DOL asked for more information" },
-    pwdRfiDueDate: { label: PWD_RFI_LABELS.pwdRfiDueDate, hint: "The day printed on DOL's notice. We'll remind you before it" },
+    pwdRfiDueDate: { label: PWD_RFI_LABELS.pwdRfiDueDate, hint: "The day printed on DOL's notice. We'll remind you before then" },
     pwdRfiSubmittedDate: { label: PWD_RFI_LABELS.pwdRfiSubmittedDate, hint: "Stops the reminders" },
   },
   own: {
-    pwdRfiReceivedDate: { label: "DOL asked", hint: "The day DOL's question came. It goes to your employer or its law firm." },
-    pwdRfiDueDate: { label: "Answer due", hint: "The day printed on DOL's notice. We'll remind you before it." },
-    pwdRfiSubmittedDate: { label: "Answered", hint: "The day the answer went to DOL. It stops the reminders." },
+    pwdRfiReceivedDate: { label: "DOL asked", hint: "The day DOL's question came. DOL writes to your employer or the law firm." },
+    pwdRfiDueDate: { label: "Answer due", hint: "The day printed on DOL's notice. We'll remind you before then." },
+    pwdRfiSubmittedDate: { label: "Answered", hint: "The day the answer went to DOL. That stops the reminders." },
   },
 };
 
@@ -96,8 +96,8 @@ export const takesPwdReview = (c: DolReviewFacts & { pwdDeterminationDate?: stri
   PWD_REVIEW_FIELDS.some((f) => c[f]) || (open && !!c.pwdDeterminationDate);
 
 const OWN_REVIEWS: Record<PwdReviewStep["key"], string> = {
-  redetermination: "First, DOL looks at the wage again. It calls this a redetermination.",
-  director: "Then the director of DOL's wage center can look at it.",
+  redetermination: "First, DOL looks at the wage again. DOL calls this a redetermination.",
+  director: "Then the director of DOL's wage center can look at the wage.",
   balca: "Last comes BALCA, DOL's board of appeals.",
 };
 
@@ -178,20 +178,20 @@ export function PwdReviewFields({ open }: { open: boolean }) {
 /** Supervised recruitment's days, in a case manager's words and in the person's own. */
 const SUPERVISED_WORDS: Record<CaseSide, Record<SupervisedField, { label: string; hint: string }>> = {
   firm: {
-    supervisedNoticeDate: { label: SUPERVISED_LABELS.supervisedNoticeDate, hint: "The date on DOL's letter requiring it, if it sent one" },
-    supervisedAdDueDate: { label: SUPERVISED_LABELS.supervisedAdDueDate, hint: "If the letter or an extension names a day. Otherwise it's 30 days from the letter" },
+    supervisedNoticeDate: { label: SUPERVISED_LABELS.supervisedNoticeDate, hint: "The date on DOL's letter requiring this, if DOL sent one" },
+    supervisedAdDueDate: { label: SUPERVISED_LABELS.supervisedAdDueDate, hint: "If the letter or an extension names a day. Otherwise the due date is 30 days from the letter" },
     supervisedAdSentDate: { label: SUPERVISED_LABELS.supervisedAdSentDate, hint: "Stops the reminders" },
     supervisedReportAskedDate: { label: SUPERVISED_LABELS.supervisedReportAskedDate, hint: "The date on DOL's request for the recruitment report" },
-    supervisedReportDueDate: { label: SUPERVISED_LABELS.supervisedReportDueDate, hint: "If the request or an extension names a day. Otherwise it's 30 days from the request" },
+    supervisedReportDueDate: { label: SUPERVISED_LABELS.supervisedReportDueDate, hint: "If the request or an extension names a day. Otherwise the due date is 30 days from the request" },
     supervisedReportSentDate: { label: SUPERVISED_LABELS.supervisedReportSentDate, hint: "Stops the reminders" },
   },
   own: {
-    supervisedNoticeDate: { label: "DOL's letter", hint: "The date on it. DOL then checks each ad before your employer runs it." },
-    supervisedAdDueDate: { label: "Draft ad due", hint: `Leave it empty for ${SUPERVISED_ANSWER_DAYS} days from the letter. Add a day only if the letter names another.` },
-    supervisedAdSentDate: { label: "Draft ad sent", hint: "The day it went to DOL. It stops the reminders." },
+    supervisedNoticeDate: { label: "DOL's letter", hint: "The date on the letter. DOL then checks each ad before your employer runs it." },
+    supervisedAdDueDate: { label: "Draft ad due", hint: `Leave this empty for ${SUPERVISED_ANSWER_DAYS} days from the letter. Add a day only if the letter names another.` },
+    supervisedAdSentDate: { label: "Draft ad sent", hint: "The day the draft ad went to DOL. That stops the reminders." },
     supervisedReportAskedDate: { label: "Report asked for", hint: "The day DOL asked your employer how the recruitment went." },
-    supervisedReportDueDate: { label: "Report due", hint: `Leave it empty for ${SUPERVISED_ANSWER_DAYS} days from the day DOL asked.` },
-    supervisedReportSentDate: { label: "Report sent", hint: "The day it went to DOL. It stops the reminders." },
+    supervisedReportDueDate: { label: "Report due", hint: `Leave this empty for ${SUPERVISED_ANSWER_DAYS} days from the day DOL asked.` },
+    supervisedReportSentDate: { label: "Report sent", hint: "The day the report went to DOL. That stops the reminders." },
   },
 };
 

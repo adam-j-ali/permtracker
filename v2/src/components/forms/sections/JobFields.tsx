@@ -13,7 +13,7 @@ type Side = FormSectionContextValue["side"];
 
 const TITLE_WORDS: Record<Side, { label: string; hint?: string; example: string }> = {
   firm: { label: "Position title", example: "Enter job position title" },
-  own: { label: "Job title", hint: "As your employer writes it on the PERM.", example: "Software engineer" },
+  own: { label: "Job title", hint: "As your employer writes the title on the PERM.", example: "Software engineer" },
 };
 
 /** The job's title: one box in the basic information of the case form and on "The job" page of a person's own case. */

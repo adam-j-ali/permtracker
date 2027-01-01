@@ -49,7 +49,7 @@ export function accountExamples(today: string): AccountExample[] {
     { key: "approved", label: "I-765, approved, card made", text: answer(3, "I-765", 150, [[148, "IAF"], [120, "FTA0"], [4, "SA"], [2, "LDA"]], { caseStatus: "Case Was Approved" }) },
     {
       key: "together",
-      label: "An I-485 with its I-140 and I-765",
+      label: "An I-485 with the I-140 and I-765",
       text: [waiting, answer(4, "I-140", 320, [[318, "IAF"]]), answer(5, "I-765", 301, [[299, "IAF"], [273, "FTA0"]])].join("\n"),
     },
   ];

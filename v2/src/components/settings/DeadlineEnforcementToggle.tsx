@@ -84,7 +84,7 @@ export default function DeadlineEnforcementToggle() {
           <SwitchNote id="deadline-enforcement-toggle" className="mt-1">
             {isEnabled
               ? "On. Cases are checked each morning and when you open the dashboard."
-              : "Off. Cases stay open, and a case whose wage determination expired says it can be closed."}
+              : "Off. Cases stay open, and a case whose wage determination expired says so, with a way to close the case."}
           </SwitchNote>
         </div>
         <Switch
@@ -100,8 +100,8 @@ export default function DeadlineEnforcementToggle() {
       <ol aria-label="How a case closes" className="grid grid-cols-1 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
         {[
           { title: "Wage determination", note: "Set by DOL, with an expiry day", fill: "bg-[var(--stage-pwd)]" },
-          { title: "It expires", note: "Before the ETA 9089 is filed", fill: "bg-data-bad" },
-          { title: isEnabled ? "The case closes" : "The case stays open", note: isEnabled ? "On its own, with a notification" : "It says it can be closed", fill: isEnabled ? "bg-[var(--stage-closed)]" : "bg-data-warn" },
+          { title: "The wage determination expires", note: "Before the ETA 9089 is filed", fill: "bg-data-bad" },
+          { title: isEnabled ? "The case closes" : "The case stays open", note: isEnabled ? "Automatically, with a notification" : "The case says you can close", fill: isEnabled ? "bg-[var(--stage-closed)]" : "bg-data-warn" },
         ].map((s) => (
           <li key={s.title} className="border-2 border-foreground bg-card">
             <span aria-hidden="true" className={`block h-2.5 border-b-2 border-foreground ${s.fill}`} />
@@ -114,12 +114,12 @@ export default function DeadlineEnforcementToggle() {
       </ol>
 
       <div id="enforcement-description" className="text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">What it does</p>
+        <p className="font-medium text-foreground">What this does</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>A case closes when its wage determination expires before the ETA 9089 is filed, unless recruitment began while it was valid</li>{" "}
-          <li><KeepWhole>{"It also closes when recruitment, the ETA 9089 or the I-140 misses its last day and the wage determination has expired too, so nothing can start again"}</KeepWhole></li>{" "}
+          <li>A case closes when the wage determination expires before the ETA 9089 is filed, unless recruitment began while the wage was valid</li>{" "}
+          <li><KeepWhole>{"A case also closes when recruitment, the ETA 9089 or the I-140 misses the last day and the wage determination has expired too, so nothing can start again"}</KeepWhole></li>{" "}
           <li>You&apos;ll see a notification when a case closes this way</li>{" "}
-          <li>You can still open a closed case, and reopen it from its page</li>
+          <li>You can still open a closed case, and reopen the case from there</li>
         </ul>
       </div>
     </SettingsCard>

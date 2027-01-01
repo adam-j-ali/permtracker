@@ -60,7 +60,7 @@ function MonthRing({ month }: { month: MonthStanding }) {
 
 /** What DOL's file can't show of recruitment (scripts/build_recruitment.py, recruitment_months). */
 const DECIDED_ONLY =
-  "DOL's file lists a case once it's decided, so this counts cases that were filed and decided. Later months are left out, because only their fastest cases are decided so far.";
+  "DOL's file lists a case once DOL decides, so this counts cases that were filed and decided. Later months are left out, because only the fastest cases are decided so far.";
 
 /**
  * The person's day on one bar with the days half of the others took, for a step whose last day somebody picks
@@ -156,7 +156,7 @@ export function StepBeside({
           ) : null}{" "}
           {c.bars && c.you ? (
             <div className="mt-5">
-              <p className="font-semibold leading-snug">{`How many days it took ${c.source === "dol" ? "everyone else" : "other people"}`}</p>{" "}
+              <p className="font-semibold leading-snug">{`How many days the step took ${c.source === "dol" ? "everyone else" : "other people"}`}</p>{" "}
               <PeerHistogramChart h={c.bars} days={c.you.days} step={null} of={c.source === "dol" ? "cases" : "people"} answered />
             </div>
           ) : null}{" "}
@@ -221,7 +221,7 @@ export function StepPosted({ c, sinceFiling, officeHref = null, className }: { c
           ) : (
             <p className="mt-2 leading-snug">
               <KeepWhole>{`USCIS times the ${c.form} office by office.`}</KeepWhole>{" "}
-              {officeHref ? <Link href={officeHref} className="link">Add your office to see its time</Link> : null}
+              {officeHref ? <Link href={officeHref} className="link">Add your office to see that office&apos;s time</Link> : null}
             </p>
           )}
         </div>{" "}

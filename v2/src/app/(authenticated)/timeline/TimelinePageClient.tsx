@@ -411,7 +411,7 @@ function CaseManagerTimeline() {
           <EmptyScreen
             picture="signpost"
             title="None of your cases are on the timeline"
-            line="Closed cases leave it, and any case can be taken off. Choose the ones to show."
+            line="Closed cases leave the timeline, and any case can be taken off. Choose the ones to show."
           >
             <Button type="button" onClick={openCaseSelector}>
               Choose cases
@@ -422,7 +422,7 @@ function CaseManagerTimeline() {
             picture="signpost"
             preview={<TimelineCollage />}
             title={shared.length > 0 ? OWN_CASE_TOO : "No cases yet"}
-            line="Add a case and its stages and dates appear here across time."
+            line="Add a case and the stages and dates appear here across time."
           >
             <Link href="/cases/new" className={buttonVariants()}>
               {shared.length > 0 ? "Add a case" : "Add your first case"}

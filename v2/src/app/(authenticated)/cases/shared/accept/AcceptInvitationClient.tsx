@@ -32,8 +32,7 @@ export function AcceptInvitationClient() {
   if (invitation.state === "own") {
     return (
       <InvitationNotice title="This is your own case" href={`/cases/${invitation.caseId}`} label="Open the case">
-        You sent this invitation, so the case is already in your account. The person you invited opens the link in the
-        email to accept it.
+        You sent this invitation, so the case is already in your account. The person you invited opens the link in the email to accept.
       </InvitationNotice>
     );
   }
@@ -56,8 +55,8 @@ export function AcceptInvitationClient() {
       <p className="text-base [overflow-wrap:anywhere]">{keepWhole(`${Who} invited you to see this case in your PERM Tracker account:`)}</p>{" "}
       <p className="font-heading text-2xl font-bold [overflow-wrap:anywhere]">{keepWhole(invitation.caseLine)}</p>{" "}
       <ul className="list-disc space-y-2 pl-5 text-base">
-        <li>You&apos;ll see its steps, its dates and where it stands. You can&apos;t change anything.</li>{" "}
-        <li>You can turn on email alerts for it.</li>{" "}
+        <li>You&apos;ll see the steps, the dates and where the case stands. You can&apos;t change anything.</li>{" "}
+        <li>You can turn on email alerts for the case.</li>{" "}
         {invitation.showsDates ? (
           <>
             <li>{SHARED_DATES_SAID}</li>{" "}
@@ -65,7 +64,7 @@ export function AcceptInvitationClient() {
         ) : null}
         <li className="[overflow-wrap:anywhere]">{whatInviterSees(Who, invitation.mayShowAccount, invitation.maySuggest)}</li>{" "}
         <li className="[overflow-wrap:anywhere]">
-          {`You or ${who} can end the link at any time, and ending it removes the case from your account.`}
+          {`You or ${who} can end the link at any time, and that removes the case from your account.`}
         </li>
       </ul>{" "}
       <InvitationAnswer

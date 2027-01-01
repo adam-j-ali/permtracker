@@ -443,7 +443,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
             label="Priority date kept from an earlier I-140"
             name="retainedPriorityDate"
             error={errors?.retainedPriorityDate}
-            hint="Only if an earlier EB-1, EB-2 or EB-3 I-140 for this person was approved. When its date is earlier, it's this case's priority date."
+            hint="Only if an earlier EB-1, EB-2 or EB-3 I-140 for this person was approved. When that one has an earlier date, the earlier date is this case's priority date."
             validationState={validationStates?.retainedPriorityDate}
           >
             <DateInput
@@ -515,7 +515,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
               label="I-907 received"
               name="i140I907ReceivedDate"
               error={errors?.i140I907ReceivedDate}
-              hint="Only if premium processing was asked for after the I-140 was filed: the day USCIS received the I-907. The premium clock counts from it instead of the receipt date."
+              hint="Only if premium processing was asked for after the I-140 was filed: the day USCIS received the I-907. The premium clock counts from that day instead of the receipt date."
               validationState={validationStates?.i140I907ReceivedDate}
               className="md:col-span-2"
             >
@@ -535,7 +535,7 @@ export function I140Section({ detailsOpen = false, kindOpen = false, ...props }:
 
           {form === "I-140" && (values.i907ReceiptNumber || (detailsOpen && (values.i140PremiumProcessing || values.i140I907ReceivedDate))) ? (
             <div className="md:col-span-2">
-              {caseFieldRenderers(section).receiptField("i907ReceiptNumber", "Only if the I-907 has a receipt notice with its own number")}
+              {caseFieldRenderers(section).receiptField("i907ReceiptNumber", "Only if the I-907 has a receipt notice with a separate number")}
             </div>
           ) : null}
 

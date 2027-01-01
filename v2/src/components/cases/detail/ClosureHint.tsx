@@ -86,7 +86,7 @@ export function ClosureHint({ caseId, reason, own = false }: { caseId: Id<"cases
     <section aria-label="This case can be closed">
       <CaveatBox title={own ? "The wage determination has ended" : "The wage determination has expired"}>
         <p>
-          {reason} {own ? "If this case is over, you can close it." : "You can close this case now, or turn on auto-close so cases like it close on their own."}
+          {reason} {own ? "If this case is over, you can close the case here." : "You can close this case now, or turn on auto-close so cases like this one close on their own."}
         </p>{" "}
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="button" variant={own ? "outline" : "default"} className="min-h-11" onClick={handleClose} disabled={busy !== null}>

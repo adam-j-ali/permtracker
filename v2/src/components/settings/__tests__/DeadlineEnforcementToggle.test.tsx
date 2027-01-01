@@ -19,7 +19,7 @@ describe("DeadlineEnforcementToggle", () => {
     profile.mockReturnValue({ autoDeadlineEnforcementEnabled: false });
     render(<DeadlineEnforcementToggle />);
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText(/Off\. Cases stay open/)).toHaveTextContent(/says it can be closed/);
+    expect(screen.getByText(/Off\. Cases stay open/)).toHaveTextContent(/says so, with a way to close the case/);
   });
 
   it("says when it checks once on: each morning and when the dashboard opens", () => {

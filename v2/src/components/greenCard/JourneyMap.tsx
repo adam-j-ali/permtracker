@@ -176,7 +176,7 @@ export function RoadStations({
                   <span className="whitespace-nowrap">{s.day}</span>
                 </span>
               ) : null}{" "}
-              <span className="sr-only">{`, ${s.state === "now" && !mine ? "where it is now" : WORD[s.state]}`}</span>
+              <span className="sr-only">{`, ${s.state === "now" && !mine ? "where the case is now" : WORD[s.state]}`}</span>
             </li>
           );
         })}

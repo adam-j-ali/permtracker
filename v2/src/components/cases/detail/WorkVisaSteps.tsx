@@ -132,7 +132,7 @@ export function WorkVisaSteps({ caseId, kind, caseData, lines, today, open, edit
       <h2 id="work-visa-holds" ref={heading} tabIndex={-1} className={`scroll-mt-4 ${CARD_TITLE}`}>
         {mine ? "Your case, step by step" : "The case, step by step"}
       </h2>{" "}
-      {editing > 0 ? <p className="mt-1 text-base">Press anything here to change it.</p> : null}{" "}
+      {editing > 0 ? <p className="mt-1 text-base">Press anything here to make a change.</p> : null}{" "}
       <ol className="mt-4">
         {lines.map((line, i) => {
           const { key } = line.step;

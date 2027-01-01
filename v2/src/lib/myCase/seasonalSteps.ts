@@ -45,7 +45,7 @@ export function seasonalSteps(c: Record<string, unknown>): SeasonalStep[] {
       name: "Petition",
       state: approved ? "done" : past ? "now" : "ahead",
       started: petition,
-      note: revoked ? `Approval revoked ${shortDate(revoked)}` : refused ? `Denied ${shortDate(refused)}` : approved ? `Approved ${shortDate(approved)}` : petition ? `Filed ${shortDate(petition)}` : past ? "Your employer files it with USCIS" : "After the certification",
+      note: revoked ? `Approval revoked ${shortDate(revoked)}` : refused ? `Denied ${shortDate(refused)}` : approved ? `Approved ${shortDate(approved)}` : petition ? `Filed ${shortDate(petition)}` : past ? "Your employer files the petition with USCIS" : "After the certification",
     },
   ];
 }

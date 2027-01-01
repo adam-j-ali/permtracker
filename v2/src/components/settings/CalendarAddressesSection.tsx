@@ -64,7 +64,7 @@ export function CalendarAddressesSection() {
       await navigator.clipboard.writeText(url);
       toast.success("Address copied");
     } catch {
-      toast.error("Couldn’t copy. Select the address and copy it.");
+      toast.error("Couldn’t copy. Select and copy the address yourself.");
     }
   };
 
@@ -74,7 +74,7 @@ export function CalendarAddressesSection() {
       description="A private address a calendar app subscribes to once, so a case's deadlines and appointments stay current in Apple Calendar, Outlook or Google Calendar."
     >
       <p className="text-sm text-muted-foreground">
-        Anyone with an address can read that case&apos;s dates, so keep it to yourself. It&apos;s shown once. Make a new
+        Anyone with an address can read that case&apos;s dates, so keep each address to yourself. You&apos;ll see the address once. Make a new
         one any time, and the old one stops working.
       </p>{" "}
       {todosOpen && profile ? (
@@ -84,7 +84,7 @@ export function CalendarAddressesSection() {
               Put my to-dos on calendar addresses
             </Label>{" "}
             <SwitchNote id="calendar-todos">
-              Each to-do&apos;s words and day go on the address. On a case that&apos;s private or has a court date, it says only &ldquo;Your to-do&rdquo;.
+              Each to-do&apos;s words and day go on the address. On a case that&apos;s private or has a court date, the entry says only &ldquo;Your to-do&rdquo;.
             </SwitchNote>
           </div>{" "}
           <Switch
@@ -100,7 +100,7 @@ export function CalendarAddressesSection() {
           Loading your cases…
         </p>
       ) : cases.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Save a case first, and its calendar address can be turned on here.</p>
+        <p className="text-sm text-muted-foreground">Save a case first, and the calendar address can be turned on here.</p>
       ) : (
         <PagedList listClassName="divide-y-2 divide-border border-y-2 border-border" items={cases} noun="cases" label="Calendar addresses" render={(c) => {
             // A tab opened before the name came from Convex still names the case by its employer.
@@ -129,7 +129,7 @@ export function CalendarAddressesSection() {
                       onClick={() => void make(c.caseId)}
                       disabled={busy !== null}
                       loading={going}
-                      loadingText="Making it…"
+                      loadingText="Making the address…"
                     >
                       {c.onSince ? "Make a new address" : "Turn on"}
                     </Button>{" "}
@@ -169,7 +169,7 @@ export function CalendarAddressesSection() {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        add it to Google Calendar
+                        add the address to Google Calendar
                       </a>
                       . <KeepWhole>{"This address won't be shown again."}</KeepWhole>
                     </p>

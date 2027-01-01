@@ -30,7 +30,7 @@ export const CEREMONY_PAGE = "https://www.uscis.gov/citizenship/learn-about-citi
 export const ASYLEE_PAGE = "https://www.uscis.gov/green-card/green-card-eligibility/green-card-for-asylees";
 
 /** The two official pages for following a card in the mail (CardMailNote links them). */
-export const CARD_TRACKING_WORDS = "USCIS mails the card. Once the USCIS account shows a USPS tracking number, USPS shows where it is.";
+export const CARD_TRACKING_WORDS = "USCIS mails the card. Once the USCIS account shows a USPS tracking number, USPS shows where the card is.";
 
 export interface StepWords {
   text: string;
@@ -51,7 +51,7 @@ function asylumWait(c: Facts, today: string): StepWords | null {
   if (!c.i589FilingDate && !c.i589ReceiptNumber) return null;
   const next = asylumClaimNext(c, today);
   if (next === "Immigration judge's decision") return say("An immigration judge decides the claim. How long that takes differs by court.", { href: "/immigration-courts", words: "How long each court takes" });
-  if (next) return say(`Next is the ${next.toLowerCase()}. ${next === "Asylum interview" ? "USCIS can now send a case to court without one, and it posts" : "USCIS posts"} no time for an I-589.`, { href: "/uscis-processing-times/i-589", words: "What the asylum offices decided and what's waiting" });
+  if (next) return say(`Next is the ${next.toLowerCase()}. ${next === "Asylum interview" ? "USCIS can now send a case to court without one, and USCIS posts" : "USCIS posts"} no time for an I-589.`, { href: "/uscis-processing-times/i-589", words: "What the asylum offices decided and what's waiting" });
   return null;
 }
 
@@ -61,8 +61,8 @@ function asyleeFiling(c: Facts, today: string): StepWords | null {
   if (c.caseBasis !== "asylum" || asylumStanding(c) !== "granted" || c.i485FilingDate || c.i485ReceiptNumber || c.i485DenialDate) return null;
   const granted = claimDecidedOn(c);
   const inYear = granted && today < `${Number(granted.slice(0, 4)) + 1}${granted.slice(4)}`;
-  const year = "USCIS needs a full year in the US since the grant by the time it decides";
-  return say(`The I-485 can be filed now. ${year}${inYear ? ", and says it may go faster filed after that year" : ""}.`, { href: ASYLEE_PAGE, words: "USCIS on green cards for asylees" });
+  const year = "USCIS needs a full year in the US since the grant by decision day";
+  return say(`The I-485 can be filed now. ${year}${inYear ? ", and says a filing after that year may go faster" : ""}.`, { href: ASYLEE_PAGE, words: "USCIS on green cards for asylees" });
 }
 
 /** An immigrant visa case by how far it is, for the days no estimate covers (the consulate's month and NVC's weeks go first). */
@@ -78,7 +78,7 @@ function consular(c: Facts, today: string, day: (iso: string) => string): StepWo
   if (c.nvcReceivedDate || c.nvcCaseNumber || c.nvcWelcomeLetterDate || c.nvcFeesPaidDate) {
     return say(`Next at the National Visa Center: ${c.nvcFeesPaidDate ? "" : "the fees, "}the DS-260 and the documents.`);
   }
-  return say(c.nvcSentDate ? "The National Visa Center has the petition. Its welcome letter comes once it makes the case." : "The approved petition goes to the National Visa Center. The day USCIS sends it dates the next step.");
+  return say(c.nvcSentDate ? "The National Visa Center has the petition. The welcome letter comes once NVC makes the case." : "The approved petition goes to the National Visa Center. The day USCIS sends the petition dates the next step.");
 }
 
 function k1Interview(c: Facts, today: string, day: (iso: string) => string): StepWords {
@@ -101,11 +101,11 @@ function k1Filing(c: Facts): StepWords | null {
 
 const WORDS: Partial<Record<CaseRoadStepId, Rule>> = {
   // A special immigrant's I-360: USCIS posts a time for each kind, said here until the case holds its kind and is filed.
-  i140: (c) => (c.ebCategory === "EB-4" && !c.i140ApprovalDate && !c.i140DenialDate && !(petitionKindOf(c) && c.i140FilingDate) ? say("USCIS posts its I-360 time by the kind of special immigrant, such as a religious worker.", { href: "/uscis-processing-times/i-360", words: "USCIS's posted I-360 times" }) : null),
+  i140: (c) => (c.ebCategory === "EB-4" && !c.i140ApprovalDate && !c.i140DenialDate && !(petitionKindOf(c) && c.i140FilingDate) ? say("USCIS posts I-360 times by the kind of special immigrant, such as a religious worker.", { href: "/uscis-processing-times/i-360", words: "USCIS's posted I-360 times" }) : null),
   asylum: asylumWait,
   consular,
   n400Oath: () => say("Watch for Form N-445, the notice with the day, time and place of the oath ceremony. Citizenship starts with the oath.", CEREMONIES),
-  k1Nvc: () => say("The National Visa Center gives the case a number, then sends it to the consulate where the fiancé(e) lives.", K1_STEPS),
+  k1Nvc: () => say("The National Visa Center gives the case a number, then sends the case to the consulate where the fiancé(e) lives.", K1_STEPS),
   k1Visa: k1Interview,
   k1Entry: () => say("Next is the trip to the US. The wedding has to be within 90 days, counting the day of entry as the first.", K1_STEPS),
   // The child's wedding step is the parent's, so a K-2 has none to have passed.
@@ -163,18 +163,18 @@ export function stepAsk(c: Facts): string | null {
   if ((step === "n400Biometrics" || step === "n400Interview") && !c.i485FieldOffice) return "Add your field office to see USCIS's posted time for your N-400.";
   // USCIS posts each EB-1 and EB-3 kind, and each investor petition, on a row of its own (petitionPostedRow).
   if (step === "i140" && !petitionPostedRow(c)) {
-    if (!c.ebCategory && c.i140Category === "EB-1") return "Add which EB-1 it is (A, B or C) to see USCIS's posted time.";
-    if (!c.ebCategory && c.i140Category === "EB-3") return "Add which EB-3 it is (professional, skilled or other worker) to see USCIS's posted time.";
+    if (!c.ebCategory && c.i140Category === "EB-1") return "Add which EB-1 this is (A, B or C) to see USCIS's posted time.";
+    if (!c.ebCategory && c.i140Category === "EB-3") return "Add which EB-3 this is (professional, skilled or other worker) to see USCIS's posted time.";
     if (c.ebCategory === "EB-5" && !c.i140ReceiptNumber) return "Add the petition's receipt number to see USCIS's posted time: the I-526 and the I-526E each have their own.";
   }
   // Filed, as its receipt number says, but not the day: every window counts from it.
   for (const f of ["i140", "i130", "i485"] as const) {
-    if (step === f && c[`${f}ReceiptNumber`] && !c[`${f}FilingDate`]) return `Add the day your ${f.replace("i", "I-")} was filed to see when it's likely decided.`;
+    if (step === f && c[`${f}ReceiptNumber`] && !c[`${f}FilingDate`]) return `Add the day your ${f.replace("i", "I-")} was filed to see the likely decision date.`;
   }
-  if (step === "pwd" && !c.pwdFilingDate && !c.pwdCaseNumber) return "Once the employer's wage request is with DOL, add its case number to see when DOL should decide it.";
+  if (step === "pwd" && !c.pwdFilingDate && !c.pwdCaseNumber) return "Once the employer's wage request is with DOL, add the case number to see when DOL should decide.";
   if (step === "asylum" && !c.i589FilingDate) return "Add the day your I-589 was filed to see when you can ask for a work permit.";
   if (step === "i485" && !c.greenCardPath && !c.i485FilingDate && !c.i485ReceiptNumber) return "Say where you'll finish, with an I-485 in the US or a visa at a consulate, to see what's next.";
   if (step === "i130" && c.i130FilingDate) return null;
   const form = step === "otherFiled" ? otherCaseForm(c) : FIRST_FORM[step];
-  return form ? `Once the ${form} is filed, add its receipt number and we'll email you when USCIS moves it.` : null;
+  return form ? `Once the ${form} is filed, add the receipt number and we'll email you when USCIS changes the status.` : null;
 }

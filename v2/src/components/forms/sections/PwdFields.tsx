@@ -45,7 +45,7 @@ const WORDS = {
     determined: "Determined",
     expires: "Valid until",
     number: "Wage request number",
-    numberHint: "It starts with P. Your employer or its law firm has it.",
+    numberHint: "The number starts with P. Ask your employer or the law firm.",
     wage: "DOL's prevailing wage",
     wageHint: "What DOL says the job has to pay, in dollars a year.",
     offered: "The wage you're offered",
@@ -60,7 +60,7 @@ const WORDS = {
 function validityWarning(values: CaseFormData): string | undefined {
   if (!values.pwdExpirationDate) return undefined;
   const { ruleGives, over } = pwdExpirationDoubt(values.pwdDeterminationDate, values.pwdExpirationDate, easternDay());
-  if (ruleGives) return `By DOL's rule it's ${shortDate(ruleGives)}. Keep another day only if DOL's letter says it.`;
+  if (ruleGives) return `By DOL's rule the last day is ${shortDate(ruleGives)}. Keep another day only if DOL's letter says so.`;
   return over && !eta9089Filed(values as FiledInput) ? "That day has gone by." : undefined;
 }
 
@@ -70,7 +70,7 @@ export function PwdDays() {
   const words = WORDS[side];
   return (
     <>
-      <SectionDateField field="pwdFilingDate" label={words.filed} fallbackHint="Date PWD application was filed" ownHint="The day your employer sent it to DOL." />
+      <SectionDateField field="pwdFilingDate" label={words.filed} fallbackHint="Date PWD application was filed" ownHint="The day your employer sent the request to DOL." />
       <SectionDateField
         field="pwdDeterminationDate"
         label={words.determined}
@@ -81,7 +81,7 @@ export function PwdDays() {
         field="pwdExpirationDate"
         label={words.expires}
         hint="Fills in from the determination date"
-        ownHint="The last day this wage is valid, worked out from the day DOL set it."
+        ownHint="The last day this wage is valid, worked out from the day DOL set the wage."
         warning={side === "own" ? validityWarning(formData) : undefined}
         workedOut={side === "firm"}
       />

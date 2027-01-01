@@ -39,7 +39,7 @@ describe("DolStepNow", () => {
     expect(text).toContain("2,632 cases were at this step on December 22, 2026.");
     expect(text).toContain("Of 100 requests we've seen decided, 60% ended in certification, 10 went back for review or on hold, and 30 were refused.");
     expect(text).toContain("Of the 80 our check saw arrive and followed for at least 90 days, 30 had left by then.");
-    expect(text).toContain("Of 91 cases we've seen leave it, the most common next status was Denied, BALCA dismissed (66%).");
+    expect(text).toContain("Of 91 cases we've seen leave this status, the most common next one was Denied, BALCA dismissed (66%).");
     expect(text).not.toContain("This case has waited");
   });
 

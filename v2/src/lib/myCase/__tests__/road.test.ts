@@ -25,7 +25,7 @@ describe("a person's own case as their road", () => {
 
   it("asks the step the person is on for its number, then its filing day", () => {
     const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-01-21" };
-    expect(myCaseRoad(base).ask).toMatchObject({ field: "caseNumber", question: "If your PERM is filed, what's its case number?" });
+    expect(myCaseRoad(base).ask).toMatchObject({ field: "caseNumber", question: "If your PERM is filed, what's the case number?" });
     expect(myCaseRoad({ ...base, caseNumber: "G-100-26059-671463" }).ask).toMatchObject({
       field: "eta9089FilingDate",
       question: "When was your PERM filed?",

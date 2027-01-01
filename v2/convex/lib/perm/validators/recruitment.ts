@@ -250,7 +250,7 @@ export function validateRecruitment(
       severity: 'error',
       field: 'notice_of_filing_end_date',
       message:
-        'The last day of the notice is required once it has a first day',
+        'The last day of the notice is required once the first day is in',
     });
   }
 
@@ -261,7 +261,7 @@ export function validateRecruitment(
       severity: 'error',
       field: 'notice_of_filing_start_date',
       message:
-        'The first day of the notice is required once it has a last day',
+        'The first day of the notice is required once the last day is in',
     });
   }
 

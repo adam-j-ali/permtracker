@@ -90,8 +90,8 @@ export function NumbersSection({ waiting }: { /** The account is someone's own c
             {search
               ? "No number, person or employer matches that."
               : waiting
-                ? "Nothing here yet. Add your case number or the receipt number on a USCIS notice, and it shows here with where it stands."
-                : "Nothing here yet. A case number or receipt saved on a case shows here with where it stands."}
+                ? "Nothing here yet. Add your case number or the receipt number on a USCIS notice, and the number shows here with the latest status."
+                : "Nothing here yet. A case number or receipt saved on a case shows here with the latest status."}
           </p>
         ) : (
           groups.map((g) => (
@@ -123,7 +123,7 @@ export function NumbersSection({ waiting }: { /** The account is someone's own c
       <CaseCapNotice truncated={list.truncated} />{" "}
       {browser.place === "home-screen" ? (
         <p className="text-base">
-          To be notified on this iPhone or iPad, add PERM Tracker to its home screen first.{" "}
+          To be notified on this iPhone or iPad, add PERM Tracker to the home screen first.{" "}
           <Link href="/app#iphone" className="link inline-flex min-h-11 items-center font-semibold">
             Each step, with pictures
           </Link>
@@ -146,13 +146,13 @@ function SettingsNumberRow({ row, list, read, browser, onRemoved }: { row: Accou
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         {row.caseId ? (
           <Link href={`/cases/${row.caseId}`} className="link inline-flex min-h-11 items-center text-base font-semibold">
-            Open its case
+            Open the case
             <span className="sr-only" data-private>{`: ${row.form} ${row.number}`}</span>
           </Link>
         ) : null}{" "}
         {record ? (
           <Link href={record} className="link inline-flex min-h-11 items-center text-base font-semibold">
-            Look it up
+            Look up this number
             <span className="sr-only" data-private>{`: ${row.form} ${row.number}`}</span>
           </Link>
         ) : null}{" "}
@@ -167,7 +167,7 @@ function Standing({ row, read }: { row: AccountNumberRow; read: NumberStatusesPa
     return row.visa ? (
       <VisaStatusChip status={row.visa.status} changedOn={row.visa.changedOn} checkedOn={row.visa.checkedOn} today={readerToday()} className="text-sm" />
     ) : (
-      <span className="text-base">State shows its status only to you. Look on State&rsquo;s page, then save what it says on the case</span>
+      <span className="text-base">State shows this status only to you. Look on State&rsquo;s page, then save the status on the case</span>
     );
   }
   const { status, grp, since, unread } = numberPlace(row, read);

@@ -616,7 +616,7 @@ describe("CalendarSyncSection", () => {
       renderWithProviders(<CalendarSyncSection profile={enabledProfile} />);
 
       expect(screen.getByText("No date ahead yet")).toBeInTheDocument();
-      expect(screen.getByText(/When your case gets a deadline, it goes on your calendar by itself/)).toBeInTheDocument();
+      expect(screen.getByText(/When your case gets a deadline, the date goes on your calendar automatically/)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Sync all/i })).not.toBeInTheDocument();
     });
 

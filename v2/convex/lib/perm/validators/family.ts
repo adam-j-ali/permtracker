@@ -43,9 +43,9 @@ export function validateFamily(input: FamilyValidationInput): ValidationResult {
     const b = day(input.i130_filing_date);
     if (a && b && a < b) errors.push(error(ruleId, field, message));
   };
-  notBefore('V-FAM-01', 'i130_approval_date', input.i130_approval_date, 'I-130 approval date cannot be before its filing date');
-  notBefore('V-FAM-02', 'i130_receipt_date', input.i130_receipt_date, 'I-130 receipt date cannot be before its filing date');
-  notBefore('V-FAM-03', 'i130_denial_date', input.i130_denial_date, 'I-130 denial date cannot be before its filing date');
+  notBefore('V-FAM-01', 'i130_approval_date', input.i130_approval_date, 'I-130 approval date cannot be before the filing date');
+  notBefore('V-FAM-02', 'i130_receipt_date', input.i130_receipt_date, 'I-130 receipt date cannot be before the filing date');
+  notBefore('V-FAM-03', 'i130_denial_date', input.i130_denial_date, 'I-130 denial date cannot be before the filing date');
 
   if (caseBasisOf({ caseBasis: input.case_basis }) === 'family') {
     const stray = held(input, EMPLOYMENT_ONLY_FIELDS);

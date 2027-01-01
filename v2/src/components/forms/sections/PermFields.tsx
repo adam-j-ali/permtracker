@@ -23,17 +23,17 @@ const DAYS: Record<PermDayField, { firm: string; fallbackHint?: string; ownHint:
   eta9089FilingDate: {
     firm: "Filing date",
     fallbackHint: "Date ETA 9089 was filed (30+ days after the last step, within 180 days of the first)",
-    ownHint: "The day your employer sent it to DOL.",
+    ownHint: "The day your employer sent the PERM to DOL.",
   },
-  eta9089CertificationDate: { firm: "Certification date", fallbackHint: "Date ETA 9089 was certified by DOL", ownHint: "The day DOL approved it." },
-  eta9089AuditDate: { firm: "Audit letter date", fallbackHint: "The date on DOL's audit letter, if it sent one", ownHint: "The date on DOL's letter. It goes to your employer or its law firm." },
-  eta9089AuditDueDate: { firm: AUDIT_ANSWER_LABELS.eta9089AuditDueDate, ownHint: `Leave it empty for ${AUDIT_ANSWER_DAYS} days from the letter.` },
-  eta9089AuditResponseDate: { firm: AUDIT_ANSWER_LABELS.eta9089AuditResponseDate, ownHint: "The day the answer went to DOL. It stops the reminders." },
+  eta9089CertificationDate: { firm: "Certification date", fallbackHint: "Date ETA 9089 was certified by DOL", ownHint: "The day DOL approved the PERM." },
+  eta9089AuditDate: { firm: "Audit letter date", fallbackHint: "The date on DOL's audit letter, if DOL sent one", ownHint: "The date on DOL's letter. DOL writes to your employer or the law firm." },
+  eta9089AuditDueDate: { firm: AUDIT_ANSWER_LABELS.eta9089AuditDueDate, ownHint: `Leave this empty for ${AUDIT_ANSWER_DAYS} days from the letter.` },
+  eta9089AuditResponseDate: { firm: AUDIT_ANSWER_LABELS.eta9089AuditResponseDate, ownHint: "The day the answer went to DOL. That stops the reminders." },
   eta9089DenialDate: { firm: "Denial date", ownHint: "The date on DOL's letter." },
-  eta9089ReconsiderationDate: { firm: "Reconsideration requested", ownHint: "The day your employer asked. DOL calls it reconsideration." },
+  eta9089ReconsiderationDate: { firm: "Reconsideration requested", ownHint: "The day your employer asked. DOL calls this reconsideration." },
   eta9089ReconsiderationDeniedDate: { firm: "Reconsideration denied", ownHint: "The date on DOL's second letter." },
   eta9089BalcaRequestDate: { firm: "BALCA review requested", ownHint: "BALCA is DOL's board of appeals." },
-  eta9089BalcaDecisionDate: { firm: LATER_DECISION_LABELS.eta9089BalcaDecisionDate, fallbackHint: "The date on BALCA's decision", ownHint: "The date on its decision." },
+  eta9089BalcaDecisionDate: { firm: LATER_DECISION_LABELS.eta9089BalcaDecisionDate, fallbackHint: "The date on BALCA's decision", ownHint: "The date on DOL's decision." },
 };
 
 export function PermDay({ field, warning }: { field: PermDayField; warning?: string }) {
@@ -48,7 +48,7 @@ export function PermDay({ field, warning }: { field: PermDayField; warning?: str
       warning={warning}
       ownHint={
         field === "eta9089AuditDueDate" && letter
-          ? `Leave it empty for ${shortDate(auditLetterDue(letter))}, ${AUDIT_ANSWER_DAYS} days from the letter. Add a day only if the letter or an extension names another.`
+          ? `Leave this empty for ${shortDate(auditLetterDue(letter))}, ${AUDIT_ANSWER_DAYS} days from the letter. Add a day only if the letter or an extension names another.`
           : ownHint
       }
     />

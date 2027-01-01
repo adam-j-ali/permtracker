@@ -120,7 +120,7 @@ export function RecruitmentProof({
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-base font-semibold">{s.datesAreProof ? "Its dates are its proof." : "No proof attached."}</p>
+                  <p className="text-base font-semibold">{s.datesAreProof ? "The dates are the proof." : "No proof attached."}</p>
                 )}
                 <div className="flex flex-wrap items-end gap-2">
                   <input

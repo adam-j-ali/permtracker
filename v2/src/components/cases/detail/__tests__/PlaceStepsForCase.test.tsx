@@ -23,7 +23,7 @@ describe("people's times at a case's own place", () => {
     expect(asked()).toContain("/api/place-steps?place=office%3ASFR&basis=employment");
     for (const url of asked()) expect(url).not.toMatch(/2026|IOE|Person/);
     const line = screen.getByText(/202 days for half of people/);
-    expect(line).toHaveTextContent("I-485 filed to green card: 202 days for half of people, and 9 in 10 took 350 days or less. 47 people reported it in the last 6 months.");
+    expect(line).toHaveTextContent("I-485 filed to green card: 202 days for half of people, and 9 in 10 took 350 days or less. 47 people reported this step in the last 6 months.");
     expect(line.closest("details")).not.toHaveAttribute("open");
   });
 
@@ -61,7 +61,7 @@ describe("people's times at a case's own place", () => {
   });
 
   it("says a thin step's count, an empty place and a failed read apart", () => {
-    expect(placeLine([{ ...at, n: 1, median: null, p90: null, windowDays: null }], "i485-gc")).toContain("only 1 person reported it there, too few to time");
+    expect(placeLine([{ ...at, n: 1, median: null, p90: null, windowDays: null }], "i485-gc")).toContain("only 1 person reported this step there, too few to time");
     expect(placeLine([], "i485-gc")).toBe("Nobody has reported a case there yet.");
     usePublicQuery.mockReturnValue({ data: undefined, failed: true });
     render(<PlaceStepsForCase caseData={CASE} />);

@@ -439,7 +439,7 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
 
   "Wait for the card": {
     type: "editable",
-    fields: [{ name: "cardReceivedDate", label: "Card received", type: "date", placeholder: "Enter when it arrives" }],
+    fields: [{ name: "cardReceivedDate", label: "Card received", type: "date", placeholder: "Enter when the decision arrives" }],
   },
 
   "Case complete": {

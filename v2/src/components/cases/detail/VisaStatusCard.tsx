@@ -23,10 +23,10 @@ import { visaStatus, type VisaKind, type VisaStatusKey } from "@convex/lib/visaS
 
 /** The case's own date a status speaks to, asked for in words while the case doesn't have it. */
 const DATE_TO_ADD: Partial<Record<VisaStatusKey, { field: string; text: string }>> = {
-  ready: { field: "consularInterviewDate", text: "Once you have an interview day, add it to this case's dates." },
+  ready: { field: "consularInterviewDate", text: "Once you have an interview day, add the day to this case's dates." },
   "administrative-processing": { field: "consularAdminProcessingDate", text: "Add the day of the 221(g) to this case's dates, and you'll see how long others waited." },
-  refused: { field: "consularAdminProcessingDate", text: "If it's a 221(g), add its day to this case's dates, and you'll see how long others waited." },
-  issued: { field: "visaIssuedDate", text: "Add the day it was issued to this case's dates, and the next step opens." },
+  refused: { field: "consularAdminProcessingDate", text: "For a 221(g), add the refusal day to this case's dates, and you'll see how long others waited." },
+  issued: { field: "visaIssuedDate", text: "Add the day the visa was issued to this case's dates, and the next step opens." },
 };
 
 const ago = (n: number) => (n <= 0 ? "Today" : n === 1 ? "Yesterday" : `${formatInt(n)} days ago`);
@@ -95,7 +95,7 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
           <VisaStatusHeading status={now} />
           <dl className="grid grid-cols-1 border-b-2 border-foreground @xs:grid-cols-2 [&>*]:min-w-0">
             <div className="px-4 py-3 sm:px-5">
-              <dt className="text-sm text-muted-foreground">You first saw it</dt>{" "}
+              <dt className="text-sm text-muted-foreground">You first saw this status</dt>{" "}
               <dd className="font-heading text-xl font-bold tabular-nums">{ago(still)}</dd>{" "}
               <dd className="text-sm">{longDate(row.changedOn)}</dd>
             </div>{" "}
@@ -106,7 +106,7 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
             </div>{" "}
             {row.statedOn ? (
               <div className="border-t border-border px-4 py-3 text-sm @xs:col-span-2 sm:px-5">
-                <dt className="inline text-muted-foreground">State last updated it</dt> <dd className="inline font-semibold">{longDate(row.statedOn)}</dd>
+                <dt className="inline text-muted-foreground">State last updated the status</dt> <dd className="inline font-semibold">{longDate(row.statedOn)}</dd>
               </div>
             ) : null}
           </dl>
@@ -120,7 +120,7 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
             <VisaStatusMeaning status={now} kind={row.kind} /> {asks ? <p>{keepWhole(asks)}</p> : null}{" "}
             <div className="flex flex-wrap gap-3">
               <Button type="button" className="min-h-11" disabled={busy} onClick={() => setPicking(true)}>
-                It changed
+                The status changed
               </Button>{" "}
               {lookedAgo > 0 && !visaStatus(now)?.final ? (
                 <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void keep(now)}>
@@ -134,7 +134,7 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
             <p>
               {row
                 ? "Pick what State's page shows now."
-                : keepWhole("Look at State's page, then pick what it shows. This case saves it, says what it means and what to do, and keeps every change.")}
+                : keepWhole("Look at State's page, then pick the status shown there. This case saves the status, says what the words mean and what to do, and keeps every change.")}
             </p>{" "}
             <a href={STATE_STATUS_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
               Look at State&apos;s page <ArrowSquareOutIcon weight="bold" aria-hidden="true" className="size-4" />
@@ -159,7 +159,7 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
         {row && !picking ? (
           removing ? (
             <p className="flex flex-wrap items-center gap-3">
-              Delete this status and its history?{" "}
+              Delete this status and the history?{" "}
               <Button
                 type="button"
                 variant="destructive"

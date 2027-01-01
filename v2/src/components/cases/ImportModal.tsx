@@ -169,7 +169,7 @@ export function ImportModal({
     } catch (error) {
       console.error("[ImportModal] Failed to parse file:", error);
       captureError(error, { operation: "parseImportFile" });
-      toast.error("Couldn’t read that file. Save it again as Excel, CSV or JSON and try once more.");
+      toast.error("Couldn’t read that file. Save the file again as Excel, CSV or JSON and try once more.");
       setParseResult(null);
     } finally {
       setIsParsing(false);
@@ -488,8 +488,7 @@ export function ImportModal({
                           This file is in an older format
                         </p>{" "}
                         <p className="text-sm text-data-warn-ink mt-1">
-                          It came from an older version of the app. We’ll rename its fields for
-                          you.
+                          This file came from an older version of the app. We’ll rename the fields for you.
                         </p>
                       </div>
                     </div>
@@ -788,7 +787,7 @@ export function ImportModal({
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-muted-foreground">Set from its dates</span>
+                                      <span className="text-muted-foreground">Set from the dates</span>
                                     )}
                                   {" "}</td>
                                   <td className="px-3 py-3 text-sm">
@@ -922,7 +921,7 @@ export function ImportModal({
                             disabled={isSavingEdit}
                             className={`w-full disabled:cursor-not-allowed disabled:text-muted-foreground ${FIELD_BOX}`}
                           >
-                            <option value="">Set from its dates</option>
+                            <option value="">Set from the dates</option>
                             {CASE_STATUS_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}

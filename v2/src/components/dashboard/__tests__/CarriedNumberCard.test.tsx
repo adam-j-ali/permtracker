@@ -41,13 +41,13 @@ describe("the dashboard's card for a number brought from a lookup", () => {
 
   it("offers Add to my road with the number from the address, and adds it with one press", async () => {
     window.history.replaceState(null, "", "/dashboard?road=G-100-26059-671463");
-    add.mockResolvedValueOnce({ ok: true, message: "Added your PERM case to your road. We'll email you when DOL decides it." });
+    add.mockResolvedValueOnce({ ok: true, message: "Added your PERM case to your road. We'll email you when DOL decides." });
     render(<CarriedNumberCard />);
     expect(screen.getByRole("heading", { name: "The PERM case you looked up" })).toBeInTheDocument();
     expect(screen.getByLabelText("Case or receipt number")).toHaveValue("G-100-26059-671463");
     fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
     await waitFor(() => expect(add).toHaveBeenCalledWith({ number: "G-100-26059-671463" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Added your PERM case to your road. We'll email you when DOL decides it."));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Added your PERM case to your road. We'll email you when DOL decides."));
     // Once it's on the road, the number is dropped from the address and the card goes.
     expect(window.location.search).toBe("");
     expect(screen.queryByRole("heading", { name: /you looked up/ })).toBeNull();

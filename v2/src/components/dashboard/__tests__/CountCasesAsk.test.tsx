@@ -47,7 +47,7 @@ describe("CountCasesAsk", () => {
     render(<CountCasesAsk />);
     expect(screen.getByRole("heading", { name: "Count your cases in the wait times?" })).toBeInTheDocument();
     expect(
-      screen.getByText(/Your steps, dates, country and office make our wait times more accurate for people like you\. Never a name, employer or case number\. You can switch it off in Settings\./),
+      screen.getByText(/Your steps, dates, country and office make our wait times more accurate for people like you\. Never a name, employer or case number\. You can switch this off in Settings\./),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "What counts" })).toHaveAttribute("href", "/privacy#counted-cases");
   });

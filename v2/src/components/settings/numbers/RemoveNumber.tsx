@@ -54,7 +54,7 @@ export function RemoveNumber({ row, browser, onRemoved }: { row: AccountNumberRo
   };
   return (
     <div role="group" aria-label={`Remove ${label}?`} className="w-full space-y-3 bg-tint p-4">
-      <p className="text-base">{row.caseId ? "Take this number off its case and stop its alerts? The case and its dates stay." : "Stop this number's alerts and take the number off your list?"}</p>{" "}
+      <p className="text-base">{row.caseId ? "Take this number off the case and stop the alerts? The case and the dates stay." : "Stop this number's alerts and take the number off your list?"}</p>{" "}
       <div className="flex flex-wrap gap-3">
         <Button variant="destructive" size="sm" className="min-h-11" loading={busy} onClick={press}>
           Remove the number
@@ -70,7 +70,7 @@ export function RemoveNumber({ row, browser, onRemoved }: { row: AccountNumberRo
             setAsking(false);
           }}
         >
-          Keep it
+          Keep
         </Button>
       </div>
     </div>

@@ -145,7 +145,7 @@ describe("the green card home on the dashboard", () => {
     const numbers = within(screen.getByRole("region", { name: "Your numbers" }));
     expect(numbers.getByRole("button", { name: `Email me changes to the I-140, worker petition receipt ${EXAMPLE_ONLINE_RECEIPT}` })).toBeInTheDocument();
     expect(numbers.getAllByRole("button")).toHaveLength(1);
-    expect(numbers.getByText("LIN3500000001", { selector: "summary *" }).closest("li")).toHaveTextContent("You get an email when it changes.");
+    expect(numbers.getByText("LIN3500000001", { selector: "summary *" }).closest("li")).toHaveTextContent("You get an email when the status changes.");
   });
 
   it("names the section and the first part of the address of a link followed, never the case or receipt", () => {
@@ -153,7 +153,7 @@ describe("the green card home on the dashboard", () => {
     answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
     answers.set("emailPrefs.mine", null);
     render(<YourGreenCardHome />);
-    fireEvent.click(within(screen.getByRole("region", { name: "Your numbers" })).getByRole("link", { name: /^Open its case/ }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Your numbers" })).getByRole("link", { name: /^Open the case/ }));
     expect(capture).toHaveBeenCalledWith("green_card_link_followed", { section: "your-numbers", to: "cases" });
   });
 });

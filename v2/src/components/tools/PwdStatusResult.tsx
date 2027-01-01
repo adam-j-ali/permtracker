@@ -151,7 +151,7 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
             ? [{ label: "Worksite", value: [city, d.worksiteState].filter(Boolean).join(", ") }]
             : []),
           ...(industry ? [{ label: "Industry", value: `${industry.title} (NAICS ${industry.code})` }] : []),
-          ...(detail?.acwia ? [{ label: "Priced as", value: "A university or research employer (ACWIA), on its own survey" }] : []),
+          ...(detail?.acwia ? [{ label: "Priced as", value: "A university or research employer (ACWIA), on a separate survey" }] : []),
           ...(d.attorneyName
             ? [
                 {
@@ -299,7 +299,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           <b className="font-semibold" translate="no">
             {prettyStatus(disclosed.status)}
           </b>
-          . Its live case system didn&apos;t return the number, so the record below is from the quarterly file.
+          . DOL&apos;s live case system didn&apos;t return the number, so the record below is from the quarterly file.
         </AnswerPanel>
         <Determination d={disclosed} perms={perms} citing={citing} detail={detail} />
         {likelyPermsSection}
@@ -355,12 +355,12 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             </div>
           }
         >
-          DOL&apos;s case system holds nothing under this number. It may be a typo, a filing from the last day, or a
+          DOL&apos;s case system holds nothing under this number. The number may be a typo, a filing from the last day, or a
           number from before DOL&apos;s current system. Check it on{" "}
           <a target="_blank" href="https://flag.dol.gov/case-status-search" className="link" rel="noopener">
             DOL&apos;s own case status page
           </a>
-          , or find it by employer on the{" "}
+          , or find the request by employer on the{" "}
           <IntentLink href="/pwd-cases" className="link">
             wage request search
           </IntentLink>
@@ -471,7 +471,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         {/* "In process" under a date says itself; any other word keeps what it means. */}
         {pending && !notPerm && (dated || fallbackMonth) && upper.trim() === "IN PROCESS" ? "" : statusSummary}
         {pending && !notPerm && line
-          ? ` DOL is deciding requests filed ${longDate(line.day)}, by our check of its records.`
+          ? ` DOL is deciding requests filed ${longDate(line.day)}, by our check of DOL's records.`
           : pending && !notPerm && oews
             ? ` DOL is working requests received in ${formatMonth(oews)} where the wage comes from the OEWS survey.`
             : ""}{" "}
@@ -494,9 +494,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         <p className="mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {h1bJob
             ? `This request is for ${/^(?:H-?1B|E-?3)/i.test(row.visaType ?? "") ? `an ${row.visaType}` : "an H-1B, H-1B1 or E-3"} job, which DOL works apart from PERM's.`
-            : `DOL tags this request as ${row.visaType}, which it works apart from PERM's.`}
+            : `DOL tags this request as ${row.visaType}, which DOL works apart from PERM's.`}
           {h1bMonth?.month
-            ? ` By DOL's own table${h1bMonth.asOf ? ` of ${formatAsOf(h1bMonth.asOf) ?? h1bMonth.asOf}` : ""}, it's on requests filed in ${formatMonth(h1bMonth.month)} where the wage comes from its OEWS survey.`
+            ? ` By DOL's own table${h1bMonth.asOf ? ` of ${formatAsOf(h1bMonth.asOf) ?? h1bMonth.asOf}` : ""}, DOL is on requests filed in ${formatMonth(h1bMonth.month)} where the wage comes from DOL's OEWS survey.`
             : ""}
         </p>
       ) : null}
@@ -506,7 +506,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
       {likelyPermsSection}
 
       {pending && !notPerm ? (
-        <PageSection id="wage-queue" title="Where it sits in DOL's wage queue">
+        <PageSection id="wage-queue" title="Where this request sits in DOL's wage queue">
           {line ? (
             <p className="max-w-2xl text-base leading-relaxed text-soft">
               By our check of DOL&apos;s case status on {longDate(line.asOf)}, DOL is deciding requests filed{" "}
@@ -568,11 +568,11 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
               <p>
                 {dated.rangeFrom === "measured"
                   ? "Going by how far recent determinations landed from their dates, between "
-                  : "If DOL keeps to its fastest or slowest recent week, between "}
+                  : "At DOL's fastest and slowest recent weeks, between "}
                 <b className="font-semibold text-foreground">{formatDay(dated.earliest)}</b> and{" "}
                 <b className="font-semibold text-foreground">{formatDay(dated.latest)}</b>.{" "}
                 {formatInt(dated.requestsAhead)} PERM wage requests filed before this one are still in process, and DOL
-                has been finishing about {formatInt(Math.round(dated.pace))} on each day it works (weekdays
+                has been finishing about {formatInt(Math.round(dated.pace))} on each working day (weekdays
                 that aren&apos;t federal holidays or days off by executive order).
                 {dayData?.tested
                   ? ` Tested on ${formatInt(dayData.tested.decided)} requests DOL has since decided, the date was ${
@@ -584,7 +584,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
               </p>
             ) : null}{" "}
             <p>
-              An estimate only. It assumes DOL keeps clearing requests at its recent rate. The{" "}
+              An estimate only, assuming DOL keeps clearing requests at the recent rate. The{" "}
               <IntentLink href="/tools/pwd-calculator" className="link">
                 PWD queue calculator
               </IntentLink>{" "}
@@ -594,7 +594,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         </PageSection>
       ) : null}
 
-      <PageSection title="The record" lede="As DOL shows it.">
+      <PageSection title="The record" lede="As DOL shows the request.">
         <RecordList
           rows={[
             {
@@ -641,8 +641,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
 
       {row.isFinal && !disclosed ? (
         <p className="mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          The wage DOL set isn&apos;t in its live record. It arrives in the next quarterly disclosure file, which this
-          page reads as soon as it lands.
+          The wage DOL set isn&apos;t in the live record. The wage arrives in the next quarterly disclosure file, which this page reads as soon as DOL publishes.
         </p>
       ) : null}
 
@@ -654,7 +653,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             <IntentLink href="/perm-cases" className="link">
               PERM case search
             </IntentLink>{" "}
-            finds it by employer, usually within a day.
+            finds the request by employer, usually within a day.
           </p>
         </PageSection>
       ) : null}

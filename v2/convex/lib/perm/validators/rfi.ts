@@ -54,7 +54,7 @@ export function validateRFI(input: RFIValidationInput): ValidationResult {
       warnings.push(warning(
         'V-RFI-02',
         'rfi_due_date',
-        `The RFI's due day is more than ${RFI_DUE_DAYS} days after it was received (${inWords(expected)}). Check the day on DOL's letter.`
+        `The RFI's due day is more than ${RFI_DUE_DAYS} days after the request was received (${inWords(expected)}). Check the day on DOL's letter.`
       ));
     }
   }

@@ -37,7 +37,7 @@ describe("what else Save to my case carries", () => {
       evidence: { open: true, dueOn: "2027-01-05" },
     });
     expect(j(r)).not.toMatch(/JANE|400000000/);
-    expect(detailWords([r!])).toEqual(["USCIS's own estimate", "each notice's title and date", "the open request for evidence and its date"]);
+    expect(detailWords([r!])).toEqual(["USCIS's own estimate", "each notice's title and date", "the open request for evidence and the date"]);
   });
 
   it("an estimate goes on the one case pasted with it only when both started the same day", () => {

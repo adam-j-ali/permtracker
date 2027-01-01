@@ -32,7 +32,7 @@ export function PwdReviewNote({ caseData, today, own = false, className }: { cas
   const due = pwdReviewDue(caseData, today);
   const line =
     pwdReviewLine(caseData, today) ??
-    (due ? `If this wage looks wrong, ${own ? "your employer" : "the employer"} can ask DOL to review it by ${longDate(due) ?? due}, 30 days after the determination.` : null);
+    (due ? `If this wage looks wrong, ${own ? "your employer" : "the employer"} can ask DOL to review the wage by ${longDate(due) ?? due}, 30 days after the determination.` : null);
   if (!line) return null;
   return (
     <p className={cn("text-base leading-relaxed", className)}>

@@ -220,7 +220,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           <FormField
             label="Employer name"
             name="employerName"
-            hint={selfPetition ? "A self-petition needs no employer. Leave it empty if there isn't one." : undefined}
+            hint={selfPetition ? "A self-petition needs no employer. Leave this empty if there isn't one." : undefined}
             error={errors?.employerName}
             className="md:col-span-2"
           >
@@ -269,7 +269,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           <FormField
             label="DOL case number"
             name="caseNumber"
-            hint={workVisa ? "From DOL, on its confirmation of the filing" : "From DOL, on the ETA 9089 or PWD confirmation"}
+            hint={workVisa ? "From DOL, on the confirmation of the filing" : "From DOL, on the ETA 9089 or PWD confirmation"}
             error={errors?.caseNumber}
           >
             <CharLimit max={50}>
@@ -430,7 +430,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           {/* Helper text */}
           {isAutoStatusEnabled && (
             <p className="mt-3 text-sm text-muted-foreground">
-              The status follows the dates you enter. Switch this off to set it yourself.
+              The status follows the dates you enter. Switch this off to set the status yourself.
             </p>
           )}
         </div>

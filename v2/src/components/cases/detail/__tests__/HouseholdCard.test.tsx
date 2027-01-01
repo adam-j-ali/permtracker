@@ -153,7 +153,7 @@ describe("HouseholdCard", () => {
     view.value = { isMain: true, main, members: [], candidates: [] };
     render(<HouseholdCard caseId={"c1" as never} own follows={familyFollowsCase(c)} />);
     expect(screen.queryByText(COMES_THROUGH)).not.toBeInTheDocument();
-    expect(screen.getByText(/own case to follow it here beside yours/)).toBeInTheDocument();
+    expect(screen.getByText(/own case to follow both here/)).toBeInTheDocument();
   });
 
   it.each([

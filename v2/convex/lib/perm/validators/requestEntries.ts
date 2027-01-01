@@ -41,7 +41,7 @@ export function importableRequests<T extends Entry>(entries: readonly T[] | null
   const leftOut: RequestEntryProblem[] = [];
   for (const e of entries ?? []) {
     const message = noticeProblem(e, []);
-    if (message) leftOut.push({ ruleId: 'V-RFE-08', field: 'rfeEntries', message: `${message} It was left out.` });
+    if (message) leftOut.push({ ruleId: 'V-RFE-08', field: 'rfeEntries', message: `${message} That entry was left out.` });
     else kept.push(e);
   }
   return { kept, leftOut };

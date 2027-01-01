@@ -40,7 +40,7 @@ export function CardTracking({ className }: { className?: string }): ReactNode {
       <a href="https://tools.usps.com/tracking/" target="_blank" rel="noopener noreferrer" className="link">
         USPS tracking
       </a>
-      . If it doesn&apos;t come,{" "}
+      . If the card doesn&apos;t come,{" "}
       <a href="https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-uscis-issued-notices-and-documents" target="_blank" rel="noopener noreferrer" className="link">
         see what USCIS says to do
       </a>

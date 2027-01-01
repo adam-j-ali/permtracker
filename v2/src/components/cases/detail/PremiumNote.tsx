@@ -28,14 +28,14 @@ const on = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
 function countedLine(kind: "i140" | "other", from: PremiumCountedFrom, startOpen: boolean): string {
   switch (from) {
     case "answer":
-      return "Counted from the day your answer went back. USCIS counts from the day it receives it, often a day or two later.";
+      return "Counted from the day your answer went back. USCIS counts from the day the answer arrives, often a day or two later.";
     case "i907":
       return "Counted from the day USCIS received the I-907.";
     case "clock":
-      return "Counted from the day USCIS's premium clock started, which is when it had everything the application needs.";
+      return "Counted from the day USCIS's premium clock started, which is when USCIS had everything the application needs.";
     default:
       return kind === "i140"
-        ? `Counted from the I-140's receipt date, or its filing date while there's none. ${LATER_I907}`
+        ? `Counted from the I-140's receipt date, or the filing date while there's none. ${LATER_I907}`
         : `Counted from the petition's filing date.${startOpen ? ` ${LATER_I907}` : ""}`;
   }
 }
@@ -85,7 +85,7 @@ export function premiumWords(caseData: Record<string, unknown>, today: string, s
     lead = `USCIS's ${countWords(days, "business day")} of premium processing ended on ${on(deadline)} with no decision or evidence request on this case. When that happens, USCIS refunds the premium fee and keeps working the case (8 CFR 106.4(f)(4)), unless it opened a fraud investigation.`;
   } else if (phase === "decided" && missed) {
     owed = "yes";
-    lead = `USCIS acted after its ${countWords(days, "business day")} of premium processing ended on ${on(missed)}, so the premium fee was owed back (8 CFR 106.4(f)(4)).`;
+    lead = `USCIS acted after the ${countWords(days, "business day")} of premium processing ended on ${on(missed)}, so the premium fee was owed back (8 CFR 106.4(f)(4)).`;
     counted = countedLine(kind === "i140" ? "i140" : "other", missedFrom ?? from, startOpen);
   }
   if (!lead) return null;

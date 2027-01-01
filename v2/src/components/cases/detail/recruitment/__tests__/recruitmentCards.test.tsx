@@ -99,7 +99,7 @@ describe("the proof slots", () => {
       />,
     );
     expect(screen.getByRole("status")).toHaveTextContent("One step has no proof yet: first Sunday newspaper ad. The filing window opened Mar 1, 2026.");
-    expect(screen.getByText("Its dates are its proof.")).toBeInTheDocument();
+    expect(screen.getByText("The dates are the proof.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Notice.pdf" })).toHaveAttribute("target", "_blank");
     expect(screen.getAllByText("20 CFR 656.17(e)(1)(i)(B)").length).toBeGreaterThan(0);
   });

@@ -12,7 +12,7 @@ export function CarriedDatesNote({ dates }: { dates: CarriedDates }) {
   return (
     <div className="flex flex-col gap-3 border-2 border-border bg-tint p-4 sm:flex-row sm:items-start sm:justify-between">
       <CarriedDatesLine dates={dates} className="text-sm">
-        The wage determination and its expiration are filled in.
+        The wage determination and the day it expires are filled in.
         {dates.first
           ? " The recruitment dates are in the recruitment notes: enter each step's own dates and the filing window follows."
           : ""}

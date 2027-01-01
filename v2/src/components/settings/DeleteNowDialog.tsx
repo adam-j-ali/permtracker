@@ -112,8 +112,7 @@ export default function DeleteNowDialog({
               >
                 <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
                 <p className="text-destructive font-bold text-sm">
-                  This deletes your account and everything listed here at once. It
-                  can’t be undone.
+                  This deletes your account and everything listed here at once. This can’t be undone.
                 </p>
               </div>
               <p>What’s deleted for good:</p>

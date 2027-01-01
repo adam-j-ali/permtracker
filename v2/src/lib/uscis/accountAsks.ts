@@ -23,11 +23,11 @@ const wordsOf = (code: string | null) => accountCode(code)?.government ?? "";
 const asksFor = (code: string | null): boolean => stepOf(code) === "evidence" || wordsOf(code).includes("INTENT TO DENY");
 
 const DECIDED: Readonly<Record<string, Pick<UscisAsk, "kind" | "headline">>> = {
-  approved: { kind: "approved", headline: "It's approved" },
-  denied: { kind: "denied", headline: "It was denied: read the letter" },
+  approved: { kind: "approved", headline: "The case is approved" },
+  denied: { kind: "denied", headline: "The case was denied: read the letter" },
   revoked: { kind: "denied", headline: "Read the letter USCIS sent" },
-  rejected: { kind: "denied", headline: "USCIS sent it back: read the letter" },
-  decided: { kind: "denied", headline: "It's decided: read the letter" },
+  rejected: { kind: "denied", headline: "USCIS sent the filing back: read the letter" },
+  decided: { kind: "denied", headline: "The case is decided: read the letter" },
 };
 
 const byStatus = (status: string | null | undefined): UscisAsk | null => {
@@ -68,7 +68,7 @@ export function uscisAsks(c: PastedCase, today: string): UscisAsk | null {
   // A request's code gets here only once the account shows it answered, so its advice is over.
   const todo = asksFor(newest) ? undefined : accountCode(newest)?.todo;
   if (stepOf(newest) === "approved") return { ...DECIDED.approved!, line: todo ?? "The approval notice comes in the mail and in your account." };
-  if (/\bDENIAL\b|\bDENIED\b/.test(wordsOf(newest))) return { ...DECIDED.denied!, line: todo ?? "It says whether you can appeal or ask USCIS to look again, and by when." };
+  if (/\bDENIAL\b|\bDENIED\b/.test(wordsOf(newest))) return { ...DECIDED.denied!, line: todo ?? "The letter says whether you can appeal or ask USCIS to look again, and by when." };
   if (todo) return { kind: "watch", headline: "Watch your mail and your account", line: todo };
   if (!c.read && c.requests.length === 0 && c.letters.length === 0) return null;
   return { kind: "nothing", headline: "Nothing right now", line: "Nothing you pasted asks you for anything." };
@@ -89,8 +89,8 @@ const OVER: ReadonlySet<AskKind> = new Set(["approved", "denied"]);
 const LINKS: readonly { on: string; waits: string; line: string }[] = [
   { on: "I-140", waits: "I-485", line: "Your I-485 rests on your I-140: USCIS can't approve the I-485 first." },
   { on: "I-130", waits: "I-485", line: "Your I-485 rests on your I-130: USCIS can't approve the I-485 first." },
-  { on: "I-485", waits: "I-765", line: "If your I-765 is based on your I-485 and the I-485 is approved first, you won't need it: a green card lets you work." },
-  { on: "I-485", waits: "I-131", line: "If your I-131 is based on your I-485 and the I-485 is approved first, you won't need it: a green card lets you travel." },
+  { on: "I-485", waits: "I-765", line: "If your I-765 is based on your I-485 and the I-485 is approved first, you won't need the work permit: a green card lets you work." },
+  { on: "I-485", waits: "I-131", line: "If your I-131 is based on your I-485 and the I-485 is approved first, you won't need the travel document: a green card lets you travel." },
   { on: "I-751", waits: "N-400", line: "USCIS decides your I-751 before your N-400, or at the same time." },
   { on: "I-539", waits: "I-765", line: "If your I-765 is an H-4 spouse's and was filed with your I-539, USCIS decides the I-539 first." },
 ];

@@ -77,7 +77,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
     <figure className={cn("@container m-0", className)}>
       <div
         role="img"
-        aria-label={`A sample case on PERM Tracker. An email says ${email}. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${likely}, ${between}. ${next}. In this made-up case, ${decided}% of the cases filed in its month are decided and ${ahead} are ahead of it.`}
+        aria-label={`A sample case on PERM Tracker. An email says ${email}. The road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${likely}, ${between}. ${next}. In this made-up case, ${decided}% of the cases filed in the same month are decided and ${ahead} are ahead.`}
         className="flex flex-col"
       >
         <div aria-hidden="true" className="contents">

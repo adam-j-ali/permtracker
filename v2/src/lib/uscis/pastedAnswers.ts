@@ -53,20 +53,20 @@ export type PasteProblem =
 
 /** What each problem says, on every door that reads a paste: what happened, then what to do. */
 export const PASTE_PROBLEM_LINE: Record<PasteProblem, string> = {
-  empty: "There's nothing in it. Open the USCIS page again, select all of the text it shows, and copy that.",
+  empty: "There's nothing here. Open the USCIS page again, select all of the text there, and copy that.",
   "signed-out":
-    "USCIS answered that you're signed out, so it has no case. Sign in to your USCIS account, open the same address again in that browser, and copy what it shows.",
+    "USCIS answered that you're signed out, so there's no case here. Sign in to your USCIS account, open the same address again in that browser, and copy what you see.",
   address:
-    "That's the address, and the case is in the page it opens. Open it while you're signed in to USCIS, select all of the text it shows, and paste that here.",
-  receipt: "That's only a receipt number. Paste what your USCIS account shows for it, or look the number up in the USCIS case search.",
+    "That's the address, and the case is on the page behind that address. Open the page while you're signed in to USCIS, select all of the text there, and paste that here.",
+  receipt: "That's only a receipt number. Paste what your USCIS account shows for that number, or look the number up in the USCIS case search.",
   "no-answer":
     "USCIS answered with nothing for that case. Check the receipt number in the address, and that the case is in the account you're signed in to.",
-  "no-estimate": "USCIS gives no estimate for this case right now. Paste what its case page shows instead, and each update reads from there.",
-  cut: "The end of this one is missing, so its newest updates may be too. Copy all of it again to be sure.",
-  "too-big": "That's far more than USCIS sends for a case, so it wasn't read. Paste one case's answer, or choose its file.",
+  "no-estimate": "USCIS gives no estimate for this case right now. Paste what the case page shows instead, and each update reads from there.",
+  cut: "The end of this one is missing, so the newest updates may be too. Copy the whole page again to be sure.",
+  "too-big": "That's far more than USCIS sends for a case, so nothing was read. Paste one case's answer, or choose that case's file.",
   "not-text": "That's a picture or a document, and this reads text. Paste the text itself, or choose the file USCIS's page downloaded.",
-  unopened: "Your browser couldn't open it. Choose it again, or open it and paste the text it has.",
-  page: "That's the regular case page, and this needs the data behind it. Under “get it from your USCIS account”, put in your receipt number, open Case updates, and copy all of what that page shows.",
+  unopened: "Your browser couldn't open the file. Choose the file again, or open the file and paste the text.",
+  page: "That's the regular case page, and this needs the data behind that page. Under “get it from your USCIS account”, put in your receipt number, open Case updates, and copy all of what that page shows.",
   unreadable:
     "We couldn't find a case in that. Paste all of what the USCIS page shows, from the first { to the last }, or lines that each hold a date and a code.",
 };

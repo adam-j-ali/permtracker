@@ -202,7 +202,7 @@ describe("TimelinePage - Empty State", () => {
     renderWithProviders(<TimelinePage />);
 
     expect(
-      screen.getByText(/add a case and its stages and dates appear here/i)
+      screen.getByText(/add a case and the stages and dates appear here/i)
     ).toBeInTheDocument();
   });
 

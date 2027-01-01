@@ -24,7 +24,7 @@ const day = (ms: number | null) => (ms ? longDate(easternDay(ms)) : null);
 const WORDS = {
   list: "Your team",
   label: "Your colleague's work email",
-  help: `They accept from a PERM Tracker account on this address, and can make one when they open it. The link works for ${INVITE_DAYS} days.`,
+  help: `They accept from a PERM Tracker account on this address, and can make one when they open the link. The link works for ${INVITE_DAYS} days.`,
   someone: "a colleague",
   first: "Invite a colleague",
   another: "Invite another colleague",

@@ -96,11 +96,11 @@ export function AlertList({ alerts, dolRoad, offNumbers = false }: { alerts: rea
         <BellIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0" />{" "}
         <KeepWhole>
           {offNumbers
-            ? "None of your numbers email you yet. Open one under Your numbers to turn its email on."
+            ? "None of your numbers email you yet. Open one under Your numbers to turn the email on."
             : dolRoad
-              ? "Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
-                "case you save with its number is watched at DOL."
-              : "Nothing yet. A USCIS receipt you add can email you each time its status changes."}
+              ? "Nothing yet. A USCIS receipt you add can email you each time the status changes, and a PERM " +
+                "case you save with a number is watched at DOL."
+              : "Nothing yet. A USCIS receipt you add can email you each time the status changes."}
         </KeepWhole>
       </p>{" "}
       <p className="mt-1 flex flex-wrap gap-x-6 pl-8 text-base">

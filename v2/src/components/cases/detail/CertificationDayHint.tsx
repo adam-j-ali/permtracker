@@ -39,7 +39,7 @@ export function CertificationDayHint({ caseId, saved, dol }: { caseId: Id<"cases
 
   return (
     <section aria-label="DOL's certification day differs">
-      <CaveatBox title={`DOL's record says it certified this case on ${longDate(dol)}`}>
+      <CaveatBox title={`DOL's record says this case was certified on ${longDate(dol)}`}>
         <p>
           <KeepWhole>
             {`This case has ${longDate(saved)}. The I-140 has to be filed while the certification is valid: by ${longDate(calculateI140FilingDeadline(dol))}, counting from DOL's day.`}

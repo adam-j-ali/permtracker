@@ -365,7 +365,7 @@ export function CaseStatusResult({
 
       {check?.stale && !isFinal ? (
         <Notice title={`DOL showed this status ${check.ageDays} days ago`}>
-          , on {formatAsOf(check.date)}, and it hasn&apos;t been checked since. A recent change shows first on{" "}
+          , on {formatAsOf(check.date)}, and hasn&apos;t been checked since. A recent change shows first on{" "}
           {/* DOL's case-status search, not its processing-times page, which can't show one case. */}
           <a target="_blank" href={DOL_CASE_STATUS_URL} rel="noopener noreferrer" className="link">
             flag.dol.gov
@@ -375,7 +375,7 @@ export function CaseStatusResult({
       ) : null}
 
       {reopened && decided && live ? (
-        <Notice title="DOL's file records a decision on this case, and it's back in processing.">
+        <Notice title="DOL's file records a decision on this case, and the case is back in processing.">
           {" "}DOL&apos;s quarterly file shows it {decided.status.toLowerCase()}
           {decided.decisionDate ? <> on {formatAsOf(decided.decisionDate)}</> : null}. DOL&apos;s live status is now{" "}
           {prettyStatus(live.status).toLowerCase()}, which is current. That&apos;s normal: a denial can be appealed
@@ -461,7 +461,7 @@ export function CaseStatusResult({
 
       <FoldList>
         {!isFinal && wall ? (
-          <Fold title="Where it sits in DOL's line" hint="Undecided cases by filing month, and how far back DOL still is">
+          <Fold title="Where this case sits in DOL's line" hint="Undecided cases by filing month, and how far back DOL still is">
             <Position wall={wall} cohort={cohort} publishedFront={publishedFront} publishedAsOf={publishedAsOf} />
           </Fold>
         ) : null}
@@ -481,7 +481,7 @@ export function CaseStatusResult({
         ) : null}
         {/* Pending only: on a decided case this read "0 of 15,330 still open". */}
         {!isFinal && neighbours.length > 1 && cohort ? (
-          <Fold title="This filing month against its neighbours" hint="Two months either side">
+          <Fold title="This filing month against the months around" hint="Two months either side">
             <Neighbours months={neighbours} month={cohort.month} />
           </Fold>
         ) : null}
@@ -763,7 +763,7 @@ function Answer({
             </>
           ) : publishedFront ? (
             <>
-              DOL&apos;s own table says it&apos;s deciding cases filed in {formatMonth(publishedFront)}
+              DOL&apos;s own table says DOL is deciding cases filed in {formatMonth(publishedFront)}
               {publishedAsOf ? <>, as of {formatAsOf(publishedAsOf)}</> : null}.{" "}
             </>
           ) : null}
@@ -772,7 +772,7 @@ function Answer({
           waiting in DOL&apos;s line.
         </>
       ) : wall ? (
-        <>DOL has already moved past this filing month, so filing order isn&apos;t what it&apos;s waiting on.</>
+        <>DOL has already moved past this filing month, so filing order isn&apos;t the reason for the wait.</>
       ) : null}
     </AnswerPanel>
   );
@@ -883,7 +883,7 @@ function TheRecord({
   ];
 
   return (
-    <PageSection title="The record" lede="As DOL shows it, with nothing worked out.">
+    <PageSection title="The record" lede="As DOL shows the case, with nothing worked out.">
       <RecordList rows={rows} />{" "}
       {parsed ? (
         <FinePrint summary="What the case number says" className="mt-3">
@@ -982,7 +982,7 @@ function Position({
           className="mt-6"
           caption={
             biggest
-              ? `${formatMonth(biggest.month)} is the biggest month in front, with ${formatInt(biggest.pending)} cases in DOL's line. A big month takes DOL longer, so the month it's deciding can stay the same for weeks and then move.`
+              ? `${formatMonth(biggest.month)} is the biggest month in front, with ${formatInt(biggest.pending)} cases in DOL's line. A big month takes DOL longer, so the month DOL is deciding can stay the same for weeks and then move.`
               : undefined
           }
           source={
@@ -1039,7 +1039,7 @@ function TheDecision({
 
   return (
     <PageSection
-      title="What DOL recorded when it decided"
+      title="What DOL recorded with the decision"
       lede="From the quarterly disclosure file, which carries fields the live status page doesn't."
     >
       <FigureRow>
@@ -1090,10 +1090,10 @@ function TheDecision({
           {formatInt(duration.p75Days ?? 0)}. This one took {formatInt(decided.days)}
           {duration.medianDays !== null
             ? decided.days > duration.medianDays
-              ? `, which is ${formatInt(decided.days - duration.medianDays)} days longer than the middle of its month.`
+              ? `, which is ${formatInt(decided.days - duration.medianDays)} days longer than the middle of the same month.`
               : decided.days < duration.medianDays
-                ? `, which is ${formatInt(duration.medianDays - decided.days)} days quicker than the middle of its month.`
-                : ", exactly the middle of its month."
+                ? `, which is ${formatInt(duration.medianDays - decided.days)} days quicker than the middle of the same month.`
+                : ", exactly the middle of the same month."
             : "."}
         </p>
       ) : null}
@@ -1154,12 +1154,12 @@ function WageLadder({ wage }: { wage: CaseWageContext }) {
             </>
           ) : null}
           . Certified cases only: a denied application&apos;s offered wage was
-          never agreed to by anybody, so putting it in the ladder would price
+          never agreed to by anybody, so putting that wage in the ladder would price
           the job at a figure no employer had to pay.
           {wage.fiscalYear ? (
             <>
               {" "}
-              The cases are the ones DOL certified in FY{wage.fiscalYear}, the year it decided this one, so their pay and
+              The cases are the ones DOL certified in FY{wage.fiscalYear}, the year DOL decided this one, so their pay and
               their occupation codes are that year&apos;s.
             </>
           ) : null}
@@ -1280,7 +1280,7 @@ function StatusExplainer({
       {nowInStatus !== null ? (
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           <b className="font-semibold text-foreground">{formatInt(nowInStatus)} cases</b> are in this status right
-          now, across every filing month. That shows how common the status is. It doesn&apos;t show how likely this case is to leave it. Status changes
+          now, across every filing month. That shows how common the status is. That doesn&apos;t show how likely this case is to move on. Status changes
           have only been recorded since August 2026, too short a record to price those odds.
         </p>
       ) : null}{" "}
@@ -1310,8 +1310,7 @@ function StatusExplainer({
 function UndecodedStatus() {
   return (
     <p className="max-w-3xl text-base leading-relaxed text-soft">
-      Not written up here yet, and DOL publishes no glossary, so this page won&apos;t guess. The notice DOL sent the
-      employer explains it, and their attorney has it.
+      Not written up here yet, and DOL publishes no glossary, so this page won&apos;t guess. The notice DOL sent the employer explains the status, and their attorney has a copy.
     </p>
   );
 }
@@ -1335,8 +1334,7 @@ function CohortQueues({
     <div>
       <p className="max-w-2xl text-base leading-relaxed text-soft">
         <b className="font-semibold text-foreground">{formatInt(split.ordinary)}</b> of the{" "}
-        {formatInt(split.pending)} still open are in DOL&apos;s line (analyst review), which moves in filing order. A hold, an RFI, an
-        audit or an appeal takes a case out of it.
+        {formatInt(split.pending)} still open are in DOL&apos;s line (analyst review), which moves in filing order. A hold, an RFI, an audit or an appeal takes a case out of that line.
       </p>
       {/* The same drawing the month pages use, on the same data, so a reader
           arriving from /perm-queue/<month> isn't asked to learn a second chart. */}
@@ -1434,7 +1432,7 @@ function EmployerRecord({
   return (
     <div>
       <p className="max-w-2xl text-base leading-relaxed text-soft">
-        {employerYearsWords(employer)} It describes the employer&apos;s filings. It doesn&apos;t describe this case.
+        {employerYearsWords(employer)} This describes the employer&apos;s filings. This doesn&apos;t describe this one case.
       </p>{" "}
       <div className="mt-5 border-2 shadow-hard p-5 sm:p-6 bg-card border-border">
         <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-4">
@@ -1459,8 +1457,7 @@ function EmployerRecord({
           {thin ? (
             employer.denied === 0 && employer.decided > 0 ? (
               <>
-                A clean record over {formatInt(employer.decided)} cases is worth knowing,
-                but it isn&apos;t a rate. At this volume one denial would move the
+                A clean record over {formatInt(employer.decided)} cases is worth knowing, but too few for a rate. At this volume one denial would move the
                 figure by tens of percentage points, so the counts are here and
                 the percentage isn&apos;t.
               </>
@@ -1597,7 +1594,7 @@ export function PermJobRecord({ detail, state }: { detail: PermCaseDetail; state
         ]
       : []),
     ...(detail.layoff !== null ? [{ label: "Layoffs in the occupation", value: detail.layoff ? "The employer reported some in the six months before filing" : "None reported" }] : []),
-    ...(detail.supervised !== null ? [{ label: "Supervised recruitment", value: detail.supervised ? "DOL required it" : "Not required" }] : []),
+    ...(detail.supervised !== null ? [{ label: "Supervised recruitment", value: detail.supervised ? "DOL required this" : "Not required" }] : []),
   ];
   return rows.length ? <RecordList className="mt-6" rows={rows} /> : null;
 }

@@ -19,10 +19,10 @@ export const estimatePath = (form: string, receipt: string): string => `${CASE_S
 
 /** What a person's own account answers, one page each, for the account reader's links. The case first: it says the most. */
 export const ACCOUNT_ANSWERS = [
-  { kind: "case", label: "Case updates", holds: "Every update with its code, silent ones too, and your notices" },
+  { kind: "case", label: "Case updates", holds: "Every update with the code, silent ones too, and your notices" },
   { kind: "office", label: "Office", holds: "Which USCIS office has your case" },
   { kind: "estimate", label: "Time left", holds: "USCIS's own estimate of the days to a decision" },
-  { kind: "documents", label: "Letters", holds: "Each letter USCIS made for it, by date" },
+  { kind: "documents", label: "Letters", holds: "Each letter USCIS made for the case, by date" },
 ] as const;
 export type AccountAnswer = (typeof ACCOUNT_ANSWERS)[number]["kind"];
 

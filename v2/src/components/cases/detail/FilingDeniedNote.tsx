@@ -19,7 +19,7 @@ const WHAT = { hearing: "a request for a hearing", appeal: "an appeal or a motio
 const PETITIONER: Partial<Record<DeniedFilingForm, string>> = {
   "I-129": "the employer or agent that filed the petition",
   "I-129F": "the US citizen who filed the petition",
-  "I-730": "the person with asylum who filed it",
+  "I-730": "the person with asylum who filed the petition",
 };
 const STAY = "Ask a lawyer about the right to stay and work now, and before any travel.";
 
@@ -34,7 +34,7 @@ function waysOn({ form, review, revoked }: DeniedFiling, over: boolean, onAsylum
   if (review === "hearing") {
     items.push({
       title: "Ask for a hearing",
-      body: "It's on Form N-336, and a different USCIS officer goes over the case again. USCIS generally rejects a late one.",
+      body: "The request goes on Form N-336, and a different USCIS officer goes over the case again. USCIS generally rejects a late one.",
       link: { href: "https://www.uscis.gov/n-336", text: "Form N-336 at USCIS" },
     });
   }
@@ -43,8 +43,8 @@ function waysOn({ form, review, revoked }: DeniedFiling, over: boolean, onAsylum
       title: "Appeal the denial",
       body:
         form === "I-821"
-          ? "USCIS's Administrative Appeals Office hears it, on Form I-290B. If a notice to appear in immigration court came with the decision, there's no appeal, and the judge decides TPS from the start."
-          : `USCIS's Administrative Appeals Office hears it, on Form I-290B.${revoked ? " An approval that ended automatically, as when the petition is withdrawn, has no appeal." : ""}`,
+          ? "USCIS's Administrative Appeals Office hears the appeal, on Form I-290B. If a notice to appear in immigration court came with the decision, there's no appeal, and the judge decides TPS from the start."
+          : `USCIS's Administrative Appeals Office hears the appeal, on Form I-290B.${revoked ? " An approval that ended automatically, as when the petition is withdrawn, has no appeal." : ""}`,
       link: { href: "https://www.uscis.gov/i-290b", text: "Form I-290B at USCIS" },
     });
   }
@@ -52,13 +52,13 @@ function waysOn({ form, review, revoked }: DeniedFiling, over: boolean, onAsylum
     const late = over ? " USCIS can still take a late motion to reopen when the delay was reasonable and beyond the control of whoever filed." : "";
     items.push({
       title: review === "appeal" ? "Or ask USCIS to look again" : "Ask USCIS to look again",
-      body: `This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B.${late}`,
+      body: `This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. The motion goes on Form I-290B.${late}`,
       motion: true,
       ...(review === "motion" ? { link: { href: "https://www.uscis.gov/i-290b", text: "Form I-290B at USCIS" } } : {}),
     });
   }
   if (form === "I-751") {
-    items.push({ title: "There's no appeal", body: "An immigration judge can go over the denial in removal proceedings, where the government has to show it was right." });
+    items.push({ title: "There's no appeal", body: "An immigration judge can go over the denial in removal proceedings, where the government has to show the denial was right." });
   } else if (form === "I-131" && onAsylum) {
     items.push({ title: "An appeal, for a refugee travel document", body: `A denied refugee travel document can be appealed on Form I-290B, within the same ${MOTION_DAYS} days. A denied advance parole request can't be.` });
   } else if (review === "motion") {

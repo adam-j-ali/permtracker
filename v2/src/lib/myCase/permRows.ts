@@ -19,9 +19,9 @@ export type PermSubject = "audit" | "questions" | "denial" | "supervised";
 
 /** Each subject as its fold asks about it, and as its row names it once the case holds something of it. */
 export const PERM_SUBJECTS: Record<PermSubject, { ask: string; held: string; picture: BoldPictureName }> = {
-  audit: { ask: "If DOL audited it", held: "DOL audited it", picture: "find" },
+  audit: { ask: "If DOL audited the PERM", held: "DOL audited the PERM", picture: "find" },
   questions: { ask: "If DOL asked for more information", held: "DOL asked for more information", picture: "email" },
-  denial: { ask: "If DOL denied it", held: "After the denial", picture: "gavel" },
+  denial: { ask: "If DOL denied the PERM", held: "After the denial", picture: "gavel" },
   supervised: { ask: "If DOL is supervising the recruitment", held: "DOL is supervising the recruitment", picture: "shield" },
 };
 

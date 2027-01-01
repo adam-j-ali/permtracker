@@ -49,7 +49,7 @@ describe("the road", () => {
     expect(Object.keys(STEP_GROUP_NAMES).sort()).toEqual([...REPORTED_GROUPS].sort());
     expect(STEP_GROUP_NAMES).toEqual({
       i130: "The I-130",
-      h1b: "The H-1B and its LCA",
+      h1b: "The H-1B and the LCA",
       pwd: "The wage request",
       perm: "PERM",
       i140: "The I-140",

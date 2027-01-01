@@ -127,7 +127,7 @@ export function YourAccountBesideFirm({ linkId, sharedBy }: { linkId: Id<"client
     setBusy(true);
     try {
       await setShown({ linkId, receipts });
-      toast.success(receipts.length > 0 ? `${sharedBy} can see it now.` : `${sharedBy} can't see it anymore.`);
+      toast.success(receipts.length > 0 ? `${sharedBy} can see your account now.` : `${sharedBy} can't see your account anymore.`);
     } catch {
       toast.error("That didn't save. Try again.");
     } finally {
@@ -144,7 +144,7 @@ export function YourAccountBesideFirm({ linkId, sharedBy }: { linkId: Id<"client
             row={r}
             firmTitle="On the case they keep"
             accountTitle="From your USCIS account"
-            note={shown > 0 && !r.shared ? `New on this case. ${sharedBy} can't see your side of it yet.` : undefined}
+            note={shown > 0 && !r.shared ? `New on this case. ${sharedBy} can't see your side of the case yet.` : undefined}
           />
         ))}
       </ul>{" "}

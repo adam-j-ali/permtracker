@@ -310,7 +310,7 @@ export function MyCaseDetails({
             {/* The question above says how many are in while there's one to ask. */}
             {road.ask || road.filled >= road.total ? null : <Progress filled={road.filled} total={road.total} />}
           </div>{" "}
-          {editing > 0 ? <p className="mt-1 text-base">Press any date or number to change it. One with a plus is still to add.</p> : null}{" "}
+          {editing > 0 ? <p className="mt-1 text-base">Press any date or number to make a change. One with a plus is still to add.</p> : null}{" "}
           <ol className="mt-5" aria-label={`${whose} case, step by step`}>
             {road.steps.map((s, i) => (
               <RoadStep
@@ -443,7 +443,7 @@ function YourDocuments({
         <h3 className="font-heading text-lg font-bold">{`${whose} documents`}</h3>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-        <KeepWhole>{"Optional. Add the day each one ends and we'll remind you before it does. We never ask for a passport or I-94 number."}</KeepWhole>
+        <KeepWhole>{"Optional. Add the day each one ends and we'll remind you before then. We never ask for a passport or I-94 number."}</KeepWhole>
       </p>{" "}
       <ul className="mt-3 grid grid-cols-1 gap-3 pb-4 sm:grid-cols-3 [&>*]:min-w-0">
         {fields.map((f) => (
@@ -506,7 +506,7 @@ function YourI539({
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
         <KeepWhole>
           {filed
-            ? `If USCIS asks for evidence, type the due date printed on its notice. On an I-539 it gives ${I539_RFE_DAYS} days, plus ${I539_RFE_MAIL_DAYS} when the notice is mailed in the US.`
+            ? `If USCIS asks for evidence, type the due date printed on the notice. On an I-539 USCIS gives ${I539_RFE_DAYS} days, plus ${I539_RFE_MAIL_DAYS} when the notice is mailed in the US.`
             : "Optional. The I-539 is the form to extend your stay or change your status."}
         </KeepWhole>
       </p>{" "}
@@ -530,7 +530,7 @@ function YourI539({
 
 /** What two of them mean, said while they're empty: neither name explains itself. */
 const ABOUT_HINT: Partial<Record<string, string>> = {
-  chargeabilityCountry: "Only if it isn't the country you were born in",
+  chargeabilityCountry: "Only if that isn't the country you were born in",
   greenCardPath: "In the US with an I-485, or at a consulate",
 };
 
@@ -616,7 +616,7 @@ function AskCard({
         if (error) setNote(error);
         else {
           setDraft("");
-          toast.success(alerted ? "Saved. We'll email you when it moves." : "Saved.");
+          toast.success(alerted ? "Saved. We'll email you when the case moves." : "Saved.");
         }
       }}
     >
@@ -1043,15 +1043,15 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
       {filingRejected(check.status) ? (
         <p className="mt-1">
           <KeepWhole>
-            {"USCIS sent this filing back, so it counts as never filed and has no place in line. Fix what the rejection notice names and send it again. Then put the new receipt number and filing day here in place of these."}
+            {"USCIS sent this filing back, so the filing counts as never made and has no place in line. Fix what the rejection notice names and file again. Then put the new receipt number and filing day here in place of these."}
           </KeepWhole>
         </p>
       ) : null}{" "}
       {check.movedFrom ? (
         <p className="mt-1">
-          <KeepWhole>{`It was on your ${check.movedFrom} step. USCIS files it under Form ${check.form}, so it's here now.`}</KeepWhole>{" "}
+          <KeepWhole>{`This receipt was on your ${check.movedFrom} step. USCIS lists this receipt under Form ${check.form}, so the receipt is here now.`}</KeepWhole>{" "}
           <Button variant="outline" size="sm" className="mt-2 min-h-11" disabled={busy} onClick={() => void run("form")}>
-            <KeepWhole>{`Put it back on the ${check.movedFrom}`}</KeepWhole>
+            <KeepWhole>{`Put the receipt back on the ${check.movedFrom}`}</KeepWhole>
           </Button>
         </p>
       ) : null}{" "}
@@ -1065,7 +1065,7 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
       ) : null}{" "}
       {changed ? (
         <p className="mt-1">
-          <KeepWhole>{`Your date said ${longDate(changed.from) ?? changed.from}. USCIS's record gives ${longDate(changed.to) ?? changed.to}, so that's what it says now.`}</KeepWhole>{" "}
+          <KeepWhole>{`Your date said ${longDate(changed.from) ?? changed.from}. USCIS's record gives ${longDate(changed.to) ?? changed.to}, so that's what this step says now.`}</KeepWhole>{" "}
           <Button variant="outline" size="sm" className="mt-2 min-h-11" disabled={busy} onClick={() => void run("date")}>
             Keep my date
           </Button>

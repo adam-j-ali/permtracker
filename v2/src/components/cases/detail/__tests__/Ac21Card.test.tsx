@@ -97,7 +97,7 @@ describe("Ways past six years", () => {
     source.value = { ...GREEN_CARD, countryOfBirth: undefined };
     render(<Ac21Card caseId="h1" today="2026-12-09" />);
     expect(within(route("Three years at a time")).getByText("If not current")).toBeInTheDocument();
-    expect(route("Three years at a time")).toHaveTextContent("Add the category and the country of birth on the green card case to read its line.");
+    expect(route("Three years at a time")).toHaveTextContent("Add the category and the country of birth on the green card case to read that line.");
     expect(fetchLine).not.toHaveBeenCalled();
   });
 
@@ -106,7 +106,7 @@ describe("Ways past six years", () => {
     source.value = { ...GREEN_CARD, eta9089FilingDate: "2025-03-10", i140FilingDate: undefined, i140ApprovalDate: undefined };
     render(<Ac21Card caseId="h1" today="2026-01-15" />);
     expect(within(route("One year at a time")).getByText("Opens in 54 days")).toBeInTheDocument();
-    expect(route("One year at a time")).toHaveTextContent("It opens on Mar 10, 2026, 365 days after the PERM was filed on Mar 10, 2025.");
+    expect(route("One year at a time")).toHaveTextContent("The window opens on Mar 10, 2026, 365 days after the PERM was filed on Mar 10, 2025.");
     expect(within(route("Three years at a time")).getByText("Not yet")).toBeInTheDocument();
     expect(route("Three years at a time")).toHaveTextContent("Once the I-140 is approved");
     // No approval, no need for the bulletin.

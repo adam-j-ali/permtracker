@@ -83,7 +83,7 @@ function OldGoogle({ hasPassword }: { hasPassword: boolean }) {
     try {
       if (await stop({})) toast.success("That Google account can’t sign in here any more");
     } catch (error) {
-      handleOperationError(error, { userMessage: "Couldn’t stop it. Try again." });
+      handleOperationError(error, { userMessage: "Couldn’t stop the change. Try again." });
     } finally {
       setBusy(false);
     }
@@ -97,7 +97,7 @@ function OldGoogle({ hasPassword }: { hasPassword: boolean }) {
         </Button>
       ) : (
         <p>
-          To stop it,{" "}
+          To stop the change,{" "}
           <Link href="/reset-password" className="link font-semibold">
             set a password
           </Link>{" "}
@@ -171,7 +171,7 @@ function ChangeEmail({ email, hasPassword, linked, onDone }: { email: string; ha
             <span className="font-semibold break-words" data-private>
               {to}
             </span>
-            . It works for 10 minutes.
+            . The code works for 10 minutes.
           </p>
         ) : (
           <p className="text-sm" role="status">

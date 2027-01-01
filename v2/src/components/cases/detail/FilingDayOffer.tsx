@@ -42,7 +42,7 @@ export function FilingDayOffer({ caseId, caseNumber, saved }: { caseId: Id<"case
       await update({ id: caseId, eta9089FilingDate: dol });
       toast.success(`Filing day set to ${longDate(dol)}`);
     } catch (error) {
-      handleOperationError(error, { userMessage: "Couldn’t save that day. It may not fit another date on this case: check them, then try again." });
+      handleOperationError(error, { userMessage: "Couldn’t save that day. The day may not fit another date on this case: check them, then try again." });
     } finally {
       setBusy(false);
     }

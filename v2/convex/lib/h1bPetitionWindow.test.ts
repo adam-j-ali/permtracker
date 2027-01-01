@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { h1bPetitionWindow } from "./road/h1bPetitionWindow";
 
 const CAP = { caseType: "h1b", h1bStartDate: "2027-10-01" };
-const NOTICE = "If it's a cap petition, the last day to file is on the registration's selection notice. USCIS gives at least 90 days.";
+const NOTICE = "If this is a cap petition, the last day to file is on the registration's selection notice. USCIS gives at least 90 days.";
 
 describe("the window an H-1B petition can be filed in", () => {
   it("opens six months before the job starts: April 1 for an October 1 start", () => {

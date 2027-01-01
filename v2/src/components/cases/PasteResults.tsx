@@ -33,7 +33,7 @@ export function PasteResults({ save }: { save: PasteSave }) {
             <span className="text-base font-semibold">{keepWhole(nameOf(r.read))}</span>{" "}
             {r.caseId ? (
               <Link href={`/cases/${r.caseId}`} className="link inline-flex min-h-11 items-center text-base">
-                See it on the case
+                See the update on the case
               </Link>
             ) : null}
           </div>{" "}
@@ -75,7 +75,7 @@ export function PasteResults({ save }: { save: PasteSave }) {
                 <PasteCasePicker form={r.read.form} busy={busy} onPick={(caseId) => void place(r.read, caseId)} />
               ) : (
                 <p className="mt-1 text-base text-soft">
-                  Put the receipt number on its case, then press{" "}
+                  Put the receipt number on the right case, then press{" "}
                   <button type="button" className="link font-semibold" disabled={busy} onClick={() => void place(r.read)}>
                     Save again
                   </button>

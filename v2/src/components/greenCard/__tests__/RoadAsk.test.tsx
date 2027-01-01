@@ -74,10 +74,10 @@ describe("asking which case is the person's own", () => {
   });
 
   it("says why a choice was refused", async () => {
-    choose.mockResolvedValueOnce({ ok: false, message: "Another case is already your road. Open it from Your journey." });
+    choose.mockResolvedValueOnce({ ok: false, message: "Another case is already your road. Open that case from Your journey." });
     const user = userEvent.setup();
     render(<RoadAsk cases={[A]} />);
     await user.click(screen.getByRole("button", { name: "Yes, this is mine" }));
-    expect(await screen.findByText("Another case is already your road. Open it from Your journey.")).toBeInTheDocument();
+    expect(await screen.findByText("Another case is already your road. Open that case from Your journey.")).toBeInTheDocument();
   });
 });

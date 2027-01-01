@@ -145,7 +145,7 @@ export function ETA9089Tab({
             {notStarted ? (
               <StepNotStarted
                 picture="queue"
-                words="The ETA 9089 goes here: the day it's filed, its case number and DOL's decision."
+                words="The ETA 9089 goes here: the filing day, the case number and DOL's decision."
                 href={buildEditSectionUrl(caseData._id, "eta9089")}
               />
             ) : (
@@ -236,7 +236,7 @@ export function ETA9089Tab({
                     : denialStep === "balca-decided"
                       ? `${BALCA_DECIDED}.`
                     : denialStep === "request-balca"
-                      ? "DOL looked at the denial again and kept it. BALCA review is due 30 days after the date on its notice, so add that date here."
+                      ? "DOL looked at the denial again and didn't change the decision. BALCA review is due 30 days after the date on DOL's notice, so add that date here."
                     : denialStep === "over"
                       ? "The appeals board's decision is the last step at DOL, and the denial stands."
                     : denialStep === "certified"
@@ -267,7 +267,7 @@ export function ETA9089Tab({
           subtitle="DOL Audit"
           entries={rfiEntries}
           emptyIcon={<FileTextIcon className="h-8 w-8" />}
-          emptyDescription="If DOL sends a request during an audit, add it and it shows here."
+          emptyDescription="If DOL sends a request during an audit, add the request and the dates show here."
         />
       </CardEditLink>{" "}
 

@@ -15,9 +15,9 @@ describe("the H-1B section", () => {
       />,
     );
     expect(screen.getAllByText("The LCA can be filed from April 1, 2027.")).toHaveLength(1);
-    expect(screen.getByText("It covers work through October 1, 2030.")).toBeInTheDocument();
+    expect(screen.getByText("The certification covers work through October 1, 2030.")).toBeInTheDocument();
     expect(screen.getByText("The petition can be filed from April 1, 2027.")).toBeInTheDocument();
-    expect(screen.getByText(/It can run through September 30, 2030 at most\./)).toBeInTheDocument();
+    expect(screen.getByText(/The period can run through September 30, 2030 at most\./)).toBeInTheDocument();
     expect(screen.getByText("The six years end November 14, 2030.")).toBeInTheDocument();
   });
 

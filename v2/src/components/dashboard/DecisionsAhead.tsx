@@ -181,8 +181,8 @@ function DecisionsList({ rows }: { rows: readonly WaitingCase[] }): ReactNode {
             ) : null}
           </div>{" "}
           <p className="mt-2 text-sm text-muted-foreground">
-            {has("DOL") ? `DOL's are our estimates from its case records${read ? ` as of ${day(read)}` : ""}. ` : ""}
-            {has("USCIS") ? "USCIS's are from its posted times and people's reports. " : ""}
+            {has("DOL") ? `DOL's are our estimates from DOL's case records${read ? ` as of ${day(read)}` : ""}. ` : ""}
+            {has("USCIS") ? "USCIS's are from posted times and people's reports. " : ""}
             None is a set day.
           </p>
         </>

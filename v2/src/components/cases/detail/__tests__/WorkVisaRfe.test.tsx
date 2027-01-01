@@ -33,7 +33,7 @@ describe("on the person's own case", () => {
     type(/What day did the request come/, "2026-04-01");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     // April 1 plus 84 days and 3 for mail is Saturday, June 27, so Monday the 29th.
-    expect(screen.getByText(/It can't be later than June 29, 2026\./)).toBeInTheDocument();
+    expect(screen.getByText(/The day can't be later than June 29, 2026\./)).toBeInTheDocument();
     type(/When is the answer due/, "2026-06-24");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

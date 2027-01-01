@@ -10,7 +10,7 @@ export const OWN_PERM_DAYS = {
   eta9089DenialDate: "Denied",
   eta9089ReconsiderationDate: "Asked DOL to look again",
   eta9089ReconsiderationDeniedDate: "DOL kept the denial",
-  eta9089BalcaRequestDate: "Asked BALCA to review it",
+  eta9089BalcaRequestDate: "Asked BALCA for a review",
   eta9089BalcaDecisionDate: LATER_DECISION_LABELS.eta9089BalcaDecisionDate,
 } as const;
 export type PermDayField = keyof typeof OWN_PERM_DAYS;

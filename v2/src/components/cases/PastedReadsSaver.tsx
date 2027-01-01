@@ -70,7 +70,7 @@ export function PastedReadsSaver() {
       </h2>{" "}
       {updates > 0 || (!office && details.length === 0) ? (
         <p className="mt-2 text-base text-soft">
-          {`${updates} ${updates === 1 ? "update" : "updates"} from ${receipts}: each one's day, form and code, with its receipt number, saved to the case with that number, as if you had typed them in.${waiting ? " If none does yet, it's added to your road." : ""}`}
+          {`${updates} ${updates === 1 ? "update" : "updates"} from ${receipts}: each one's day, form and code, with the receipt number, saved to the case with that number, as if you had typed them in.${waiting ? " If none does yet, the receipt is added to your road." : ""}`}
         </p>
       ) : null}{" "}
       {office ? (

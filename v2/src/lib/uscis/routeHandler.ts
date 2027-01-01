@@ -130,7 +130,7 @@ export function makeUscisCaseStatusHandler(deps: HandlerDeps) {
       case "not_found":
         return refuse(
           404,
-          "USCIS has no case under that receipt number. USCIS also answers this way for cases it keeps confidential.",
+          "USCIS has no case under that receipt number. USCIS also answers this way for confidential cases.",
           "not_found",
         );
       case "not_staging":

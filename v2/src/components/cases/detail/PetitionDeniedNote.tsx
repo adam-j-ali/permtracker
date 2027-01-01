@@ -34,8 +34,8 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
         <>
           <KeepWhole>
             {`${denied.to === "BIA"
-              ? `The Board of Immigration Appeals hears it, on Form ${denied.on}, sent to USCIS.`
-              : `USCIS's Administrative Appeals Office hears it, on Form ${denied.on}. The decision itself says whether it can be appealed.`}${revoked ? " An approval that ended automatically, as when the petition is withdrawn, has no appeal." : ""}`}
+              ? `The Board of Immigration Appeals hears the appeal, on Form ${denied.on}, sent to USCIS.`
+              : `USCIS's Administrative Appeals Office hears the appeal, on Form ${denied.on}. The decision itself says whether you can appeal.`}${revoked ? " An approval that ended automatically, as when the petition is withdrawn, has no appeal." : ""}`}
           </KeepWhole>{" "}
           <NewTabLink href={denied.to === "BIA" ? "https://www.uscis.gov/eoir-29" : "https://www.uscis.gov/i-290b"} className="link">
             <KeepWhole>{`Form ${denied.on} at USCIS`}</KeepWhole>
@@ -45,9 +45,9 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
     },
     {
       title: "Or ask USCIS to look again",
-      body: <><KeepWhole>{`This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B${revoked && !motionOver ? `. It has longer than the appeal: until ${day(motion.due)}${motion.dueIfMailed !== motion.due ? `, or ${day(motion.dueIfMailed)} by mail` : ""}` : motionOver ? ". USCIS can still take a late motion to reopen when the delay was reasonable and beyond the petitioner's control" : ", by the same day"}.`}</KeepWhole>{" "}<MotionWaitLink /></>,
+      body: <><KeepWhole>{`This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. The motion goes on Form I-290B${revoked && !motionOver ? `. A motion has longer than the appeal: until ${day(motion.due)}${motion.dueIfMailed !== motion.due ? `, or ${day(motion.dueIfMailed)} by mail` : ""}` : motionOver ? ". USCIS can still take a late motion to reopen when the delay was reasonable and beyond the petitioner's control" : ", by the same day"}.`}</KeepWhole>{" "}<MotionWaitLink /></>,
     },
-    { title: "Who files the appeal", body: <KeepWhole>{`Only ${who}, or their attorney. The person it was filed for can't${form === "I-130" ? "" : ", unless they filed it themself"}${revoked && form === "I-140" ? " or USCIS has agreed they moved to a new job under the I-485 job change rule" : ""}.`}</KeepWhole> },
+    { title: "Who files the appeal", body: <KeepWhole>{`Only ${who}, or their attorney. The person the petition was filed for can't${form === "I-130" ? "" : ", unless they were the one who filed"}${revoked && form === "I-140" ? " or USCIS has agreed they moved to a new job under the I-485 job change rule" : ""}.`}</KeepWhole> },
     {
       title: "File again",
       body: (
@@ -72,7 +72,7 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
       </p>{" "}
       {over ? null : (
         <p className="mt-1">
-          <KeepWhole>{`That's ${revoked ? REVOKED_APPEAL_DAYS : MOTION_DAYS} days from the date on the decision, ${MOTION_MAIL_DAYS} more for mail.${revoked ? "" : ` If USCIS took back an approval it had already given, an appeal has only ${REVOKED_APPEAL_DAYS} days, or ${REVOKED_APPEAL_DAYS + MOTION_MAIL_DAYS} by mail.`}`}</KeepWhole>
+          <KeepWhole>{`That's ${revoked ? REVOKED_APPEAL_DAYS : MOTION_DAYS} days from the date on the decision, ${MOTION_MAIL_DAYS} more for mail.${revoked ? "" : ` If USCIS took back an approval already given, an appeal has only ${REVOKED_APPEAL_DAYS} days, or ${REVOKED_APPEAL_DAYS + MOTION_MAIL_DAYS} by mail.`}`}</KeepWhole>
         </p>
       )}{" "}
       <ul className="mt-3 space-y-3">

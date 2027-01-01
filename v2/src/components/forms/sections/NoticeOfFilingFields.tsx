@@ -15,12 +15,12 @@ export function NoticeOfFilingFields() {
   const start = formData.noticeOfFilingStartDate;
   return (
     <>
-      <SectionDateField field="noticeOfFilingStartDate" label="Notice start" fallbackHint="Notice of filing start date" ownHint="The day it went up at work." />
+      <SectionDateField field="noticeOfFilingStartDate" label="Notice start" fallbackHint="Notice of filing start date" ownHint="The day the notice went up at work." />
       <SectionDateField
         field="noticeOfFilingEndDate"
         label="Notice end"
         hint={`Fills in, ${NOTICE_MIN_BUSINESS_DAYS} business days after the start`}
-        ownHint={`The day it came down, at least ${NOTICE_MIN_BUSINESS_DAYS} business days later.`}
+        ownHint={`The day the notice came down, at least ${NOTICE_MIN_BUSINESS_DAYS} business days later.`}
         min={start ? calculateNoticeOfFilingEnd(start) : undefined}
         workedOut={side === "firm"}
       />

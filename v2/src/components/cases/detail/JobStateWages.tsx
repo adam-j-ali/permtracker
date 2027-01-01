@@ -68,7 +68,7 @@ export function JobStateWages({ soc, state }: { soc: string; state: string }) {
       </dl>{" "}
       {read.areas.length > 1 ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          {keepWhole("The large figure is the middle wage area in the state, with the lowest and highest under it. The job's own area sets its wage.")}
+          {keepWhole("The large figure is the middle wage area in the state, with the lowest and highest underneath. The job's own area sets the wage.")}
         </p>
       ) : null}
     </div>

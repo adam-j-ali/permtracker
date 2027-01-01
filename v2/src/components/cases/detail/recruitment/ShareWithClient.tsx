@@ -82,13 +82,13 @@ export function ShareWithClient({ caseId }: { caseId: Id<"cases"> }) {
           recruitment steps and their dates, the filing window and the applicant log. It updates as you work.
         </p>{" "}
         <p className="text-base text-muted-foreground">
-          Anyone with the link can see it, with no sign-in. The beneficiary, notes, documents, case numbers and the wage
+          Anyone with the link can see the page, with no sign-in. The beneficiary, notes, documents, case numbers and the wage
           aren&apos;t shown, and neither are your notes on applicants you hired or are still considering.
         </p>{" "}
 
         {fresh ? (
           <div className="object p-4" role="status">
-            <p className="text-base font-bold">Here&apos;s the link. Copy it now: it isn&apos;t shown again.</p>{" "}
+            <p className="text-base font-bold">Here&apos;s the link. Copy the link now: this is the only time you&apos;ll see it here.</p>{" "}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-1 break-all border-2 border-border bg-tint px-3 py-2 font-mono text-sm">{fresh}</code>{" "}
               <CopyButton text={fresh} label="Copy link" className="min-h-11" />
@@ -99,9 +99,9 @@ export function ShareWithClient({ caseId }: { caseId: Id<"cases"> }) {
         {link === undefined ? null : link ? (
           <div className="space-y-3">
             <p className="text-base">
-              {`The link is on. Anyone with it can see this record. Made ${made}. ${opened ? `Last opened ${opened}, by anyone with the link, you included.` : "Not opened yet."}`}
+              {`The link is on. Anyone with the link can see this record. Made ${made}. ${opened ? `Last opened ${opened}, by anyone with the link, you included.` : "Not opened yet."}`}
             </p>{" "}
-            <p className="text-sm text-muted-foreground">Lost the link? Turn it off, then share again for a new one.</p>{" "}
+            <p className="text-sm text-muted-foreground">Lost the link? Turn the old one off, then share again for a new one.</p>{" "}
             <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirming(true)}>
               Turn off the link
             </Button>
@@ -118,11 +118,11 @@ export function ShareWithClient({ caseId }: { caseId: Id<"cases"> }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Turn off the link?</AlertDialogTitle>
             <AlertDialogDescription>
-              Anyone who opens it then sees that it&apos;s off. To share the record again, you&apos;ll make a new link.
+              Anyone who opens the link then sees that sharing is off. To share the record again, you&apos;ll make a new link.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={turningOff}>Keep it on</AlertDialogCancel>
+            <AlertDialogCancel disabled={turningOff}>Keep the link on</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();

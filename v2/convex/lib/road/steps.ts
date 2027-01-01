@@ -48,7 +48,7 @@ export type RoadMenuGroup = (typeof ROAD)[number]["menu"];
  */
 export const BESIDE_THE_ROAD = {
   id: "h1b",
-  reported: { group: "h1b", name: "The H-1B and its LCA" },
+  reported: { group: "h1b", name: "The H-1B and the LCA" },
   planner: [],
   app: null,
 } as const satisfies { id: string; reported: { group: StepGroup; name: string }; planner: readonly PlanStage[]; app: null };

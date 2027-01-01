@@ -34,7 +34,7 @@ export function FormRoad({ values, complete, total, onSection }: { values: objec
       />{" "}
       <p className="mt-4 max-sm:px-2 text-sm text-muted-foreground">
         <span className="font-semibold text-foreground">{`${complete} of ${total} sections complete.`}</span>{" "}
-        {pick ? "Pick a step to fill in its dates, and save any time." : "Fill in what you have. Save any time and come back later."}
+        {pick ? "Pick a step to fill in the dates, and save any time." : "Fill in what you have. Save any time and come back later."}
       </p>
     </div>
   );

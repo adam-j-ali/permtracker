@@ -37,8 +37,8 @@ const H2_CHAIN: readonly (readonly [string, string])[] = [
 ];
 
 const PERIODS: readonly (readonly [string, string, string])[] = [
-  ['lcaStartDate', 'lcaEndDate', "The LCA's end can't be before its start"],
-  ['h1bStartDate', 'h1bEndDate', "The H-1B's end can't be before its start"],
+  ['lcaStartDate', 'lcaEndDate', "The LCA's end can't be before the start"],
+  ['h1bStartDate', 'h1bEndDate', "The H-1B's end can't be before the start"],
   ['h2ApplicationDate', 'h2DeficiencyDate', "DOL's notice of deficiency can't come before the application was filed"],
   ['h2DeficiencyDate', 'h2DeficiencyResponseDate', "The answer can't be before DOL's notice of deficiency"],
   ['h2ApplicationDate', 'h2DenialDate', "DOL's decision can't come before the application was filed"],

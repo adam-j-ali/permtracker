@@ -68,8 +68,8 @@ export function OptCapGapNote({
       ) : (
         <p>
           <KeepWhole>
-            An H-1B cap petition filed on time to change your status can carry your OPT past its end, to April 1 of the
-            H-1B&apos;s fiscal year or its start date if that comes first. That&apos;s the cap-gap.
+            An H-1B cap petition filed on time to change your status can carry your OPT past the end date, to April 1 of the
+            H-1B&apos;s fiscal year or the H-1B&apos;s start date if that comes first. That&apos;s the cap-gap.
           </KeepWhole>
         </p>
       )}{" "}
@@ -112,7 +112,7 @@ export function StemReportsNote({ caseData, className }: { caseData: Record<stri
       {plan ? (
         <p>
           <KeepWhole>
-            {`Your new job needs its own Form I-983. ${plan < today ? "It was" : "It's"} due to your school by ${dayWords(plan)}, 10 days after you started.`}
+            {`Your new job needs a new Form I-983. ${plan < today ? "It was" : "It's"} due to your school by ${dayWords(plan)}, 10 days after you started.`}
           </KeepWhole>
         </p>
       ) : (

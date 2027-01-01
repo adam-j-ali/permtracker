@@ -43,12 +43,12 @@ const day = (ms: number | null) => (ms ? longDate(easternDay(ms)) : null);
 /** The words both share, for the list and its form (InvitePeople). */
 const LINK_WORDS = {
   list: "Who this case is shared with",
-  help: `They accept from a PERM Tracker account on this address, and can make one when they open it. The link works for ${INVITE_DAYS} days.`,
+  help: `They accept from a PERM Tracker account on this address, and can make one when they open the link. The link works for ${INVITE_DAYS} days.`,
   another: "Invite someone else",
   sent: "Invitation sent. The case shows in their account once they accept.",
   end: "End the link",
   endAsk: "End the link with",
-  endMeans: "The case leaves their account at once, and any alert they turned on for it stops. You can invite them again later.",
+  endMeans: "The case leaves their account at once, and any alert they turned on stops. You can invite them again later.",
   ended: "Ended. The case left their account.",
 } as const;
 
@@ -59,7 +59,7 @@ const WORDS = {
     first: "Invite your client",
     heading: "Share with your client",
     intro:
-      "Invite your client by email to see this case in their own PERM Tracker account. They can read it and turn on its alerts, but they can't change anything. You'll see that they accepted, and when.",
+      "Invite your client by email to see this case in their own PERM Tracker account. They can read the case and turn on alerts, but they can't change anything. You'll see that they accepted, and when.",
     label: "Your client's email address",
     someone: "your client",
   },
@@ -68,7 +68,7 @@ const WORDS = {
     first: "Invite someone",
     heading: "Share your case",
     intro:
-      "Invite someone you choose by email, such as your attorney or a family member. They'll see your case read-only in their own account. They can turn on its alerts but can't change anything. You'll see only that they accepted, and when.",
+      "Invite someone you choose by email, such as your attorney or a family member. They'll see your case read-only in their own account. They can turn on alerts but can't change anything. You'll see only that they accepted, and when.",
     label: "Their email address",
     someone: "the person you invited",
   },

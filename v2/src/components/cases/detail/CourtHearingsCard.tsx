@@ -135,7 +135,7 @@ export function CourtHearingsCard({ caseData, onEdit }: { caseData: CaseDetailDa
       ) : standingJudgeOutcome(caseData) ? (
         <p className="px-4 py-3 text-sm text-soft">None set.</p>
       ) : (
-        <p className="px-4 py-3 text-sm text-soft">None set. Add the next one when the court sends its notice.</p>
+        <p className="px-4 py-3 text-sm text-soft">None set. Add the next one when the court sends a notice.</p>
       )}{" "}
       <EoirCaseLookup className="border-t border-border px-4 py-3 text-sm text-soft" />{" "}
       {past.length > 0 ? (
@@ -180,8 +180,7 @@ function JudgeDecision({ caseData, today }: { caseData: CaseDetailData; today: s
           {by >= today
             ? `If something serious, such as an illness, caused the missed hearing, the motion to reopen has to be filed by ${fmtISODate(by)}, 180 days after the order.`
             : `The 180 days to ask to reopen the case, when something serious caused the missed hearing, ended ${fmtISODate(by)}.`}{" "}
-          There&apos;s no time limit when the notice of the hearing never came, or when custody kept someone from it through
-          no fault of their own. Filing the motion holds the removal until the judge decides it.{" "}
+          There&apos;s no time limit when the notice of the hearing never came, or when custody kept someone from the hearing through no fault of their own. Filing the motion holds the removal until the judge decides the motion.{" "}
           <a href="https://www.law.cornell.edu/uscode/text/8/1229a" target="_blank" rel="noopener noreferrer" className="link">
             The law on missed hearings, 8 U.S.C. 1229a(b)(5)
           </a>{" "}

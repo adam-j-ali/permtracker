@@ -53,8 +53,8 @@ describe("RecentlyDeletedCases", () => {
     render(<RecentlyDeletedCases />);
     expect(screen.getByText("Employer 1")).toBeInTheDocument();
     expect(screen.getByText("DevOps Engineer, J.D.")).toBeInTheDocument();
-    expect(screen.getAllByText(/Deleted Nov 18, 2026\. You can restore it until Dec 18, 2026\./)).toHaveLength(2);
-    expect(screen.getByText(/documents, its recruitment log and an employer’s FEIN were erased/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Deleted Nov 18, 2026\. You can restore this case until Dec 18, 2026\./)).toHaveLength(2);
+    expect(screen.getByText(/documents, the recruitment log and an employer’s FEIN were erased/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Restore Employer 2, DevOps Engineer" })).toBeInTheDocument();
   });
 

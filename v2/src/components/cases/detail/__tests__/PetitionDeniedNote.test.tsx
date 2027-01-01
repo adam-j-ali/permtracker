@@ -17,7 +17,7 @@ describe("what a denied petition says", () => {
     expect(said).toContain("Only the employer that filed the petition");
     expect(said).toContain("by the same day. How long USCIS takes on an I-290B");
     expect(text({ ebCategory: "EB-2-NIW", i140DenialDate: "2026-11-02" })).toContain("Only whoever filed the petition");
-    expect(text({ caseBasis: "family", i130DenialDate: "2026-11-02" })).toContain("The Board of Immigration Appeals hears it, on Form EOIR-29");
+    expect(text({ caseBasis: "family", i130DenialDate: "2026-11-02" })).toContain("The Board of Immigration Appeals hears the appeal, on Form EOIR-29");
   });
 
   it("offers no appeal day once it has passed, and nothing on an approved petition", () => {

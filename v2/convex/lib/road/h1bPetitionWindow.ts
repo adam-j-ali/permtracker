@@ -20,6 +20,6 @@ export function h1bPetitionWindow(c: Record<string, unknown>, today: string): st
   const why = `six months before the job starts on ${longDate(start)}.`;
   const first = opens > today ? `The petition can be filed from ${longDate(opens)}, ${why}` : `The petition can be filed now. The window opened ${longDate(opens)}, ${why}`;
   return start.endsWith("-10-01")
-    ? [first, "If it's a cap petition, the last day to file is on the registration's selection notice. USCIS gives at least 90 days."]
+    ? [first, "If this is a cap petition, the last day to file is on the registration's selection notice. USCIS gives at least 90 days."]
     : [first];
 }

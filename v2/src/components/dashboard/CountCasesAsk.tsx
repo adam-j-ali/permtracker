@@ -56,7 +56,7 @@ export function CountCasesAsk() {
           </h2>{" "}
           <span className="text-muted-foreground">
             Your steps, dates, country and office make our wait times more accurate for people like you. Never a name, employer
-            or case number. You can switch it off in Settings.{" "}
+            or case number. You can switch this off in Settings.{" "}
             <Link href="/privacy#counted-cases" className="link">
               What counts
             </Link>

@@ -29,7 +29,7 @@ function yearsAfter(day: string, years: number): string {
 /** What to say about a day further ahead than `years` from today, or null for one inside it. */
 export function tooFarAhead(value: string, today: string, years: number): string | null {
   if (value <= yearsAfter(today, years)) return null;
-  return `${value} is more than ${years} years from now, so the year looks mistyped. Check it, or leave the date empty until it's closer.`;
+  return `${value} is more than ${years} years from now, so the year looks mistyped. Check the year, or leave the date empty until closer to the day.`;
 }
 
 /** A day something was decided, issued or received: never after today (V-DT-02). */
