@@ -30,7 +30,7 @@ export function receiptDayCount(own: ReceiptOwnDays | undefined, shown: { grp: s
   if (!own) return null;
   const from = own.filed ?? own.received;
   if (!from || from > today) return null;
-  const start = own.filed ? "filing" : "USCIS received it";
+  const start = own.filed ? "filing" : "USCIS received the form";
   const approved = own.approved && own.approved <= today ? own.approved : null;
   const denied = !approved && own.denied && own.denied <= today ? own.denied : null;
   const to = approved ?? denied;

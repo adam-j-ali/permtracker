@@ -23,7 +23,7 @@ const TODAY = "2026-12-27";
 describe("recruitment that began after the wage determination expired", () => {
   const late = { ...steps, pwdDeterminationDate: "2026-04-20", pwdExpirationDate: "2026-07-19" };
   const line =
-    "The wage determination expired Jul 19, 2026, before recruitment began on Aug 18, 2026, so the ETA 9089 can't be filed on it. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Feb 14, 2027.";
+    "The wage determination expired Jul 19, 2026, before recruitment began on Aug 18, 2026, so the ETA 9089 can't be filed on that determination. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Feb 14, 2027.";
 
   it("can't be filed on any day, the steps finished or not", () => {
     expect(cantFileLine(late, TODAY)).toBe(line);
@@ -51,7 +51,7 @@ describe("recruitment that began while the determination was valid", () => {
 
   it("needs new recruitment after the 180th day, and a new determination only when the old one has expired", () => {
     expect(cantFileLine(inside, "2027-02-15")).toBe(
-      "The filing window closed Feb 14, 2027, 180 days after the first recruitment step. If the ETA 9089 was filed by then, add its filing day. If not, the case needs a new wage determination and new recruitment.",
+      "The filing window closed Feb 14, 2027, 180 days after the first recruitment step. If the ETA 9089 was filed by then, add the filing day. If not, the case needs a new wage determination and new recruitment.",
     );
     expect(cantFileLine({ ...inside, pwdExpirationDate: "2027-06-30" }, "2027-02-15")).toMatch(/the case needs new recruitment\.$/);
   });
@@ -70,7 +70,7 @@ describe("recruitment that began before DOL issued the determination", () => {
   it("can be filed through the expiry, and not after", () => {
     expect(cantFileLine(early, "2026-12-09")).toBeNull();
     expect(cantFileLine(early, "2026-12-10")).toBe(
-      "The wage determination expired Dec 9, 2026. Recruitment began Aug 18, 2026, before DOL issued it, so the ETA 9089 had to be filed by the day it expired. If it was, add its filing day. If not, the case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Feb 14, 2027.",
+      "The wage determination expired Dec 9, 2026. Recruitment began Aug 18, 2026, before DOL issued the determination, so the ETA 9089 had to be filed by the expiration day. If so, add the filing day. If not, the case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Feb 14, 2027.",
     );
   });
 
@@ -87,7 +87,7 @@ describe("a determination whose issue day isn't entered", () => {
   it("asks for the day, which may leave the case free to file", () => {
     expect(cantFileLine(undated, "2026-10-31")).toBeNull();
     expect(cantFileLine(undated, TODAY)).toBe(
-      "The wage determination expired Oct 31, 2026, and the day DOL issued it isn't entered. Add that day: if recruitment began on or after it, the ETA 9089 can still be filed.",
+      "The wage determination expired Oct 31, 2026, and DOL's issue day isn't entered. Add that day: if recruitment began on or after the issue day, the ETA 9089 can still be filed.",
     );
   });
 

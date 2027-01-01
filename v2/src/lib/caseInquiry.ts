@@ -374,7 +374,7 @@ export function inquirySegments(s: StepInquiry, whose: "your" | "this"): Segment
   if (s.kind === "unreadable") return [{ text: `USCIS's cutoff for asking about ${what} couldn't be read just now.` }];
   const posted = `${s.kind === "answer" && s.insteadOf ? ";" : ","} posted ${day(s.published)})`;
   if (s.kind === "byOffice") {
-    const parts: Segment[] = [{ text: `When you can ask USCIS about ${what} depends on the office that has it (posted ${day(s.published)}): ` }];
+    const parts: Segment[] = [{ text: `When you can ask USCIS about ${what} depends on which office has the case (posted ${day(s.published)}): ` }];
     s.parts.forEach((p, i) => {
       parts.push({ text: `at ${inquiryOfficeAt(p.office)}, ${partWords(p.answer)}`, private: true });
       parts.push({ text: i === s.parts.length - 1 ? "." : "; " });

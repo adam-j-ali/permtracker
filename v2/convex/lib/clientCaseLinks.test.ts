@@ -395,7 +395,7 @@ describe("what the card sharing a person's own case says they'll see", () => {
   it("lists only what a family case has: nothing of DOL's, the recruitment's or the I-140's", () => {
     expect(lines(FAMILY)).toEqual([
       "Where the case stands, and whether it was closed.",
-      "That it's a family-based case, its category, and whether you adjust status in the US or go through a consulate.",
+      "That this is a family-based case, the category, and whether you adjust status in the US or go through consular processing.",
       "The USCIS receipt numbers.",
       "The date of each step, from the I-130 to the card.",
       "The dates of any request USCIS sent, and when it was answered, never what it said.",

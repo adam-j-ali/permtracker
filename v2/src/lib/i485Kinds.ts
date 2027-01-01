@@ -17,7 +17,7 @@ export const I485_KINDS_NOTE =
   "From spring 2025, I-485 filing months have many more refugee, asylum and Cuban cases, which USCIS has mostly stopped approving. That's a big part of why more of those months is still open, so don't read it as the odds for a family or job case.";
 
 /** For one line about one month, where the note above won't fit. */
-export const I485_KINDS_LINE = "Many of the open ones are refugee, asylum and Cuban cases, so it isn't a guide for a family or job case.";
+export const I485_KINDS_LINE = "Many of the open ones are refugee, asylum and Cuban cases, so this is no guide for a family or job case.";
 
 /**
  * Whether I-485 figures over `month` (or over every month, with none named) need the note. Cases filed with an I-130 or

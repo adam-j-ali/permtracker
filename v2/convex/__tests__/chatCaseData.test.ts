@@ -1049,7 +1049,7 @@ describe("queryCases", () => {
       const rows = getCases(await asUser.query(api.chatCaseData.queryCases, { fields: ["employerName"] })) as unknown as Array<{ employerName: string; cantFileEta9089?: string }>;
       expect(Object.fromEntries(rows.map((r) => [r.employerName, r.cantFileEta9089]))).toEqual({
         "Begun late":
-          "The wage determination expired Jan 31, 2025, before recruitment began on Mar 3, 2025, so the ETA 9089 can't be filed on it. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Aug 30, 2025.",
+          "The wage determination expired Jan 31, 2025, before recruitment began on Mar 3, 2025, so the ETA 9089 can't be filed on that determination. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Aug 30, 2025.",
         "Begun in time": undefined,
         Closed: undefined,
       });

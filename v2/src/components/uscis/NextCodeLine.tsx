@@ -23,8 +23,8 @@ export function NextCodeLine({ form, code, className }: { form: string | null | 
         rows={next.rows.map((r) => ({ key: r.label, label: r.label, sub: r.when, value: r.people, text: `${formatInt(r.people)} of ${of}`, tone: r.when ? "blue" : "yellow" }))}
       />{" "}
       <p className="m-0 mt-3 text-sm">
-        {`Our own count of the updates ${of} people shared, ${NEXT_CODES_AS_OF}${next.rows.length > 1 ? "; one person can be in two rows" : ""}. It isn't from USCIS, and it doesn't predict your case.`}
-        {next.overcounted ? " People share most when they're approved, so H008 shows here more often than it really comes." : null}
+        {`Our own count of the updates ${of} people shared, ${NEXT_CODES_AS_OF}${next.rows.length > 1 ? "; one person can be in two rows" : ""}. The count isn't from USCIS, and doesn't predict your case.`}
+        {next.overcounted ? " People share most when they're approved, so H008 shows here more often than among all cases." : null}
       </p>
     </div>
   );

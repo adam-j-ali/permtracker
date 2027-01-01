@@ -314,7 +314,7 @@ describe("inquirySentence: the words each answer shows", () => {
       "You can ask USCIS about your I-485 now: it's past the time USCIS takes to finish 93% of similar cases (all field offices and Service Center Operations (SCOPS), posted December 9, 2026).",
     );
     expect(words({ ...ask, office: null }, got([fod, scd]))).toBe(
-      "When you can ask USCIS about your I-485 depends on the office that has it (posted December 9, 2026): at a field office, now; at Service Center Operations (SCOPS), from about January 20, 2029.",
+      "When you can ask USCIS about your I-485 depends on which office has the case (posted December 9, 2026): at a field office, now; at Service Center Operations (SCOPS), from about January 20, 2029.",
     );
   });
 

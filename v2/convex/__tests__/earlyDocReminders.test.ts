@@ -261,10 +261,10 @@ describe("its words", () => {
     const say = (deadlineType: EarlyReminderType, early: boolean) =>
       generateNotificationMessage("deadline_reminder", { deadlineType, early, daysUntilDeadline: 273, deadlineDate: "2027-10-15", caseLabel: "your case" });
     expect(say("passport_expiration", true)).toBe(
-      "Passport for your case expires on October 15, 2027. To enter the US you usually need a passport that's good for six months past your planned stay, so start renewing it now.",
+      "Passport for your case expires on October 15, 2027. To enter the US you usually need a passport that's good for six months past your planned stay, so start the renewal now.",
     );
     expect(say("i94_expiration", true)).toBe(
-      "I-94 for your case expires on October 15, 2027. To stay past it on a temporary status, an extension or a change of status has to be filed before it ends. USCIS recommends at least 45 days before, and an employer can file an H-1B extension from six months before.",
+      "I-94 for your case expires on October 15, 2027. To stay past that day on a temporary status, an extension or a change of status has to be filed before the I-94 ends. USCIS recommends at least 45 days before, and an employer can file an H-1B extension from six months before.",
     );
     expect(say("passport_expiration", false)).toBe("Passport for your case expires on October 15, 2027.");
     const row = { userId: "u" as Id<"users">, to: "o@example.com", userName: "O", caseId: "c" as Id<"cases">, employerName: "Acme", beneficiaryIdentifier: "", deadlineType: "i94_expiration", deadlineDate: "2027-10-15", daysUntil: 213 };

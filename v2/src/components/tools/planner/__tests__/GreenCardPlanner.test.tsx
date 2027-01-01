@@ -209,7 +209,7 @@ describe("GreenCardPlanner, the costs", () => {
   it("reads a consular plan from its address", () => {
     nav.params = new URLSearchParams("where=perm-filed&pd=2024-01-10&route=cp");
     renderPlanner();
-    expect(row("NVC and the consulate")).toBeInTheDocument();
+    expect(row("Consular processing")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^I-485 and the green card$/ })).toBeNull();
     expect(within(screen.getByRole("list", { name: "Your dates" })).getByText("Immigrant visa")).toBeInTheDocument();
     const costs = screen.getByRole("list", { name: "Each cost, in the order it falls due" });

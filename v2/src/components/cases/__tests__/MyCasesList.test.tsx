@@ -91,7 +91,7 @@ describe("the waiting side's cases", () => {
     const spouse = screen.getByRole("article", { name: "Your spouse's case" });
     expect(within(spouse).queryByText("Next step")).toBeNull();
     expect(spouse.className).not.toMatch(/object-mine/);
-    expect(within(spouse).getByRole("list", { name: "Your spouse's case, step by step" }).textContent).toMatch(/where it is now/);
+    expect(within(spouse).getByRole("list", { name: "Your spouse's case, step by step" }).textContent).toMatch(/where the case is now/);
     expect(within(spouse).getByRole("list").textContent).not.toMatch(/where you are/);
     expect(screen.getByRole("article", { name: "Your case" }).className).toMatch(/object-mine/);
   });

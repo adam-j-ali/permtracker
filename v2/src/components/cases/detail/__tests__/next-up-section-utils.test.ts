@@ -204,7 +204,7 @@ describe("calculateNextAction", () => {
     vi.setSystemTime(new Date("2025-08-15T16:00:00Z"));
     expect(calculateNextAction(ready)).toMatchObject({
       action: "Plan the next step",
-      description: "The filing window closed Aug 14, 2025, 180 days after the first recruitment step. If the ETA 9089 was filed by then, add its filing day. If not, the case needs new recruitment.",
+      description: "The filing window closed Aug 14, 2025, 180 days after the first recruitment step. If the ETA 9089 was filed by then, add the filing day. If not, the case needs new recruitment.",
       urgency: "overdue",
     });
   });
@@ -214,7 +214,7 @@ describe("calculateNextAction", () => {
     const next = {
       action: "Plan the next step",
       description:
-        "The wage determination expired Jan 31, 2025, before recruitment began on Feb 15, 2025, so the ETA 9089 can't be filed on it. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Aug 14, 2025.",
+        "The wage determination expired Jan 31, 2025, before recruitment began on Feb 15, 2025, so the ETA 9089 can't be filed on that determination. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Aug 14, 2025.",
     };
     expect(calculateNextAction(outside)).toMatchObject(next);
     expect(calculateNextAction({ ...outside, caseStatus: "recruitment", sundayAdSecondDate: undefined })).toMatchObject(next);

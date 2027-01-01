@@ -416,9 +416,9 @@ export const postedGroup = (step: EstimateStep, c: EstimateCaseDates): string =>
   return row ? I485_POSTED_GROUP[row.category] : wordsOf(step, c).posted;
 };
 
-/** "at its field offices", "at Service Center Operations (SCOPS)", "at the National Benefits Center". */
+/** "at the field offices", "at Service Center Operations (SCOPS)", "at the National Benefits Center". */
 const atPlace = (where: string): string =>
-  `at ${where === "field offices" ? "its field offices" : /^(field offices and )?Service Center Operations/.test(where) ? where.replace(/^field offices/, "its field offices") : `the ${where}`}`;
+  `at ${where === "field offices" ? "the field offices" : /^(field offices and )?Service Center Operations/.test(where) ? where.replace(/^field offices/, "the field offices") : `the ${where}`}`;
 
 /** Our sample's work permit applications: USCIS's status page doesn't show the category. */
 const WORK_PERMITS_SAMPLED = withIoeNumbers("work permit applications (I-765, every category)");
@@ -1225,7 +1225,7 @@ export function stepEstimates(step: EstimateStep, payload: StepFiguresPayload, c
       kind: "official",
       label: KIND_LABELS.official,
       value,
-      note: `USCIS's posted time for ${postedGroup(step, c)} ${atPlace(o.where)}, within which it decided 8 cases in 10. Posted ${formatAsOf(o.postedOn) ?? o.postedOn}.${yours}`,
+      note: `USCIS's posted time for ${postedGroup(step, c)} ${atPlace(o.where)}, within which 8 cases in 10 were decided. Posted ${formatAsOf(o.postedOn) ?? o.postedOn}.${yours}`,
     });
   }
 

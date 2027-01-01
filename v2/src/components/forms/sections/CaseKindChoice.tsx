@@ -17,7 +17,7 @@ import { CASE_TYPES, CASE_TYPE_LABELS, type CaseType } from "@/lib/perm";
 
 /** What each kind tracks, in one line. */
 export const CASE_KIND_NOTE: Record<CaseType, string> = {
-  "green-card": "PERM and the I-140, or a relative's I-130, then the I-485 or the consulate.",
+  "green-card": "PERM and the I-140, or a relative's I-130, then the I-485 or consular processing.",
   h1b: "The LCA, the I-129 petition, and the six years in H-1B status.",
   h2a: "Seasonal farm work: the job order, the labor certification and the I-129.",
   h2b: "Seasonal work outside farming: the labor certification and the I-129.",

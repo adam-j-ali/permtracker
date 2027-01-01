@@ -219,7 +219,7 @@ describe("the USCIS account reader", () => {
     render(<UscisAccountReader />);
     expect(screen.getByRole("img", { name: /^An example picture of the I-485 timeline/ })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: PASTE } });
-    const picture = screen.getByRole("img", { name: /^Picture of the I-485 timeline\. \S+ days since USCIS received it on March 2, 2026\. At the National Benefits Center\. 2 updates/ });
+    const picture = screen.getByRole("img", { name: /^Picture of the I-485 timeline\. \S+ days since USCIS received the form on March 2, 2026\. At the National Benefits Center\. 2 updates/ });
     expect(picture.textContent).not.toMatch(/MSC|2345|••/);
     expect(picture.textContent).toContain("permtracker.app");
     expect(screen.queryByRole("img", { name: /^An example picture/ })).toBeNull();

@@ -76,7 +76,7 @@ export const suggest = mutation({
       return earlier.refusedAt === undefined ? { ok: true } : no("They already said no to that date for this step. Ask them about it if you think it's right.");
     }
     await store(ctx, linkId, [...before.filter((s) => s.field !== field), { field, date, at: Date.now() }]);
-    await tellCaseAccount(ctx, caseDoc, SUGGESTION_NOTICE, `Open ${firmCaseName(caseDoc)} to add it or not.`);
+    await tellCaseAccount(ctx, caseDoc, SUGGESTION_NOTICE, `Open ${firmCaseName(caseDoc)} to add the date or not.`);
     if (row.suggestionMailOn !== today) {
       await ctx.db.patch("clientCaseLinks", linkId, { suggestionMailOn: today });
       await ctx.scheduler.runAfter(EMAIL_WAIT_MS, internal.notificationActions.sendSuggestedDatesEmail, { linkId });

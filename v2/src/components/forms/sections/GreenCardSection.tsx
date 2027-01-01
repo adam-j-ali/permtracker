@@ -177,7 +177,7 @@ function PathChoice({
         </button>
       ) : following ? (
         <p className="text-sm text-soft">
-          {keepWhole(`Not chosen yet. The dates entered put the case on the ${following === "consular" ? "consulate" : "I-485"} path.`)}
+          {keepWhole(`Not chosen yet. The dates entered put the case on the ${following === "consular" ? "consular processing" : "I-485"} path.`)}
         </p>
       ) : (
         <p className="text-sm text-soft">Not chosen yet. Pick one when the case gets there.</p>

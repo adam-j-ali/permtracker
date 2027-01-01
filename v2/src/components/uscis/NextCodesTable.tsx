@@ -17,7 +17,7 @@ export function NextCodesTable() {
         What usually comes after each code
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-        {`Our own count of updates people shared, ${NEXT_CODES_AS_OF}, each person once per code. It isn't from USCIS, and it doesn't predict your case. People share most when they're approved, so H008 shows more often than it really comes.`}
+        {`Our own count of updates people shared, ${NEXT_CODES_AS_OF}, each person once per code. The count isn't from USCIS, and doesn't predict your case. People share most when they're approved, so H008 shows more often here than among all cases.`}
       </p>{" "}
       <PagedTable
         label="What usually comes after each code"

@@ -31,7 +31,7 @@ export interface NumberPlace {
 }
 
 /** What a receipt with no status yet says: an alert is reading it, or it's there to be looked up. */
-export const unreadReceipt = (followed: boolean): string => (followed ? "Checking with USCIS" : "Not read yet. Look it up to see it");
+export const unreadReceipt = (followed: boolean): string => (followed ? "Checking with USCIS" : "Not read yet. Look up the number to see the status");
 
 const LOADING = "Reading its status";
 const FAILED = "Its status couldn't be read just now";

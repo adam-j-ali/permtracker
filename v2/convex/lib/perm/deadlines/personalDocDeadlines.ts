@@ -82,9 +82,9 @@ export const EARLY_REMINDER_MONTHS: Record<EarlyReminderType, number> = { passpo
 /** What to do now, in the early reminder alone: the notification, the push and the email's row. */
 export const EARLY_REMINDER_NOTES: Record<EarlyReminderType, string> = {
   passport_expiration:
-    "To enter the US you usually need a passport that's good for six months past your planned stay, so start renewing it now.",
+    "To enter the US you usually need a passport that's good for six months past your planned stay, so start the renewal now.",
   i94_expiration:
-    "To stay past it on a temporary status, an extension or a change of status has to be filed before it ends. USCIS recommends at least 45 days before, and an employer can file an H-1B extension from six months before.",
+    "To stay past that day on a temporary status, an extension or a change of status has to be filed before the I-94 ends. USCIS recommends at least 45 days before, and an employer can file an H-1B extension from six months before.",
 };
 
 /** How long a day saved before this reminder existed can still have it, past its own day: a missed run, never a backlog. */

@@ -19,7 +19,7 @@ describe("a saved receipt's day count", () => {
   });
 
   it("counts from USCIS's receipt when the case holds no filing day", () => {
-    expect(receiptDayCount({ ...none, received: "2026-12-12" }, null, TODAY)).toMatchObject({ days: 10, words: "days since USCIS received it" });
+    expect(receiptDayCount({ ...none, received: "2026-12-12" }, null, TODAY)).toMatchObject({ days: 10, words: "days since USCIS received the form" });
   });
 
   it("stops at the decision", () => {

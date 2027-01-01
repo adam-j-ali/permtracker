@@ -60,7 +60,7 @@ const BASIS_NOTE: Record<CaseBasis, string> = {
   h4: "The spouse of an H-1B worker applies for a work permit on Form I-765, and renews before the card ends.",
   k1: "A U.S. citizen's fiancé(e) comes on a K-1 visa, marries within 90 days, then applies for the green card on Form I-485.",
   i751: "A two-year green card through marriage, and Form I-751 to remove the conditions, filed in the 90 days before the card ends.",
-  other: "An I-90, I-129, I-131, I-290B, I-526E, I-539, I-601, I-601A, I-730, I-824, I-829, N-336, N-565, N-600 or N-600K, tracked on its own.",
+  other: "An I-90, I-129, I-131, I-290B, I-526E, I-539, I-601, I-601A, I-730, I-824, I-829, N-336, N-565, N-600 or N-600K, tracked alone.",
 };
 
 const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {

@@ -41,7 +41,7 @@ export function stepNewsLines(s: StepInquiry, whose: "your" | "this"): NewsLine[
     const offices = s.kind === "byOffice" ? s.parts.length : s.offices.length;
     const one = moved.rows.length === offices && moved.rows.every((r) => r.before === first.before && r.now === first.now);
     const head = `USCIS's posted time for ${what} went `;
-    const tail = ` in its ${day(s.published)} posting.`;
+    const tail = ` in the ${day(s.published)} posting.`;
     lines.push({
       key: "moved",
       segments: one

@@ -19,7 +19,7 @@ export function WhoHasIt({ id }: { id: Id<"users"> }) {
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-sm font-normal text-muted-foreground">
       <UserIcon aria-hidden="true" className="size-4 shrink-0" />{" "}
-      <span className="sr-only">Who has it:</span>{" "}
+      <span className="sr-only">Who has the case:</span>{" "}
       <span className="min-w-0 truncate" data-private>{name}</span>
     </span>
   );
@@ -49,7 +49,7 @@ export function WhoHasItMenu({ caseId, assignedTo }: { caseId: Id<"cases">; assi
     <PersonMenu team={team} value={has ?? NOBODY} onPick={(who) => void give(who)} last="Nobody yet" busy={busy} className="min-h-11 max-w-full">
       <UserIcon aria-hidden="true" />
       <span className="min-w-0 truncate">
-        Who has it: <span data-private>{teamName(team, has) ?? "nobody yet"}</span>
+        Who has the case: <span data-private>{teamName(team, has) ?? "nobody yet"}</span>
       </span>
     </PersonMenu>
   );

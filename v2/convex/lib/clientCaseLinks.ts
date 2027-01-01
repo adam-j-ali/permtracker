@@ -471,7 +471,7 @@ const EMPLOYMENT_DATES = [
 export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
   { says: "The employer and the job title.", fields: ["employerName", "positionTitle"] },
   {
-    says: "Where the case stands, DOL's own status for it, and whether it was closed.",
+    says: "Where the case stands, DOL's own status, and whether the case was closed.",
     fields: [
       "caseStatus",
       "progressStatus",
@@ -490,12 +490,12 @@ export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
     },
   },
   {
-    says: "What kind of green card case it is: its category, whether the job counts as professional, premium processing, and whether you adjust status in the US or go through a consulate.",
+    says: "The kind of green card case: the category, whether the job counts as professional, premium processing, and whether you adjust status in the US or go through consular processing.",
     fields: ["caseBasis", "familyCategory", "ebCategory", "i140Category", "i140PremiumProcessing", "greenCardPath", "isProfessionalOccupation"],
     noDol: {
       // The view never names an asylum, TPS or like kind (clientCaseView), so the line doesn't say it does.
-      says: "Whether you adjust status in the US or go through a consulate.",
-      family: "That it's a family-based case, its category, and whether you adjust status in the US or go through a consulate.",
+      says: "Whether you adjust status in the US or go through consular processing.",
+      family: "That this is a family-based case, the category, and whether you adjust status in the US or go through consular processing.",
       without: ["ebCategory", "i140Category", "i140PremiumProcessing", "isProfessionalOccupation"],
     },
   },

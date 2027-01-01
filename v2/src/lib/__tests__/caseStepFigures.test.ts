@@ -76,7 +76,7 @@ describe("buildStepFigures", () => {
     const official = (c: EstimateCaseDates) => stepEstimates("i485", at, { i485FilingDate: "2026-07-15", ...c })[0]!;
     const asylum = official({ caseBasis: "asylum" });
     expect(asylum.value).toBe("36.5 months");
-    expect(asylum.note).toContain("USCIS's posted time for I-485s based on asylum at its field offices,");
+    expect(asylum.note).toContain("USCIS's posted time for I-485s based on asylum at the field offices,");
     const family = official({ caseBasis: "family", i485FieldOffice: "PHI" });
     expect(family.value).toBe("23 months");
     expect(family.note).toContain("family-based I-485s at the Philadelphia field office,");
@@ -85,7 +85,7 @@ describe("buildStepFigures", () => {
     expect(official({ i485FieldOffice: "PHI" })).toMatchObject({ value: "11 months" });
     expect(official({ i485FieldOffice: "NSC" }).note).toContain("employment-based I-485s at Service Center Operations (SCOPS),");
     expect(official({}).value).toBe("11 to 47.5 months");
-    expect(official({}).note).toContain("at its field offices and Service Center Operations (SCOPS),");
+    expect(official({}).note).toContain("at the field offices and Service Center Operations (SCOPS),");
   });
 
   it("reads the row USCIS posts for the case's own kind of I-485, and none where it posts none", () => {

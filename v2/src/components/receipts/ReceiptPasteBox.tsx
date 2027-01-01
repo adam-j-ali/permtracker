@@ -116,7 +116,7 @@ export function ReceiptPasteBox({
           <p role="status" className={`text-sm ${said ? "mt-3" : ""} ${said?.failed ? "text-destructive" : ""}`} data-private>
             {said?.text}
           </p>{" "}
-          <p className="mt-3 text-sm text-muted-foreground">Save a number on a case at any time, and it moves to that case with its emails still on.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Save a number on a case at any time, and the number moves to that case with the emails still on.</p>
         </div>
       )}{" "}
       {children}

@@ -288,7 +288,7 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     if (caseData.i485DenialDate) {
       return done(
         "Plan the next step",
-        `The I-485 was denied. An approved ${petition} usually stands, so a motion, a new I-485 or the consulate can follow. Ask an immigration attorney which fits.`,
+        `The I-485 was denied. An approved ${petition} usually stands, so a motion, a new I-485 or consular processing can follow. Ask an immigration attorney which fits.`,
         createElement(AlertTriangle, { className: "h-5 w-5" }),
       );
     }

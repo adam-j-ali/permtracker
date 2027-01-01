@@ -66,7 +66,7 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
         <div className="mb-4 inline-flex items-center gap-2 border-2 border-dashed border-border px-4 py-2">
           <span className="text-sm text-muted-foreground">
             Your account comes with a <span className="font-semibold text-foreground">sample case</span>, marked
-            Sample, so there&apos;s something to explore. Delete it anytime.
+            Sample, so there&apos;s something to explore. Delete the sample anytime.
           </span>
         </div>
       )}

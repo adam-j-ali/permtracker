@@ -147,7 +147,7 @@ export function ReceiptAlertControl({ item, canWatch, compact = false }: { item:
     <AlertControl
       state={item.watch.state}
       compact={compact}
-      onWords="We email you when USCIS changes it."
+      onWords="We email you when the status changes."
       start={from && {
         words: "Email me changes",
         label: `Email me changes to the ${label}`,

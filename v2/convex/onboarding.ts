@@ -272,7 +272,7 @@ export const createSampleCase = mutation({
       notes: [
         {
           id: "sample-note-1",
-          content: "This is a sample case showing what a PERM case looks like mid-recruitment. Delete it anytime from the case menu.",
+          content: "This is a sample case showing what a PERM case looks like mid-recruitment. Delete the sample anytime from the case menu.",
           createdAt: now,
           status: "pending" as const,
           category: "internal" as const,

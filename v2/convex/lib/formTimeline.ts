@@ -103,7 +103,7 @@ export const FORM_TIMELINES = [
   { id: "i129", form: "I-129", label: "Form I-129", one: "an I-129", what: "hire or keep a temporary worker", dates: otherDays("i129"), asks: ["afterPetition", "afterPremium", "afterOffice"], soonest: 1, open: otherOpen },
   { id: "i129f", form: "I-129F", label: "Form I-129F", one: "an I-129F", what: "bring a fiancé(e) to the US", dates: otherDays("i129f"), asks: ["afterOffice"], soonest: 30, open: otherOpen },
   { id: "i131", form: "I-131", label: "Form I-131", one: "an I-131", what: "get a travel document or a reentry permit", dates: otherDays("i131"), asks: ["afterOffice"], soonest: 15, open: otherOpen },
-  { id: "i290b", form: "I-290B", label: "Form I-290B", one: "an I-290B", what: "appeal a decision or ask to reopen it", dates: otherDays("i290b"), asks: ["afterOffice"], soonest: 30, open: otherOpen },
+  { id: "i290b", form: "I-290B", label: "Form I-290B", one: "an I-290B", what: "appeal a decision or ask to reopen a case", dates: otherDays("i290b"), asks: ["afterOffice"], soonest: 30, open: otherOpen },
   { id: "i526e", form: "I-526E", label: "Form I-526E", one: "an I-526E", what: "petition as a regional center investor", dates: otherDays("i526e"), asks: ["afterOffice"], soonest: 30, open: otherOpen },
   { id: "i539", form: "I-539", label: "Form I-539", one: "an I-539", what: "extend or change a visa status", dates: otherDays("i539"), asks: ["afterStatus", "afterPremium", "afterOffice"], soonest: 5, open: otherOpen },
   { id: "i601", form: "I-601", label: "Form I-601", one: "an I-601", what: "waive a ground of inadmissibility", dates: otherDays("i601"), asks: ["afterOffice"], soonest: 30, listed: false, open: otherOpen },

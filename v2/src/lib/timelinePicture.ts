@@ -296,8 +296,8 @@ export function figureOf(card: TimelineCard): { value: string; unit: string; lin
   }
   const from = longDate(card.start.on) ?? card.start.on;
   const line = {
-    received: `since USCIS received it on ${from}`,
-    filed: `since it was filed on ${from}`,
+    received: `since USCIS received the form on ${from}`,
+    filed: `since the filing on ${from}`,
     "with-i485": `since the I-485 was filed on ${from}`,
     "first-update": `since the first update on ${from}`,
   }[card.start.how];

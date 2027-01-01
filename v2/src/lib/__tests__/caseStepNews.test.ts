@@ -21,7 +21,7 @@ const lines = (news: StepNews, ask: InquiryAsk = ASK, whose: "your" | "this" = "
 describe("stepNewsLines", () => {
   it("says a posted time that moved, with both figures and the posting's day", () => {
     const moved = { was: "2026-11-10", rows: [{ office: "FOD", label: "All Field Offices", before: 9.5, now: 11 }] };
-    expect(lines({ moved })).toEqual([["moved", "USCIS's posted time for your I-485 went up from 9.5 to 11 months in its December 15, 2026 posting."]]);
+    expect(lines({ moved })).toEqual([["moved", "USCIS's posted time for your I-485 went up from 9.5 to 11 months in the December 15, 2026 posting."]]);
     expect(lines({ moved: { ...moved, rows: [{ ...moved.rows[0]!, before: 11, now: 9.5 }] } }, ASK, "this")[0]![1]).toContain("this I-485 went down from 11 to 9.5 months");
   });
 
@@ -30,7 +30,7 @@ describe("stepNewsLines", () => {
     const s = stepInquiry({ ...ASK, office: null }, got({ moved }, ["FOD", "SCD"]), TODAY)!;
     const [line] = stepNewsLines(s, "this");
     expect(line!.segments.map((x) => x.text).join("")).toBe(
-      "USCIS's posted time for this I-485 went up from 9.5 to 11 months at a field office, and up from 47 to 47.5 months at Service Center Operations in its December 15, 2026 posting.",
+      "USCIS's posted time for this I-485 went up from 9.5 to 11 months at a field office, and up from 47 to 47.5 months at Service Center Operations in the December 15, 2026 posting.",
     );
     expect(line!.segments.filter((x) => x.private)).toHaveLength(2);
   });
@@ -39,7 +39,7 @@ describe("stepNewsLines", () => {
     const moved = { was: "2026-11-10", rows: [{ office: "FOD", label: null, before: 9.5, now: 11 }] };
     const s = stepInquiry({ ...ASK, office: null }, got({ moved }, ["FOD", "SCD"]), TODAY)!;
     expect(stepNewsLines(s, "your")[0]!.segments.map((x) => x.text).join("")).toBe(
-      "USCIS's posted time for your I-485 went up from 9.5 to 11 months at a field office in its December 15, 2026 posting.",
+      "USCIS's posted time for your I-485 went up from 9.5 to 11 months at a field office in the December 15, 2026 posting.",
     );
   });
 

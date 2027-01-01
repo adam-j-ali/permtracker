@@ -120,7 +120,7 @@ describe("a case edited in two places at once", { timeout: 30000 }, () => {
     expect(await c.read()).toMatchObject({ internalCaseNumber: "MINE", eta9089FilingDate: "2025-10-15" });
     // The day it held is said; words are only named, as they can be a client's.
     expect(said.at(-1)).toBe(
-      "This case was also changed somewhere else while you had it open. Your save replaced: Internal reference and ETA 9089 Filing Date (it was Oct 8, 2025).",
+      "This case was also changed somewhere else while you had it open. Your save replaced: Internal reference and ETA 9089 Filing Date (the value was Oct 8, 2025).",
     );
   });
 
@@ -134,7 +134,7 @@ describe("a case edited in two places at once", { timeout: 30000 }, () => {
     expect(after.pwdFilingDate).toBe("2025-07-01");
     expect(after.pwdDeterminationDate).toBeUndefined();
     expect(after.pwdExpirationDate).toBeUndefined();
-    expect(said.at(-1)).toContain("PWD Determination Date (it was Jun 2, 2025)");
+    expect(said.at(-1)).toContain("PWD Determination Date (the value was Jun 2, 2025)");
   });
 
   it("sends the stage a person sets by hand in the form, with its switch", async () => {

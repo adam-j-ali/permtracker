@@ -130,7 +130,7 @@ export const PLAN_STAGES: readonly StageInfo[] = [
  */
 export const CONSULAR_STAGE: StageInfo = {
   key: 'consular',
-  name: 'NVC and the consulate',
+  name: 'Consular processing',
   owner: 'state',
   detail:
     'The National Visa Center reviews the fees, the DS-260 and the documents, then the consulate interviews you and issues the immigrant visa. You become a permanent resident when you enter the US on it; the green card follows by mail.',

@@ -220,7 +220,7 @@ describe("telling the firm", () => {
     expect(rest).toEqual([]);
     expect(notice).toMatchObject({ userId: s.firm.userId, caseId: s.caseId, isRead: false });
     // It outlives the suggestion, so it holds no date and no step.
-    expect(notice!.message).toBe("Open WORKER-PRIVATE at ACME Robotics to add it or not.");
+    expect(notice!.message).toBe("Open WORKER-PRIVATE at ACME Robotics to add the date or not.");
     await s.client.mutation(api.suggestedDates.takeBack, { linkId: s.linkId, field: "i485ApprovalDate" });
     expect((await s.notices()).map((n) => n.isRead)).toEqual([false]);
     await s.answer("i485BiometricsDate", "2026-09-14", false);

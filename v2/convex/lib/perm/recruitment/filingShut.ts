@@ -85,14 +85,14 @@ export function cantFileLine(caseData: object, today: string = easternDay()): st
     case "not-begun":
       return notBegunLine(on);
     case "began-late":
-      return `${expiry}, before recruitment ${from <= today ? "began" : "begins"} on ${day(from)}, so the ETA 9089 can't be filed on it. The case needs ${needs}.`;
+      return `${expiry}, before recruitment ${from <= today ? "began" : "begins"} on ${day(from)}, so the ETA 9089 can't be filed on that determination. The case needs ${needs}.`;
     case "began-early":
-      return `${expiry}. Recruitment began ${day(from)}, before DOL issued it, so the ETA 9089 had to be filed by the day it expired. If it was, add its filing day. If not, the case needs ${needs}.`;
+      return `${expiry}. Recruitment began ${day(from)}, before DOL issued the determination, so the ETA 9089 had to be filed by the expiration day. If so, add the filing day. If not, the case needs ${needs}.`;
     case "issue-day-missing":
-      return `${expiry}, and the day DOL issued it isn't entered. Add that day: if recruitment began on or after it, the ETA 9089 can still be filed.`;
+      return `${expiry}, and DOL's issue day isn't entered. Add that day: if recruitment began on or after the issue day, the ETA 9089 can still be filed.`;
     case "no-day":
       return `These dates leave no day to file the ETA 9089. The first would be ${day(from)}, and the last ${on < today ? "was" : "is"} ${day(on)}. The case needs ${needs}.`;
     case "too-old":
-      return `The filing window closed ${day(on)}, ${FILING_WINDOW_CLOSE_DAYS} days after the first recruitment step. If the ETA 9089 was filed by then, add its filing day. If not, the case needs ${needs}.`;
+      return `The filing window closed ${day(on)}, ${FILING_WINDOW_CLOSE_DAYS} days after the first recruitment step. If the ETA 9089 was filed by then, add the filing day. If not, the case needs ${needs}.`;
   }
 }
