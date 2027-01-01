@@ -121,7 +121,7 @@ import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { caseNumbersIn, readCaseList } from '@/lib/api/caseList';
 import { readDateCalculation } from '@/lib/api/dateReads';
 import { readUscisForm } from '@/lib/api/formReads';
-import { findCases, findGroups, readCase, readEstimate, readGroup, searchEntities, type ReadResult } from '@/lib/api/reads';
+import { findCases, findGroups, readCase, readEstimate, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
 import {
   readAccuracy,
@@ -134,7 +134,6 @@ import {
   readBorderWaits,
   readAirportWaits,
   readImmigrationPrograms,
-  readNextCodes,
   readH1bLimit,
   readLcaWages,
   readWageLevels,
@@ -145,7 +144,7 @@ import { executeWithCache, createCacheStats, type CacheableToolName } from '@/li
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
-import { accountUpdates, asTables, bulletin, citizenshipWaits, consulates, courts, dolQueue, forModel, processingTimes, sponsorRecord, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
+import { accountUpdates, asTables, bulletin, citizenshipWaits, consulates, courts, dolQueue, forModel, groupRecord, nextCodes, processingTimes, sponsorRecord, stepTimesNamed, timesAtPlace, uscisFigures } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { caseForAssistant } from '@convex/lib/caseForAssistant';
@@ -902,7 +901,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.sponsorProfile,
       inputSchema: SponsorProfileInputSchema,
       execute: async ({ kind, slug, time }: { kind: PermKind; slug: string; time?: string }) =>
-        publicRecord(() => (isGroupWord(kind) ? readGroup(kind, slug) : sponsorRecord(SPONSOR_KIND[kind], slug, time))),
+        publicRecord(() => (isGroupWord(kind) ? groupRecord(kind, slug) : sponsorRecord(SPONSOR_KIND[kind], slug, time))),
     },
 
     findSocCode: {
@@ -1004,7 +1003,7 @@ AUTONOMOUS: No confirmation needed.`,
     accountNextCodes: {
       description: chatRecordWords.accountNextCodes,
       inputSchema: AccountNextCodesInputSchema,
-      execute: async ({ form, code }: { form?: string; code?: string }) => publicRecord(() => readNextCodes(form, code)),
+      execute: async ({ form, code }: { form?: string; code?: string }) => publicRecord(() => nextCodes(form, code)),
     },
 
     accountUpdates: {

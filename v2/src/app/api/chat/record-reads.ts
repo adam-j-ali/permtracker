@@ -21,6 +21,7 @@ import {
   readJudge,
   readJudges,
   readN400Offices,
+  readNextCodes,
   readStepTimes,
   readTimelines,
   readUscisAsylum,
@@ -37,7 +38,7 @@ import {
   formName,
 } from "@/lib/api/figureReads";
 import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
-import { readBulletin, readEntity, readEstimate, readQueue, type ReadResult } from "@/lib/api/reads";
+import { readBulletin, readEntity, readEstimate, readGroup, readQueue, type ReadResult } from "@/lib/api/reads";
 import { withDaysSaid } from "@/lib/ai/namedDays";
 import { asylumDecidedLine } from "@/lib/asylumDecided";
 import { IV_CATEGORIES, IV_CATEGORY_LABEL, type IvCategory } from "@/lib/consular/scheduling";
@@ -61,6 +62,7 @@ import type { I140Summary } from "@/lib/reportedSummary";
 import { captureError } from "@/lib/sentry";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
+import { nextCode } from "@/lib/uscis/nextCodes";
 import { isCenter, officeByCode, officeKey } from "@/lib/uscisOffices";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { FEATURED, NEXT_INTERVIEWS, waitWords } from "@/lib/visaWaits";
@@ -198,6 +200,55 @@ export async function sponsorRecord(kind: Parameters<typeof readEntity>[0], slug
         year?.p50 == null ? null : `Half of the ${formatInt(year.n)} cases decided in the newest 12 months took ${formatInt(year.p50)} days or less from filing to decision.`,
         medianDaysToDecision == null ? null : `Half of the cases decided ${CURRENT_PERIOD} took ${formatInt(medianDaysToDecision)} days or less from filing to decision.`,
       ].filter(Boolean),
+    },
+  };
+}
+
+/** A state's, industry's, city's or country's record: a share of denials was read out as one of every decision, withdrawals too. */
+export async function groupRecord(kind: Parameters<typeof readGroup>[0], slug: string): Promise<Read> {
+  const r = await readGroup(kind, slug);
+  if (!r.ok) return r;
+  const { denialRate, ...rest } = r.data as Record<string, unknown>;
+  const { certified, denied, withdrawn } = rest as Record<string, number | null | undefined>;
+  const share = certified == null || denied == null ? null : deniedShareOfDecisions(certified, denied);
+  return denialRate === undefined && share === null
+    ? r
+    : {
+        ...r,
+        data: {
+          ...rest,
+          says:
+            share === null
+              ? null
+              : `${formatShareOf(share, 1)} of the ${formatInt(certified! + denied!)} cases certified or denied were denied (${formatInt(denied!)})${withdrawn ? `; ${formatInt(withdrawn)} more were withdrawn and count as neither` : ""}.`,
+        },
+      };
+}
+
+/**
+ * What came next after an account code, in words. The code that comes with an approval is our own reading of it: handed
+ * over as a meaning, it was told to people as an approval two days away.
+ */
+export async function nextCodes(form?: string, code?: string): Promise<Read> {
+  const r = await readNextCodes(form, code);
+  if (!r.ok) return r;
+  const codes = r.data.codes as { form: string; code: string; meaning: string | null }[];
+  return {
+    ...r,
+    data: {
+      ...r.data,
+      codes: codes.map(({ form: on, code: c, meaning }) => {
+        const next = nextCode(on, c)!;
+        return {
+          form: on,
+          code: c,
+          meaning,
+          cameNext: `Of ${formatInt(next.people)} people who shared ${c} on an ${on}: ${next.rows.map((row) => `${row.label} for ${formatInt(row.people)}${row.when ? ` (${row.when})` : ""}`).join("; ")}.${next.rows.length > 1 ? " One person can be in two of these." : ""}`,
+          ...(next.overcounted
+            ? { aboutH008: "USCIS explains H008 nowhere. Our reading is that it comes with approvals, so name the code and never call it an approval. People share most when they're approved, so it shows here more often than it really comes." }
+            : {}),
+        };
+      }),
     },
   };
 }
