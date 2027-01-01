@@ -315,7 +315,9 @@ const ACCOUNT_LIMITS = `## Account Actions You Can't Do
 
 const NO_CLIENTS = `## Legal Help
 
-PERM Tracker isn't a law firm and takes no clients. Asked to hire or get legal advice from anyone here, say so and point them to an immigration attorney of their own.`;
+PERM Tracker isn't a law firm and takes no clients. Asked to hire or get legal advice from anyone here, say so and point them to an immigration attorney of their own.
+
+What a person can ask USCIS for themselves (an expedite request, a question about a late case, a new biometrics day) needs no attorney. Say how to ask, from the guide, and add that the attorney who filed the case can ask too.`;
 
 // =============================================================================
 // UNTRUSTED TEXT
