@@ -340,7 +340,7 @@ export default async function AboutPage() {
           in the heading face beside a lime rule instead of a grey paragraph. */}
       <section aria-labelledby="who" className="mt-16 md:mt-24">
         <h2 id="who" className="text-base font-semibold text-muted-foreground">
-          Who runs it
+          Who runs PERM Tracker
         </h2>{" "}
         <p className="mt-4 max-w-4xl border-l-8 border-primary pl-6 font-heading text-2xl font-bold leading-snug sm:pl-8 sm:text-3xl">
           {SABRINA.name} is an immigration attorney with experience filing PERM labor certifications. She started PERM Tracker because her clients had no way to see where
@@ -388,7 +388,7 @@ export default async function AboutPage() {
       <section aria-labelledby="covers" className="mt-24">
         <SectionHead
           id="covers"
-          title="What it covers"
+          title="What PERM Tracker covers"
           line="Each step of a green card, the employers and firms behind it, wages, visas and courts, plus a free API and an MCP server for AI assistants."
         />{" "}
         <div className="mt-8 grid grid-cols-1 sm:mt-10 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4">
@@ -529,7 +529,7 @@ export default async function AboutPage() {
 
       {/* What it isn't, in three plain refusals. */}
       <section aria-labelledby="isnt" className="mt-24">
-        <SectionHead id="isnt" title="What it isn't" />{" "}
+        <SectionHead id="isnt" title="What PERM Tracker isn't" />{" "}
         <ul className="mt-10 grid grid-cols-1 gap-5 [&>*]:min-w-0 md:grid-cols-3">
           {NOT_THIS.map((n) => (
             <Fragment key={n.title}>

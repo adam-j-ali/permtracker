@@ -10,9 +10,9 @@ import type { BoldPictureName } from "@/lib/boldPictures";
  */
 export const HOME_TASKS: readonly { href: string; name: string; picture: BoldPictureName }[] = [
   { href: "/#your-filing-month", name: "My filing month", picture: "month" },
-  { href: "/perm-queue#wait", name: "How long it takes", picture: "wait" },
+  { href: "/perm-queue#wait", name: "How long a case takes", picture: "wait" },
   { href: "/tools/perm-timeline-calculator", name: "Estimate my date", picture: "date" },
-  { href: "/perm-case-alerts", name: "Email me when it moves", picture: "email" },
+  { href: "/perm-case-alerts", name: "Email me when my case moves", picture: "email" },
   { href: "/perm-employers", name: "Look up my employer", picture: "employer" },
   { href: "/after-perm", name: "The steps after PERM", picture: "after" },
 ];

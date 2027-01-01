@@ -67,7 +67,7 @@ export function ConnectedApps({ lastUsed }: { lastUsed: (appId: string) => strin
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" className="min-h-[44px]" onClick={() => setConfirm(null)}>
-              Keep it
+              Keep connected
             </Button>
             <Button variant="destructive" className="min-h-[44px]" loading={busy} onClick={() => void doRemove()}>
               Remove

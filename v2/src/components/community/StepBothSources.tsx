@@ -74,7 +74,7 @@ export function AgencyFigure({ g, h, here, linkText }: { g?: StepGroup; h: Offic
         </>
       }
       more={
-        <FinePrint summary="How it's counted">
+        <FinePrint summary="How we count this">
           <p>
             <KeepWhole>{h.note}</KeepWhole>
           </p>

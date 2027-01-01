@@ -306,7 +306,7 @@ export function FirmClaimPanel({ slug, firmName, claimed }: { slug: string; firm
           {claimed ? <FirmBadge slug={slug} firmName={firmName} /> : null}
           <ClaimForm slug={slug} />
           <div className="mt-8 border-t-2 border-border pt-5">
-            <h3 className="font-heading text-base font-bold">Already claimed it?</h3>{" "}
+            <h3 className="font-heading text-base font-bold">Already claimed this page?</h3>{" "}
             <EditLinkForm slug={slug} />
           </div>
         </div>

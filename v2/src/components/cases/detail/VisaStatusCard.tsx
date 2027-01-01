@@ -170,7 +170,7 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
                 Delete
               </Button>{" "}
               <Button type="button" variant="outline" className="min-h-11" onClick={() => setRemoving(false)}>
-                Keep it
+                Keep this status
               </Button>
             </p>
           ) : (

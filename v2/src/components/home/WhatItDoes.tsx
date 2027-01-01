@@ -37,7 +37,7 @@ export function WhatItDoes({ items, lede }: { items: readonly string[]; lede: st
   return (
     <details className="group mt-4 border-y-2 border-border">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
-        What it does{" "}
+        What PERM Tracker does{" "}
         <CaretDownIcon className="size-4 fold-caret" aria-hidden="true" />
       </summary>{" "}
       <div className="pb-4">

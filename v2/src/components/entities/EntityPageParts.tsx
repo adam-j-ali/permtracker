@@ -135,7 +135,7 @@ export function OutcomeBar({ total, certified, denied }: { total: number; certif
   if (parts.length === 0) return null;
   return (
     <div>
-      <SplitBar className="h-7 max-w-none" parts={parts} label={`How its cases ended: ${andWords(parts.map((p) => `${formatInt(p.value)} ${p.name}`))}`} />{" "}
+      <SplitBar className="h-7 max-w-none" parts={parts} label={`How the cases ended: ${andWords(parts.map((p) => `${formatInt(p.value)} ${p.name}`))}`} />{" "}
       <ul aria-hidden="true" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-base">
         {parts.map((p) => (
           <li key={p.name} className="flex items-center gap-2">
@@ -342,7 +342,7 @@ export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine, kind: Ent
 export function EntityWaits({ waits, kind, className }: { waits: { perm: WaitLine | null; pwd: WaitLine | null }; kind: EntityKind; className?: string }) {
   if (!waits.perm && !waits.pwd) return null;
   return (
-    <section aria-label="How long its cases take, over the last 12 months" className={className}>
+    <section aria-label="How long the cases take, over the last 12 months" className={className}>
       <EntityStatCards cards={[waits.perm ? waitCard("perm", waits.perm, kind) : null, waits.pwd ? waitCard("pwd", waits.pwd, kind) : null]} />
     </section>
   );

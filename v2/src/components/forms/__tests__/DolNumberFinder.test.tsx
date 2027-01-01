@@ -39,7 +39,7 @@ describe("DolNumberFinder", () => {
   it("reads nothing until it's opened", () => {
     const asked = stub();
     render(<DolNumberFinder program="perm" day="2026-01-30" onPick={vi.fn()} />);
-    const opener = screen.getByRole("button", { name: "Find it in DOL's record" });
+    const opener = screen.getByRole("button", { name: "Find the case in DOL's record" });
     expect(opener).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("textbox", { name: /employer/i })).toBeNull();
     expect(asked).toEqual([]);
@@ -49,7 +49,7 @@ describe("DolNumberFinder", () => {
     const asked = stub();
     const onPick = vi.fn();
     render(<DolNumberFinder program="perm" day="2026-01-30" onPick={onPick} />);
-    fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
+    fireEvent.click(screen.getByRole("button", { name: "Find the case in DOL's record" }));
     fireEvent.change(await screen.findByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
     const use = await screen.findByRole("button", { name: "Use this number: G-100-26030-000123" });
     // Opened on the section's day, the day alone is read first (Dec 9 2026), then the employer on it. The employer's
@@ -64,7 +64,7 @@ describe("DolNumberFinder", () => {
     );
     fireEvent.click(use);
     expect(onPick).toHaveBeenCalledExactlyOnceWith("G-100-26030-000123");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Find it in DOL's record" })).toHaveAttribute("aria-expanded", "false"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Find the case in DOL's record" })).toHaveAttribute("aria-expanded", "false"));
     expect(screen.queryByRole("textbox", { name: /employer/i })).toBeNull();
   });
 
@@ -72,7 +72,7 @@ describe("DolNumberFinder", () => {
   it("looks through wage requests by the employer's name alone when the section has no filing date", async () => {
     const asked = stub();
     render(<DolNumberFinder program="pwd" day={undefined} onPick={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
+    fireEvent.click(screen.getByRole("button", { name: "Find the case in DOL's record" }));
     expect(asked).toEqual([]);
     fireEvent.change(await screen.findByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
     await waitFor(() => expect(asked).toEqual(["/api/find-case?program=pwd&employer=acme"]), { timeout: 5000 });

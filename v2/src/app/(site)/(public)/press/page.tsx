@@ -292,7 +292,7 @@ export default async function PressPage() {
                 ]
               : [{ label: "Covers", body: SHARES_COVER }]),
             { label: "Margin", body: "Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one." },
-            { label: "How to cite it", body: "Call it PERM Tracker's sample, and give the margin and the date with each share." },
+            { label: "How to cite PERM Tracker", body: "Call it PERM Tracker's sample, and give the margin and the date with each share." },
           ]}
         />{" "}
         <p className="mt-3 text-base">

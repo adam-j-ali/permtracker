@@ -329,7 +329,7 @@ export default async function NvcWaitingListPage() {
             </div>
           </PhonePart>{" "}
 
-          <CaveatFold title="How it's read, and what it can't tell you" className="mt-12">
+          <CaveatFold title="How we read the list, and what the list can't tell you" className="mt-12">
             <div className="mt-3 space-y-3 text-base leading-relaxed text-soft">
               <p>
                 Everyone adjusting status inside the US is left out, so for employment categories the list understates

@@ -131,7 +131,7 @@ describe("ConsularReportForm", () => {
     pick("Why the 221(g)", "public-charge");
     pick("Result", "cancelled");
     expect(screen.queryByLabelText("Why the 221(g)")).toBeNull();
-    pick("Who cancelled or moved it", "consulate");
+    pick("Who cancelled or moved the interview", "consulate");
     fireEvent.click(saveButton());
     await waitFor(() => expect(sent()).not.toBeNull());
     expect(sent()).toMatchObject({ category: "employment", line: "eb2", outcome: "cancelled", cancelledBy: "consulate" });

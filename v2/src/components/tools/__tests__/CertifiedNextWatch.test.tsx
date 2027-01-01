@@ -30,7 +30,7 @@ describe("CertifiedNextWatch", () => {
     render(<CertifiedNextWatch anchorId="watch" filingDate="2025-03-04" />);
     const headings = screen.getAllByRole("heading").map((h) => h.textContent ?? "");
     expect(headings[0]).toMatch(/Next, the visa bulletin/);
-    expect(screen.getByRole("button", { name: "Email me when it moves" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Email me when the bulletin moves" })).toBeDefined();
   });
 
   it("offers the USCIS receipt alert itself, with no 'working on it' and no price", () => {

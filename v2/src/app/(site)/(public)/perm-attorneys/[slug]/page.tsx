@@ -383,7 +383,7 @@ export default async function AttorneyPage({
       ? { label: "Biggest client", value: topClient.label, href: topClient.key ? entityHref("employer", topClient.key) : undefined, note: share(topClient.n) }
       : null,
     topOcc ? { label: "Main job", value: topOcc.label, href: topOcc.key ? entityHref("occupation", topOcc.key) : undefined, note: share(topOcc.n) } : null,
-    where ? { label: "Filed from", value: where, note: "the address on its filings" } : null,
+    where ? { label: "Filed from", value: where, note: "the address on the firm's filings" } : null,
   ] as (ProfileFact | null)[]).filter((f): f is ProfileFact => f !== null);
 
   const tags: ProfileTag[] = [];
@@ -435,7 +435,7 @@ export default async function AttorneyPage({
   ].filter((e): e is MapEra => e !== null && canDrawStateMap(e.states, true));
   const showMap = eras.length > 0;
   const hasWhere = showMap || Boolean(facets.state);
-  const office = row.state && /^[A-Z]{2}$/.test(row.state) ? { state: row.state, label: "Where it files from" } : null;
+  const office = row.state && /^[A-Z]{2}$/.test(row.state) ? { state: row.state, label: "Where the firm files from" } : null;
   const hasPrograms = Boolean(programs && (programs.lca || programs.pwd || programs.seasonal));
   const chapters: ChapterItem[] = [
     ...(hasPractice ? [{ id: "practice", label: "The practice" }] : []),
@@ -489,7 +489,7 @@ export default async function AttorneyPage({
             {/* Three figures: how many, how they were decided, how long (the PERM wait over the last 12 months
                 against everyone's; the all-years median until the nightly build has it). How the cases ended is
                 drawn under the answer, and the median wage leads "The practice". */}
-            <section aria-label="Its record in three figures">
+            <section aria-label="The record in three figures">
               <EntityStatCards
                 cards={[
                   volumeCard("Cases", row, kindTotal),

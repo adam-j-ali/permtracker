@@ -52,10 +52,10 @@ export function PasteResults({ save }: { save: PasteSave }) {
                   {clientOpen ? (
                     <>
                       <Button variant="outline" disabled={busy} onClick={() => void placeOnFamily(r.read, "spouse")}>
-                        It&apos;s my spouse&apos;s
+                        My spouse&apos;s
                       </Button>{" "}
                       <Button variant="outline" disabled={busy} onClick={() => void placeOnFamily(r.read, "child")}>
-                        It&apos;s my child&apos;s
+                        My child&apos;s
                       </Button>{" "}
                     </>
                   ) : null}

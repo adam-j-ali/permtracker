@@ -318,7 +318,7 @@ export default async function ExtensionPage() {
 
       <section className="mt-14" aria-labelledby="where">
         <h2 id="where" className={SECTION_TITLE}>
-          Where it works
+          Where the extension works
         </h2>{" "}
         <ul className="mt-5 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
           <li className="flex gap-4 bg-tint p-5 border-2 border-border">
@@ -368,7 +368,7 @@ export default async function ExtensionPage() {
             );
           })}
         </dl>{" "}
-        <h3 className="mt-8 font-heading text-lg font-bold">What it asks Chrome for, and why</h3>{" "}
+        <h3 className="mt-8 font-heading text-lg font-bold">What the extension asks Chrome for, and why</h3>{" "}
         {/* Each permission by name, its reason one press away. */}
         <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2 [&>*]:min-w-0">
           {PERMISSIONS.map(([term, meaning]) => (

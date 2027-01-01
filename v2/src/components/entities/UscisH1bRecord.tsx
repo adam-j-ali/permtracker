@@ -53,7 +53,7 @@ export function UscisH1bRecord({
 
   return (
     <section className={cn("mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border", className)}>
-      <h2 className={CARD_TITLE}><KeepWhole>{"What USCIS decided on its H-1B petitions"}</KeepWhole></h2>{" "}
+      <h2 className={CARD_TITLE}><KeepWhole>{"What USCIS decided on the H-1B petitions"}</KeepWhole></h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         Workers approved and denied on USCIS&apos;s first decision, FY{first} to FY{newest.fy}
         {throughLabel && through && through < `${newest.fy}-09-30` ? ` (through ${throughLabel})` : ""}, from{" "}

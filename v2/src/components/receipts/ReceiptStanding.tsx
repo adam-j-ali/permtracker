@@ -22,8 +22,8 @@ export function ReceiptStanding({ receipt, form, payload, filedWith }: { receipt
       {/* The person's own page shows no alert here, so the status is the one our checks last saw. */}
       <ReceiptMonthLine form={form} watch={null} figures={figures} filedWith={filedWith} />{" "}
       {road ? (
-        <Fold name="receipt-road" summary="Its timeline from our checks">
-          <ReceiptRoad road={receiptRoad(road.visits)} form={figures?.form ?? form} source={road.source} steps={payload?.steps ?? null} title="Its timeline" headingAs="h4" />
+        <Fold name="receipt-road" summary="Receipt timeline from our checks">
+          <ReceiptRoad road={receiptRoad(road.visits)} form={figures?.form ?? form} source={road.source} steps={payload?.steps ?? null} title="Receipt timeline" headingAs="h4" />
         </Fold>
       ) : null}
     </div>

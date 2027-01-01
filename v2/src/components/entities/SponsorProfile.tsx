@@ -41,11 +41,11 @@ export function SponsorProfile({
   return (
     <section className={className} aria-labelledby="sponsor-profile">
       <h3 id="sponsor-profile" className="font-heading text-lg font-bold">
-        How it ranks
+        How this sponsor ranks
       </h3>{" "}
 
       {parts.length ? (
-        <ChartTips label="How it ranks on each part">
+        <ChartTips label="How this sponsor ranks on each part">
         <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 [&>*]:min-w-0">
           {parts.map((p) => {
             const share = SHARES[p.id];
@@ -73,7 +73,7 @@ export function SponsorProfile({
       ) : null}{" "}
       {facts.length ? (
         <div className="mt-5 border-t-2 border-border pt-3">
-          <h3 className="text-sm font-bold">Also on its record</h3>
+          <h3 className="text-sm font-bold">Also on record</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-base">
             {facts.map((f, i) => (
               <Fragment key={`${f.id}-${i}`}>

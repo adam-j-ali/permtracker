@@ -164,7 +164,7 @@ export function YourAccountBesideFirm({ linkId, sharedBy }: { linkId: Id<"client
           ) : null}{" "}
           {shown > 0 ? (
             <Button type="button" variant="outline" className="min-h-11" disabled={busy} aria-busy={busy} onClick={() => void set([])}>
-              Stop showing it
+              Stop showing this
             </Button>
           ) : null}
         </div>

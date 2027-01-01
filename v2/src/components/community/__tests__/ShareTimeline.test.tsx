@@ -300,13 +300,13 @@ describe("ShareTimeline", () => {
     const box = await screen.findByLabelText("Saved one on another device? Paste its edit code");
     expect(box.className).toContain("ph-no-capture");
     fireEvent.change(box, { target: { value: "not-a-code" } });
-    fireEvent.click(screen.getByRole("button", { name: "Open it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open the timeline" }));
     expect(await screen.findByText(/An edit code is 64 letters and digits/)).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes("/timeline/mine"))).toBe(false);
 
     mineReply = { input: { fieldOffice: HAR, i485FiledOn: "2025-05-01" }, caseNumber: null, status: "pending", permFiledOn: null, permCertifiedOn: null };
     fireEvent.change(box, { target: { value: ` ${"C".repeat(64)} ` } });
-    fireEvent.click(screen.getByRole("button", { name: "Open it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open the timeline" }));
     expect(await screen.findByText("Your timeline")).toBeInTheDocument();
     expect(window.localStorage.getItem("pt-timeline-key")).toBe("c".repeat(64));
   });
@@ -314,7 +314,7 @@ describe("ShareTimeline", () => {
   it("says so when a pasted code opens nothing, and keeps no key", async () => {
     render(el());
     fireEvent.change(await screen.findByLabelText("Saved one on another device? Paste its edit code"), { target: { value: "d".repeat(64) } });
-    fireEvent.click(screen.getByRole("button", { name: "Open it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open the timeline" }));
     expect(await screen.findByText(/That code doesn't open a timeline/)).toBeInTheDocument();
     expect(window.localStorage.getItem("pt-timeline-key")).toBeNull();
   });

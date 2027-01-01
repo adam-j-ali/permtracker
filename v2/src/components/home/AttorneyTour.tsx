@@ -163,7 +163,7 @@ const SECTIONS: TourSection[] = [
  */
 function Facts({ facts, ink }: { facts: string[]; ink?: boolean }) {
   return (
-    <PhoneFold phoneOnly plain className="max-sm:mt-4" title={<span className="font-semibold">What it does</span>}>
+    <PhoneFold phoneOnly plain className="max-sm:mt-4" title={<span className="font-semibold">What PERM Tracker does</span>}>
       <BandFacts facts={facts} ink={ink} />
     </PhoneFold>
   );

@@ -40,7 +40,7 @@ function waysOn({ form, review, revoked }: DeniedFiling, over: boolean, onAsylum
   }
   if (review === "appeal") {
     items.push({
-      title: "Appeal it",
+      title: "Appeal the denial",
       body:
         form === "I-821"
           ? "USCIS's Administrative Appeals Office hears it, on Form I-290B. If a notice to appear in immigration court came with the decision, there's no appeal, and the judge decides TPS from the start."
@@ -66,7 +66,7 @@ function waysOn({ form, review, revoked }: DeniedFiling, over: boolean, onAsylum
   }
   if (review === "none") items.push({ title: "There's no appeal and no motion", body: "The rules allow neither on a denied DACA request." });
   const who = PETITIONER[form];
-  if (who) items.push({ title: "Who files it", body: `Only ${who}, or their attorney.` });
+  if (who) items.push({ title: "Who files the appeal", body: `Only ${who}, or their attorney.` });
   if (form === "I-730") items.push({ title: "File again", body: "A new I-730 has to be filed within two years of the day asylum was granted, unless USCIS allows longer for humanitarian reasons." });
   else if (form !== "I-751" && form !== "I-821D") items.push({ title: "File again", body: `A new ${form} can answer what the decision named, if the time to file one hasn't passed.` });
   if (form === "I-751") items.push({ title: "The right to stay", body: "USCIS ends the green card on the date of the decision. Ask a lawyer before any travel, and about working until a judge decides." });

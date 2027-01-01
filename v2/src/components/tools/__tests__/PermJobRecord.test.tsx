@@ -40,6 +40,6 @@ describe("PermJobRecord: an older case's wage request (sweep item 1)", () => {
     expect(screen.getByText("Level II")).toBeInTheDocument();
     expect(screen.getByText("Made March 1, 2016")).toBeInTheDocument();
     expect(screen.queryByText(/a year/)).toBeNull();
-    expect(screen.queryByText("Its wage request")).toBeNull();
+    expect(screen.queryByText("The wage request")).toBeNull();
   });
 });

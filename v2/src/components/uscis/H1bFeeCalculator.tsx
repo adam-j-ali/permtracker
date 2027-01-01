@@ -73,7 +73,7 @@ export function H1bFeeCalculator() {
           <p className="mt-1 font-heading text-4xl font-bold tabular-nums">{formatDollars(fees.total)}</p>{" "}
           <p className="mt-1 text-base text-soft">{online === fees.total ? "On paper or online" : `On paper. Filed online, ${formatDollars(online)}`}</p>
         </div>{" "}
-        <RingChart label="The fees that make it up" say={formatDollars} zeros className="mt-5" parts={parts}>
+        <RingChart label="The fees inside the total" say={formatDollars} zeros className="mt-5" parts={parts}>
           <RingFigure figure={String(due)} words={due === 1 ? "fee" : "fees"} />
         </RingChart>
       </div>

@@ -423,7 +423,7 @@ export default function ApiKeysSection() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" className="min-h-[44px]" onClick={() => setConfirm(null)}>
-              Keep it
+              Keep this key
             </Button>
             <Button variant="destructive" className="min-h-[44px]" loading={busy} onClick={() => void doRevoke()}>
               Revoke

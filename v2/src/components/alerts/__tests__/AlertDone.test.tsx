@@ -31,7 +31,7 @@ describe("AlertDone", () => {
     const fix = vi.fn();
     render(<AlertDone message="Check your email." email="someone@example.com" onFix={fix} />);
     expect(document.body.textContent).toContain("The confirmation goes to someone@example.com.");
-    fireEvent.click(screen.getByRole("button", { name: "Wrong address? Fix it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Wrong address? Change the address" }));
     expect(fix).toHaveBeenCalledOnce();
   });
 

@@ -1562,7 +1562,7 @@ export function PermJobRecord({ detail, state }: { detail: PermCaseDetail; state
     ...(detail.pwdNumber
       ? [
           {
-            label: "Its wage request",
+            label: "The wage request",
             raw: true,
             value: (
               <IntentLink href={`/perm-case-status?case=${encodeURIComponent(detail.pwdNumber)}`} className="link font-mono">
@@ -1572,7 +1572,7 @@ export function PermJobRecord({ detail, state }: { detail: PermCaseDetail; state
           },
         ]
       : []),
-    ...(older?.number ? [{ label: "Its wage request", raw: true, value: <span className="font-mono">{older.number}</span> }] : []),
+    ...(older?.number ? [{ label: "The wage request", raw: true, value: <span className="font-mono">{older.number}</span> }] : []),
     ...(older?.wage ? [{ label: "Prevailing wage DOL set", value: `$${formatInt(Math.round(older.wage))} a year` }] : []),
     ...(olderLevel ? [{ label: "Wage level DOL set", value: olderLevel }] : []),
     ...(olderDates ? [{ label: "Wage determination", value: olderDates }] : []),

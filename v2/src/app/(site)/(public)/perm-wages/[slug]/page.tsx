@@ -371,10 +371,10 @@ export default async function OccupationPage({
   const hasWhere = showMap || stateLadders.length >= 2 || Boolean(facets.state || facets.city);
 
   const chapters: ChapterItem[] = [
-    { id: "pay", label: "What it pays" },
+    { id: "pay", label: "What the job pays" },
     ...(hasWhere ? [{ id: "where", label: "Where" }] : []),
     ...(row.code ? [{ id: "code", label: "The code" }] : []),
-    { id: "who", label: "Who files it" },
+    { id: "who", label: "Who files for this job" },
     ...(makeup ? [{ id: "history", label: "History" }] : []),
     { id: "the-job", label: "The job" },
     { id: "compare", label: "Against other jobs" },
@@ -466,7 +466,7 @@ export default async function OccupationPage({
           newestPay ? undefined : (
             <>
               {doubt}{" "}
-              <section aria-label="Its record in three figures">
+              <section aria-label="The record in three figures">
         <EntityStatCards
           cards={[
             {
@@ -497,8 +497,8 @@ export default async function OccupationPage({
 
       <Chapter
         id="pay"
-        title="What it pays"
-        dek="What its certified offers paid, year by year."
+        title="What the job pays"
+        dek="What certified offers paid, year by year."
       >
       {/* The wage percentiles. A single median is the figure that brings
           people to this page and it is also the one that misleads them: it
@@ -506,7 +506,7 @@ export default async function OccupationPage({
           rungs below it while still clearing the prevailing wage. */}
       {ladderYears.length >= 2 ? (
         <FigurePlate
-          title="What it paid, year by year"
+          title="What the job paid, year by year"
           subject={`${displayTitle(row)}, certified offers`}
           caption="The four figures say which part of the pay moved: the middle can hold still while the top climbs."
           source="DOL PERM disclosure files, certified cases only"
@@ -524,7 +524,7 @@ export default async function OccupationPage({
       {hasWhere ? (
         <Chapter
           id="where"
-          title="Where it's filed"
+          title="Where the jobs are"
           dek={`The worksite state on its filings ${CURRENT_PERIOD}, and what it pays in each state that files enough of it to say.`}
         >
           <JobStates
@@ -555,7 +555,7 @@ export default async function OccupationPage({
           who files it and where the work is. */}
       <Chapter
         id="who"
-        title="Who files it"
+        title="Who files for this job"
         dek={
           <>
             From its {formatInt(row.total)} {row.total === 1 ? "filing" : "filings"} decided {CURRENT_PERIOD}.
@@ -589,7 +589,7 @@ export default async function OccupationPage({
                 rows={facets.employer}
                 total={row.total}
                 period={CURRENT_PERIOD}
-                title="Sponsors filing it"
+                title="Sponsors filing for this job"
                 note="The employers with the most applications under this code."
                 hrefBase="/perm-employers"
                 search={{ fixed: { occupation: row.slug }, by: "q", rowFirst: true }}
@@ -600,7 +600,7 @@ export default async function OccupationPage({
                 rows={facets.attorney}
                 total={row.total}
                 period={CURRENT_PERIOD}
-                title="Firms filing it"
+                title="Law firms filing for this job"
                 note="The law firms named on the most applications under this code."
                 hrefBase="/perm-attorneys"
                 search={{ fixed: { occupation: row.slug }, by: "firm", rowFirst: true }}
@@ -644,7 +644,7 @@ export default async function OccupationPage({
 
       {makeup ? (
         <Chapter id="history" title="History">
-          <ChapterFold summary="Its filings year by year" anchored className="mt-0">
+          <ChapterFold summary="Filings year by year" anchored className="mt-0">
             <HistoryMakeup makeup={makeup} subject="occupation" className="mt-0" />
           </ChapterFold>
         </Chapter>

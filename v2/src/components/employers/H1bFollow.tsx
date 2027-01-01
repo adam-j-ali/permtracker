@@ -16,7 +16,7 @@ export async function H1bFollow({ slug, revalidate }: { slug: string; revalidate
   return (
     <section id="follow-h1b" className="mt-8 scroll-mt-28 border-2 border-border bg-card p-5 shadow-hard print:hidden sm:p-6">
       <h3 className="font-heading text-xl font-bold">
-        <KeepWhole>Follow its H-1B filings</KeepWhole>
+        <KeepWhole>Follow the H-1B filings</KeepWhole>
       </h3>{" "}
       <p className="mb-4 mt-2 max-w-2xl text-base leading-relaxed">
         <KeepWhole>{H1B_FOLLOW_PROMISE}</KeepWhole>

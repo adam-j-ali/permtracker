@@ -88,7 +88,7 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {one ? (
               <Button className="min-h-11" disabled={saving !== null} aria-busy={saving === ask.cases[0]!._id} onClick={() => pick(ask.cases[0]!)}>
-                Yes, it&apos;s mine
+                Yes, this is mine
               </Button>
             ) : null}{" "}
             <Button variant="outline" className="min-h-11" disabled={saving !== null} aria-busy={saving === "later"} onClick={() => run("later", () => answer({ answer: "later" }))}>

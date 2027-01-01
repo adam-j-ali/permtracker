@@ -174,7 +174,7 @@ export default async function ServiceCentersPage() {
           unpaged
           columns={[
             { label: "Center", className: "p-2.5 font-semibold", keys: rows.map((r) => r.center.name) },
-            { label: "Its own posted times", className: "p-2.5 font-semibold", keys: rows.map((r) => r.forms), descending: true },
+            { label: "The center's own posted times", className: "p-2.5 font-semibold", keys: rows.map((r) => r.forms), descending: true },
             { label: "I-140s still waiting, our checks", className: "hidden p-2.5 font-semibold sm:table-cell" },
           ]}
           rows={rows.map((r) => (

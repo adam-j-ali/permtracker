@@ -435,7 +435,7 @@ function EndpointEvents({ endpointId, current }: { endpointId: string; current: 
 
   return (
     <details className="group/fold text-sm">
-      <summary className="min-h-[44px] cursor-pointer py-2 font-semibold flex items-center gap-1.5">Change its events{" "}<FoldCaret /></summary>
+      <summary className="min-h-[44px] cursor-pointer py-2 font-semibold flex items-center gap-1.5">Change events{" "}<FoldCaret /></summary>
       <fieldset className="mt-2">
         <legend className="sr-only">Events this endpoint receives</legend>
         <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
@@ -453,7 +453,7 @@ function EndpointEvents({ endpointId, current }: { endpointId: string; current: 
         </div>
       </fieldset>{" "}
       <Button size="sm" className="mt-2 min-h-[44px]" loading={saving} disabled={picked.length === 0 || same} onClick={() => void submit()}>
-        Save its events
+        Save events
       </Button>
     </details>
   );

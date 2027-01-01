@@ -519,7 +519,7 @@ export function ShareTimeline({
                 aria-describedby={codeNote ? `${uid}-code-note` : undefined}
               />{" "}
               <Button type="submit" variant="outline" loading={loading}>
-                Open it
+                Open the timeline
               </Button>
             </div>
             {codeNote ? (

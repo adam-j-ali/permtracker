@@ -72,7 +72,7 @@ describe("the estimator's finder", () => {
     await screen.findByText(/1 is from an employer matching “acme”\./);
     // The estimator's own date is then the one day read, with the name typed beside it.
     await waitFor(() => expect(asked.at(-1)).toBe("/api/find-case?program=perm&employer=acme&from=2025-12-15&to=2025-12-15"));
-    const finder = within(screen.getByRole("region", { name: "Find your case without its number" }));
+    const finder = within(screen.getByRole("region", { name: "Find your case without the number" }));
     const row = within(finder.getByRole("list")).getByRole("listitem");
     expect(within(row).getByRole("link", { name: "G-100-25349-000123" })).toHaveAttribute("href", "/perm-case-status?case=G-100-25349-000123");
     expect(within(row).getByRole("link", { name: "Acme Robotics, Inc." })).toHaveAttribute("href", "/perm-employers/acme-robotics");

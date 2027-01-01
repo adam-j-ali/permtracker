@@ -69,7 +69,7 @@ export function SliceCheckRequest({ blocks, others = false }: { blocks: readonly
   const n = blocks.length;
   return (
     <div className="mt-6 border-2 border-border bg-card p-5 print:hidden">
-      <h2 className={CARD_TITLE}>{n === 1 ? (others ? "Check the other block in full" : "Check its block in full") : `Check ${others ? "the other" : "its"} ${n} blocks in full`}</h2>{" "}
+      <h2 className={CARD_TITLE}>{n === 1 ? (others ? "Check the other block in full" : "Check the whole block") : `Check ${others ? "the other" : "its"} ${n} blocks in full`}</h2>{" "}
       <p className="mt-2 text-base leading-relaxed">
         We check whole blocks people ask for, the most asked first. A block takes about an hour once its turn comes, and
         each block&apos;s page says where it stands.

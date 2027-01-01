@@ -137,7 +137,7 @@ export function CaseHeader({
               </Badge>
             ) : null}
             {caseData.isSample ? (
-              <Badge className="border-dashed font-normal" title="Sample case. Delete it anytime">
+              <Badge className="border-dashed font-normal" title="Sample case. Delete anytime">
                 Sample
               </Badge>
             ) : null}

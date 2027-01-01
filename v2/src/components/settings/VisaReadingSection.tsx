@@ -46,7 +46,7 @@ export default function VisaReadingSection() {
               Turn off
             </Button>{" "}
             <Button type="button" variant="outline" onClick={() => void off(true)} disabled={busy} className="min-h-11">
-              Turn off and delete what it saved
+              Turn off and delete what was saved
             </Button>
           </div>
         </>

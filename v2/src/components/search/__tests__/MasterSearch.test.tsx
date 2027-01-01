@@ -174,7 +174,7 @@ describe("MasterSearch", () => {
     }));
     setAddress("?q=gamma");
     render(<MasterSearch />);
-    fireEvent.click(screen.getByRole("button", { name: /Its cases, with email alerts for Gamma Inc/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cases, with email alerts for Gamma Inc/ }));
     expect(window.location.search).toBe("?employer=gamma-inc");
     expect(screen.getByText(/Get an email when cases at Gamma Inc move/)).toBeInTheDocument();
     useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
@@ -190,7 +190,7 @@ describe("MasterSearch", () => {
     render(<MasterSearch />);
     // Nothing about its records is asked or listed until its button is pressed; then only the lists holding it.
     expect(asked("record-lists")).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: /Other records of it for Gamma Inc/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Other records for Gamma Inc/ }));
     expect(asked("record-lists")[0]).toContain("family=employer&slug=gamma-inc");
     expect(screen.getAllByRole("button", { name: /for Gamma Inc$/ })).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner\s3 for Gamma Inc/ }));

@@ -621,7 +621,7 @@ export function RecruitmentMix({
         box(
           `Newspapers: ${paper.label} most often, ${formatInt(paper.n)} cases`,
           <Shell
-            title="Newspapers it advertised in"
+            title="Newspapers used for the ads"
             note="The newspaper or professional journal named for each case's two print ads, one count per paper per case, however the filer spelled it."
           >
             <BarRows
@@ -635,7 +635,7 @@ export function RecruitmentMix({
         box(
           `Extra steps: ${step.label} most often, ${formatInt(step.n)} cases`,
           <Shell
-            title="Additional steps it used"
+            title="Additional steps used"
             note="The steps a professional job needs beyond the job order and the ads, by the number of cases that name each."
           >
             <BarRows
@@ -654,7 +654,7 @@ export function RecruitmentMix({
         box(
           `${formatShareOf(byBand.get(band.id) ?? 0, recorded)} began ${band.label.replace(/^Under/, "under")} before filing`,
           <Shell
-            title="How long before filing it began"
+            title="How long before filing recruitment began"
             note="Days from the first recruitment step to the filing. 20 C.F.R. § 656.17(e) puts the job order and ads 30 to 180 days before filing."
           >
             <LeadColumns byBand={byBand} recorded={recorded} />

@@ -114,10 +114,10 @@ export function SuggestADate({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks
                   variant="outline"
                   className="min-h-11"
                   disabled={busy}
-                  aria-label={`${s.refused ? "Remove" : "Take it back"}: ${step(s.field)}`}
+                  aria-label={`${s.refused ? "Remove" : "Take the date back"}: ${step(s.field)}`}
                   onClick={() => void remove(s.field, s.refused)}
                 >
-                  {s.refused ? "Remove" : "Take it back"}
+                  {s.refused ? "Remove" : "Take the date back"}
                 </Button>
               </li>
             ))}
@@ -174,7 +174,7 @@ export function SuggestADate({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks
               {keepWhole(`Got a denial or a request for evidence? It has its own deadline, so contact ${sharedBy} today instead.`)}
             </p>{" "}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>Send it</Button>{" "}
+              <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>Send the date</Button>{" "}
               <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={close}>Cancel</Button>
             </div>
           </form>

@@ -66,7 +66,7 @@ const REASONS: readonly LinkRow[] = [
 ];
 
 const NEXT: readonly LinkRow[] = [
-  { href: "/tools/uscis-case-inquiry", title: "See when you can ask USCIS about it" },
+  { href: "/tools/uscis-case-inquiry", title: "See when you can ask USCIS about your case" },
   { href: "/guides/waited-over-a-year-for-uscis", title: "After a long wait, step by step" },
   { href: "/guides/uscis-congressional-inquiry", title: "Ask your member of Congress" },
   { href: "/blog/uscis-myths-checked", title: "Nine more things people believe, checked" },

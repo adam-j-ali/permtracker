@@ -178,18 +178,18 @@ describe("RecruitmentMix", () => {
 
   it("states one paper as a line, not as a chart of one full bar in its own box", () => {
     render(<RecruitmentMix papers={[paper("Wisconsin State Journal", 1626)]} lead={lead} />);
-    expect(screen.queryByText("Newspapers it advertised in")).toBeNull();
+    expect(screen.queryByText("Newspapers used for the ads")).toBeNull();
     expect(screen.getByText("Newspaper it advertised in")).toBeInTheDocument();
     expect(screen.getByText("Wisconsin State Journal")).toBeInTheDocument();
     expect(screen.getByText(/1,626 cases, its only paper/)).toBeInTheDocument();
     // The one box left takes the row whole: no two-column grid for a single box.
-    expect(screen.getByText("How long before filing it began").closest("div.grid")?.className).not.toMatch(/md:grid-cols-2/);
+    expect(screen.getByText("How long before filing recruitment began").closest("div.grid")?.className).not.toMatch(/md:grid-cols-2/);
   });
 
   it("keeps the chart when there are several papers to compare", () => {
     render(<RecruitmentMix papers={[paper("The Seattle Times", 40), paper("Seattle Weekly", 3)]} lead={lead} />);
-    expect(screen.getByText("Newspapers it advertised in")).toBeInTheDocument();
-    expect(screen.getByText("How long before filing it began").closest("div.grid")?.className).toMatch(/md:grid-cols-2/);
+    expect(screen.getByText("Newspapers used for the ads")).toBeInTheDocument();
+    expect(screen.getByText("How long before filing recruitment began").closest("div.grid")?.className).toMatch(/md:grid-cols-2/);
   });
 });
 

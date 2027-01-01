@@ -77,7 +77,7 @@ export function FirmPrograms({ name, data, className = "mt-10" }: { name: string
   if (!data || (!data.lca && !data.pwd && !data.seasonal)) return null;
   return (
     <section className={`${className}`}>
-      <h3 className="font-heading text-lg font-bold">Its other work for clients</h3>{" "}
+      <h3 className="font-heading text-lg font-bold">Other work for clients</h3>{" "}
       <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
         <KeepWhole>
           {"The H-1B LCAs, wage requests and H-2A, H-2B and CW-1 applications in DOL's files that name "}

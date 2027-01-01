@@ -105,7 +105,7 @@ export function HoldTimes({ holds, className }: { holds: VisaHolds; className?: 
       ) : null}
       {groups.length ? (
         <FigurePlate
-          title="How long it took the people approved"
+          title="How long the wait was for people approved"
           subject="The middle wait, from the interview to the approval"
           caption={`Each bar is the middle wait of the people approved, with how many reported beside it. A row shows from ${holds.floor} people, and its time from ${holds.floor} approvals.`}
           source={`${SOURCE}.`}

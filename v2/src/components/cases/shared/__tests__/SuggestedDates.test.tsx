@@ -38,14 +38,14 @@ describe("the client's part", () => {
   it("asks for both boxes, sends the step and the date, and says what the server refused", async () => {
     client();
     fireEvent.click(screen.getByRole("button", { name: "Suggest a date" }));
-    fireEvent.click(screen.getByRole("button", { name: "Send it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the date" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Pick the step first.");
     fireEvent.change(screen.getByLabelText("Step"), { target: { value: "i485BiometricsDate" } });
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-09-14" } });
     state.suggest.mockResolvedValueOnce({ ok: false, message: "Check the year." }).mockResolvedValueOnce({ ok: true });
-    fireEvent.click(screen.getByRole("button", { name: "Send it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the date" }));
     expect(await screen.findByText("Check the year.")).toHaveAttribute("role", "alert");
-    fireEvent.click(screen.getByRole("button", { name: "Send it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the date" }));
     await waitFor(() => expect(state.success).toHaveBeenCalledWith("Sent to Jordan Lee."));
     expect(state.suggest).toHaveBeenLastCalledWith({ linkId, field: "i485BiometricsDate", date: "2026-09-14" });
     expect(screen.queryByLabelText("Step")).toBeNull();
@@ -58,7 +58,7 @@ describe("the client's part", () => {
     client();
     expect(screen.getByText("Waiting for Jordan Lee.")).toBeInTheDocument();
     expect(screen.getByText(/Jordan Lee didn't add it/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Take it back: I-485 fingerprints/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Take the date back: I-485 fingerprints/ }));
     expect(state.takeBack).toHaveBeenCalledWith({ linkId, field: "i485BiometricsDate" });
   });
 });

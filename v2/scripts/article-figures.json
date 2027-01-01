@@ -40,7 +40,7 @@
    "bottom": 327
   },
   "phone": {
-   "clip": "fold:Its jobs, industries and law firms",
+   "clip": "fold:Jobs, industries and law firms",
    "maxHeight": 760
   }
  },
@@ -104,11 +104,11 @@
  "guides/look-up-a-sponsor/before-perm": {
   "capture": {
    "url": "/perm-employers/microsoft-corporation",
-   "clip": "fold:Its newest filings in each program",
+   "clip": "fold:Newest filings in each program",
    "maxHeight": 1000
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "The newest wage requests and H-1B LCAs at Microsoft, opened from the fold Its newest filings in each program. Each row gives the case number, job, filing date and status.",
+  "alt": "The newest wage requests and H-1B LCAs at Microsoft, opened from the fold Newest filings in each program. Each row gives the case number, job, filing date and status.",
   "phone": {
    "maxHeight": 700
   }
@@ -208,7 +208,7 @@
  "blog/what-an-employers-perm-record-shows/compare": {
   "capture": {
    "url": "/perm-employers/microsoft-corporation",
-   "clip": "h:How it ranks"
+   "clip": "h:How this sponsor ranks"
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
   "alt": "How Microsoft ranks against other sponsors on seven separate measures, from its PERM approval rate to its PERM cases for every 100 new H-1B workers, each with a bar for where it stands"
@@ -216,7 +216,7 @@
  "blog/what-law-firm-volume-tells-you/firm-other-work": {
   "capture": {
    "url": "/perm-attorneys/fragomen-del-rey-bernsen-loewy-llp",
-   "clip": "h:Its other work for clients",
+   "clip": "h:Other work for clients",
    "maxHeight": 1000
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
@@ -225,7 +225,7 @@
  "blog/what-an-employers-perm-record-shows/live-filings": {
   "capture": {
    "url": "/perm-employers/microsoft-corporation",
-   "clip": "h:Its newest filings"
+   "clip": "h:Newest filings"
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
   "alt": "The newest PERM filings at Microsoft from DOL's case-status service. Each row gives the case number, job, filing date and status."

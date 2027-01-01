@@ -110,12 +110,12 @@ function NameRow({ kind, name: n, casesOn, onCases, onRows, className }: { kind:
       <div className="flex flex-wrap gap-x-4">
         {casesOn ? (
           <button type="button" onClick={() => onCases(kind, n.slug)} className={BUTTON}>
-            <span>{kind === "employer" ? "Its cases, with email alerts" : "Its cases"}</span>{" "}
+            <span>{kind === "employer" ? "Cases, with email alerts" : "Cases"}</span>{" "}
             <span className="sr-only">{`for ${n.name}`}</span>
           </button>
         ) : null}{" "}
         <button type="button" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen((o) => !o)} className={BUTTON}>
-          <span>Other records of it</span>{" "}
+          <span>Other records</span>{" "}
           <span className="sr-only">{`for ${n.name}`}</span>
           <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4 shrink-0"} />
         </button>

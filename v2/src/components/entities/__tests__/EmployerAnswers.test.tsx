@@ -20,7 +20,7 @@ const LINKS = {
   "green-card": { href: "#programs", text: "Its filings in every program" },
   wait: { href: "#wait", text: "More on how long it takes" },
   pay: { href: "#work", text: "The jobs it files for" },
-  h1b: { href: "#programs", text: "Its H-1B record" },
+  h1b: { href: "#programs", text: "The H-1B record" },
 };
 
 describe("EmployerAnswers", () => {
@@ -34,7 +34,7 @@ describe("EmployerAnswers", () => {
     const shown = [...document.querySelectorAll("p")].map((p) => p.textContent);
     expect(shown).toEqual(answers.map((a) => a.answer));
     expect(screen.getByRole("link", { name: "More on how long it takes" })).toHaveAttribute("href", "#wait");
-    expect(screen.getAllByRole("link", { name: "Its H-1B record" })[0]).toHaveAttribute("href", "#programs");
+    expect(screen.getAllByRole("link", { name: "The H-1B record" })[0]).toHaveAttribute("href", "#programs");
   });
 
   it("keeps words apart and gives every link the 44px floor", () => {

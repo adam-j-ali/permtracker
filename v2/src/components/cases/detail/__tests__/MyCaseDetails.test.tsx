@@ -226,7 +226,7 @@ describe("whether a pending USCIS step can be asked about yet, on the step it be
 
   it("keeps a day still ahead behind its own line", async () => {
     render(<MyCaseDetails caseId={ID} caseData={{ ...I485, i485FilingDate: easternDay() }} />);
-    expect((await screen.findByTestId("inquiry-i485")).closest("details")).toHaveTextContent(/^When you can ask USCIS about it/);
+    expect((await screen.findByTestId("inquiry-i485")).closest("details")).toHaveTextContent(/^When you can ask USCIS about the case/);
   });
 
   it("shows nothing and asks nothing once the I-485 is approved", () => {

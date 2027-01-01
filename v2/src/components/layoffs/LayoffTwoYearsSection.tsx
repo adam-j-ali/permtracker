@@ -38,7 +38,7 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
       </p>{" "}
       {states.length > 1 ? (
         <div className="mt-6">
-          <h3 className="text-lg font-bold">Where it happens most</h3>{" "}
+          <h3 className="text-lg font-bold">Where this happens most</h3>{" "}
           <BarRows
             inline
             className="mt-3"

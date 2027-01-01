@@ -229,7 +229,7 @@ function LeaveCard({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks">; shared
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep it</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>Keep this case</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -386,7 +386,7 @@ function SharedCase({ shared }: { shared: Shared }) {
                 <dt className="text-sm text-muted-foreground">{keepWhole(n.label)}</dt>{" "}
                 <dd className="font-mono text-base [overflow-wrap:anywhere]" data-private>
                   {n.href ? (
-                    <a href={n.href} target="_blank" rel="noopener" title="Check its status now" className="link inline-flex min-h-11 items-center">
+                    <a href={n.href} target="_blank" rel="noopener" title="Check the status now" className="link inline-flex min-h-11 items-center">
                       {n.value}
                     </a>
                   ) : (

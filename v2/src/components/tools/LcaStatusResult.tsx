@@ -73,7 +73,7 @@ function AfterLca({ caseNumber, status, begins }: { caseNumber: string; status: 
       </p>{" "}
       <ul className="mt-3">
         {[
-          { href: "/uscis-case-status", label: "Look up its USCIS receipt" },
+          { href: "/uscis-case-status", label: "Look up the USCIS receipt" },
           ...(petition
             ? [
                 { href: "/uscis-processing-times/i-129", label: "How long USCIS takes with an I-129" },

@@ -187,7 +187,7 @@ describe("a form page's own box", () => {
     stored[GREEN_KEY] = { category: "eb2", i140FiledOn: "2025-01-10", public: true };
     form({ road: { route: null, basis: "i751" } });
     fireEvent.change(screen.getByLabelText(/Paste its edit code/), { target: { value: GREEN_KEY } });
-    press("Open it");
+    press("Open the timeline");
     await screen.findByText("That code opens a green card timeline, and this form has I-751 ones.");
   });
 });

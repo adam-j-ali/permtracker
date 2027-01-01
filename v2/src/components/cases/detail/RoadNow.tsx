@@ -142,13 +142,13 @@ export function RoadNow({
       {legs ? (
         <details className="group/fold mt-4 border-t-2 border-border pt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
-            Every step and its dates <FoldCaret className="size-4" />
+            Every step and date <FoldCaret className="size-4" />
           </summary>{" "}
           <div className="mt-3 pb-3">
             <DatedSteps
               legs={legs}
               today={today}
-              label="The case, step by step, with its dates"
+              label="The case, step by step, with dates"
               idOf={(key) => myStepAnchor(key as MyRoadStep["key"], family)}
               noteOf={(key) => {
                 const id = idOf(key);

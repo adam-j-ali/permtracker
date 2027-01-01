@@ -34,7 +34,7 @@ describe("asking which case is the person's own", () => {
     const user = userEvent.setup();
     render(<RoadAsk cases={[A]} />);
     // Act
-    await user.click(screen.getByRole("button", { name: "Yes, it's mine" }));
+    await user.click(screen.getByRole("button", { name: "Yes, this is mine" }));
     // Assert
     expect(screen.getByRole("heading", { name: "Is this the case you're waiting on?" })).toBeInTheDocument();
     expect(choose).toHaveBeenCalledWith({ caseId: "a" });
@@ -77,7 +77,7 @@ describe("asking which case is the person's own", () => {
     choose.mockResolvedValueOnce({ ok: false, message: "Another case is already your road. Open it from Your journey." });
     const user = userEvent.setup();
     render(<RoadAsk cases={[A]} />);
-    await user.click(screen.getByRole("button", { name: "Yes, it's mine" }));
+    await user.click(screen.getByRole("button", { name: "Yes, this is mine" }));
     expect(await screen.findByText("Another case is already your road. Open it from Your journey.")).toBeInTheDocument();
   });
 });

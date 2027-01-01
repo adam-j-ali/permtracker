@@ -52,7 +52,7 @@ export function RecruitmentRows({ caseData }: { caseData: Record<string, unknown
       </ul>
       {begun ? (
         <button type="button" onClick={() => open(FILING_DAYS_PAGE)} className="link mt-2 inline-flex min-h-11 items-center text-base font-semibold">
-          See it all on one line of time
+          See every step on one line of time
         </button>
       ) : null}
     </>

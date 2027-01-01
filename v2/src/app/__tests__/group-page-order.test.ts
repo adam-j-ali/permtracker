@@ -36,7 +36,7 @@ describe("a city's, an industry's or a country's page", () => {
   it("opens on the name, its answer line, three figures and the case box", () => {
     const src = detailPage();
     expect(increasing(positions(src, ["groupAnswer(", "<ProfileHeader", "answer={answerLine}", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
-    expect(src).toContain('aria-label="Its record in three figures"');
+    expect(src).toContain('aria-label="The record in three figures"');
     expect(src).toContain("groupFigures(g, series, partialFy)");
     // The old fourth figure (the years) and the grey tiles are gone from the view.
     expect(VIEW).not.toContain('["Years",');
@@ -45,7 +45,7 @@ describe("a city's, an industry's or a country's page", () => {
 
   it("runs the years, who files, then the rest folded, and leaves the closing box to the frame", () => {
     const src = detailPage();
-    expect(increasing(positions(src, ["<ProfileHeader", "<GroupView", "<CityReference", 'summary="Its H-1B record"', "<DataProvenance"]))).toBe(true);
+    expect(increasing(positions(src, ["<ProfileHeader", "<GroupView", "<CityReference", 'summary="The H-1B record"', "<DataProvenance"]))).toBe(true);
     // One box near the top, none of its own at the end.
     expect(src.match(/<CaseNextStep/g)).toHaveLength(1);
     expect(closesWithShellBox("/perm-cities/new-york-ny")).toBe(true);

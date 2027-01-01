@@ -120,7 +120,7 @@ export function CaseNumberSuggestion({
           </p>{" "}
           <span className="flex shrink-0 gap-2">
             <Button size="sm" disabled={!!busy} onClick={() => link(one.caseNumber)}>
-              Yes, use it
+              Yes, use this number
             </Button>
             <Button size="sm" variant="outline" onClick={dismiss}>
               Not mine

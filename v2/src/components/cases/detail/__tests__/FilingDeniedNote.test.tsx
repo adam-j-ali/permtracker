@@ -23,7 +23,7 @@ describe("what a denied filing says", () => {
   it("never offers an appeal where the rules allow none, or a day for a DACA denial", () => {
     for (const c of [{ caseBasis: "i751", i751DenialDate: ON }, { caseBasis: "asylum", i730DenialDate: ON }, { caseBasis: "h4", h4DenialDate: ON }]) {
       expect(text(c)).toContain("There's no appeal");
-      expect(text(c)).not.toContain("Appeal it");
+      expect(text(c)).not.toContain("Appeal the denial");
     }
     const daca = text({ caseBasis: "daca", i821dDenialDate: ON });
     expect(daca).toContain("There's no appeal and no motion");

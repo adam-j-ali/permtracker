@@ -341,7 +341,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
           <PagePicture name="map" />{" "}
           <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B jobs in "}</KeepWhole>{keepWhole(city.label)}</h1>{" "}
           <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-            Fewer than 20 PERM green card cases name {keepWhole(city.label)}<KeepWhole>{" as the worksite, so this city has no PERM page. Its H-1B record is below."}</KeepWhole>
+            Fewer than 20 PERM green card cases name {keepWhole(city.label)}<KeepWhole>{" as the worksite, so this city has no PERM page. The H-1B record is below."}</KeepWhole>
           </p>
         </header>
         <CityH1b city={city} />
@@ -402,7 +402,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
         share={<AnswerShare line={`${c.detailH1(g.label)}: ${answerLine}`} path={`${GROUP_PATH[kind]}/${slug}`} />}
         aside={<CaseNextStep question={ask} source={`${kind}-page`} />}
         figures={
-          <section aria-label="Its record in three figures">
+          <section aria-label="The record in three figures">
             <EntityStatCards cards={groupFigures(g, series, partialFy)} />
           </section>
         }
@@ -425,7 +425,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
         />
       ) : null}
       {h1b ? (
-        <ChapterFold summary="Its H-1B record" hint="Labor condition applications that name a worksite here" className="mt-10">
+        <ChapterFold summary="The H-1B record" hint="Labor condition applications that name a worksite here" className="mt-10">
           <CityH1b city={h1b} className="" />
         </ChapterFold>
       ) : null}

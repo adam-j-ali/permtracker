@@ -794,7 +794,7 @@ export function MasterSearch({
           <div data-after-rows>
           <div className="mt-10 flex flex-wrap items-center gap-3 border-t-2 border-border pt-6">
             <p className="text-base font-semibold">Keep this search</p>{" "}
-            {shareUrl ? <CopyButton text={shareUrl} label="Copy its link" /> : null}
+            {shareUrl ? <CopyButton text={shareUrl} label="Copy the link" /> : null}
           </div>{" "}
           {everyProgram ? (
             <p className="mt-4 text-base leading-relaxed text-soft">

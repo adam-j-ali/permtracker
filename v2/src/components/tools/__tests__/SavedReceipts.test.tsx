@@ -27,10 +27,10 @@ describe("SavedReceipts", () => {
     );
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)).toEqual([{ receipt: "EAC3590123456", label: "" }]);
     fireEvent.change(screen.getByLabelText(/A name for EAC3590123456/), { target: { value: "Mum's EAD" } });
-    fireEvent.click(screen.getByRole("button", { name: "Name it, EAC3590123456" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a name, EAC3590123456" }));
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)).toEqual([{ receipt: "EAC3590123456", label: "Mum's EAD" }]);
     // Named already: no second offer, and nothing to save by hand.
-    expect(screen.queryByRole("button", { name: /^Name it/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Add a name/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Save / })).toBeNull();
   });
 

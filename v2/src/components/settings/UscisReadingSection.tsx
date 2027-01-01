@@ -96,7 +96,7 @@ export default function UscisReadingSection() {
           </Button>
         ) : null}{" "}
         <Button type="button" variant="outline" onClick={() => void off(true)} disabled={busy} className="min-h-11">
-          {mine.on ? "Turn off and delete what it saved" : "Delete all of it"}
+          {mine.on ? "Turn off and delete what was saved" : "Delete everything saved"}
         </Button>{" "}
         <AccountPasteButton from="settings" className="text-base">
           Add newer updates

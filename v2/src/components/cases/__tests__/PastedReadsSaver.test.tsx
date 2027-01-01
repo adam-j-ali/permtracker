@@ -110,7 +110,7 @@ describe("saving a pasted account", () => {
     world.clientOpen = true;
     render(<PastedReadsSaver />);
     press();
-    fireEvent.click(await screen.findByRole("button", { name: "It's my spouse's" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My spouse's" }));
     expect((await screen.findByRole("link", { name: "See it on the case" })).getAttribute("href")).toBe("/cases/spouse1");
     expect(start).toHaveBeenCalledWith({ whose: "spouse" });
   });

@@ -8,7 +8,7 @@ export function DraftOffer({ at, onTake, onDiscard }: { at: number; onTake: () =
       <p className="text-base font-bold">You left this case half entered on {when}.</p>{" "}
       <div className="mt-3 flex flex-wrap gap-3">
         <Button type="button" onClick={onTake}>Pick up where you left off</Button>{" "}
-        <Button type="button" variant="outline" onClick={onDiscard}>Discard it</Button>
+        <Button type="button" variant="outline" onClick={onDiscard}>Discard the draft</Button>
       </div>
     </section>
   );

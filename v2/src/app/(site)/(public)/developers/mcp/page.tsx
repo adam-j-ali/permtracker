@@ -240,7 +240,7 @@ export default function McpServerPage() {
                 </p>{" "}
                 <details className="group/fold">
                   <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                    What it answers <FoldCaret />
+                    What you can ask <FoldCaret />
                   </summary>{" "}
                   <p className="text-sm leading-relaxed text-soft">{keepWhole(t.summary)}</p>
                 </details>

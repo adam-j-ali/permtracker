@@ -43,7 +43,7 @@ export function CaseBadges({ duplicateOf, hasActiveRfi, hasActiveRfe, isSample }
         </ToneBadge>
       )}
       {isSample && (
-        <Badge className="border-dashed font-normal" title="Sample case. Delete it anytime">
+        <Badge className="border-dashed font-normal" title="Sample case. Delete anytime">
           Sample
         </Badge>
       )}

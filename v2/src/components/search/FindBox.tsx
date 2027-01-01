@@ -215,7 +215,7 @@ export function FindBox({ className, source, placeholder, examples, initialValue
     if (record && recordHref) {
       out.push(
         record.kind === "receipt"
-          ? { id: "action", group: "", label: `Look up USCIS receipt ${record.caseNumber}`, note: "Its status and its block", href: recordHref, icon: FileTextIcon, action: true }
+          ? { id: "action", group: "", label: `Look up USCIS receipt ${record.caseNumber}`, note: "Status and receipt block", href: recordHref, icon: FileTextIcon, action: true }
           : { id: "action", group: "", label: `Check case ${record.caseNumber}`, note: "Live status and estimate", href: recordHref, icon: FileTextIcon, action: true },
       );
     } else if (listed) {
@@ -231,7 +231,7 @@ export function FindBox({ className, source, placeholder, examples, initialValue
       }
     } else if (consulates) {
       const many = consulates.posts.length;
-      out.push({ id: "action", group: "", label: consular!.postsLabel(consulates), note: many === 1 ? "Its page" : `All ${many}`, icon: GlobeIcon, action: true });
+      out.push({ id: "action", group: "", label: consular!.postsLabel(consulates), note: many === 1 ? "Open the page" : `All ${many}`, icon: GlobeIcon, action: true });
     } else {
       out.push({ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true });
     }

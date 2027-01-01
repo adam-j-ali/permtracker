@@ -232,7 +232,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       {bars.length ? (
         <section className="mt-10" aria-labelledby="sat-title">
           <h2 id="sat-title" className={SECTION_TITLE}>
-            {stand ? keepWhole(`How long “${stand.title}” lasted`) : "How long it lasted"}
+            {stand ? keepWhole(`How long “${stand.title}” lasted`) : "How long the status lasted"}
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
             {`The typical days to each form's commonest next status, for the cases we saw enter and leave ${stand ? "it" : "this one"} in the last ${formatDays(doc.days)}. A form whose cases usually stay longer isn't counted here.`}

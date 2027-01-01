@@ -12,7 +12,7 @@ export async function JobsFollow({ slug, revalidate }: { slug: string; revalidat
   const open = await queryStatic(api.employerAlerts.jobsOpen, {}, revalidate).catch(softFail("JobsFollow.jobsOpen", false));
   if (!open) return null;
   return (
-    <FollowBox id="follow-jobs" title="Get its new jobs by email">
+    <FollowBox id="follow-jobs" title="Get new jobs by email">
       <EmployerFollowForm slug={slug} source="employer-page-jobs" kind="jobs" />
     </FollowBox>
   );

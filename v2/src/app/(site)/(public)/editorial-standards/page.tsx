@@ -53,7 +53,7 @@ const STANDARDS = [
   {
     id: "sources",
     icon: BuildingsIcon,
-    title: "Every figure names where it comes from",
+    title: "Every figure names a source",
     body: (
       <>
         Most figures come from government records. Some come from what people report about their own cases, such as the{" "}
@@ -93,7 +93,7 @@ const STANDARDS = [
   {
     id: "who",
     icon: PencilLineIcon,
-    title: "Who writes it",
+    title: "Who writes the pages",
     body: (
       <>
         The PERM Tracker team writes the guides and builds the data pages, and the person named on the site is {SABRINA.name}, an {SABRINA.jobTitle.toLowerCase()} admitted in D.C. (

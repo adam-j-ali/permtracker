@@ -488,7 +488,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
               name={record.name}
               wageReqs={unifiedRows(wageLive, wageDets, 5)}
               lcas={unifiedRows(lcaLive, lcaDets, 5)}
-              heading="Its newest wage requests and LCAs"
+              heading="Newest wage requests and LCAs"
             />{" "}
             <StartYears
               starts={starts}
@@ -799,7 +799,7 @@ export default async function EmployerPage({
                 name={live.record.name}
                 wageReqs={unifiedRows(wageLive, wageDets, 5)}
                 lcas={unifiedRows(lcaLive, lcaDets, 5)}
-                heading="Its wage requests and LCAs"
+                heading="Wage requests and LCAs"
                 className="mt-8"
               />{" "}
               <StartYears starts={liveStarts} className="mt-8" />{" "}
@@ -1241,7 +1241,7 @@ export default async function EmployerPage({
             {/* Three figures: how many, how they were decided, how long (the PERM wait over the last 12 months against
                 everyone's; the all-years median until the nightly build has it). The certified and denied counts are
                 the approval figure's note, and the median wage leads "The work". */}
-            <section aria-label="Its record in three figures">
+            <section aria-label="The record in three figures">
             <EntityStatCards
               cards={[
                 { ...volumeCard("Filings in DOL's files", row, kindTotal), trend: yearTrend(years, partialFy), years: filingYears(years, partialFy) },
@@ -1274,7 +1274,7 @@ export default async function EmployerPage({
           <section className={`${queueShown ? "mt-6" : ""} ${CARD}`} aria-labelledby="latest-live">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
               <h3 id="latest-live" className="font-heading text-xl font-bold">
-                Its newest filings
+                Newest filings
               </h3>{" "}
               {byName ? (
                 <IntentLink href={byName} className={`${ROW_LINK} text-sm font-semibold`}>
@@ -1359,7 +1359,7 @@ export default async function EmployerPage({
           </>
         }
       >
-          <PhonePart title="Where it ranks">
+          <PhonePart title="Where this employer ranks">
         {/* Where it ranks, and its wait against the sponsors either side, side by side at one height. */}
         <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
           <SponsorProfile
@@ -1456,7 +1456,7 @@ export default async function EmployerPage({
         {/* Four to five phone screens on a large sponsor: the program boxes above carry the H-1B figures people come for. */}
         {hasH1bDetail ? (
           <ChapterFold
-            summary="Its H-1B record in detail"
+            summary="The H-1B record in detail"
             hint="The jobs and wages on its LCAs, USCIS's approvals and denials by year, and the lottery"
           >
             <LcaProfile name={row.name} profile={lcaProfile} />{" "}
@@ -1471,8 +1471,8 @@ export default async function EmployerPage({
         <JobOpenings slug={canonicalSlug} match={has("jobs") ? match : null} revalidate={revalidate} />{" "}
         <SeasonalOpenings slug={canonicalSlug} match={has("seasonalPostings") ? match : null} readOn={freshness["seasonal-postings"]?.asOf ?? null} />{" "}
         {hasNewest ? (
-          <ChapterFold summary="Its newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">
-            <WageAndLcaFilings name={row.name} wageReqs={wageReqs} lcas={lcas} heading="Its newest wage requests and LCAs" className="" level={3} />{" "}
+          <ChapterFold summary="Newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">
+            <WageAndLcaFilings name={row.name} wageReqs={wageReqs} lcas={lcas} heading="Newest wage requests and LCAs" className="" level={3} />{" "}
             <SeasonalFilings name={row.name} rows={seasonalRows} />
           </ChapterFold>
         ) : null}{" "}
@@ -1510,7 +1510,7 @@ export default async function EmployerPage({
               a year or more on half its decided PERM filings {CURRENT_PERIOD}.
             </p>
           ) : null}{" "}
-          <PhonePart title="Its jobs, industries and law firms">
+          <PhonePart title="Jobs, industries and law firms">
           {/* Two even columns: every box in a row is stretched to the row's height and keeps its note on one line,
               and a box left alone on the last row takes the row whole. */}
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
@@ -1591,7 +1591,7 @@ export default async function EmployerPage({
           />{" "}
           {hasOlderHistory ? (
             <ChapterFold
-              summary="Its older cases and LCAs"
+              summary="Older cases and LCAs"
               hint={makeup ? `What it filed in ${historyYears(makeup)}` : "Year by year"}
             >
               <EmployerYears years={years} cases={historyCases} show="cases" />{" "}
@@ -1616,7 +1616,7 @@ export default async function EmployerPage({
         >
           {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className={hasMatched ? "mb-6" : ""} /> : null}{" "}
           {hasMatched ? (
-            <PhonePart title="The records that match it">
+            <PhonePart title="The records that match this name">
               <WarnNoticeBand slug={canonicalSlug} rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} twoYears={await twoYearsOf(canonicalSlug)} />{" "}
               <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
               <SafetyInspections slug={canonicalSlug} summary={osha} pageName={row.name} level={3} />{" "}

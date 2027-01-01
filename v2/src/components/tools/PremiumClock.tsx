@@ -145,7 +145,7 @@ export function PremiumClock({
         toLabel={`USCIS acts by (business day ${days})`}
         today={today}
         band={likely ? { ...likely, label: "Most are approved" } : null}
-        emptyHint="Enter the day USCIS received it"
+        emptyHint="Enter the day USCIS received the form"
         // The count under the ruler is calendar days; the deadline is business days.
         leftWord="left on the calendar"
       />{" "}

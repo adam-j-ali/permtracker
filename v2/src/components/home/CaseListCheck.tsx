@@ -112,7 +112,7 @@ export function CaseListCheck({ children }: { children: ReactNode }) {
             )}
           </FileDrop>{" "}
           <Button type="button" variant="outline" onClick={checkSample} disabled={busy} className="mt-4 min-h-11">
-            Try it with a sample list
+            Try a sample list
           </Button>
         </div>
       </div>{" "}

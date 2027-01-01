@@ -26,7 +26,7 @@ describe("UscisReadingSection", () => {
     render(<UscisReadingSection />);
     expect(screen.getByText(/Newest update FTA0, database checks received, on Jun 1, 2026/)).toBeTruthy();
     expect(screen.getByText(/^Saved 3:10 PM ET, Nov 28/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Turn off and delete what it saved" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off and delete what was saved" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/deleted 1 receipt/));
     expect(turnOff).toHaveBeenCalledWith({ deleteSaved: true });
   });
@@ -36,7 +36,7 @@ describe("UscisReadingSection", () => {
     render(<UscisReadingSection />);
     expect(screen.getByRole("link", { name: "See it on the case" }).getAttribute("href")).toBe("/cases/case1");
     expect(screen.getByText("Not on a case.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Delete all of it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete everything saved" }));
     await waitFor(() => expect(turnOff).toHaveBeenLastCalledWith({ deleteSaved: true }));
   });
 

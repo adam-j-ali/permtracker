@@ -304,7 +304,7 @@ export function BulletinAlertForm({
       ) : null}{" "}
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button type="submit" size="lg" loading={status === "sending"} data-ph-capture-attribute-cta="bulletin-alert">
-          Email me when it moves
+          Email me when the bulletin moves
         </Button>{" "}
         {status === "error" && message ? (
           <p className="text-sm font-semibold text-data-warn-ink" role="alert">

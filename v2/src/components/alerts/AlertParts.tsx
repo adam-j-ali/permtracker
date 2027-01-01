@@ -164,7 +164,7 @@ export function AlertDone({ message, kind = "sent", email, carry, onFix, classNa
         The confirmation goes to <b data-private className="break-words font-semibold text-foreground">{address}</b>.{" "}
         {onFix ? (
           <button type="button" onClick={onFix} className="link inline-flex min-h-11 items-center font-semibold">
-            Wrong address? Fix it
+            Wrong address? Change the address
           </button>
         ) : null}
       </p>{" "}

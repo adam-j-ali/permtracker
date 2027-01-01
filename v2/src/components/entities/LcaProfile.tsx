@@ -93,7 +93,7 @@ export function LcaProfile({
 
   return (
     <section className={cn("mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border", className)}>
-      <h2 className={CARD_TITLE}><KeepWhole>{"What its H-1B LCAs were for"}</KeepWhole></h2>{" "}
+      <h2 className={CARD_TITLE}><KeepWhole>{"What the H-1B LCAs were for"}</KeepWhole></h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         From DOL&apos;s LCA files{p.fyFrom ? `, FY${p.fyFrom} on` : ""}: {formatInt(p.filings)}{" "}
         {p.filings === 1 ? "LCA" : "LCAs"} filed by {name}
@@ -165,7 +165,7 @@ export function LcaProfile({
           ) : null}{" "}
           {p.levelRows > 0 ? (
           <div>
-            <h3 className="font-heading text-lg font-bold">Wage level it chose</h3>{" "}
+            <h3 className="font-heading text-lg font-bold">Wage level chosen</h3>{" "}
             {leveled > 0 ? (
               <ChartTips label="Certified LCAs by OES wage level" className="mt-4">
               <ul className="space-y-3">
@@ -199,7 +199,7 @@ export function LcaProfile({
 
       {declared ? (
         <div className="mt-8 border-t-2 border-border/60 pt-6">
-          <h3 className="font-heading text-lg font-bold">What it declared on Section H</h3>{" "}
+          <h3 className="font-heading text-lg font-bold">What Section H declared</h3>{" "}
           {p.newest ? (
             <dl className="mt-3 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
               <div className="bg-sage p-4 border-2 border-border">

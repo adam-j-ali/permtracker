@@ -141,8 +141,8 @@ export function SavedReceipts({ current }: { current: string | null }) {
             placeholder="A name, optional"
             className="min-h-[44px] min-w-0 flex-1 basis-48 border-2 border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
           />{" "}
-          <button type="submit" className={BUTTON} aria-label={`Name it, ${receipt}`}>
-            Name it
+          <button type="submit" className={BUTTON} aria-label={`Add a name, ${receipt}`}>
+            Add a name
           </button>
         </form>
       ) : null}{" "}

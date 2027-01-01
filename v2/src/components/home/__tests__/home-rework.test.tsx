@@ -91,7 +91,7 @@ describe("the answer and the figures at the top of the homepage", () => {
   });
 
   it("puts the case box right after the answer, then the figures, the pictures, the steps after PERM and the months", () => {
-    const order = ["</h1>", "Where&#x27;s my case?", "PERM cases still waiting", "How long it takes", "Past PERM already?", "When did you file?", "Still waiting"].map((needle) =>
+    const order = ["</h1>", "Where&#x27;s my case?", "PERM cases still waiting", "How long a case takes", "Past PERM already?", "When did you file?", "Still waiting"].map((needle) =>
       html.indexOf(needle),
     );
     expect(order.every((at) => at > -1)).toBe(true);

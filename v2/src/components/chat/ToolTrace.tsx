@@ -50,8 +50,8 @@ export function ToolTrace({ tool, args, result, executedAt }: { tool: string; ar
         {tool}
         {executedAt ? `, ${new Date(executedAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "medium" })} ET` : ""}
       </p>
-      <TraceBlock label="What it asked" raw={args} />
-      <TraceBlock label="What it got back" raw={result} />
+      <TraceBlock label="What was asked" raw={args} />
+      <TraceBlock label="What came back" raw={result} />
     </div>
   );
 }

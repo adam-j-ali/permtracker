@@ -146,7 +146,7 @@ export function LaneAnswer({
             </Fold>
           ) : null}{" "}
           {later.length > 0 ? (
-            <Fold name="inquiry" summary="When you can ask USCIS about it">
+            <Fold name="inquiry" summary="When you can ask USCIS about the case">
               <StepInquiryLines inquiries={later} className="mt-2 pb-2" />
             </Fold>
           ) : null}

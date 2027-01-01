@@ -970,7 +970,7 @@ function RoadStep({
         {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}
         <StepInquiryLines inquiries={askNow} className="mt-3" />{" "}
         {askLater.length > 0 ? (
-          <Fold name="inquiry" summary="When you can ask USCIS about it">
+          <Fold name="inquiry" summary="When you can ask USCIS about the case">
             <StepInquiryLines inquiries={askLater} className="mt-1 pb-2" />
           </Fold>
         ) : null}{" "}
@@ -1059,7 +1059,7 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
         <p className="mt-1">
           <KeepWhole>{`USCIS files this receipt under Form ${check.wrongForm}, not this step's form. Check the number against your receipt notice.`}</KeepWhole>{" "}
           <Button variant="outline" size="sm" className="mt-2 min-h-11" disabled={busy} onClick={() => void run("form")}>
-            {"The number's right, keep it"}
+            {"The number's right, keep the number"}
           </Button>
         </p>
       ) : null}{" "}

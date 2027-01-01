@@ -75,7 +75,7 @@ export function ChatStart({ side, onAsk, picked }: { side: Side; onAsk?: (questi
       </div>{" "}
       <details className="group/reads">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          What it can read{" "}
+          What the assistant can read{" "}
           <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground fold-caret" />
         </summary>{" "}
         <div className="text-sm">

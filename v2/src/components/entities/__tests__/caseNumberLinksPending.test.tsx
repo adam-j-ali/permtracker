@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 /**
  * A case number in a list opens /perm-case-status, the slowest page on the site: a case it doesn't hold is asked of
  * DOL live, about 3.5 seconds. With a bare link the press looked ignored, and 48 of the 164 rage clicks on employer
- * pages in 30 days to Nov 23 2026 were on the case numbers in "Its newest filings". Every list's case number now
+ * pages in 30 days to Nov 23 2026 were on the case numbers in "Newest filings". Every list's case number now
  * shows that it heard the press while the page loads.
  */
 

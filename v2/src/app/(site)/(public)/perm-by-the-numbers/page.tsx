@@ -625,7 +625,7 @@ export default async function PermByTheNumbersPage() {
 
       {sorter ? (
         <section aria-labelledby="count-h" className="mt-16 max-sm:mt-0">
-          <SectionFold foldOnWide headingId="count-h" title="How we count it" line="Every waiting case, filed under the status DOL gives it.">
+          <SectionFold foldOnWide headingId="count-h" title="How we count this" line="Every waiting case, filed under the status DOL gives it.">
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             Each waiting case is filed under the status DOL gives it, and every count on this page adds those up.
           </p>{" "}

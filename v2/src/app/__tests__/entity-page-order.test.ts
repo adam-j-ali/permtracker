@@ -47,7 +47,7 @@ describe("the employer page", () => {
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
     // How long: the PERM wait over the last 12 months, or the all-years median until the nightly build has it.
     expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm, "employer"\) : medianDaysCard\(/);
-    expect(src).toContain('aria-label="Its record in three figures"');
+    expect(src).toContain('aria-label="The record in three figures"');
   });
 
   it("runs its chapters in the order the reader needs them, and ends on the case box", () => {
@@ -75,7 +75,7 @@ describe("the employer page", () => {
   it("keeps the queue, the newest filings and the follow form in Right now, and moves the layoff notices to Records", () => {
     const src = employerPage();
     const now = block(src, '<Chapter id="now"', "</Chapter>");
-    expect(increasing(positions(now, ["<LiveQueueBand", "Its newest filings", "Newest decided cases", "<EmployerFollow"]))).toBe(true);
+    expect(increasing(positions(now, ["<LiveQueueBand", "Newest filings", "Newest decided cases", "<EmployerFollow"]))).toBe(true);
     expect(now).toMatch(/<LiveQueueBand[^>]*compact/);
     expect(now).not.toContain("<WarnNoticeBand");
     const records = block(src, 'id="records"', "</Chapter>");
@@ -132,7 +132,7 @@ describe("the law firm page", () => {
     expect(src).toMatch(/picture=\{<OutcomeBar /);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct\)/);
     expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm, "firm"\) : medianDaysCard\(/);
-    expect(src).toContain('aria-label="Its record in three figures"');
+    expect(src).toContain('aria-label="The record in three figures"');
     // The median wage leads The practice instead.
     expect(block(src, 'id="practice"', "</Chapter>")).toMatch(/formatDollars\(row\.medianAnnualWage\)/);
   });
@@ -164,7 +164,7 @@ describe("the job page", () => {
     expect(block(src, 'id="compare"', "</Chapter>")).toMatch(/medianDays=\{row\.medianDays\}/);
   });
 
-  it("draws where it's filed right after What it pays, with each state's median offer where a ladder exists", () => {
+  it("draws where it's filed right after What the job pays, with each state's median offer where a ladder exists", () => {
     expect(increasing(positions(src, ['id="pay"', 'id="where"', 'id="who"']))).toBe(true);
     const where = block(src, 'id="where"', "</Chapter>");
     expect(where).toContain("<JobStates");

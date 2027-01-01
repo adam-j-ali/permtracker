@@ -603,7 +603,7 @@ export function ConsularReportForm({
                         {" "}
                         <ChoiceField
                           id={`${uid}-who`}
-                          label="Who cancelled or moved it"
+                          label="Who cancelled or moved the interview"
                           value={form.cancelledBy}
                           options={CANCELLED_BY}
                           blank="Not saying"

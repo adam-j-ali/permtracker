@@ -97,7 +97,7 @@ export function EmployerFollow({
               <p className="text-base font-bold">
                 {`Its ${formatInt(parts.pending)} pending PERM cases${asOf ? `, as of ${longDate(asOf)}` : ""}`}
               </p>{" "}
-              <ChartTips label="Where its pending cases sit" className="mt-2">
+              <ChartTips label="Where the pending cases sit" className="mt-2">
                 <StatusRibbon parts={parts} label={legend.map((l) => l.text).join("; ")} />
               </ChartTips>{" "}
               <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">

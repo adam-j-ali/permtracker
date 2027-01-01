@@ -299,7 +299,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   return (
     <section
       aria-labelledby={heading ? headingId : undefined}
-      aria-label={heading ? undefined : "Find your case without its number"}
+      aria-label={heading ? undefined : "Find your case without the number"}
       className={cn("@container text-base", heading && !flat && "border-2 border-border bg-card p-5", className)}
     >
       {/* A line, never a heading: the finder opens under a box that can sit below an h1, in a card or in a

@@ -118,7 +118,7 @@ describe("what a certified LCA leads to", () => {
     expect(screen.getByText(textContent("The H-1B petition"))).toBeInTheDocument();
     // 8 CFR 214.2(h)(2)(i)(J): six months before June 15 2026.
     expect(container.textContent).toContain("USCIS takes the petition from December 15, 2025");
-    expect(screen.getByRole("link", { name: "Look up its USCIS receipt" })).toHaveAttribute("href", "/uscis-case-status");
+    expect(screen.getByRole("link", { name: "Look up the USCIS receipt" })).toHaveAttribute("href", "/uscis-case-status");
   });
 
   it("offers nothing once the employer withdrew it, certified or not", async () => {

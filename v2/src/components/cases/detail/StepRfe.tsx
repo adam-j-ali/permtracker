@@ -306,7 +306,7 @@ export function StepRfe({
                 Remove
               </Button>{" "}
               <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={() => setRemoving(false)}>
-                Keep it
+                Keep this request
               </Button>
             </div>
           ) : (

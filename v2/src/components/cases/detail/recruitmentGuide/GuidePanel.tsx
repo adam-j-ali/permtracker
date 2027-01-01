@@ -86,7 +86,7 @@ function WageRequestPage() {
         <PwdDays />
       </div>
       <div>
-        <Fold name="wage" summary="The wage and its level" filled={!!formData.pwdWageLevel || !!formData.pwdWageAmount || !!formData.offeredWageAmount}>
+        <Fold name="wage" summary="The wage and wage level" filled={!!formData.pwdWageLevel || !!formData.pwdWageAmount || !!formData.offeredWageAmount}>
           <div className={`mt-2 pb-3 ${PAIR}`}>
             <PwdWageFields offeredWageOpen={offeredWageOpen} />
           </div>
