@@ -75,7 +75,7 @@ describe("the employer page", () => {
   it("keeps the queue, the newest filings and the follow form in Right now, and moves the layoff notices to Records", () => {
     const src = employerPage();
     const now = block(src, '<Chapter id="now"', "</Chapter>");
-    expect(increasing(positions(now, ["<LiveQueueBand", "Its newest filings", "<EmployerFollow"]))).toBe(true);
+    expect(increasing(positions(now, ["<LiveQueueBand", "Its newest filings", "Newest decided cases", "<EmployerFollow"]))).toBe(true);
     expect(now).toMatch(/<LiveQueueBand[^>]*compact/);
     expect(now).not.toContain("<WarnNoticeBand");
     const records = block(src, 'id="records"', "</Chapter>");

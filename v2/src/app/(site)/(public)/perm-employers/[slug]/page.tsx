@@ -59,7 +59,7 @@ import {
   entityMetadata,
   entityStaticParams,
 } from "@/lib/entityPage";
-import { employerHistoryCases, employerYears, historyMakeup, workerFacets, type WorkerFacet, type WorkerFacetRow } from "@/lib/db/employerHistory";
+import { employerDecidedCases, employerHistoryCases, employerYears, historyMakeup, workerFacets, type WorkerFacet, type WorkerFacetRow } from "@/lib/db/employerHistory";
 import { lcaYears } from "@/lib/db/lcaYears";
 import { getDisclosureSummary, getEmployerLiveChanged, getFreshness, liveOnlyLastChanged } from "@/lib/db/publicData";
 import { getDateSources } from "@/lib/db/dateSources";
@@ -885,7 +885,7 @@ export default async function EmployerPage({
   const match = await employerMatch(canonicalSlug);
   // Which of the records below hold anything for this employer: a part with nothing isn't read.
   const has = await employerHeld(canonicalSlug);
-  const [stats, dist, near, pending, facets, variants, absorbed, freshness, recentLive, wageLive, lcaLive, wageDets, lcaDets, programs, stagesDoc, debarments, warn, empWait, fieldWait, filedToday, years, historyCases, workers, seasonalRows, lcaProfile, uscisH1b, lottery, sponsor, pwdLinks, size, acwia, whd, osha, samRows, taaRows, pppRows, layoffAnswer, lcaYearRows, starts, makeup, coverage, uscisH2a] =
+  const [stats, dist, near, pending, facets, variants, absorbed, freshness, recentLive, newestDecided, wageLive, lcaLive, wageDets, lcaDets, programs, stagesDoc, debarments, warn, empWait, fieldWait, filedToday, years, historyCases, workers, seasonalRows, lcaProfile, uscisH1b, lottery, sponsor, pwdLinks, size, acwia, whd, osha, samRows, taaRows, pppRows, layoffAnswer, lcaYearRows, starts, makeup, coverage, uscisH2a] =
     await Promise.all([
       getDisclosureSummary(),
       fieldDistribution(KIND, MIN_DECIDED_FOR_RATE),
@@ -906,6 +906,8 @@ export default async function EmployerPage({
       // read over the small remainder table; degrades to an absent band.
       // One over what the box shows, so it can say more exist and link them.
       recentLiveByEmployer(canonicalSlug, RECENT_LIVE_SHOWN + 1).catch(softFail("perm-employers/[slug]/page.recentLiveByEmployer", [])),
+      // Its newest decided cases in DOL's files since FY2024, each with its number and decision day: one indexed read.
+      employerDecidedCases(canonicalSlug, RECENT_LIVE_SHOWN),
       // The steps BEFORE the PERM: the wage requests and H-1B LCAs this
       // employer has filed. Two halves each: the live table from DOL's daily
       // check (status, pending included) and DOL's quarterly file (decided,
@@ -1120,6 +1122,7 @@ export default async function EmployerPage({
     byName || medianWage != null || facets.occupation || facets.attorney || facets.industry || facets.newspaper ||
       facets.recruit_lead || facets.recruit_step,
   );
+  const decided = newestDecided.length > 0 ? newestDecided : historyCases.slice(0, RECENT_LIVE_SHOWN);
   const hasOlderHistory = historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null;
   const hasWorkers = Boolean(facets.visa_class) || Object.values(workers).some((r) => (r?.length ?? 0) > 0);
   const hasHistory = spansYears(years) || hasOlderHistory || hasWorkers;
@@ -1295,7 +1298,27 @@ export default async function EmployerPage({
             <FromDolLive />
           </section>
         ) : null}{" "}
-        <EmployerWeek week={week} name={row.name} className={queueShown || recentLive.length > 0 ? "mt-6" : "mt-0"} />{" "}
+        {/* The newest decisions, each with its number and the day DOL decided it: an employer with nothing waiting had no
+            case number anywhere on its page. Where DOL's current files hold none, the older files' newest. */}
+        {decided.length > 0 ? (
+          <section className={`${queueShown || recentLive.length > 0 ? "mt-6" : ""} ${CARD}`} aria-labelledby="newest-decisions-title">
+            <h3 id="newest-decisions-title" className="font-heading text-xl font-bold">
+              Newest decided cases
+            </h3>{" "}
+            <p className="mt-1 text-base text-muted-foreground">
+              The case number of each ETA 9089, with the day DOL certified, denied or recorded the withdrawal.
+            </p>{" "}
+            <FilingRows
+              className="mt-4"
+              id="newest-decisions"
+              statusByJob
+              dateLabel="Decided"
+              rows={decided.map((c) => ({ caseNumber: c.caseNumber, job: c.jobTitle, date: c.decisionDate, status: c.status }))}
+            />{" "}
+            <ListPages listId="newest-decisions" total={decided.length} phonePerPage={5} paramKey="decided" noun="cases" />
+          </section>
+        ) : null}{" "}
+        <EmployerWeek week={week} name={row.name} className={queueShown || recentLive.length > 0 || decided.length > 0 ? "mt-6" : "mt-0"} />{" "}
         {byMonth?.months ? (
           <SearchParamsBoundary>
             <EmployerMonths name={row.name} months={byMonth.months} first={byMonth.from} newest={byMonth.to} className="mt-6" />
@@ -1310,7 +1333,7 @@ export default async function EmployerPage({
           asOf={stagesDoc?.asOf ?? null}
           docMissing={!stagesDoc}
           showPending={!pending}
-          className={queueShown || recentLive.length > 0 || (week?.groups.length ?? 0) > 0 ? "mt-6" : "mt-0"}
+          className={queueShown || recentLive.length > 0 || decided.length > 0 || (week?.groups.length ?? 0) > 0 ? "mt-6" : "mt-0"}
           level={3}
         />
       </Chapter>

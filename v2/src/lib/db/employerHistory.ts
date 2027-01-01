@@ -54,7 +54,12 @@ export async function employerYears(slug: string): Promise<EmployerYear[]> {
 }
 
 /** The newest decided cases from DOL's older files (FY2008 to FY2023), off (employer_slug, decision_date). */
-export async function employerHistoryCases(slug: string, limit = 25): Promise<HistoryCase[]> {
+export const employerHistoryCases = (slug: string, limit = 25): Promise<HistoryCase[]> => decidedFrom("perm_cases_history", slug, limit);
+
+/** The newest decided cases from DOL's current files (FY2024 on), the same way: each case's number and the day DOL decided it. */
+export const employerDecidedCases = (slug: string, limit: number): Promise<HistoryCase[]> => decidedFrom("perm_cases", slug, limit);
+
+async function decidedFrom(table: "perm_cases" | "perm_cases_history", slug: string, limit: number): Promise<HistoryCase[]> {
   const got = await rows<{
     case_number: string;
     status: string;
@@ -63,7 +68,7 @@ export async function employerHistoryCases(slug: string, limit = 25): Promise<Hi
     state: string | null;
     wage: number | null;
   }>(
-    "SELECT case_number, status, decision_date, job_title, state, wage FROM perm_cases_history "
+    `SELECT case_number, status, decision_date, job_title, state, wage FROM ${table} `
       + "WHERE employer_slug = ? ORDER BY decision_date DESC LIMIT ?",
     [slug, limit],
   ).catch(beforeFirstLoad([]));
