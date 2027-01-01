@@ -3,7 +3,8 @@
  * after it, and the words for a case that can't be read or found (caseActions.ts, reachActions.ts).
  */
 
-import { shownWorker } from '@convex/lib/caseLabel';
+import { shownWorker, whoseCasePhrase, type WhoseParts } from '@convex/lib/caseLabel';
+import { upperFirst } from '@convex/lib/format';
 import { fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
@@ -55,11 +56,17 @@ export interface ActionOutcome {
   summary: string;
 }
 
-/** "Acme for J.D. (Engineer)", each part only when the case has it; a case with no employer is "A case". */
-export function caseLabel(c: { employerName?: string; beneficiaryIdentifier?: string; positionTitle?: string }): string {
-  const who = c.beneficiaryIdentifier ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : '';
+/**
+ * "Acme for J.D. (Engineer)", each part only when the case has it. With no employer it goes by its own name or whose it
+ * is, "your spouse's case", and by "a case" when nothing says. `opens` is for the start of a sentence.
+ */
+export function caseLabel(c: { employerName?: string; beneficiaryIdentifier?: string; positionTitle?: string } & WhoseParts, opens = false): string {
+  const employer = c.employerName?.trim();
+  const whose = employer ? null : whoseCasePhrase(c);
+  const name = employer || (opens ? upperFirst(whose ?? 'a case') : (whose ?? 'a case'));
+  const who = c.beneficiaryIdentifier && !whose ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : '';
   const job = c.positionTitle?.trim() ? ` (${c.positionTitle})` : '';
-  return `${c.employerName?.trim() || 'A case'}${who}${job}`;
+  return `${name}${who}${job}`;
 }
 
 // =============================================================================

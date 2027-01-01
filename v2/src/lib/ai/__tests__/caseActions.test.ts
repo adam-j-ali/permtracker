@@ -568,7 +568,7 @@ describe('a case without an employer or a job title', () => {
     expect(preview).not.toHaveProperty('employerName');
     expect(preview).not.toHaveProperty('positionTitle');
     expect(prepared.kind).toBe('plan');
-    if (prepared.kind === 'plan') expect(prepared.description).toBe('Create a case: A case');
+    if (prepared.kind === 'plan') expect(prepared.description).toBe('Create a case: a case');
   });
 
   it('the create tool needs neither', () => {
@@ -577,7 +577,14 @@ describe('a case without an employer or a job title', () => {
 
   it('caseLabel says only what the case has', () => {
     expect(caseLabel({ employerName: 'Acme', beneficiaryIdentifier: 'J.D.', positionTitle: 'Engineer' })).toBe('Acme for J.D. (Engineer)');
-    expect(caseLabel({ employerName: '', beneficiaryIdentifier: '', positionTitle: '' })).toBe('A case');
+    expect(caseLabel({ employerName: '', beneficiaryIdentifier: '', positionTitle: '' })).toBe('a case');
+  });
+
+  it('a case with no employer goes by whose it is', () => {
+    expect(caseLabel({ householdRole: 'spouse' })).toBe("your spouse's case");
+    expect(caseLabel({ householdRole: 'spouse' }, true)).toBe("Your spouse's case");
+    expect(caseLabel({ ownRoad: true })).toBe('your case');
+    expect(caseLabel({ employerName: 'eBay', ownRoad: true }, true)).toBe('eBay');
   });
 });
 

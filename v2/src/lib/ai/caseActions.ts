@@ -1167,7 +1167,7 @@ async function prepareArchiveCase(params: ArchiveCaseInput, token: string): Prom
   if (c === UNREADABLE) return unreadable();
   if (!c) return notFound();
   if (c.caseStatus === 'closed') {
-    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c)} is already closed.` } };
+    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c, true)} is already closed.` } };
   }
   return {
     kind: 'plan',
@@ -1189,7 +1189,7 @@ async function prepareReopenCase(params: ReopenCaseInput, token: string): Promis
   if (c === UNREADABLE) return unreadable();
   if (!c) return notFound();
   if (c.caseStatus !== 'closed') {
-    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c)} isn't closed. It's at ${stageWords(c.caseStatus, c.progressStatus, petitionFormOf(c))}.` } };
+    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c, true)} isn't closed. It's at ${stageWords(c.caseStatus, c.progressStatus, petitionFormOf(c))}.` } };
   }
   return {
     kind: 'plan',
@@ -1247,10 +1247,10 @@ async function prepareCalendar(caseId: string, enable: boolean, token: string): 
       };
     }
     if (c.calendarSyncEnabled) {
-      return { kind: 'answer', response: { changed: false, message: `${caseLabel(c)} already syncs to Google Calendar.` } };
+      return { kind: 'answer', response: { changed: false, message: `${caseLabel(c, true)} already syncs to Google Calendar.` } };
     }
   } else if (!c.calendarSyncEnabled) {
-    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c)} doesn't sync to Google Calendar.` } };
+    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c, true)} doesn't sync to Google Calendar.` } };
   }
   return {
     kind: 'plan',
@@ -1317,7 +1317,7 @@ async function resolveBulk(
 }
 
 function namesPreview(cases: MinimalCase[]): string[] {
-  const shown = cases.slice(0, 8).map((c) => `${c.employerName.trim() || 'A case'}${c.beneficiaryIdentifier ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : ''}`);
+  const shown = cases.slice(0, 8).map((c) => caseLabel({ ...c, positionTitle: undefined }, true));
   if (cases.length > shown.length) shown.push(`and ${cases.length - shown.length} more`);
   return shown;
 }

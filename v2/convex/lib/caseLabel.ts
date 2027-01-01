@@ -29,6 +29,9 @@ export interface CaseNameParts {
 }
 
 /** The name its owner gave a case, or "". */
+/** What says whose case it is. */
+export type WhoseParts = { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown };
+
 const given = (c: object): string => roadNameOf(c, "");
 
 /** A case's given name as a row carries it: the field, or nothing when it has none. */
@@ -93,16 +96,20 @@ export function caseInSentence(c: CaseNameParts, fallback: string): string {
  * A case as a notice names it after it's gone: a family member's or the person's own road by whose it is, a firm's case
  * by its person and employer. A spouse's deleted case read "The case for you was deleted" (Dec 20 2026).
  */
-export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string {
+export function caseGoneWords(c: CaseNameParts & WhoseParts): string {
   const phrase = caseGonePhrase(c);
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
 /** The same inside a sentence: "your spouse's case", "the case for Ana at Acme". A given name keeps its own capital. */
-export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string {
-  if (given(c)) return given(c);
-  const whose = whoseCaseTitle(c);
-  return whose ? lowerFirst(whose) : `the case for ${caseInSentence(c, "you")}`;
+export function caseGonePhrase(c: CaseNameParts & WhoseParts): string {
+  return whoseCasePhrase(c) ?? `the case for ${caseInSentence(c, "you")}`;
+}
+
+/** A case by the name its person gave it or by whose it is, inside a sentence; null for a firm's case. */
+export function whoseCasePhrase(c: WhoseParts): string | null {
+  const whose = given(c) ? null : whoseCaseTitle(c);
+  return given(c) || (whose ? lowerFirst(whose) : null);
 }
 
 /** A kind whose full name is a program's legal one is called by what people call it. */
@@ -134,7 +141,7 @@ export const whoseWord = (householdRole: unknown): string =>
  * person's own beside their road is named by its kind ("Your green card through family"), as its card names it, and a
  * name the person gave either one stays as typed.
  */
-export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string | null {
+export function whoseCaseTitle(c: WhoseParts): string | null {
   if (c.householdRole === "spouse" || c.householdRole === "child") return roadNameOf(c, `${whoseWord(c.householdRole)} case`);
   if (c.ownRoad === true) return roadNameOf(c, "Your case");
   if (c.ownCase === true) {
