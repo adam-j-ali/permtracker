@@ -17,6 +17,10 @@ import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { cn } from "@/lib/utils";
 import { longDate, monthWords } from "@convex/lib/months";
 
+/** Months between two labels under the line: the first that keeps to MOST_TICKS, so no two touch on a 320px phone. */
+const TICK_STEPS = [3, 6, 12, 24, 48] as const;
+const MOST_TICKS = 4;
+
 /** Where a flag stands over or under the line: hung inward near an end, so it never runs off a phone's card. */
 const hang = (at: number): string => (at < 22 ? "translate-x-0 text-left" : at > 78 ? "-translate-x-full text-right" : "-translate-x-1/2 text-center");
 
@@ -55,7 +59,7 @@ export function WaitLine({
   const halfSaid = halfFigure ?? (people ? waitWords(people.median) : "");
   const half = people ? at(inMonths(people.median)) : 0;
   const most = posted ? at(posted.months) : people ? at(inMonths(people.p75 ?? people.median)) : 0;
-  const step = end > 24 ? 12 : end > 12 ? 6 : 3;
+  const step = TICK_STEPS.find((months) => end / months <= MOST_TICKS) ?? TICK_STEPS.at(-1)!;
   const ticks = Array.from({ length: Math.floor(end / step) + 1 }, (_, i) => i * step);
   const label = [
     people ? (halfFrom === "uscis" ? `USCIS decided half within ${halfSaid}` : `Half of the people who posted were done in ${waitWords(people.median)}`) : null,
@@ -85,8 +89,8 @@ export function WaitLine({
         </div>{" "}
         <div aria-hidden="true" className="relative h-6 font-mono text-sm text-muted-foreground">
           {ticks.map((t) => (
-            <span key={t} className={cn("absolute top-1 whitespace-nowrap", t === 0 ? "" : at(t) > 95 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${at(t)}%` }}>
-              {`${t === 0 ? "Filed" : `${t}${t === step ? " mo" : ""}`} `}
+            <span key={t} className={cn("absolute top-1 whitespace-nowrap", t === 0 ? "" : at(t) > 90 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${at(t)}%` }}>
+              {`${t === 0 ? "Filed" : `${t}${t === ticks.at(-1) ? " mo" : ""}`} `}
             </span>
           ))}
         </div>{" "}
