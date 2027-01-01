@@ -30,7 +30,7 @@ const ASYLUM_ROAD: TimelineRoad = { route: null, basis: "asylum" };
  */
 export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
   const share = (
-    <div className="mt-6 max-w-3xl">
+    <div className="mt-6">
       <p className="text-base leading-relaxed text-soft">
         <KeepWhole>{"Filed an I-589? Add your dates. No account and no name, and your timeline is never listed: it counts only in totals."}</KeepWhole>
       </p>{" "}

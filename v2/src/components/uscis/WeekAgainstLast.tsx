@@ -80,7 +80,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
           <span className="size-3 border border-data-info-ink bg-soft-info" /> {`${shortDayName(pair.days[0]!.dayBefore)} to ${shortDayName(pair.days[pair.days.length - 1]!.dayBefore)}`}
         </span>
       </div>{" "}
-      <ChartTips label={label} className="mt-4 max-w-2xl">
+      <ChartTips label={label} className="mt-4">
         <div className="flex h-48 items-end gap-2 sm:gap-4">
           {pair.days.map((d) => (
             <div

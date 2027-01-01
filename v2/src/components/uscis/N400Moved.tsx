@@ -12,7 +12,7 @@ export function N400Moved({ answers, place }: { answers: readonly PastAnswer[]; 
   if (answers.length < 2) return null;
   const words = movedWords(answers);
   return (
-    <div className="mt-8 max-w-3xl">
+    <div className="mt-8">
       <h3 className="font-heading text-xl font-bold">
         <KeepWhole>{"How your N-400 answer has moved"}</KeepWhole>
       </h3>{" "}

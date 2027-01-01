@@ -50,7 +50,7 @@ export function LineGrowth({ line, place }: { line: N400Line; place: string }) {
     { key: "in", label: "Received a month", value: year.received, text: formatInt(year.received), tone: "blue" },
     { key: "out", label: "Decided a month", value: year.decided, text: formatInt(year.decided), tone: "green" },
   ];
-  return <BarRows className="mt-4 max-w-3xl" rows={rows} label={`N-400s received and decided a month in ${place}, over the last 12 months`} inline />;
+  return <BarRows className="mt-4" rows={rows} label={`N-400s received and decided a month in ${place}, over the last 12 months`} inline />;
 }
 
 const FLOW: SeriesDef[] = [
@@ -119,11 +119,11 @@ export function MilitaryLine({ military, others, offices }: { military: number; 
     .map((r): BarRow => ({ key: r.code, label: n400Place(r.code), value: r.pending, text: formatInt(r.pending!), tone: "primary", href: n400OfficeHref(r.code)! }));
   return (
     <>
-      <BarRows className="mt-4 max-w-3xl" rows={work} label="Months of work waiting, military N-400s and everyone else's" inline />{" "}
+      <BarRows className="mt-4" rows={work} label="Months of work waiting, military N-400s and everyone else's" inline />{" "}
       <h3 className="mt-8 font-heading text-lg font-bold">
         <KeepWhole>{"Where most military N-400s are waiting"}</KeepWhole>
       </h3>{" "}
-      <BarRows className="mt-3 max-w-3xl" rows={busiest} label="Military N-400s waiting, by field office" inline />
+      <BarRows className="mt-3" rows={busiest} label="Military N-400s waiting, by field office" inline />
     </>
   );
 }

@@ -164,7 +164,7 @@ export function CodesDolSet({ requests, kept, initialSoc = "" }: { requests: num
   const [picked, setPicked] = useState<string | null>(null);
   const state = useWageCodes(soc);
   return (
-    <div className="mt-4 max-w-3xl">
+    <div className="mt-4">
       <p className="text-lg leading-relaxed">
         DOL set a different job code than the employer suggested on {formatShareOf(requests - kept, requests)} of PERM wage requests.
       </p>{" "}

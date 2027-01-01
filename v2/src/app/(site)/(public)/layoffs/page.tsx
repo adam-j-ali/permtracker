@@ -178,7 +178,7 @@ export default async function LayoffsPage() {
 
       {twoYears ? <LayoffTwoYearsSection doc={twoYears} /> : null}{" "}
 
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-10">
         <h2 className={SECTION_TITLE}>Laid off on a work visa: up to 60 days</h2>{" "}
         <FactRows
           className="mt-4"
@@ -207,7 +207,7 @@ export default async function LayoffsPage() {
         </p>
       </section>
 
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-10">
         <h2 className={SECTION_TITLE}>What&apos;s read, and what isn&apos;t</h2>{" "}
         <MoreText gist={"Forty-seven states and DC are read. A sponsor with layoffs in the other three isn't cleared here."} className="mt-3">
           <p className="text-base leading-relaxed text-soft">

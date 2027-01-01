@@ -380,7 +380,7 @@ export async function PermBoard({
           {/* Most people arrive asking about one case, or one employer. */}
           {/* The page passes the one box (its suggestions read a checked route); a frame on another site can't pass the
               check, so the embed keeps the plain case form. */}
-          {caseBox ?? <CaseLookupForm className="max-w-2xl" compact label="Case number or employer" names help={null} source="perm-queue" flatFinder />}{" "}
+          {caseBox ?? <CaseLookupForm compact label="Case number or employer" names help={null} source="perm-queue" flatFinder />}{" "}
           <SectionNext
             label="Follow by email"
             steps={[
@@ -539,7 +539,7 @@ export async function PermBoard({
               Analyst review moves in filing order, and the other two don&rsquo;t.
             </p>{" "}
             {/* The whole line as one ring, each queue its share. */}
-            <StageRing stages={stages} label="Pending PERM cases by queue" tipHeading="Every pending case" className="mt-6 max-w-3xl" />{" "}
+            <StageRing stages={stages} label="Pending PERM cases by queue" tipHeading="Every pending case" className="mt-6" />{" "}
             <FinePrint summary="Every DOL status, with its count" className="mt-6">
               <div className="mt-2">
                 <PendingCensus
@@ -778,7 +778,7 @@ export async function PermBoard({
         </>
       }
       // The page ends on the reader's own next step: where their case sits in this queue.
-      end={end ?? <PlainCaseNextStep question="Where's your own case in this queue?" source="perm-queue-end" className="mt-12 max-w-2xl" />}
+      end={end ?? <PlainCaseNextStep question="Where's your own case in this queue?" source="perm-queue-end" className="mt-12" />}
     />
   );
 }

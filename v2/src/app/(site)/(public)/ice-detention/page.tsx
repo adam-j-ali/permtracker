@@ -277,7 +277,7 @@ export default async function IceDetentionPage() {
           <ListPages listId="ice-facilities" total={facilityRows.length} perPage={25} phonePerPage={10} noun="facilities" />
         </BarRowsSearch>
       </section>{" "}
-      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="how-title" className="mt-12">
         <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}

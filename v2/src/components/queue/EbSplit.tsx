@@ -39,7 +39,7 @@ export function EbSplit({
           The employer picks the line at the <span className="whitespace-nowrap"><KeepWhole>{"I-140"}</KeepWhole></span><KeepWhole>{", after the PERM. The job decides which it can pick: a master’s or higher, or a bachelor’s and five years, meets the EB-2 bar."}</KeepWhole>
         </p>
       ) : null}{" "}
-      <div className={titled ? "mt-6 max-w-3xl" : "max-w-3xl"}>
+      <div className={titled ? "mt-6" : "max-w-3xl"}>
         <div aria-hidden="true" className="flex h-12 w-full border-2 border-border">
           <span className={`h-full ${EB_LINE_COLOURS.EB2.fill}`} style={{ width: `${eb2}%` }} />
           <span className={`h-full ${EB_LINE_COLOURS.EB3.fill}`} style={{ width: `${100 - eb2}%` }} />

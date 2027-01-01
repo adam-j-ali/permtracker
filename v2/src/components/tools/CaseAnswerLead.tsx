@@ -26,7 +26,7 @@ export function CaseAnswerLead({ lead, form, filed, office, officeHref }: {
   if (lead.kind === "months") {
     return (
       <div className="mt-6" data-answer="">
-        <MonthOutlook as="h2" lead view={lead.view} form={form} filed={monthYear(filed.slice(0, 7)) ?? ""} className="max-w-2xl" />{" "}
+        <MonthOutlook as="h2" lead view={lead.view} form={form} filed={monthYear(filed.slice(0, 7)) ?? ""} />{" "}
         {NO_OFFICE_PACE.has(form) ? (
           <p className="mt-3 max-w-2xl text-base leading-relaxed">
             This is the whole country&apos;s pace: an office&apos;s own counts haven&apos;t predicted how long its applicants waited.{" "}
@@ -43,7 +43,7 @@ export function CaseAnswerLead({ lead, form, filed, office, officeHref }: {
       <h2 className="font-heading text-lg font-bold">{keepWhole(`When will N-400s filed that day in ${place} be decided?`)}</h2>{" "}
       <p className="mt-1 font-heading text-2xl font-bold sm:text-3xl">{rangeWords(lead.line)}</p>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">{keepWhole(answerWords(lead.line, place))}</p>{" "}
-      <div className="mt-4 max-w-3xl">
+      <div className="mt-4">
         <SpeedBars speeds={lead.line.speeds} from={lead.line.countedTo} label={`When N-400s filed that day in ${place} are decided, at three speeds`} />
       </div>{" "}
       {href ? <IntentLink href={href} className="link mt-2 inline-flex min-h-11 items-center font-semibold">{keepWhole(`How ${place} is doing with N-400s`)}</IntentLink> : null}

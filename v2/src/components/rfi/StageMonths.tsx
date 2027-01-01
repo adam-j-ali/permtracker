@@ -69,7 +69,7 @@ export function StageMonths({
   // Said only where the lime can be seen: a month with a case or two is a line's height.
   const marked = months.some((m) => m.month === now && m.n >= most * 0.05);
   return (
-    <div className="max-w-3xl">
+    <div>
       {rows.length > 1 ? <div className="flex">
         <ChoiceBox wide label="Stage" value={row.status} onChange={setPicked}>
           {rows.map((r) => (

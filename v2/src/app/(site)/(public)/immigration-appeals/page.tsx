@@ -480,7 +480,7 @@ export default async function ImmigrationAppealsPage() {
           />
         </PhonePart>{" "}
         {bond ? (
-          <div id="bond" className="mt-10 max-w-3xl scroll-mt-24">
+          <div id="bond" className="mt-10 scroll-mt-24">
             <PhoneFold
               anchored
               row
@@ -510,7 +510,7 @@ export default async function ImmigrationAppealsPage() {
           </div>
         ) : null}{" "}
         {judgeMotion && boardMotion ? (
-          <div id="motions" className="mt-10 max-w-3xl scroll-mt-24">
+          <div id="motions" className="mt-10 scroll-mt-24">
             <PhoneFold
               anchored
               row
@@ -533,7 +533,7 @@ export default async function ImmigrationAppealsPage() {
           </div>
         ) : null}{" "}
         {petitions ? (
-          <div id="visa-petitions" className="mt-10 max-w-3xl scroll-mt-24">
+          <div id="visa-petitions" className="mt-10 scroll-mt-24">
             <PhoneFold
               anchored
               row
@@ -559,7 +559,7 @@ export default async function ImmigrationAppealsPage() {
       </section>{" "}
             <PhonePart title="Where these come from" line={`EOIR's immigration court case file, dated ${asOf}.`} row className="sm:mt-0">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
-    <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+    <section aria-labelledby="how-title" className="mt-12">
             <h2 id="how-title" className={CARD_TITLE}>
               Where these come from
             </h2>{" "}

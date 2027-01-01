@@ -61,7 +61,7 @@ export function OfficeByZip({ onOffice, className }: {
   }, [code, onOffice]);
 
   return (
-    <div className={cn("max-w-3xl", OWN_CLICK_UNREAD, className)}>
+    <div className={cn("", OWN_CLICK_UNREAD, className)}>
       <Label htmlFor={ids.zip}>Your ZIP code</Label>{" "}
       <Input
         id={ids.zip}

@@ -28,7 +28,7 @@ export function WarnByIndustry({
   const totals = span ? addSectorMonths(byMonth, picked) : whole;
   const classified = totals.named - totals.unclassified;
   return (
-    <section className="mt-10 max-w-3xl" aria-labelledby="by-industry">
+    <section className="mt-10" aria-labelledby="by-industry">
       <h2 id="by-industry" className={SECTION_TITLE}>
         Notices by industry
       </h2>{" "}

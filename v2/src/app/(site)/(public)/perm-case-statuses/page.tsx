@@ -685,7 +685,7 @@ export default async function PermCaseStatusesPage() {
         </p>
       </section>
       {/* The shared end of a data page: an email or a free account. */}
-      <StageClosingBox stage="perm" source="data-page-end" className="mt-16 max-w-5xl" />
+      <StageClosingBox stage="perm" source="data-page-end" className="mt-16" />
     </div>
   );
 }

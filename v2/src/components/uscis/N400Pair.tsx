@@ -67,7 +67,7 @@ export function N400Pair({ counts, filed }: { counts: N400Counts; filed: string 
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
         <KeepWhole>{`N-400 processing time in Dallas vs Houston, or any two offices, for ${filed ? "your filing day" : `someone who filed in ${month(newest)}; put your own day in above`}.`}</KeepWhole>
       </p>{" "}
-      <div className="mt-4 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         {PARAMS.map((p, i) => (
           <Fragment key={p}>
             {" "}
@@ -87,7 +87,7 @@ export function N400Pair({ counts, filed }: { counts: N400Counts; filed: string 
         ))}
       </div>{" "}
       {sides ? (
-        <div aria-live="polite" className="max-w-3xl">
+        <div aria-live="polite">
           <p className="mt-6 font-heading text-xl font-bold sm:text-2xl" data-answer="">
             {pairWords(sides[0]!, sides[1]!, filers)}
           </p>{" "}

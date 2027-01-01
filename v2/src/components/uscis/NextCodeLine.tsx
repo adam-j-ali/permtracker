@@ -14,7 +14,7 @@ export function NextCodeLine({ form, code, className }: { form: string | null | 
   const of = formatInt(next.people);
   const title = `After ${code} on an ${form}: ${next.lead.charAt(0).toLowerCase()}${next.lead.slice(1)}`;
   return (
-    <div className={cn("max-w-2xl border-l-4 border-data-info bg-soft-info px-4 py-3 text-base", className)}>
+    <div className={cn("border-l-4 border-data-info bg-soft-info px-4 py-3 text-base", className)}>
       <p className="m-0 font-semibold">{keepWhole(title)}</p>{" "}
       <BarRows
         className="mt-3"

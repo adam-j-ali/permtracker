@@ -245,7 +245,7 @@ export default async function Page() {
               />
             </FigureRow>
           </section>{" "}
-          <StageClosingBox stage="recruitment" source="perm-layoff-disclosures" className="mt-8 max-w-5xl" />{" "}
+          <StageClosingBox stage="recruitment" source="perm-layoff-disclosures" className="mt-8" />{" "}
           {top ? (
             <PageSection
               id="employers"
@@ -340,7 +340,7 @@ export default async function Page() {
         <p className="mt-8 bg-tint p-5 text-base">
           The figures aren&apos;t built yet. They&apos;re made from DOL&apos;s PERM files after each load.
         </p>{" "}
-        <StageClosingBox stage="recruitment" source="perm-layoff-disclosures" className="mt-6 max-w-5xl" />
+        <StageClosingBox stage="recruitment" source="perm-layoff-disclosures" className="mt-6" />
         </>
       )}{" "}
       <PageSection id="question" title="The question, as DOL asks it" lede="Form ETA-9089, Section G, question 12." foldOnPhone foldOnWide foldLine="Form ETA-9089, Section G, question 12, and what a yes means.">

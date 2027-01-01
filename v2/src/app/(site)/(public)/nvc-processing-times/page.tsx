@@ -124,7 +124,7 @@ export default async function NvcProcessingTimesPage() {
   const steps = newest ? NVC_STEPS.filter((s) => readings.some((r) => s.through(r))) : [];
   const weeks = [...readings].reverse();
   const questions = questionsOf(readings);
-  const closing = <StageClosingBox stage="consular" source="nvc-processing-times" className="mt-8 max-w-5xl" />;
+  const closing = <StageClosingBox stage="consular" source="nvc-processing-times" className="mt-8" />;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">

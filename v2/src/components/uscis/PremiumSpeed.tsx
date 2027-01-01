@@ -32,7 +32,7 @@ export function PremiumSpeed({ doc, className = "" }: { doc: PremiumSpeedDoc | n
   const move = premiumSpeedMove(v);
   const label = `Premium I-140s approved on each business day after USCIS received them, ${longDate(v.from)} to ${longDate(v.to)}`;
   return (
-    <section id={PREMIUM_SPEED_ID} aria-labelledby="speed-title" className={`object clear-right max-w-3xl scroll-mt-24 p-5 ${className}`}>
+    <section id={PREMIUM_SPEED_ID} aria-labelledby="speed-title" className={`object clear-right scroll-mt-24 p-5 ${className}`}>
       <h2 id="speed-title" className={SECTION_TITLE}>
         <KeepWhole>{premiumSpeedTitle(v)}</KeepWhole>
       </h2>{" "}

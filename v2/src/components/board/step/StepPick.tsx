@@ -488,7 +488,7 @@ export function StepPickPanel(props: StepPickProps & { heading?: string; intro?:
         ) : null}
       </div>{" "}
       {pick.notes.length ? (
-        <div role="status" className="mt-3 max-w-3xl border-l-4 border-foreground bg-tint px-4 py-2 text-base">
+        <div role="status" className="mt-3 border-l-4 border-foreground bg-tint px-4 py-2 text-base">
           {pick.notes.map((n) => (
             <Fragment key={n}>
               <p>{keepWhole(n)}</p>{" "}

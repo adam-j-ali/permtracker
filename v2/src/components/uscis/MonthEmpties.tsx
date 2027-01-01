@@ -35,7 +35,7 @@ export function MonthEmpties({ lines, outlooks = null, opened = null, picker = t
   const stillWaiting = drawn.map((p) => p.now!);
   const moved = drawn.length >= WEEKS_DRAWN && Math.max(...stillWaiting) - Math.min(...stillWaiting) >= MOVE_DRAWN;
   return (
-    <div className="mt-4 max-w-3xl">
+    <div className="mt-4">
       {picker ? (
         <ChoiceBox label="The month you filed" value={shown.month} onChange={(v) => patchAddress({ [FILED_PARAM]: v })}>
           {pickMonths(lines).map((m) => (

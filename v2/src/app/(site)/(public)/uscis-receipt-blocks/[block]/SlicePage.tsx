@@ -183,7 +183,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           {orderNote ? ` ${orderNote}` : ""}
         </p>
       </header>{" "}
-      <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
+      <div className="mt-6 border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
         <p className="font-semibold">{coverageWords(slice, coverage)}</p>{" "}
         {slice.block ? (
           <p className="mt-2">
@@ -191,7 +191,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           </p>
         ) : null}
       </div>{" "}
-      <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
+      <div className="mt-6 border-2 border-border bg-tint p-4 sm:p-5">
         <BlockSearch />
       </div>
 
@@ -218,7 +218,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           {slice.block ? <BlockFollowAndCheck block={slice.block} again={coverage.toWalk.length === 0} source="uscis-slice-page" /> : null}
         </section>
       ) : (
-        <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
+        <div className="mt-8 border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>{asOf ? "We have no cases in this range yet." : "The sample's first figures aren't in yet."}</p>
         </div>
       )}
@@ -297,7 +297,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
 
       <SliceSteps slice={slice} cases={figures.pieces} walked={coverage.walked} />
 
-      <section className="mt-10 max-w-3xl" aria-label="About these figures">
+      <section className="mt-10" aria-label="About these figures">
         <CaveatBox>
           <p className="text-base leading-relaxed">
             {complete

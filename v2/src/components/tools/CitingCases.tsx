@@ -13,7 +13,7 @@ import { seasonalForm } from "@/lib/seasonalForms";
 export function CitingCases({ citing }: { citing: readonly CaseCitingPwd[] }) {
   if (citing.length === 0) return null;
   return (
-    <div className="mt-6 max-w-3xl border-l-4 border-primary bg-tint px-4 py-3">
+    <div className="mt-6 border-l-4 border-primary bg-tint px-4 py-3">
       <p className="font-semibold">
         {citing.length === 1 ? "A filing cites this wage request" : "Filings that cite this wage request"}
       </p>{" "}

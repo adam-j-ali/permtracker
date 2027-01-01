@@ -204,7 +204,7 @@ export default async function N400ByFieldOfficePage() {
         </section>
       ) : null}{" "}
 
-      <PostedFollowForm form="N-400" source="n400-field-office-page" className="mt-8 max-w-3xl border-2 border-border bg-card p-5" />{" "}
+      <PostedFollowForm form="N-400" source="n400-field-office-page" className="mt-8 border-2 border-border bg-card p-5" />{" "}
 
       {postedThen ? <PostedDecided form="N-400" data={postedThen} className="mt-12" /> : null}{" "}
 

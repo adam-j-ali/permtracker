@@ -75,7 +75,7 @@ export function TwoCountries({ rows, month }: { rows: readonly TwoCountriesRow[]
   const countryName = (c: string) => COUNTRY_LABEL[c as CountryKey];
 
   return (
-    <div className="max-w-3xl">
+    <div>
       {/* The category takes its own row: its longest name is cut in a third of the width. */}
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>*:first-child]:col-span-2">
         {select("Category", "category", category, setCategory, categories, (c) => CATEGORY_LABEL[c] ?? c)}{" "}

@@ -266,7 +266,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   );
 
   const finder = (
-    <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
+    <div className="mt-6 border-2 border-border bg-tint p-4 sm:p-5">
       <BlockSearch />
     </div>
   );
@@ -300,7 +300,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </p>
       </header>{" "}
       {paper || orderNote ? (
-        <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
+        <div className="mt-6 border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
           {paper ? (
             <MoreText gist={firstSentence(paper.reading)} gistOpensNote>
               <p>{paper.reading}</p>
@@ -356,7 +356,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
 
       {holdsI130 ? <I130CategoryNote className="mt-6" /> : null}{" "}
       {!hasCases ? (
-        <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
+        <div className="mt-8 border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>
             {doc || !online
               ? "We haven't checked any cases in this block yet. The nearest blocks with cases:"
@@ -504,7 +504,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           <h2 id="checked-title" className="sr-only">
             The cases checked in {block}
           </h2>{" "}
-          <div className="max-w-2xl border-2 border-border bg-card p-5">
+          <div className="border-2 border-border bg-card p-5">
             <p className="text-sm font-bold text-muted-foreground">Cases checked so far</p>{" "}
             <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(mix.total)}</p>{" "}
             <p className="mt-2 text-base">
@@ -522,8 +522,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       {/* The block's answer ends with the lookup's box. Its email follow already sits in the answer above, so the box
           offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the
           road half carries none. */}
-      {hasCases ? <LookupFollowBox kind="block" className="max-w-4xl sm:mt-12" /> : null}
-      <SilentUpdateLink className="mt-8 max-w-4xl" />
+      {hasCases ? <LookupFollowBox kind="block" className="sm:mt-12" /> : null}
+      <SilentUpdateLink className="mt-8" />
 
       {lead && online ? (
         <PhonePart shutOn="both" title="Where this block sits" line={`${formatWholeShare(lead.approved.share)} of its ${lead.form} cases are approved`}>
@@ -558,7 +558,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </PhonePart>
       ) : null}
 
-      <section className="mt-10 max-w-3xl" aria-label="About these figures">
+      <section className="mt-10" aria-label="About these figures">
         <CaveatBox>
           <p className="text-base leading-relaxed">
             {coverage.every

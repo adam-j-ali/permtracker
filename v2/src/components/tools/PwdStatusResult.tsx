@@ -173,7 +173,7 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
         ]}
       />{" "}
       {perms.length > 0 ? (
-        <div className="mt-6 max-w-3xl border-l-4 border-primary bg-tint px-4 py-3">
+        <div className="mt-6 border-l-4 border-primary bg-tint px-4 py-3">
           <p className="font-semibold">{perms.length === 1 ? "A decided PERM names this wage request" : "Decided PERM cases name this wage request"}</p>{" "}
           <ul className="mt-1 space-y-1">
             {perms.map((p) => (

@@ -225,7 +225,7 @@ export default async function VisaWaitTimesPage() {
       </PageSection>{" "}
       {followOpen ? (
         <PhonePart row shutOn="both" title="Email me when a consulate's wait changes" line="One email when State prints a new figure.">
-          <VisaWaitFollow countries={byCountry(posts)} source="visa-wait-times" className="mt-4 max-w-3xl" />
+          <VisaWaitFollow countries={byCountry(posts)} source="visa-wait-times" className="mt-4" />
         </PhonePart>
       ) : null}{" "}
       {india.length > 0 && slots.length > 1 ? (

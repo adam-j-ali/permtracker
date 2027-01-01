@@ -117,7 +117,7 @@ function FiledMonths({ months, total }: { months: DailyUpdate["certifiedByMonth"
     </span>
   );
   return (
-    <table className="mt-5 w-full max-w-2xl border-collapse text-left text-base">
+    <table className="mt-5 w-full border-collapse text-left text-base">
       <caption className="sr-only">Certified cases by the month they were filed, with each month&apos;s share of the day</caption>
       <thead className="sr-only">
         <tr>
@@ -229,7 +229,7 @@ export function DailyUpdateView({
             <h1 className={PAGE_TITLE}>PERM decisions, {dayLabel.replace(" ", "\u00a0")}</h1>
           </header>{" "}
           {/* The search comes first: most people land here asking about one case. */}
-          <CaseLookupForm className="mt-5 max-w-2xl" compact label="Case number or employer" names help={null} source="perm-updates" flatFinder />
+          <CaseLookupForm className="mt-5" compact label="Case number or employer" names help={null} source="perm-updates" flatFinder />
         </>
       )}{" "}
       {closedAfter.length > 0 ? (
@@ -251,7 +251,7 @@ export function DailyUpdateView({
       ) : null}{" "}
       {/* The day in one figure and one bar, before the four it's made of. */}
       {decided > 0 ? (
-        <div className="mt-6 max-w-3xl">
+        <div className="mt-6">
           <p className="text-base font-semibold">
             <span className="font-heading text-4xl font-bold tabular-nums sm:text-5xl">{formatInt(decided)}</span>{" "}
             {`PERM ${decided === 1 ? "case" : "cases"} decided${final ? "" : " so far"}`}

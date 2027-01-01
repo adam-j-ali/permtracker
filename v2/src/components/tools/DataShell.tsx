@@ -47,21 +47,24 @@ export function DataShell({ children, sources }: { children: React.ReactNode; so
         <DataRail />
       </div>
       {/* `min-w-0`: a flex item's minimum is its content, so one wide table
-          would otherwise push the column past the viewport. Pages set their own
-          measure with mx-auto; beside the rail every page starts at the same
-          edge, only its width differs. On a phone the shell's own margin is the only one: a page's added a second,
-          and 64 of 390 pixels went to the sides. */}
+          would otherwise push the column past the viewport. Beside the rail
+          every page has one width, centred in what the rail leaves, whatever
+          measure it sets for itself: eight measures held to the rail's side left
+          up to half a wide screen blank on the right (Jan 1 2027). Running text
+          keeps a reading measure (globals.css). On a phone the shell's own
+          margin is the only one: a page's added a second, and 64 of 390 pixels
+          went to the sides. */}
       <div
         data-shell-column
-        className="min-w-0 pb-16 max-sm:[&>*>.mx-auto]:px-0 max-sm:[&>.mx-auto]:px-0 lg:flex-1 lg:[&>.mx-auto]:ml-0 lg:[&>*>.mx-auto]:ml-0"
+        className="min-w-0 pb-16 max-sm:[&>*>.mx-auto]:px-0 max-sm:[&>.mx-auto]:px-0 lg:mx-auto lg:max-w-7xl lg:flex-1 lg:[&>.mx-auto]:max-w-full lg:[&>*>.mx-auto]:max-w-full"
       >
         <SiteBreadcrumbs inColumn sources={sources} />
         {children}
         {/* The pages inset their own content from `sm` up, so the ending takes the same inset and lines up under it. */}
         {stage ? (
           <div className="sm:px-6">
-            {closesWithShellBox(pathname) ? <StageClosingBox stage={stage} pathname={pathname} source="data-page-end" className="mt-16 max-w-5xl" /> : null}{" "}
-            {drawsStageRoad(pathname) ? <StageRoad stage={stage} pathname={pathname} className="mt-12 max-w-5xl" /> : null}
+            {closesWithShellBox(pathname) ? <StageClosingBox stage={stage} pathname={pathname} source="data-page-end" className="mt-16" /> : null}{" "}
+            {drawsStageRoad(pathname) ? <StageRoad stage={stage} pathname={pathname} className="mt-12" /> : null}
           </div>
         ) : null}
       </div>

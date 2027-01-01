@@ -281,7 +281,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             </div>
           </PhonePart>{" "}
           <section id="email-me" className="mt-8 scroll-mt-24 border-2 border-border bg-card p-5">
-            <TypedCaseAlert title="Email me when my LCA is decided" example="I-200-26239-199948" source="lca-cases" className="max-w-2xl" />
+            <TypedCaseAlert title="Email me when my LCA is decided" example="I-200-26239-199948" source="lca-cases" />
           </section>{" "}
           <SectionNext
             label="Next steps for a filed LCA"

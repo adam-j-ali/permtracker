@@ -166,7 +166,7 @@ export default async function UscisRfeRatesPage() {
         </p>{" "}
         <AnswerShare line={answer} path="/uscis-rfe-rates" />{" "}
       </header>
-      <StageClosingBox stage="uscis" source="uscis-rfe-rates" className="mt-6 max-w-5xl" />{" "}
+      <StageClosingBox stage="uscis" source="uscis-rfe-rates" className="mt-6" />{" "}
 
       <section id="h1b-now" className="mt-10 scroll-mt-24" aria-labelledby="h1b-now-title" data-answer="">
         <h2 id="h1b-now-title" className={SECTION_TITLE}>

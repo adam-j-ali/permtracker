@@ -20,7 +20,7 @@ export function DecisionEnds({ label, outcomes }: { label: string; outcomes: Out
     return [{ key: o.key, label: "Relief or protection granted", value, color, note: value > 0 ? figuresOf(granted.map((g) => ({ label: g.label, value: g.n }))) : undefined }];
   });
   return (
-    <RingChart label={label} shares zeros className="max-w-2xl" parts={parts}>
+    <RingChart label={label} shares zeros parts={parts}>
       <RingFigure figure={formatInt(countOf(outcomes))} words="decisions" />
     </RingChart>
   );

@@ -254,7 +254,7 @@ function JobLine({ pick, f }: { pick: JobPick; f: FinderFilters }) {
     );
   }
   return (
-    <div className="mt-6 max-w-3xl text-base">
+    <div className="mt-6 text-base">
       <p>
         Sponsors for <strong>{keepWhole(pick.title)}</strong> <span className="whitespace-nowrap text-muted-foreground">(SOC {pick.soc})</span>
         {f.state ? ` in ${stateName(f.state)}` : ""}.

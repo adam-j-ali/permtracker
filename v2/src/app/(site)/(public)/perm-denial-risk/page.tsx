@@ -497,7 +497,7 @@ export default async function PermDenialRiskPage() {
           <RingFigure figure={approval.rate} words="certified" />
         </RingChart>
       ) : null}{" "}
-      <StageClosingBox stage="perm" source="perm-denial-risk" className="mt-6 max-w-5xl" />{" "}
+      <StageClosingBox stage="perm" source="perm-denial-risk" className="mt-6" />{" "}
 
       {risk && baseline ? (
         <>
@@ -505,7 +505,7 @@ export default async function PermDenialRiskPage() {
             <FreshnessDots items={[{ label: "DOL disclosure files", asOf: sourceWindow, kind: "window" }]} />
           </div>
 
-          <section id="factors" className="mt-6 max-w-3xl scroll-mt-24">
+          <section id="factors" className="mt-6 scroll-mt-24">
             <h2 className={SECTION_TITLE}>What gets denied most</h2>{" "}
             <BarRows
               className="mt-5"
@@ -526,7 +526,7 @@ export default async function PermDenialRiskPage() {
           </section>
 
           <section aria-label="More questions about denials" className="mt-10">
-            <ul className="grid max-w-5xl grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2">
               {byYear.length > 1 ? (
                 <li className="border-2 border-border bg-tint p-5 shadow-hard-sm">
                   <p className="font-heading text-lg font-bold">Is it getting worse?</p>{" "}
@@ -639,7 +639,7 @@ export default async function PermDenialRiskPage() {
               </PhonePart>
             ) : null}{" "}
             <PhonePart row shutOn="both" title="How these are counted" line="Withdrawn cases aren’t counted, and there’s no single score.">
-              <div className="mt-4 max-w-2xl space-y-3 text-base leading-relaxed">
+              <div className="mt-4 space-y-3 text-base leading-relaxed">
                 <p>A group&apos;s figure counts certified and denied cases only.</p>{" "}
                 <p>
                   The answers aren&apos;t independent, so we don&apos;t blend them into a score. A figure over a small group

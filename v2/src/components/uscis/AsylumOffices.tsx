@@ -31,7 +31,7 @@ export function AsylumOffices(decided: AsylumQuarter) {
         USCIS counts a case sent to a judge as denied and doesn&apos;t publish the two apart. The judge holds a new hearing and makes a
         separate decision.
       </p>{" "}
-      <CaveatBox className="mt-4 max-w-3xl">
+      <CaveatBox className="mt-4">
         <KeepWhole>
           {"Since July 28, 2026, an asylum officer can send a case to a judge without interviewing the person first, cases already waiting included. "}
         </KeepWhole>

@@ -314,7 +314,7 @@ export default async function I485ByFieldOfficePage() {
       {!data || !total ? (
         <>
           <QuarterlyEmpty file="i485_performance_data" />{" "}
-          <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12 max-w-5xl" />
+          <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12" />
         </>
       ) : (
         <>
@@ -362,7 +362,7 @@ export default async function I485ByFieldOfficePage() {
           {quarters.length > 0 ? (
             <PhonePart row title="Compare two USCIS field offices" line="I-485 and I-130: approved, waiting, received and denied, quarter by quarter.">
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
-                <section id="two-offices" className="mt-12 max-w-3xl scroll-mt-24" aria-labelledby="two-offices-h">
+                <section id="two-offices" className="mt-12 scroll-mt-24" aria-labelledby="two-offices-h">
                   <h2 id="two-offices-h" className={SECTION_TITLE}>
                     <KeepWhole>{"Compare two USCIS field offices: I-485 and I-130"}</KeepWhole>
                   </h2>{" "}
@@ -388,7 +388,7 @@ export default async function I485ByFieldOfficePage() {
             trend={data.previous && total.empPending !== null ? countVs(total.empPending, data.previous.empPendingByCode.ALL, slotNamed(data.previous), "fewer") : undefined}
           />{" "}
           {/* Their own case, once they've found the office: before the charts, and the page's one box. */}
-          <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12 max-w-5xl" />{" "}
+          <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12" />{" "}
           {posted && fieldRows.length > 0 ? (
             <PhonePart shutOn="both" title="All field offices together" line={`${formatInt(fieldRows.length)} posted waits that cover every field office at once.`} className="max-sm:mt-3">
               <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
@@ -559,7 +559,7 @@ export default async function I485ByFieldOfficePage() {
 
 
       <StepBothSources here="/i485-by-field-office" groups={["i485"]} foldOnPhone foldOnWide />{" "}
-      <SilentUpdateLink className="mt-10 max-w-3xl" />{" "}
+      <SilentUpdateLink className="mt-10" />{" "}
       <PhonePart shutOn="both" title="FAQs" line={`${formatInt(FAQS.length)} questions about the field offices, answered.`} row>
         <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
           <section className="mt-12">

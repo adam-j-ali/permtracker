@@ -933,7 +933,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           {/* The cases a community sheet keeps are employment-based (the list leaves family cases out). */}
           <OfficeGroupPanel groups={["employment"]}>
             {reported === null ? (
-              <NoteBanner alert className="mt-6 max-w-2xl">
+              <NoteBanner alert className="mt-6">
                 <p>The cases people reported here can&apos;t be read right now. Try again in a few minutes.</p>
               </NoteBanner>
             ) : reported.length > 0 ? (
@@ -952,7 +952,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                 "The processing time USCIS posts, since its first",
                 `${monthsPhrase(ownNow[1])} for family-based I-485s, in USCIS's ${day(ownNow[0])} posting.`,
                 <>
-                  <div className="max-w-3xl">
+                  <div>
                     <PostedHistory
                       label={`USCIS's posted time for family-based I-485s at ${office.name}, every posting since ${formatAsOf(ownPosted[0]![0])}`}
                       series={[

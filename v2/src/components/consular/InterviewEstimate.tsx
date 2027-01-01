@@ -78,7 +78,7 @@ export function InterviewEstimate({
           />
         </label>
       </div>{" "}
-      <div aria-live="polite" className="mt-5 max-w-3xl">
+      <div aria-live="polite" className="mt-5">
         {estimate ? (
           <InterviewEstimateAnswer estimate={estimate} post={post} kindWords={kindWords} caseMonth={caseMonth} pausedSince={pausedSince} />
         ) : null}

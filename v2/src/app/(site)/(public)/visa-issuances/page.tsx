@@ -222,7 +222,7 @@ export default async function VisaIssuancesPage() {
           className="mt-6"
         />
       ) : null}{" "}
-      <StageClosingBox stage="consular" source="visa-issuances" className="mt-6 max-w-5xl" />{" "}
+      <StageClosingBox stage="consular" source="visa-issuances" className="mt-6" />{" "}
 
       <FigurePlate
         title="Employment visas issued abroad, month by month"

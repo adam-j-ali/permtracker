@@ -1,6 +1,5 @@
 import { BULLETIN_NOTES } from "@/lib/bulletinNotes";
 import { bulletinMonthLabel } from "@/lib/bulletinNext";
-import { cn } from "@/lib/utils";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** State's own notes on a month's bulletin, with the link to read them. Nothing for a month with none. */
@@ -9,7 +8,7 @@ export function StateNotes({ month, className }: { month: string; className?: st
   if (!notes) return null;
   const label = bulletinMonthLabel(month);
   return (
-    <section aria-labelledby="state-says" className={cn("max-w-3xl", className)}>
+    <section aria-labelledby="state-says" className={className}>
       <h2 id="state-says" className={CARD_TITLE}>
         {`What State says in the ${label} bulletin`}
       </h2>{" "}

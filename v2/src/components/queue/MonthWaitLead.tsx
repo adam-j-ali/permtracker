@@ -33,8 +33,10 @@ export function MonthWaitLead({ month, label, dolMonth, end, months, dolMoved }:
     }),
   ];
   return (
-    <div className="mt-5">
-      <p data-answer="">
+    <>
+      {/* Siblings of the page's title, never in a box of their own: a box starts below the page's picture and left a hole
+          beside it. */}
+      <p className="mt-5" data-answer="">
         <span className="block text-lg">DOL should be through them by about</span>{" "}
         <span className="block font-heading text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">{day(end.date)}</span>
       </p>{" "}
@@ -60,6 +62,6 @@ export function MonthWaitLead({ month, label, dolMonth, end, months, dolMoved }:
           height="h-40 sm:h-52"
         />
       </section>
-    </div>
+    </>
   );
 }

@@ -78,7 +78,7 @@ export default async function CourtDecisionsPage() {
         note="Type any part of a name: a judge's surname, a city, a country."
         examples={COURT_FIND_EXAMPLES}
       />{" "}
-      <section aria-labelledby="where-title" className="mt-16 max-w-3xl">
+      <section aria-labelledby="where-title" className="mt-16">
         <h2 id="where-title" className={SECTION_TITLE}>
           Where these come from
         </h2>{" "}

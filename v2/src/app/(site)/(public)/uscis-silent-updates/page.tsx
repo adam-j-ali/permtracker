@@ -100,7 +100,7 @@ export default async function UscisSilentUpdatesPage() {
         </p>
       )}{" "}
       {numbers.length > 0 ? (
-        <div className="mt-12 max-w-3xl">
+        <div className="mt-12">
           {numbers.map((n) => (
             <section key={n.id} id={n.id} className="mt-6 scroll-mt-28">
               <h2 className={SECTION_TITLE}>

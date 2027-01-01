@@ -220,7 +220,7 @@ export default async function PermRfiAuditPage() {
         </div>
 
         {/* The reader's own case, under the answer. */}
-        <StageClosingBox stage="perm" source="perm-rfi-audit" className="mt-8 max-w-5xl" />
+        <StageClosingBox stage="perm" source="perm-rfi-audit" className="mt-8" />
 
         {/* 1. THE CENSUS ------------------------------------------------- */}
         <Section
@@ -535,7 +535,7 @@ export default async function PermRfiAuditPage() {
           saying out loud rather than letting a reader discover the chain
           later, which would turn a genuine scoop into a credibility problem.
         */}
-        <section className="mt-14 max-w-3xl sm:mt-20 border-2 p-5 bg-card border-border">
+        <section className="mt-14 sm:mt-20 border-2 p-5 bg-card border-border">
           <h2 className="font-heading text-lg font-bold">
             Where these numbers come from
           </h2>

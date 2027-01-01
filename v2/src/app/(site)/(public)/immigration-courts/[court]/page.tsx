@@ -168,7 +168,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         ) : (
           <CourtContact address={courtAddress(c)} phone={c.phone} className="mt-3 text-base" />
         )}{" "}
-        <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
+        <EoirCaseLookup className="mt-3 text-base leading-relaxed" />
       </header>{" "}
       <FigureRow className="mt-8">
         <Figure
@@ -220,7 +220,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
       </FigureRow>{" "}
       {c.closed ? null : <CourtFollow slug={c.slug} revalidate={revalidate} />}{" "}
       {c.median_days !== null && !c.closed ? (
-        <section aria-labelledby="clock-title" className="mt-10 max-w-3xl">
+        <section aria-labelledby="clock-title" className="mt-10">
           <h2 id="clock-title" className={SECTION_TITLE}>
             How long a case here has been open
           </h2>{" "}

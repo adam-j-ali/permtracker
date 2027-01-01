@@ -82,7 +82,7 @@ function LeadFigures({ lead, form }: { lead: PremiumLead | null; form: PremiumFo
   const dhs = DHS_PREMIUM_REFUNDS.forms[form];
   const icon = (I: typeof SealCheckIcon) => <I weight="bold" className="text-primary-text" />;
   return (
-    <FigureRow className="max-w-4xl">
+    <FigureRow>
       {lead?.decidedIn ? (
         <Figure
           kind="measured"
@@ -163,7 +163,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
       className={className}
     >
       <LeadFigures lead={lead} form={form} />{" "}
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         {checks ? <p className="text-lg leading-relaxed">{keepWhole(checks)}</p> : null}{" "}
         {/* DHS's count, beside the sample's own miss rate; where the sample has none, DHS's count leads above. */}
         {lead?.missed ? (

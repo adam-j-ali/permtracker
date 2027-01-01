@@ -56,7 +56,7 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
   const countryName = (c: CountryKey) => (c === "worldwide" ? "All other countries" : COUNTRY_LABEL[c]);
 
   return (
-    <div className="object mt-6 max-w-3xl p-4 sm:p-5">
+    <div className="object mt-6 p-4 sm:p-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         <div>
           <label htmlFor={`${id}-category`} className="text-sm font-semibold">

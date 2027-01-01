@@ -43,7 +43,7 @@ export function InterviewShares({ groups, at, className }: { groups: readonly In
       {known.map(({ share, line }) => (
         <Fragment key={line}>
           {" "}
-          <div className="mt-4 max-w-3xl">
+          <div className="mt-4">
             <p className="text-base leading-relaxed">{line}</p>{" "}
             <SplitBar
               parts={[

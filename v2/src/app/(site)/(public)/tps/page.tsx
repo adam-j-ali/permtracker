@@ -209,7 +209,7 @@ export default async function TpsPage() {
         <PagePicture name="shield" />{" "}
         <h1 className={PAGE_TITLE}>TPS countries and dates</h1>{" "}
         {/* The same sentences as `answer`; a phone lists the countries one to a line. */}
-        <div className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+        <div className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           <p className="sm:inline">
             <KeepWhole>{`${now.length} countries have TPS today:`}</KeepWhole>
           </p>{" "}
@@ -231,7 +231,7 @@ export default async function TpsPage() {
       </header>{" "}
       {/* The drawing leads: every country on one time line, then each in words. */}
       {dated.length > 0 ? (
-        <section id="timeline" className="mt-10 max-w-4xl scroll-mt-24" aria-labelledby="timeline-title">
+        <section id="timeline" className="mt-10 scroll-mt-24" aria-labelledby="timeline-title">
           <h2 id="timeline-title" className={SECTION_TITLE}>
             <KeepWhole>When each TPS ends</KeepWhole>
           </h2>{" "}
@@ -440,7 +440,7 @@ export default async function TpsPage() {
       {news.length > 0 ? (
         <section id="news" className="mt-12 scroll-mt-24" aria-labelledby="news-title">
           <SectionFold headingId="news-title" headingClass="" foldOnWide title="The newest TPS notices" line={`${news.length} notices, the newest ${day(news[0]!.publicationDate)}.`}>
-          <div className="mt-4 max-w-3xl border-2 border-border bg-card shadow-hard-sm">
+          <div className="mt-4 border-2 border-border bg-card shadow-hard-sm">
             {news.map((n) => (
               <DocRow key={n.documentNumber} doc={n} today={today} />
             ))}
@@ -455,7 +455,7 @@ export default async function TpsPage() {
       ) : null}{" "}
       <section id="i-821" className="mt-12 scroll-mt-24" aria-labelledby="i821-title">
         <SectionFold headingId="i821-title" headingClass="" foldOnWide title={<KeepWhole>How long an I-821 takes</KeepWhole>} line={i821?.medianMonths ? `USCIS's typical time: ${monthsPhrase(i821.medianMonths)}, in the quarter to ${day(quarter!.quarterEnd)}.` : "USCIS's typical and posted times."}>
-        <div className="mt-2 max-w-3xl space-y-2 text-base leading-relaxed">
+        <div className="mt-2 space-y-2 text-base leading-relaxed">
           {i821?.medianMonths ? (
             <p>
               <KeepWhole>
@@ -507,7 +507,7 @@ export default async function TpsPage() {
         <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={faqs} />
       </section>{" "}
-      <FoldList className="mt-12 max-w-3xl sm:mt-12">
+      <FoldList className="mt-12 sm:mt-12">
         <Fold title="Where this comes from" hint="The Federal Register, USCIS and the Supreme Court, read December 22, 2026">
           <p className="text-base leading-relaxed">
             Each date is the newest Federal Register notice&apos;s for its country, or USCIS&apos;s own country page where a

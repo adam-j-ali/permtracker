@@ -24,7 +24,7 @@ export function TpsCountryWaits({ rows, frames }: { rows: ReportedSummary["tpsCo
   if (![rows ?? [], ...Object.values(frames ?? {})].some((list) => named(list).length > 0)) return null;
   const known = named(frame.of(rows ?? [], frames) ?? []);
   return (
-    <div className="mt-6 max-w-3xl">
+    <div className="mt-6">
       <h3 className="font-heading text-lg font-bold">By country</h3>{" "}
       <p className="mt-1 text-base text-muted-foreground">
         <KeepWhole>

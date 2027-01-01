@@ -130,7 +130,7 @@ export function LiveQueueBand({
       {waiting > 0 ? (
         <>
           {parts.length > 1 ? (
-            <RingChart label={`Where those ${formatInt(waiting)} cases are standing`} shares className="max-w-2xl" parts={parts}>
+            <RingChart label={`Where those ${formatInt(waiting)} cases are standing`} shares parts={parts}>
               <RingFigure figure={formatInt(waiting)} words="waiting" />
             </RingChart>
           ) : (

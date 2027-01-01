@@ -110,7 +110,7 @@ export function H1bTransferChecklist() {
                   </span>
                 }
               >
-                <div className="max-w-3xl max-lg:pb-3">
+                <div className="max-lg:pb-3">
                   <p className="mt-1">{keepWhole(s.text)}</p>{" "}
                   {s.more ? (
                     <IntentLink href={s.more.href} className="link inline-flex min-h-11 items-center font-bold">

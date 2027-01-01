@@ -399,7 +399,7 @@ export default async function BulletinMonthPage({
 
       <ChartTable title="Final action dates" rows={fa} since={sinceLabel} />{" "}
       {/* The next step for the reader's own line, right under the chart it watches. */}
-      <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+      <div id="bulletin-alert" className="mt-8 scroll-mt-24">
         <BulletinAlertForm source={`visa-bulletin/${month}`} />
       </div>{" "}
       {noFilingChart ? (

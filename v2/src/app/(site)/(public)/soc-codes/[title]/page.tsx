@@ -307,7 +307,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
           </ul>
         </ChapterFold>
       ) : null}{" "}
-      <section className="mt-12 max-w-3xl">
+      <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={faqs} />
       </section>{" "}

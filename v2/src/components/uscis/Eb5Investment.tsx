@@ -23,7 +23,7 @@ export function Eb5Investment() {
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         <KeepWhole>{`At least ${usd(now.standard)} for a petition filed on or after ${longDate(now.from)}, or ${usd(now.targeted)} in a targeted employment area or an infrastructure project. The day the petition is filed decides which amount applies.`}</KeepWhole>
       </p>{" "}
-      <table className="mt-4 w-full max-w-3xl border-collapse text-left text-base max-[359px]:text-sm!">
+      <table className="mt-4 w-full border-collapse text-left text-base max-[359px]:text-sm!">
         <caption className="sr-only"><KeepWhole>{"The least an EB-5 investor can invest, by the day the petition is filed"}</KeepWhole></caption>
         <thead>
           <tr className="border-b-2 border-border align-bottom">

@@ -454,7 +454,7 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
           <BarRows inline rows={nearby} label={`Average wait at the airports near ${a.code}`} className="mt-5" />
         </section>
       ) : null}{" "}
-      <section aria-labelledby="desk-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="desk-title" className="mt-12">
         <h2 id="desk-title" className={SECTION_TITLE}>
           Before you reach the desk
         </h2>{" "}

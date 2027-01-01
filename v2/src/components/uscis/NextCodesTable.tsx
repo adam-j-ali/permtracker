@@ -12,7 +12,7 @@ const HEAD = "py-2 pr-4 font-semibold";
 export function NextCodesTable() {
   const rows = NEXT_CODE_ROWS;
   return (
-    <section id="next-codes" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="next-codes-h">
+    <section id="next-codes" className="mt-12 scroll-mt-28" aria-labelledby="next-codes-h">
       <h2 id="next-codes-h" className={SECTION_TITLE}>
         What usually comes after each code
       </h2>{" "}

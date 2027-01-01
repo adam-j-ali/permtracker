@@ -83,7 +83,7 @@ export function HowSoon({
   const groups = [...new Set((choices ?? []).map((c) => c.group))];
 
   return (
-    <div className="max-w-3xl">
+    <div>
       {choices ? (
         <div role="group" aria-label="Pick the step and the time frame" className="mb-5 flex flex-wrap items-end gap-3">
           <label className="flex w-full min-w-0 flex-col gap-1 text-sm font-semibold">

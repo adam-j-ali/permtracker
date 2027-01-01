@@ -129,7 +129,7 @@ export default async function NiwProcessingTimePage() {
                 <WorkDetailOutcomes groups={details.niw} floor={details.floor} />
               </div>
             ) : null}{" "}
-            <div className="mt-6 max-w-3xl">
+            <div className="mt-6">
               <p className="text-base leading-relaxed text-soft">
                 <KeepWhole>
                   {"Waiting on your NIW, or approved? Add your dates. It takes a minute, with no account and no case number, and we check each timeline before it counts."}

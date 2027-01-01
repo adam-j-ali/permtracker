@@ -74,7 +74,7 @@ export function BlockFormBars({ forms, block, exact }: { forms: BlockForm[]; blo
     </ul>
   );
   return (
-    <div className="mt-4 max-w-3xl">
+    <div className="mt-4">
       <ul className="flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm" aria-label="What the colours mean">
         {BLOCK_MIX_GROUPS.map((g) => (
           <li key={g.key} className="flex items-center gap-2">

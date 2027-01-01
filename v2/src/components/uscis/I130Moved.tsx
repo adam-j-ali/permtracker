@@ -11,7 +11,7 @@ const day = (iso: string) => formatAsOf(iso) ?? iso;
 /** Where the waiting I-130s are held, one bar a quarter end: the service centers' part, then the field offices'. */
 export function I130Moved({ move }: { move: I130Move }) {
   return (
-    <section id={I130_MOVED_ID} aria-labelledby={`${I130_MOVED_ID}-h`} className="mt-6 max-w-3xl scroll-mt-24">
+    <section id={I130_MOVED_ID} aria-labelledby={`${I130_MOVED_ID}-h`} className="mt-6 scroll-mt-24">
       <h3 id={`${I130_MOVED_ID}-h`} className="font-heading text-xl font-bold">
         {keepWhole(I130_MOVED_QUESTION)}
       </h3>{" "}

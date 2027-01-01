@@ -425,7 +425,7 @@ export default async function VisaBulletinPage() {
       </nav>{" "}
       {/* Signed in, the lines on the reader's own saved cases, each opening the green card line page on its line and
           date. Drawn in the browser after the page loads; nothing for anyone else. */}
-      <OwnLineLinks className="mt-3 max-w-3xl" />{" "}
+      <OwnLineLinks className="mt-3" />{" "}
       <SkipTheWait from="bulletin" />{" "}
       {/* What the bulletin did comes first on a phone; when the next one comes out, the chart USCIS takes and the
           consulate pause follow it, each qualifying the dates just shown. */}
@@ -547,7 +547,7 @@ export default async function VisaBulletinPage() {
             {spill.estimated ? " The Department marks that sheet estimated, pending its official determination." : ""}
             {spill.perCountry !== null ? ` No single country can take more than ${formatInt(spill.perCountry)} of the employment total.` : ""}
           </p>{" "}
-          <ScrollBox cue label="The spillover by category" className="mt-4 max-w-3xl">
+          <ScrollBox cue label="The spillover by category" className="mt-4">
             <table className="w-full sm:min-w-[28rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-border">

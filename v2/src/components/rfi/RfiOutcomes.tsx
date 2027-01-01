@@ -28,7 +28,7 @@ export function RfiOutcomes({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }
       <p className="text-base font-semibold" data-answer="">
         {`${formatShareOf(certified, resolved)} of the RFIs that reached a decision were certified.`}
       </p>{" "}
-      <div className="mt-3 max-w-3xl">
+      <div className="mt-3">
         <MoveBar rows={rows} label={`How the ${resolved.toLocaleString("en-US")} decided RFIs ended`} />
         <MoveKey rows={rows} />
       </div>{" "}

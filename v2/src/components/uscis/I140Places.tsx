@@ -131,7 +131,7 @@ export function StateI140({ rows, place, inPlace }: { rows: readonly I140PlaceRo
         .map(([code, n]) => ({ key: code, label: I140_CATEGORY_NAMES[code] ?? code, value: n, text: formatInt(n), tone: "blue" as const }))
     : [];
   return (
-    <section id={I140_PLACES_ID} aria-labelledby={`${I140_PLACES_ID}-title`} className="mt-12 max-w-3xl">
+    <section id={I140_PLACES_ID} aria-labelledby={`${I140_PLACES_ID}-title`} className="mt-12">
       <h2 id={`${I140_PLACES_ID}-title`} className={SECTION_TITLE}>
         <KeepWhole>{`I-140 petitions for people in ${inPlace}`}</KeepWhole>
       </h2>{" "}

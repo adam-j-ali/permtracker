@@ -211,7 +211,7 @@ export default async function I140AwaitingVisaPage() {
       ) : (
         <>
           {totalAll !== null ? (
-            <section aria-label="Everybody waiting, by country of birth" className="object mt-8 max-w-5xl p-5 sm:p-8" data-answer="">
+            <section aria-label="Everybody waiting, by country of birth" className="object mt-8 p-5 sm:p-8" data-answer="">
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
                 <span className="font-heading text-5xl font-bold tabular-nums sm:text-6xl">{n(totalAll)}</span>{" "}
                 {totalTrend ? <TrendChip trend={totalTrend} /> : null}
@@ -234,7 +234,7 @@ export default async function I140AwaitingVisaPage() {
               </dl>
             </section>
           ) : null}{" "}
-          <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8 max-w-5xl" />{" "}
+          <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8" />{" "}
 
           <section id="by-country" className="mt-12 scroll-mt-24">
             <FigurePlate

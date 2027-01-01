@@ -97,7 +97,7 @@ export function LaneAnswer({
                 <PencilSimpleIcon weight="bold" aria-hidden="true" /> Add it
               </Link>
             ) : null}{" "}
-            {data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4 max-w-3xl" /> : null}{" "}
+            {data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4" /> : null}{" "}
             {data.nvc ? (
               <div className="mt-3">
                 <NvcOwnMore own={data.nvc} />

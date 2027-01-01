@@ -188,7 +188,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           </IntentLink>
           .
         </p>{" "}
-        <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8 max-w-5xl" />
+        <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8" />
         </>
       ) : (
         <>
@@ -263,7 +263,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           {/* The day picker lists only days with a decision: a weekend or a holiday between them is said, never skipped. */}
           {quiet ? <p className="mt-3 max-w-2xl text-base text-soft">{quiet}</p> : null}{" "}
           {/* The reader's own case, right under the day's totals. */}
-          <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8 max-w-5xl" />{" "}
+          <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8" />{" "}
           {overTime && decisionsReach(overTime) ? (
             <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
               <h2 id="any-time-title" className={SECTION_TITLE}>
@@ -449,7 +449,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </>
             )}
           </section>{" "}
-          <SilentUpdateLink className="mt-8 max-w-3xl" />{" "}
+          <SilentUpdateLink className="mt-8" />{" "}
           {moveDays ? (
             <PhonePart title="What USCIS did each day" line={`${formatInt(moveDays.reduce((n, d) => n + Object.values(d.counts).reduce((a, b) => a + b, 0), 0))} status changes over ${moveDays.length} days.`} row shutOn="both">
               <div className="[&>section>h2]:sr-only [&>section]:mt-4">
@@ -494,7 +494,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           ) : null}{" "}
           <PhonePart title="Where these come from" line="A large share of USCIS receipts, so not every case." row shutOn="both">
             <div className="[&>section>h2]:sr-only [&>section]:mt-4">
-              <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+              <section aria-labelledby="how-title" className="mt-12">
                 <h2 id="how-title" className={CARD_TITLE}>
                   Where these come from
                 </h2>{" "}

@@ -126,7 +126,7 @@ export default async function PermByStatePage() {
         </p>{" "}
         {answer ? <AnswerShare line={answer} path="/perm-by-state" /> : null}
       </header>
-      <StageClosingBox stage="employers" source="perm-by-state" className="mt-6 max-w-5xl" />{" "}
+      <StageClosingBox stage="employers" source="perm-by-state" className="mt-6" />{" "}
 
       {byState.length > 0 ? (
         <>

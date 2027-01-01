@@ -212,7 +212,7 @@ export default async function OptEmployersPage() {
         </section>
       ) : null}
 
-      <section className="mt-12 max-w-3xl">
+      <section className="mt-12">
         <h2 className={SECTION_TITLE}>How to read these</h2>{" "}
         <FactRows
           className="mt-4"

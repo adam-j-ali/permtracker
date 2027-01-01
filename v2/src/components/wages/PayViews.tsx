@@ -19,7 +19,7 @@ export function JobPayViews({ label, ladders, href, unit = "certified cases" }: 
     <DataView
       label={label}
       chart={
-        <div className="max-w-3xl">
+        <div>
           <p className="text-base font-semibold" data-answer="">{payRange(drawn, "for")}</p>{" "}
           <p className="mt-1 text-sm text-soft">Half of a job&apos;s offers pay more than its bar, half less.</p>{" "}
           <PayBars

@@ -487,7 +487,7 @@ export default async function UscisCaseStatusPage({
         </Fold>
       </FoldList>
 
-      {receipt ? <TimelinePictureLink className="mt-14" /> : <SilentUpdateLink className="mt-10 max-w-3xl" />}{" "}
+      {receipt ? <TimelinePictureLink className="mt-14" /> : <SilentUpdateLink className="mt-10" />}{" "}
       <p className="mt-6 text-base">
         Choosing an app to follow a receipt? <IntentLink href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</IntentLink>.
       </p>

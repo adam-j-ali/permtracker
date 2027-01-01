@@ -68,7 +68,7 @@ function InForce({ all, today }: { all: readonly Debarment[]; today: string }) {
   const inForce = all.filter((d) => isActive(d, today));
   if (inForce.length === 0) return null;
   return (
-    <div className="mt-4 max-w-2xl" data-answer="">
+    <div className="mt-4" data-answer="">
       <BarRows
         inline
         label="Debarments in force today, by program"
@@ -208,7 +208,7 @@ export default async function DebarmentsPage() {
         </>
       )}{" "}
 
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-10">
         <h2 className={CARD_TITLE}>What a debarment is, and is not</h2>{" "}
         {/* The regulation behind the list, on demand. The rows above are what
             a reader came for; this stays in the DOM for search either way. */}

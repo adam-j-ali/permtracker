@@ -183,7 +183,7 @@ export default function AnnualAsylumFeePage() {
       </section>{" "}
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>What it has cost</h2>{" "}
-        <div className="mt-4 max-w-3xl">
+        <div className="mt-4">
           <table className="w-full text-left text-base">
             <caption className="sr-only">The annual asylum fee and the day each amount began{" "}</caption>
             <thead>
@@ -212,7 +212,7 @@ export default function AnnualAsylumFeePage() {
         <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={FAQS} />
       </section>{" "}
-      <FoldList className="mt-12 max-w-3xl sm:mt-12">
+      <FoldList className="mt-12 sm:mt-12">
         <Fold title="Where this comes from" hint={`USCIS's and the immigration courts' own pages, read ${longDate(ANNUAL_FEE_READ)}`}>
           <ul className="list-disc pl-5 text-base leading-relaxed">
             {SOURCES.map((s) => (

@@ -64,7 +64,7 @@ export function EditionCheck({ rows }: { rows: readonly FormEditionRow[] }) {
   const verdict = row && held ? editionVerdict(held, row, easternDay()) : null;
   const line = row && row.printed && row.only ? editionLine({ edition: row.printed, only_from: row.only.from, until: row.only.until, until_prior: row.only.until_prior }, easternDay()) : null;
   return (
-    <div className="mt-6 max-w-2xl">
+    <div className="mt-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         <label className="flex flex-col gap-1">
           <span className="text-base font-bold">Your form</span>{" "}

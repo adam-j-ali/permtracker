@@ -29,7 +29,7 @@ export function FiledMonthRecord({
   const past = got && pastUsualLine(usual, got.month, record.asOf);
   const ask = got && askLine(record.form, got.month, posted);
   return (
-    <div className="object mt-5 max-w-3xl p-5 sm:p-6">
+    <div className="object mt-5 p-5 sm:p-6">
       <ChoiceBox label="The month you filed" value={got?.month ?? ""} onChange={(v) => patchAddress({ [FILED_PARAM]: v || null })}>
         <option value="">Pick a month </option>
         {record.months.map((m) => (

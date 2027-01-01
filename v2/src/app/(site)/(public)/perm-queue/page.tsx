@@ -50,7 +50,7 @@ export default async function PermQueuePage() {
   return (
     <PermBoard
       folded
-      caseBox={<UniversalCaseBox className="max-w-2xl" source="perm-queue" flatFinder />}
+      caseBox={<UniversalCaseBox source="perm-queue" flatFinder />}
       end={
         <>
           {/* The stories that used these figures sit just under the board's sources. */}

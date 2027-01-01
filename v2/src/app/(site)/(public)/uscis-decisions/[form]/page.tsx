@@ -154,7 +154,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           .
         </p>
       )}{" "}
-      <section aria-labelledby="yours-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="yours-title" className="mt-12">
         <h2 id="yours-title" className={SECTION_TITLE}>
           Waiting on yours?
         </h2>{" "}
@@ -198,7 +198,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
       ) : null}{" "}
       <ShareFormDates form={form} className="mt-12" />{" "}
       {faqs.length ? (
-        <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
+        <section aria-labelledby="faq-title" className="mt-12">
           <JsonLdScript schema={getFAQPageSchema(faqs)} />{" "}
           <h2 id="faq-title" className={SECTION_TITLE}>
             FAQs
@@ -206,7 +206,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           <FaqList items={faqs} openFirst={false} />
         </section>
       ) : null}{" "}
-      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="how-title" className="mt-12">
         <h2 id="how-title" className={CARD_TITLE}>
           How we count
         </h2>{" "}

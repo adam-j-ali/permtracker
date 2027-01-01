@@ -167,7 +167,7 @@ export default async function DacaPage() {
       <section className="mt-10" aria-label="Your renewal window">
         <DacaRenewalCalculator record={record} />
       </section>{" "}
-      <StageClosingBox stage="protected" source="daca" className="mt-8 max-w-5xl" />{" "}
+      <StageClosingBox stage="protected" source="daca" className="mt-8" />{" "}
       {record ? (
         <>
           <section id="approvals" className="mt-12 scroll-mt-24" aria-labelledby="approvals-title">
@@ -199,7 +199,7 @@ export default async function DacaPage() {
             <h2 id="not-filed-title" className={SECTION_TITLE}>
               If you haven&apos;t filed yet
             </h2>{" "}
-            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed">
+            <div className="mt-2 space-y-3 text-base leading-relaxed">
               <p>
                 <KeepWhole>{`File ${RENEWAL_LATEST_DAYS} to ${RENEWAL_EARLIEST_DAYS} days before your DACA ends. Filing earlier won't get a faster decision.`}</KeepWhole>
               </p>{" "}
@@ -250,7 +250,7 @@ export default async function DacaPage() {
             <Figure kind="official" label="Waiting at the quarter's end" value={formatInt(i821d.pending)} note="First requests included: USCIS accepts them but doesn't process them." />
           ) : null}
         </FigureRow>{" "}
-        <LinkRows className="mt-4 max-w-2xl" rows={TIME_LINKS} />{" "}
+        <LinkRows className="mt-4" rows={TIME_LINKS} />{" "}
         <div className="mt-6">
           <Link href="/uscis-case-status" className={buttonVariants({ variant: "default", size: "lg" })}>
             <KeepWhole>Check an I-821D receipt</KeepWhole>
@@ -295,7 +295,7 @@ export default async function DacaPage() {
         <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={faqs} />
       </section>{" "}
-      <FoldList className="mt-12 max-w-3xl sm:mt-12">
+      <FoldList className="mt-12 sm:mt-12">
         <Fold title="Where this comes from" hint="USCIS, read December 14, 2026">
           <p className="text-base leading-relaxed">
             The window and the court&apos;s order are USCIS&apos;s own words, read on December 14, 2026, on{" "}

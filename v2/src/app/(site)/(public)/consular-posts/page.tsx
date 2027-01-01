@@ -170,7 +170,7 @@ export default async function ConsularPostsPage() {
       {/* One's own consulate first, then how many are behind and which ones, then the pause and the visas issued. */}
       <InterviewPostPicker className="mt-6 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
       {asOf && listed.length ? (
-        <section aria-labelledby="caught-up-h" className="object mt-8 max-w-3xl p-4 sm:p-6">
+        <section aria-labelledby="caught-up-h" className="object mt-8 p-4 sm:p-6">
           <h2 id="caught-up-h" className={CARD_TITLE}>
             Consulates with no backlog of employment cases
           </h2>{" "}
@@ -239,7 +239,7 @@ export default async function ConsularPostsPage() {
           />
         </FigurePlate>
       ) : null}{" "}
-      <StageClosingBox stage="consular" source="consular-posts" className="mt-10 max-w-5xl" />{" "}
+      <StageClosingBox stage="consular" source="consular-posts" className="mt-10" />{" "}
       <SearchParamsBoundary>
         <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
       </SearchParamsBoundary>{" "}

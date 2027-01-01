@@ -20,7 +20,7 @@ const EVENTS: readonly (readonly [event: string, clock: string])[] = [
 
 export function UscisClockEvents() {
   return (
-    <div className="max-w-3xl">
+    <div>
       <table className="w-full text-left text-base">
         <caption className="sr-only">What each event does to the work permit clock while USCIS has the case{" "}</caption>
         <thead>

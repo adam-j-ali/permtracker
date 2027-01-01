@@ -229,7 +229,7 @@ export function CourtCases({
           </>
         )}
       </div>{" "}
-      <div className="mt-6 max-w-3xl space-y-2 text-sm text-soft">
+      <div className="mt-6 space-y-2 text-sm text-soft">
         {answer?.file ? <p>{`From EOIR's case file dated ${longDate(answer.file.asOf)}, which has no names.`}</p> : null}{" "}
         <p>{`Left out of every row: ${LEFT_OUT}.`}</p>
       </div>

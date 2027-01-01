@@ -93,7 +93,7 @@ export function QueueReadings({ points, className }: { points: readonly QueueRea
         className="mt-4"
         label="DOL's queue readings"
         chart={
-          <div className="max-w-3xl">
+          <div>
             <ChartTips label="The filing month DOL was deciding at each of its readings">
               <div className="border-b-2 border-input bg-tint px-3 pb-10 pt-9">
                 <div className="relative h-56 sm:h-64">

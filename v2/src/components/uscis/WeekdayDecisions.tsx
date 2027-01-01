@@ -30,7 +30,7 @@ export function WeekdayDecisions({ doc, form }: { doc: WeekdaysDoc | null; form:
           <span className="size-3 border border-border bg-data-bad" /> Denied
         </span>
       </div>{" "}
-      <ChartTips label={label} className="mt-4 max-w-2xl">
+      <ChartTips label={label} className="mt-4">
         <div className="flex h-56 items-end gap-2 sm:gap-4">
           {bars.map((b) => {
             const all = b.approved + b.denied;

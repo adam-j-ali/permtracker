@@ -400,7 +400,7 @@ export default async function UscisCaseStatusesPage() {
         </IntentLink>
       </p>{" "}
       {/* The shared end of a data page: an email or a free account. */}
-      <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />
+      <StageClosingBox stage="uscis" source="data-page-end" className="mt-16" />
     </div>
   );
 }

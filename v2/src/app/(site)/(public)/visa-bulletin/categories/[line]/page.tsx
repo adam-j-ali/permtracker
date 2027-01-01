@@ -268,7 +268,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         </p>
       </section>{" "}
       {/* The next step for this line, right under where it stands. */}
-      <section id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+      <section id="bulletin-alert" className="mt-8 scroll-mt-24">
         <BulletinAlertForm
           source={`visa-bulletin/categories/${slug}`}
           initialCategory={isAlertCategory(category) ? category : undefined}

@@ -106,6 +106,10 @@ never black-weight. Prose runs at 68 characters at most (`max-w-prose` or
 - Widths: text `max-w-prose` or `max-w-3xl`; single-job pages `max-w-5xl` (1024px);
   wide pages (data, entity pages, the dashboard, cases, calendar) `max-w-7xl` (1280px),
   with `max-w-6xl` between them.
+- **Beside the menu every page has one width** (owner, Jan 1 2027): `DataShell` centres one 1280px column in what the menu
+  leaves, whatever measure the page sets, so no page ends half way across a wide screen. Charts, bars, tables, cards, forms
+  and sections fill the column: never a `max-w-2xl` or `max-w-3xl` on them. Only running text holds a line length, which
+  globals.css gives every paragraph there. A page's opening answer sits beside its picture, never under it.
 - **One page shape:** header, breadcrumb, title block (H1, a lede of 25 words or
   fewer), the answer panel, main sections (H2, then content; a box only around a
   figure, a form or a table), folded detail, one next step, at most three related

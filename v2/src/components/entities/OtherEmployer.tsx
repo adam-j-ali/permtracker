@@ -213,7 +213,7 @@ export function OtherEmployer({
 
       {/* The case-number box sits under the header now; this card points at
           the full list for anyone reading to the end. */}
-      <section className="mt-10 max-w-2xl">
+      <section className="mt-10">
         <div >
           <h2 className="font-heading text-lg font-bold">Every filing under this name</h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">

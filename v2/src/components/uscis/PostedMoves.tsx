@@ -34,7 +34,7 @@ export function PostedMoves({ form, moves }: { form: string; moves: Moves }) {
     );
   };
   return (
-    <section id={POSTED_MOVES_ID} aria-labelledby={`${POSTED_MOVES_ID}-h`} className="mb-6 max-w-3xl scroll-mt-24">
+    <section id={POSTED_MOVES_ID} aria-labelledby={`${POSTED_MOVES_ID}-h`} className="mb-6 scroll-mt-24">
       <h3 id={`${POSTED_MOVES_ID}-h`} className="font-heading text-xl font-bold">
         <KeepWhole>{postedMovesQuestion(form)}</KeepWhole>
       </h3>{" "}

@@ -68,7 +68,7 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
   const note = (x: WaitWeek) => `${upperFirst(marginWords(w, x))}, from ${formatInt(x[1])} approvals`;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <H id={`${WEEKLY_WAITS_ID}-title`} className={H === "h2" ? SECTION_TITLE : CARD_TITLE}>
         <KeepWhole>{`How long approved ${w.form}s had waited, week by week`}</KeepWhole>
       </H>{" "}

@@ -32,7 +32,7 @@ export function LongWaits({
   picker?: ReactNode;
 }) {
   return (
-    <section id={LONG_WAITS_ID} aria-labelledby={`${LONG_WAITS_ID}-title`} className="mt-10 max-w-3xl scroll-mt-24" data-source-kind="measured">
+    <section id={LONG_WAITS_ID} aria-labelledby={`${LONG_WAITS_ID}-title`} className="mt-10 scroll-mt-24" data-source-kind="measured">
       <h3 id={`${LONG_WAITS_ID}-title`} className="font-heading text-xl font-bold">
         {keepWhole(longWaitsQuestion(form, months))}
       </h3>{" "}

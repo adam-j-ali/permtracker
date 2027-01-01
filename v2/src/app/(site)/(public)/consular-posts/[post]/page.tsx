@@ -293,7 +293,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         <PagePicture name="globe" />{" "}
         <h1 className={PAGE_TITLE}>{post.name} immigrant visa interview wait</h1>{" "}
         {shut ? (
-          <div className="mt-4 max-w-4xl" data-answer="">
+          <div className="mt-4" data-answer="">
             <PostStatusNote slug={post.slug} />
           </div>
         ) : now?.employment.month && asOf ? (
@@ -324,9 +324,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
 
       {/* This post's own status first (State says it isn't holding interviews), then the wait. The header's sentence
           already says most interviews are paused; the pause's own record follows the picture. */}
-      <div className="mt-6 max-w-4xl space-y-4 empty:hidden">{shut ? null : <PostStatusNote slug={post.slug} />}</div>{" "}
+      <div className="mt-6 space-y-4 empty:hidden">{shut ? null : <PostStatusNote slug={post.slug} />}</div>{" "}
       {now && asOf && monthShown(now) ? <PostWait now={now} history={post.history} asOf={asOf} /> : null}{" "}
-      <div className="mt-6 max-w-4xl space-y-4">
+      <div className="mt-6 space-y-4">
         {sentHere.length ? (
           <p className="text-base">{keepWhole(`State sends immigrant visa cases from ${andWords(sentHere)} here.`)}</p>
         ) : null}{" "}
@@ -548,7 +548,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       ) : null}
 
       {reportedCases === null ? (
-        <NoteBanner alert className="mt-12 max-w-2xl">
+        <NoteBanner alert className="mt-12">
           <p>The cases people reported here can&apos;t be read right now. Try again in a few minutes.</p>
         </NoteBanner>
       ) : (
@@ -609,7 +609,7 @@ function EmbassyNoticeList({ data }: { data: EmbassyNotices }) {
   const { embassy, notices } = data;
   const own = embassyVisasUrl(embassy);
   return (
-    <section aria-labelledby="embassy-notices" className="mt-10 max-w-4xl">
+    <section aria-labelledby="embassy-notices" className="mt-10">
       <h2 id="embassy-notices" className={`flex items-center gap-2 ${SECTION_TITLE}`}>
         <MegaphoneSimpleIcon aria-hidden="true" weight="bold" className="size-6 shrink-0" /> From the {embassy.name}
       </h2>{" "}

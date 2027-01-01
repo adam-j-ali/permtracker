@@ -21,7 +21,7 @@ export async function AccountCodeTimes() {
   const short = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c.short]));
   const rows = view.codes.slice(0, SHOWN);
   return (
-    <section id="code-times" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="code-times-h">
+    <section id="code-times" className="mt-12 scroll-mt-28" aria-labelledby="code-times-h">
       <h2 id="code-times-h" className={SECTION_TITLE}>
         When people saw each code
       </h2>{" "}

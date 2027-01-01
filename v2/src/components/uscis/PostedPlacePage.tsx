@@ -99,7 +99,7 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
             ))}
           </p>{" "}
           {follows.length > 0 ? (
-            <PostedFollowForm form={follows[0]!} choices={follows} source="uscis-place-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
+            <PostedFollowForm form={follows[0]!} choices={follows} source="uscis-place-page" className="mt-5 border-2 border-border bg-card p-5" />
           ) : null}
         </section>
       ) : null}{" "}

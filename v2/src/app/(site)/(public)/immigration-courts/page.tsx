@@ -124,9 +124,9 @@ export default async function ImmigrationCourtsPage() {
           {answer}
         </p>{" "}
         <AnswerShare line={answer} path="/immigration-courts" />{" "}
-        <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
+        <EoirCaseLookup className="mt-3 text-base leading-relaxed" />
       </header>{" "}
-      <CourtNextStep first="court" revalidate={revalidate} className="mt-6 max-w-3xl" />{" "}
+      <CourtNextStep first="court" revalidate={revalidate} className="mt-6" />{" "}
       <FigureRow className="mt-8">
         <Figure
           kind="measured"
@@ -235,7 +235,7 @@ export default async function ImmigrationCourtsPage() {
         ))}
       </FigurePlate>{" "}
       {n.asylum && n.asylum.decided > 0 ? (
-        <section aria-labelledby="asylum-title" className="mt-12 max-w-3xl">
+        <section aria-labelledby="asylum-title" className="mt-12">
           <h2 id="asylum-title" className={SECTION_TITLE}>
             Asylum in the courts
           </h2>{" "}
@@ -246,7 +246,7 @@ export default async function ImmigrationCourtsPage() {
       ) : null}{" "}
       {HEARING_DATES_OPEN ? (
         // A person's own hearing: the free account keeps its date and reminds them before it.
-        <section aria-labelledby="your-hearing-title" className="object mt-12 max-w-3xl p-5 sm:p-6">
+        <section aria-labelledby="your-hearing-title" className="object mt-12 p-5 sm:p-6">
           <h2 id="your-hearing-title" className={CARD_TITLE}>
             Your own hearing
           </h2>{" "}
@@ -259,7 +259,7 @@ export default async function ImmigrationCourtsPage() {
           </Link>
         </section>
       ) : null}{" "}
-      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="how-title" className="mt-12">
         <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}

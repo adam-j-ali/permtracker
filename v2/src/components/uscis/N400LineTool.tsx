@@ -99,7 +99,7 @@ export function N400LineTool({ counts, office, follow }: {
                 {rangeWords(line)}
               </p>{" "}
               <p className="mt-2 max-w-3xl text-lg leading-relaxed">{answerWords(line, place)}</p>{" "}
-              <div className="mt-6 max-w-3xl">
+              <div className="mt-6">
                 <SpeedBars speeds={line.speeds} from={line.countedTo} label={`When N-400s filed that day in ${place} are decided, at three speeds`} />
               </div>{" "}
               <p className="mt-4 max-w-3xl text-base leading-relaxed">{aheadWords(line)}</p>{" "}

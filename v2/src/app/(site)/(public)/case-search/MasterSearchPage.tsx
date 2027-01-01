@@ -112,7 +112,7 @@ export async function MasterSearchPage() {
         <OwnNumberLinks own="all" className="mt-4" />
       </PhonePart>{" "}
       <PhonePart row shutOn="both" title="What's in this search" line={total}>
-        <RecordShares rows={shares} className="mt-4 max-w-5xl" />{" "}
+        <RecordShares rows={shares} className="mt-4" />{" "}
         <p className="mt-3 max-w-xl text-sm text-soft">
           {checks?.newest ? (
             <>
@@ -128,7 +128,7 @@ export async function MasterSearchPage() {
           it&apos;s decided. USCIS publishes no list of receipts, so the ones here are those our sample checked.
         </p>
       </PhonePart>{" "}
-      <section className="mt-12 max-w-3xl">
+      <section className="mt-12">
         <h2 className={SECTION_TITLE}>How this search works</h2>{" "}
         <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
           <p>

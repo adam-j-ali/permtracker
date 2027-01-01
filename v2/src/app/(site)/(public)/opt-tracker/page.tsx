@@ -153,7 +153,7 @@ export default async function OptTrackerPage() {
         </p>
       </header>
 
-      <section id="track" aria-labelledby="track-title" className="object mt-6 max-w-3xl p-5 sm:p-6">
+      <section id="track" aria-labelledby="track-title" className="object mt-6 p-5 sm:p-6">
         <h2 id="track-title" className={SECTION_TITLE}>
           Check your OPT status
         </h2>{" "}
@@ -227,7 +227,7 @@ export default async function OptTrackerPage() {
       ) : null}{" "}
 
       <PageSection id="more" title="More on OPT">
-        <LinkRows rows={more} className="max-w-3xl" />{" "}
+        <LinkRows rows={more} />{" "}
         {rule ? (
           <details id="rule" className="group/fold max-w-3xl border-b border-border/25">
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">

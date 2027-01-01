@@ -161,7 +161,7 @@ export function BesideTheCase({
       </h3>{" "}
       <StepFigures steps={measured} className="mt-4" />{" "}
       {waiting.length ? (
-        <div className="mt-3 max-w-3xl text-base text-muted-foreground">
+        <div className="mt-3 text-base text-muted-foreground">
           <p>Too few cases yet for a figure:</p>{" "}
           <ul className="mt-1 list-disc pl-5">
             {waiting.map((s) => (
@@ -401,7 +401,7 @@ export function NoidLine({ r }: { r: ReportedSummary["noids"] }) {
   if (!r) return null;
   const n = (x: number) => x.toLocaleString("en-US");
   return (
-    <div className="mt-6 max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">
+    <div className="mt-6 border-l-4 border-data-info-ink bg-tint px-4 py-3">
       <p className="text-base font-semibold">A notice of intent to deny (NOID) is counted apart</p>{" "}
       <p className="mt-1 text-base leading-relaxed">
         <KeepWhole>
@@ -452,7 +452,7 @@ export function AccountCodes({
   if (codes.length === 0) return null;
   const most = Math.max(...codes.map((c) => c.timelines), 1);
   return (
-    <figure className={cn("m-0 max-w-3xl", className)}>
+    <figure className={cn("m-0", className)}>
       <figcaption>
         <span className="block text-base font-semibold">What people saw in their USCIS accounts</span>{" "}
         <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
@@ -521,7 +521,7 @@ export function ContactOutcomes({ outcomes }: { outcomes: readonly Outcome[] }) 
   if (shown.length === 0) return null;
   const n = (x: number, one: string, many: string) => `${x.toLocaleString("en-US")} ${x === 1 ? one : many}`;
   return (
-    <div className="max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">
+    <div className="border-l-4 border-data-info-ink bg-tint px-4 py-3">
       <p className="text-base font-semibold">After a contact</p>{" "}
       <ul className="mt-1 space-y-1 text-base leading-relaxed">
         {shown.map((o) => (
@@ -580,7 +580,7 @@ export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; 
       : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${countWords(r.medianToCard, "day")} after it${withAverage(r)}` : ""}.`;
   const wait = r.waiting === 0 ? "" : ` ${n(r.waiting, "is", "are")} still waiting.`;
   return (
-    <div className="max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">
+    <div className="border-l-4 border-data-info-ink bg-tint px-4 py-3">
       <p className="text-base font-semibold">After a third FTA0</p>{" "}
       <p className="mt-1 text-base leading-relaxed">
         <KeepWhole>{`Of the ${n(r.reported, "timeline", "timelines")} reporting a third FTA0 on the I-485, ${card}${wait}`}</KeepWhole>

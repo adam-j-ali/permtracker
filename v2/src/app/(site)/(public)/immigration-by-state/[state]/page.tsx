@@ -275,13 +275,13 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
         {postedDay ? <p className="mt-1 text-sm text-muted-foreground">{`Posted by USCIS on ${postedDay}.`}</p> : null}{" "}
         <AnswerShare line={answer} path={path} />
       </header>{" "}
-      <StageClosingBox stage="uscis" source="immigration-by-state" className="mt-6 max-w-5xl" />{" "}
+      <StageClosingBox stage="uscis" source="immigration-by-state" className="mt-6" />{" "}
       <section aria-labelledby="offices-title" className="mt-10">
         <h2 id="offices-title" className={SECTION_TITLE}>
           {`USCIS field offices that serve ${place}`}
         </h2>{" "}
         {n400Rows.length > 1 ? (
-          <div className="mt-4 max-w-3xl">
+          <div className="mt-4">
             <p className="text-base font-bold">
               <KeepWhole>Posted N-400 time at each office</KeepWhole>
             </p>{" "}
@@ -373,7 +373,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {`Cases waiting at each, in EOIR's file of ${longDate(courtsDoc!.as_of)}. Your hearing notice names your court.`}
               </p>{" "}
-              <BarRows rows={courtRows} label={`Cases waiting at each immigration court in ${place}`} className="mt-5 max-w-3xl" />
+              <BarRows rows={courtRows} label={`Cases waiting at each immigration court in ${place}`} className="mt-5" />
             </>
           ) : (
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{`EOIR's case file lists no immigration court in ${place}.`}</p>
@@ -383,7 +383,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           </IntentLink>
         </section>
       ) : null}{" "}
-      <section aria-labelledby="asylum-title" className="mt-12 max-w-5xl">
+      <section aria-labelledby="asylum-title" className="mt-12">
         <h2 id="asylum-title" className={SECTION_TITLE}>
           {`Asylum office for ${place}`}
         </h2>{" "}
@@ -434,7 +434,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
         </p>
       </section>{" "}
       {detention ? (
-        <section aria-labelledby="detention-title" className="mt-12 max-w-3xl">
+        <section aria-labelledby="detention-title" className="mt-12">
           <h2 id="detention-title" className={SECTION_TITLE}>
             {`ICE detention in ${place}`}
           </h2>{" "}
@@ -453,7 +453,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
       ) : null}{" "}
       <StateI140 rows={i140} place={i140PlaceOfState(code)} inPlace={place} />{" "}
       {perm || layoffs ? (
-        <section aria-labelledby="work-title" className="mt-12 max-w-3xl">
+        <section aria-labelledby="work-title" className="mt-12">
           <h2 id="work-title" className={SECTION_TITLE}>
             <KeepWhole>{`PERM and work in ${place}`}</KeepWhole>
           </h2>{" "}
@@ -541,7 +541,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
         </section>
       ) : null}{" "}
       <StateGreenCards rows={yearbook?.states.filter((r) => r.state === name) ?? []} place={place} />{" "}
-      <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="faq-title" className="mt-12">
         <h2 id="faq-title" className={SECTION_TITLE}>
           Common questions
         </h2>{" "}

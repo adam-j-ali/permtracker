@@ -150,7 +150,7 @@ export default async function FirstInFirstOutPage() {
             </SearchParamsBoundary>{" "}
             {forms.some((f) => f.form === "I-130") ? <I130CategoryNote className="mt-3" /> : null}
           </section>{" "}
-          <StageClosingBox stage="i485" source="uscis-first-in-first-out" className="mt-8 max-w-5xl" />{" "}
+          <StageClosingBox stage="i485" source="uscis-first-in-first-out" className="mt-8" />{" "}
           <PageSection id="by-form" title="Every form" className="mt-12">
             <ul aria-label="Key" className="flex flex-col gap-1 text-base sm:flex-row sm:gap-6">
               <li className="flex items-center gap-2">
@@ -187,7 +187,7 @@ export default async function FirstInFirstOutPage() {
         <p className="mt-6 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           We couldn&apos;t read this week&apos;s counts. <Link href="/uscis-processing-times" className="link">Every form&apos;s processing time</Link> has its own page meanwhile.
         </p>{" "}
-        <StageClosingBox stage="i485" source="uscis-first-in-first-out" className="mt-6 max-w-5xl" />
+        <StageClosingBox stage="i485" source="uscis-first-in-first-out" className="mt-6" />
         </>
       )}{" "}
       <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2 [&>*]:min-w-0">

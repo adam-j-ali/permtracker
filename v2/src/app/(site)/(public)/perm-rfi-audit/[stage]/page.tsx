@@ -355,7 +355,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                   />
                 </div>{" "}
                 {isRecon ? (
-                  <div className="mt-6 max-w-3xl">
+                  <div className="mt-6">
                     <ReconsiderationNow part="dol" />
                   </div>
                 ) : null}
@@ -364,7 +364,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           }
         />{" "}
         {/* The reader's own case, under the answer and before the list. */}
-        <StageClosingBox stage="perm" source="perm-rfi-audit-stage" className="mt-8 max-w-5xl" />
+        <StageClosingBox stage="perm" source="perm-rfi-audit-stage" className="mt-8" />
 
         {cards.length > 0 ? (
           <section aria-labelledby="asks-h" className="mt-10">

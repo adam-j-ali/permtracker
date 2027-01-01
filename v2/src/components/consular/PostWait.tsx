@@ -23,7 +23,7 @@ export function PostWait({ now, history, asOf }: {
   const kinds = IV_CATEGORIES.map((c) => ({ c, cell: now[c], months: monthsBehind(now[c], asOf), trend: movedSinceUpdate(history, c) }));
   const longest = Math.max(1, ...kinds.map((k) => k.months ?? 0));
   return (
-    <section aria-labelledby="post-wait-h" className="object mt-6 max-w-3xl p-4 sm:p-6">
+    <section aria-labelledby="post-wait-h" className="object mt-6 p-4 sm:p-6">
       <h2 id="post-wait-h" className={CARD_TITLE}>
         How long cases being scheduled now have waited
       </h2>{" "}

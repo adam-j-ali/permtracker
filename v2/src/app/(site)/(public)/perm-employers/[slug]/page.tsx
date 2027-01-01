@@ -1317,7 +1317,7 @@ export default async function EmployerPage({
 
       <Chapter id="wait" title="How long it takes">
         <EntityWaits waits={waits} kind="employer" className="mb-6" />{" "}
-        {waits.perm ? <EmployerSizeWait sizes={timesDoc?.employers.bySize} ownCount={waits.perm.own.n} className="-mt-3 mb-6 max-w-3xl" /> : null}{" "}
+        {waits.perm ? <EmployerSizeWait sizes={timesDoc?.employers.bySize} ownCount={waits.perm.own.n} className="-mt-3 mb-6" /> : null}{" "}
         <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
           <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} late={late} yearly={waits.perm ? shownWait(waits.perm.everyone) : null} level={3} className={CARD} />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className={CARD} />

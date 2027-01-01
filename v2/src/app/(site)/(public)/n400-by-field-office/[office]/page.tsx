@@ -311,7 +311,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
               <KeepWhole>{`The time USCIS posts for an N-400 here, at the middle office of ${postedRows.length}, and at the busiest ones, as of ${postedDay}.`}</KeepWhole>
             </p>{" "}
-            <BarRows className="mt-4 max-w-4xl" rows={beside} label={`Posted N-400 times: ${office.name} and other field offices`} inline />{" "}
+            <BarRows className="mt-4" rows={beside} label={`Posted N-400 times: ${office.name} and other field offices`} inline />{" "}
             <p className="mt-4">
               <IntentLink href={`${N400_OFFICES_PATH}#every-office`} className="link inline-flex min-h-11 items-center">
                 Compare every field office

@@ -319,7 +319,7 @@ export function Hero({
         </p>
       ) : null}{" "}
       {data.nowLine ? <ExpectedSign w={data.nowWindow ?? null} stage={data.nowLong ? "late" : undefined} today={data.nowWindow?.today ?? readerDay} className="mt-3" /> : null}{" "}
-      {data.nowLine && data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4 max-w-3xl" /> : null}{" "}
+      {data.nowLine && data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4" /> : null}{" "}
       {data.nowLine && data.nvc ? (
         <div className="mt-3">
           <NvcOwnMore own={data.nvc} />

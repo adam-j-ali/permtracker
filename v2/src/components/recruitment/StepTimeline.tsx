@@ -26,7 +26,7 @@ export function StepTimeline({ lead }: { lead: RecruitmentSummary["lead"] }) {
   if (start <= 0) return null;
   const left = (days: number) => `${Math.round((1 - days / start) * 1000) / 10}%`;
   return (
-    <div className="mt-6 max-w-3xl">
+    <div className="mt-6">
       <ChartTips label="The usual day of each recruitment step, in days before filing">
         <div className="relative mx-3 h-16" aria-hidden="true">
           <div className="absolute inset-x-0 top-9 h-2 bg-chart-blue" />

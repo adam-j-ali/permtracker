@@ -54,7 +54,7 @@ export function PlaceSteps({
   const thin = shown.filter((r) => r.median === null && r.n > 0);
   const none = shown.filter((r) => r.n === 0);
   return (
-    <div className="max-w-3xl">
+    <div>
       {frames ? (
         <div role="group" aria-label="Pick the time frame" className="flex flex-wrap items-end gap-3">
           <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" {...heldChoices(held)} />

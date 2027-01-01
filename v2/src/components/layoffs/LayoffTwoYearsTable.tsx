@@ -175,7 +175,7 @@ export function LayoffTwoYearsTable({ areas, openingKey, openingRows, through }:
         })}
       </select>{" "}
       {share === null ? null : (
-        <div className="mt-5 max-w-3xl">
+        <div className="mt-5">
           <p className="text-lg leading-relaxed" data-answer="">
             <strong>{formatWholeShare(share)}</strong> {`of the ${formatInt(area.applications)} PERM applications in ${areaInWords(area)} filed ${filedWhen(area)} and decided (${formatInt(area.within)} of them) came from an employer that had filed a layoff notice there in the two years before: ${formatInt(area.companies)} ${area.companies === 1 ? "employer" : "employers"}.`}
           </p>{" "}

@@ -27,8 +27,8 @@ export async function OddsLikeYours({ form, month }: { form: string; month: stri
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold">{oddsHeadline(doc, mine)}</p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(oddsLine(doc, form, mine))}</p>{" "}
-      <OutlookByKind as="h3" outlooks={outlookSet(doc, sample, form)} month={month} form={form} className="mt-6 max-w-2xl" />{" "}
-      <KindsBreakNote form={form} month={month} className="mt-4 max-w-2xl" />{" "}
+      <OutlookByKind as="h3" outlooks={outlookSet(doc, sample, form)} month={month} form={form} className="mt-6" />{" "}
+      <KindsBreakNote form={form} month={month} className="mt-4" />{" "}
       {form === "N-400" ? (
         <p>
           <IntentLink href={N400_OFFICES_PATH} className="link inline-flex min-h-11 items-center font-semibold">

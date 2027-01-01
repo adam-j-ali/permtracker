@@ -141,7 +141,7 @@ export function CaseListAlertForm({ source, className }: { source: string; class
         </div>{" "}
         <ReadSoFar id={readId} numbers={sent} over={over} unread={read.unread} repeats={read.repeats} />
       </div>{" "}
-      <div className="mt-5 max-w-2xl">
+      <div className="mt-5">
         <label htmlFor={emailId} className="block text-base font-semibold text-foreground">
           Your email address
         </label>{" "}

@@ -45,7 +45,7 @@ export function WageBandYearPicker({ years, pooled, pooledName }: { years: reado
           {`In ${name}, jobs offering ${worst.band.toLowerCase()} were denied most, ${worst.deniedPct!.toFixed(1)}% of the time.`}
         </p>
       ) : null}{" "}
-      <ChartTips label={`Denial rate by wage band, ${name}`} className="mt-4 max-w-3xl">
+      <ChartTips label={`Denial rate by wage band, ${name}`} className="mt-4">
         <ul className="space-y-3">
           {bands.map((b) => (
             <Fragment key={b.from}>

@@ -197,7 +197,7 @@ export default async function PremiumProcessingPage() {
       />
       </PhoneFold>{" "}
       <PageSection id="refund" title="When you get the fee back" lede="USCIS refunds the premium fee when its last day passes and it hasn't acted. It still decides the case.">
-        <div className="max-w-3xl space-y-3 text-base leading-relaxed">
+        <div className="space-y-3 text-base leading-relaxed">
           <ul className="space-y-2">
             {[
               { Icon: StampIcon, head: "What counts as acting", text: "Acting means an approval, a denial, a request for evidence or a notice of intent to deny." },

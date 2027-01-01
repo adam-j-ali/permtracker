@@ -33,7 +33,7 @@ export function MonthAnswer({ pace, official, children }: { pace: MonthPace; off
       <h2 id="month-count" className="sr-only">
         The month so far
       </h2>{" "}
-      <div className="max-w-3xl border-2 border-foreground bg-card p-5 shadow-[4px_4px_0_0_var(--foreground)] sm:p-6">
+      <div className="border-2 border-foreground bg-card p-5 shadow-[4px_4px_0_0_var(--foreground)] sm:p-6">
         <p className="font-mono text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">{formatInt(pace.approved)}</p>{" "}
         <p className="mt-2 text-lg font-semibold">
           <KeepWhole>{`${pace.form}s approved in ${monthYear(pace.month)}, through the ${ordinal(Number(pace.to.slice(8)))}`}</KeepWhole>
@@ -79,7 +79,7 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
   const same = pace.sameDays;
   const span = (month: string, through: number) => `${monthDay(`${month}-01`)} to ${through}`;
   return (
-    <section id={PACE_ID} aria-labelledby="pace-title" className="mt-12 max-w-3xl scroll-mt-24">
+    <section id={PACE_ID} aria-labelledby="pace-title" className="mt-12 scroll-mt-24">
       <h2 id="pace-title" className={H2}>
         Is USCIS faster or slower this month?
       </h2>{" "}
@@ -151,7 +151,7 @@ export function WhoseTurnNow({
 }) {
   const share = pace ? turnShare(pace, turn, address, premium) : null;
   return (
-    <section id={WHOSE_TURN_ID} aria-labelledby="turn-title" className="mt-12 max-w-3xl scroll-mt-24">
+    <section id={WHOSE_TURN_ID} aria-labelledby="turn-title" className="mt-12 scroll-mt-24">
       <h2 id="turn-title" className={H2}>
         <KeepWhole>{`Which ${form}s is USCIS approving now?`}</KeepWhole>
       </h2>{" "}

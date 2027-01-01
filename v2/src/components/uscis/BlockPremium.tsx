@@ -33,7 +33,7 @@ export function BlockPremium({ block, split }: { block: string; split: Split }) 
           {`About ${formatInt(fast.n)} of the ${formatInt(cases)} (${formatWholeShare(fast.n / cases)}). USCIS doesn't say who paid for premium, but that many were approved by ${longDate(fast.by)}, the last of its 15 business days.`}
         </KeepWhole>
       </p>{" "}
-      <div className="mt-4 max-w-3xl border-2 border-border bg-card p-4 sm:p-5">
+      <div className="mt-4 border-2 border-border bg-card p-4 sm:p-5">
         <SplitBar
           className="h-6 max-w-none"
           parts={parts.map((p) => ({ value: p.n, tone: p.tone }))}

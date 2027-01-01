@@ -191,7 +191,7 @@ export default async function SelfPetitionPage() {
         </section>
       ) : null}{" "}
 
-      <StageClosingBox stage="i140" source="self-petition" className="mt-8 max-w-5xl" />{" "}
+      <StageClosingBox stage="i140" source="self-petition" className="mt-8" />{" "}
 
       <PhonePart title="The two paths side by side" line={"Premium processing: 45 business days for an NIW, 15 for EB-1A."} className="mt-12 sm:mt-0">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
@@ -256,7 +256,7 @@ export default async function SelfPetitionPage() {
         </div>
       ) : null}{" "}
 
-      <section aria-labelledby="founder-h" className="mt-12 max-w-3xl max-sm:mt-3" id="founders">
+      <section aria-labelledby="founder-h" className="mt-12 max-sm:mt-3" id="founders">
         <PhoneFold row title={<h2 id="founder-h" className={SECTION_TITLE}>
           Your own company sponsoring you
         </h2>}>
@@ -273,7 +273,7 @@ export default async function SelfPetitionPage() {
       </PhoneFold>{" "}
       </section>{" "}
 
-      <section aria-labelledby="o1-h" className="mt-12 max-w-3xl max-sm:mt-3" id="o1">
+      <section aria-labelledby="o1-h" className="mt-12 max-sm:mt-3" id="o1">
         <PhoneFold row title={<h2 id="o1-h" className={SECTION_TITLE}>
           <KeepWhole>{"O-1: the visa, not the green card"}</KeepWhole>
         </h2>}>

@@ -105,7 +105,7 @@ export async function TitleIndexBody() {
         </p>
       </header>{" "}
       {/* The finder of /soc-codes first: most people have a title in hand. */}
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         <SearchParamsBoundary>
           <SocFinder examples={[]} />
         </SearchParamsBoundary>
@@ -181,7 +181,7 @@ export async function TitleLetterBody({ letter }: { letter: string }) {
           <ListPages listId="title-list" total={pages.length} noun="job titles" />
         </section>
       ) : null}{" "}
-      <section className="mt-12 max-w-3xl border-2 border-border bg-sage p-6 shadow-hard-sm">
+      <section className="mt-12 border-2 border-border bg-sage p-6 shadow-hard-sm">
         <h2 className="font-heading text-lg font-bold">Looking for a title that isn&apos;t here?</h2>{" "}
         <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           The{" "}

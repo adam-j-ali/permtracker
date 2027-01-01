@@ -52,7 +52,7 @@ export function H1bFeeCalculator() {
   const due = parts.filter((p) => p.value > 0).length;
   const online = h1bPetitionFees({ ...petition, online: true }).total;
   return (
-    <div className="object mt-4 grid max-w-4xl grid-cols-1 gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&>*]:min-w-0">
+    <div className="object mt-4 grid grid-cols-1 gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&>*]:min-w-0">
       <div className="space-y-5">
         <ChoiceRow label="What it's for" options={FILINGS} value={filing} onChange={setFiling} />{" "}
         <ChoiceRow label="The employer's full-time staff in the US" options={SIZES} value={size} onChange={setSize} />{" "}

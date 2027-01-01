@@ -36,7 +36,7 @@ export function AdjournmentCodeFinder() {
     setQuery(value);
   };
   return (
-    <div className="max-w-3xl">
+    <div>
       <ListFilter label="Find a code" placeholder="9A, interpreter or stops" value={query} onChange={search} found={found.length} total={ROWS.length} noun="codes" />{" "}
       {found.length > 0 ? (
         <PagedTable

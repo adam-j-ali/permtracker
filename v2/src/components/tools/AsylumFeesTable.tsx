@@ -20,7 +20,7 @@ export function AsylumFeesTable() {
     },
   ];
   return (
-    <div className="mt-4 max-w-3xl">
+    <div className="mt-4">
       <table className="w-full text-left text-base">
         <caption className="sr-only">What an asylum applicant pays USCIS{" "}</caption>
         <thead>

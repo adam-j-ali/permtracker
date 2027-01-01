@@ -143,7 +143,7 @@ function WhereLinesStand({ finalAction, datesForFiling, lastMonth }: { finalActi
   });
   if (bars.length === 0) return null;
   return (
-    <section className="mt-8 max-w-3xl" data-answer="">
+    <section className="mt-8" data-answer="">
       <h2 className={SECTION_TITLE}>{`Who's waiting in the ${formatMonth(lastMonth)} bulletin`}</h2>{" "}
       <p className="mt-2 text-base text-soft">Priority dates, oldest on the left, for births outside China, India, Mexico and the Philippines.</p>{" "}
       <CutoffKey className="mt-3" />{" "}
@@ -312,7 +312,7 @@ export default async function FamilyBulletinPage() {
             </IntentLink>
           </p>{" "}
           {/* The next step for the reader's own line, right under the chart it watches. */}
-          <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+          <div id="bulletin-alert" className="mt-8 scroll-mt-24">
             <PickedLineAlertForm source="visa-bulletin/family" channels />
           </div>{" "}
           {/* The final action dates first on a phone; which chart USCIS takes and the consulate pause come before the
@@ -349,7 +349,7 @@ export default async function FamilyBulletinPage() {
 
       {awaiting ? <FamilyAwaiting data={awaiting} names={CATEGORY} /> : null}
 
-      <section className="mt-10 max-w-3xl">
+      <section className="mt-10">
         <h2 className={SECTION_TITLE}>What this page doesn&apos;t do</h2>{" "}
         <FactRows
           className="mt-4"

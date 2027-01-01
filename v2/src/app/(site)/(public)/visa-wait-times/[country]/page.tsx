@@ -235,7 +235,7 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
           </Link>
           .
         </p>{" "}
-        <ConsularPauseNote className="mt-4 max-w-3xl" />
+        <ConsularPauseNote className="mt-4" />
       </PageSection>{" "}
       {pages.length > 0 ? (
         <PageSection id="posts" title="Each consulate's page">

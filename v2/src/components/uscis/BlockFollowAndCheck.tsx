@@ -27,7 +27,7 @@ export function BlockFollowAndCheck({
   const form = <BlockFollowForm block={block} source={source} defaultEmail={defaultEmail} check={check} />;
   if (bare) return form;
   return (
-    <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5 print:hidden">
+    <div className="mt-6 border-2 border-border bg-card p-5 print:hidden">
       <h2 className={CARD_TITLE}>{`Follow ${block}`}</h2>{" "}
       <div className="mt-2">{form}</div>
     </div>

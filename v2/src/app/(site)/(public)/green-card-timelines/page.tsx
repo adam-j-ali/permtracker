@@ -351,7 +351,7 @@ export default async function GreenCardTimelinesPage() {
           ) : board?.recent ? (
             <RecentApprovals recent={board.recent} month={month} links={monthLinks} atLeast />
           ) : month ? (
-            <ThirtyDayLine month={month} links={monthLinks} className="mt-8 max-w-3xl" />
+            <ThirtyDayLine month={month} links={monthLinks} className="mt-8" />
           ) : null}{" "}
 
           {soonStep && stepChoices ? (
@@ -485,7 +485,7 @@ export default async function GreenCardTimelinesPage() {
           </section>
           ) : (
             // Every figure here is the hourly build's (scripts/lib_reported_summary.py): without it there's none.
-            <NoteBanner alert className="mt-4 max-w-2xl">
+            <NoteBanner alert className="mt-4">
               <p>The step figures can&apos;t be read right now. Try again in a few minutes.</p>
             </NoteBanner>
           )}
@@ -627,20 +627,20 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
           </>
           ) : (
-            <NoteBanner alert className="mt-12 max-w-2xl">
+            <NoteBanner alert className="mt-12">
               <p>The timelines shared on this site can&apos;t be read right now, so their list, RFE reasons and contacts
                 are missing. Every figure above still counts them. Try again in a few minutes.</p>
             </NoteBanner>
           )}
         </>
       ) : (
-        <NoteBanner alert className="mt-8 max-w-2xl">
+        <NoteBanner alert className="mt-8">
           <p>The timelines can&apos;t be read right now. Try again in a few minutes.</p>
         </NoteBanner>
       )}
 
       {board || summary ? null : (
-        <section className="mt-10 max-w-3xl" aria-labelledby="add-h">
+        <section className="mt-10" aria-labelledby="add-h">
           <h2 id="add-h" className={SECTION_TITLE}>
             Add yours
           </h2>{" "}
@@ -703,7 +703,7 @@ export default async function GreenCardTimelinesPage() {
               </p>
             ) : null}
       </PhonePart>{" "}
-      <section className="mt-12 max-sm:mt-0 max-w-3xl">
+      <section className="mt-12 max-sm:mt-0">
         <PhoneFold anchored row shutOn="both" title={<h2 className={SECTION_TITLE}>Questions about these timelines</h2>}>
           <FaqList items={FAQS} />
         </PhoneFold>

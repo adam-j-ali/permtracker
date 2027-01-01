@@ -36,7 +36,7 @@ export function BlockEbSplit({
   );
   if (!ebSplitShown(split)) {
     return (
-      <section className="mt-10 max-w-3xl" aria-labelledby="eb-title">
+      <section className="mt-10" aria-labelledby="eb-title">
         <h2 id="eb-title" className={SECTION_TITLE}>
           <KeepWhole>{"Employment-based I-485s"}</KeepWhole>
         </h2>{" "}
@@ -55,7 +55,7 @@ export function BlockEbSplit({
       <h2 id="eb-title" className={SECTION_TITLE}>
         <KeepWhole>{`Employment-based I-485s in ${block}`}</KeepWhole>
       </h2>{" "}
-      <div className="mt-4 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
+      <div className="mt-4 border-2 border-border bg-tint p-4 sm:p-5">
         <RingChart
           label={`Employment-based I-485s in ${block}, by outcome`}
           say={pct}

@@ -66,7 +66,7 @@ export function OfficeSpread({ posted, className }: { posted: UscisPosted | null
         last="Slowest"
         height="h-40 sm:h-48"
       />{" "}
-      <div className="mt-5 grid max-w-3xl grid-cols-1 gap-x-10 gap-y-5 [&>*]:min-w-0 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-x-10 gap-y-5 [&>*]:min-w-0 sm:grid-cols-2">
         {ends.map((end) => (
           <div key={end.title}>
             <h3 className={CARD_TITLE}>{end.title}</h3>{" "}

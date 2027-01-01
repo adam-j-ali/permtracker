@@ -100,7 +100,7 @@ export default async function EadExtensionPage() {
         <EadExtensionCalculator />
       </div>
 
-      <section className="mt-10 max-w-4xl">
+      <section className="mt-10">
         <h2 className={SECTION_TITLE}>Where the card prints them</h2>{" "}
         <ScreenshotFigure
           src="/images/tools/ead-cards.webp"
@@ -113,7 +113,7 @@ export default async function EadExtensionPage() {
         />
       </section>
 
-      <section className="mt-10 max-w-3xl" id="h4-ead">
+      <section className="mt-10" id="h4-ead">
         <h2 className={SECTION_TITLE}><KeepWhole>{"H-4 EAD: who can apply, and how long it takes"}</KeepWhole></h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>
@@ -182,7 +182,7 @@ export default async function EadExtensionPage() {
       </section>
 
       {/* The rule's citations are for whoever checks them: a fold, every link inside. */}
-      <FoldList className="mt-10 max-w-3xl sm:mt-10">
+      <FoldList className="mt-10 sm:mt-10">
         <Fold title="The rules, from the source" hint="The 2025 interim rule and the 2026 final rule">
           <p className="text-base leading-relaxed text-soft">
             The October 30, 2025 interim final rule,{" "}

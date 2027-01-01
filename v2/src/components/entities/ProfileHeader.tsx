@@ -115,7 +115,7 @@ export function ProfileHeader({
             ) : null}
           </h1>{" "}
           {answer ? <p data-answer="" className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{Array.isArray(answer) ? lines(answer as string[]) : keepWhole(answer as ReactNode)}</p> : null}{" "}
-          {picture ? <div className="mt-4 max-w-2xl">{picture}</div> : null}{" "}
+          {picture ? <div className="mt-4">{picture}</div> : null}{" "}
           {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}{" "}
           {share ? <div className="mt-3">{share}</div> : null}
         </div>{" "}

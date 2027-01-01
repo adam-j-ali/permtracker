@@ -116,8 +116,8 @@ export default async function ImmigrationJudgesPage() {
         </p>{" "}
         <AnswerShare line={answer} path="/immigration-judges" />
       </header>{" "}
-      <CourtNextStep first="judge" revalidate={revalidate} className="mt-6 max-w-3xl" />{" "}
-      <section aria-labelledby="endings-title" className="mt-10 max-w-3xl">
+      <CourtNextStep first="judge" revalidate={revalidate} className="mt-6" />{" "}
+      <section aria-labelledby="endings-title" className="mt-10">
         <h2 id="endings-title" className={SECTION_TITLE}>{`How cases ended at every court, FY${courtsDoc.fy}`}</h2>{" "}
         <StackedBar
           className="mt-4"
@@ -199,7 +199,7 @@ export default async function ImmigrationJudgesPage() {
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {`Enter the day the court received a case and pick its court. The clock counts the days since, beside the middle wait of the cases that court decided in FY${courtsDoc.fy}.`}
             </p>{" "}
-            <div className="mt-5 max-w-3xl">
+            <div className="mt-5">
               <CourtClock courts={clockCourts} fy={courtsDoc.fy} />
             </div>
           </section>
@@ -207,7 +207,7 @@ export default async function ImmigrationJudgesPage() {
       </PhonePart>{" "}
             <PhonePart title="What a judge's figures can tell you" line={`Outcomes follow the cases a court assigns. File dated ${asOf}.`} row className="sm:mt-0">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
-    <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
+    <section aria-labelledby="read-title" className="mt-12">
             <h2 id="read-title" className={CARD_TITLE}>
               What a judge&apos;s figures can tell you
             </h2>{" "}

@@ -90,7 +90,7 @@ export function OfficeFormSection({
 }) {
   if (!here) {
     return (
-      <NoteBanner alert className="mt-12 max-w-2xl">
+      <NoteBanner alert className="mt-12">
         <p>
           <KeepWhole>{`USCIS's counts for this office can't be read right now: ${title}. Try again in a few minutes.`}</KeepWhole>
         </p>

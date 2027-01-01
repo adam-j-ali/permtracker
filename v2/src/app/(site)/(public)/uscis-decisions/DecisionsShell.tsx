@@ -31,7 +31,7 @@ export function DecisionsSkeleton() {
   return (
     <div role="status" aria-label="Loading the day's decisions" className="mt-8">
       <Skeleton variant="line" className="h-7 w-56" />
-      <div className="mt-3 grid max-w-3xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 [&>*]:min-w-0">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 [&>*]:min-w-0">
         <Skeleton className="col-span-2 h-[6.75rem] border-2" />
         <Skeleton className="h-[5.5rem] border-2 sm:h-full" />
         <Skeleton className="h-[5.5rem] border-2 sm:h-full" />
@@ -40,7 +40,7 @@ export function DecisionsSkeleton() {
       <Skeleton variant="line" className="mt-10 h-7 w-64 max-w-full" />
       <Skeleton className="mt-4 h-56 max-w-3xl border-2" />
       <Skeleton className="mt-6 h-11 w-64" />
-      <Skeleton className="mt-8 h-72 max-w-5xl border-2" />
+      <Skeleton className="mt-8 h-72 border-2" />
       <div className="mt-12 grid gap-2">
         {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-12" />

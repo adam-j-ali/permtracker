@@ -174,7 +174,7 @@ export default async function Eb1Page() {
         </a>
         .
       </p>{" "}
-      <PostedFollowForm form="I-140" source="eb-1-green-card" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />{" "}
+      <PostedFollowForm form="I-140" source="eb-1-green-card" className="mt-5 border-2 border-border bg-card p-5" />{" "}
 
       {approvals.length > 0 ? (
         <PageSection
@@ -249,7 +249,7 @@ export default async function Eb1Page() {
               </Fragment>
             ))}
           </ul>{" "}
-          <div className="mt-6 max-w-3xl">
+          <div className="mt-6">
             <BulletinAlertForm source="eb-1-green-card" initialCategory="EB1" />
           </div>
         </PageSection>

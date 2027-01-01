@@ -154,7 +154,7 @@ export function SeasonalFormsSection({ forms, since, decided, perVisa, published
 
       {/* Which numbers the box at the top takes, and where each status is explained; where the figures come from
           folds under one line. */}
-      <div className="mt-8 max-w-3xl">
+      <div className="mt-8">
         <p className="text-base leading-relaxed text-soft">
           The box at the top takes any H-300, JO-A-300, H-400, P-400, C-500 or P-500 number. What each status means,
           and when DOL decides:{" "}

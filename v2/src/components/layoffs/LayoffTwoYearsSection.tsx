@@ -37,7 +37,7 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
         publishes a final rule. <Link href="/blog/proposed-perm-rule-rin-1205-ac29" className="link">What the proposal would change</Link>.
       </p>{" "}
       {states.length > 1 ? (
-        <div className="mt-6 max-w-3xl">
+        <div className="mt-6">
           <h3 className="text-lg font-bold">Where it happens most</h3>{" "}
           <BarRows
             inline

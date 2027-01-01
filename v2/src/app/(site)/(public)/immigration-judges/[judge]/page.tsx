@@ -314,7 +314,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           />
         </FigurePlate>
       ) : null}{" "}
-      <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="read-title" className="mt-12">
         <h2 id="read-title" className={CARD_TITLE}>
           What these figures can tell you
         </h2>{" "}

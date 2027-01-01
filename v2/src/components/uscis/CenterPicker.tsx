@@ -42,7 +42,7 @@ export function CenterPicker({ letters, forms, noticeLine }: { letters: readonly
   const byLetters = letters.find((l) => l.letters === prefix);
   const byForm = forms.find((f) => f.form === form);
   return (
-    <div className="max-w-3xl border-2 border-border bg-card p-4 sm:p-5">
+    <div className="border-2 border-border bg-card p-4 sm:p-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         <label className="block text-base font-semibold">
           Your receipt starts with{" "}

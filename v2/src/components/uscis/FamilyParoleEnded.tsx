@@ -14,7 +14,7 @@ export const FAMILY_PAROLE_ANSWER = `Yes. DHS ended it on ${day(F.since)} for pe
 /** DHS's end of family reunification parole, on the page its beneficiaries' I-130s are read on. */
 export function FamilyParoleEnded() {
   return (
-    <section id={FAMILY_PAROLE_ID} aria-labelledby={`${FAMILY_PAROLE_ID}-h`} className="mt-10 max-w-3xl scroll-mt-24">
+    <section id={FAMILY_PAROLE_ID} aria-labelledby={`${FAMILY_PAROLE_ID}-h`} className="mt-10 scroll-mt-24">
       <h3 id={`${FAMILY_PAROLE_ID}-h`} className="font-heading text-xl font-bold">{FAMILY_PAROLE_QUESTION}</h3>{" "}
       <p className="mt-2 text-lg leading-relaxed">{keepWhole(FAMILY_PAROLE_ANSWER)}</p>{" "}
       <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">

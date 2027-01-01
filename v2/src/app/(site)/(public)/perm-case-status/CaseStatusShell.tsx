@@ -136,7 +136,7 @@ export function LookupSkeleton() {
         <div className="h-12 border-b-2 border-black bg-[#141414]" />
         <div className="p-5 sm:p-8">
         <Bar className="h-7 w-48" />
-        <div className="mt-4 max-w-3xl space-y-3">
+        <div className="mt-4 space-y-3">
           <Bar className="h-6 w-full" />
           <Bar className="h-6 w-11/12" />
           <Bar className="h-6 w-3/5" />
@@ -171,7 +171,7 @@ export function LookupSkeleton() {
       {[0, 1].map((n) => (
         <div key={n} className="mt-12 border-t-4 border-border pt-8 sm:mt-16">
           <Bar className="h-7 w-72 max-w-full" />
-          <div className="mt-4 max-w-2xl space-y-2.5">
+          <div className="mt-4 space-y-2.5">
             <Bar className="h-4 w-full" />
             <Bar className="h-4 w-2/3" />
           </div>

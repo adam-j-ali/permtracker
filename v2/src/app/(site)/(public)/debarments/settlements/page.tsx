@@ -157,7 +157,7 @@ export default async function SettlementsPage() {
       </SectionFold>
       </section>{" "}
 
-      <section className="mt-14 max-w-3xl" aria-labelledby="notes">
+      <section className="mt-14" aria-labelledby="notes">
         <h2 id="notes" className={CARD_TITLE}>
           How this list is kept
         </h2>{" "}

@@ -49,7 +49,7 @@ export function HeldStatusWaits({ rows, frames, shareHref = "#share" }: { rows: 
             </div>
           ) : null}{" "}
           {waits.length === 0 ? <p className="mt-4 text-base text-muted-foreground">{"Too few reports in that time for a figure."}</p> : null}{" "}
-          <div className="mt-5 max-w-3xl">
+          <div className="mt-5">
             {waits.length > 0 ? <BarRows
               inline
               label="Median days from the I-485's filing to the green card, by status held"
@@ -66,7 +66,7 @@ export function HeldStatusWaits({ rows, frames, shareHref = "#share" }: { rows: 
         </>
       ) : null}{" "}
       {rfes.length > 0 ? (
-        <div className="mt-6 max-w-3xl">
+        <div className="mt-6">
           <h3 className="font-heading text-lg font-bold">Had a request for evidence</h3>{" "}
           <p className="mt-1 text-base text-muted-foreground">
             <KeepWhole>

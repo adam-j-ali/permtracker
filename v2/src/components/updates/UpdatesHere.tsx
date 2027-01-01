@@ -21,7 +21,7 @@ export async function UpdatesHere({ group, className }: { group: UpdatesGroup; c
   if (!figures) return null;
   const words = groupWords(group);
   return (
-    <section id="account-updates" aria-labelledby="account-updates-h" className={cn("mt-12 max-w-4xl scroll-mt-28", className)}>
+    <section id="account-updates" aria-labelledby="account-updates-h" className={cn("mt-12 scroll-mt-28", className)}>
       <h2 id="account-updates-h" className={SECTION_TITLE}>
         <KeepWhole>{`Silent updates and codes${words ? ` ${words}` : ""}`}</KeepWhole>
       </h2>{" "}

@@ -244,7 +244,7 @@ export default async function CompareEmployersPage({
       ) : null}{" "}
 
       {ready ? (
-        <section className="mt-8 max-w-3xl border-2 p-5 sm:p-6 bg-card border-border" aria-labelledby="switching">
+        <section className="mt-8 border-2 p-5 sm:p-6 bg-card border-border" aria-labelledby="switching">
           <h2 id="switching" className={CARD_TITLE}>
             If you&apos;re moving from one to the other
           </h2>{" "}

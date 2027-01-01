@@ -574,7 +574,7 @@ export default async function AttorneyPage({
           />{" "}
           {/* Its PERM wait is one of the three figures at the top: only the wage request's is new here. */}
           <EntityWaits waits={{ perm: null, pwd: waits.pwd }} kind="firm" className="mt-8" />{" "}
-          <PwdToPerm links={pwdLinks} who={row.name} className="mt-8 max-w-2xl border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6" />
+          <PwdToPerm links={pwdLinks} who={row.name} className="mt-8 border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6" />
         </Chapter>
       ) : null}
 
@@ -696,7 +696,7 @@ export default async function AttorneyPage({
 
       {followOpen ? (
         <Chapter id="follow" title="Follow this firm">
-          <div className="max-w-2xl">
+          <div>
             <p className="mb-4 text-base leading-relaxed">{FIRM_FOLLOW_PROMISE}</p>{" "}
             <EmployerFollowForm slug={canonicalSlug} source="law-firm-page" kind="firm" />
           </div>
@@ -707,7 +707,7 @@ export default async function AttorneyPage({
         <Chapter id="firm" title={firmProfile ? "From the firm" : "For the firm"}>
           <FirmProfileBlock profile={firmProfile} />{" "}
           <FirmClaimPanel slug={canonicalSlug} firmName={row.name} claimed={firmProfile != null} />{" "}
-          <div className="mt-8 max-w-2xl border-2 shadow-hard-sm p-6 bg-card border-border">
+          <div className="mt-8 border-2 shadow-hard-sm p-6 bg-card border-border">
             <h3 className="font-heading text-lg font-bold">Running the practice?</h3>{" "}
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
               The{" "}

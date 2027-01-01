@@ -1265,7 +1265,7 @@ function StatusExplainer({
   nowInStatus: number | null;
 }) {
   return (
-    <div className="max-w-3xl">
+    <div>
       <p className="text-base leading-relaxed text-soft">{keepWhole(meaning.summary)}</p>{" "}
       {meaning.deadline ? (
         <p className="mt-4 border-l-2 border-data-warn-ink bg-data-warn/8 px-4 py-3 text-base leading-relaxed text-soft">

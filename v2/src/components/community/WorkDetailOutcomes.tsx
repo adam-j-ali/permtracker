@@ -45,7 +45,7 @@ export function WorkDetailOutcomes({
     );
   }
   return (
-    <div className="max-w-2xl">
+    <div>
       <h3 className="font-heading text-lg font-bold">{keepWhole(`How ${name} petitions were decided, by field and who filed`)}</h3>{" "}
       <p className="mt-1 text-base leading-relaxed text-soft">
         {keepWhole(`People's own reports of their ${name} petitions, each group once ${formatInt(floor)} have a decision.`)}{" "}

@@ -87,11 +87,11 @@ export function ReceiptMonths({ forms, blocks, table, today }: ReceiptMonthsProp
         )}
       </p>{" "}
       {f.mix ? (
-        <NoteBanner className="mt-3 max-w-3xl">
+        <NoteBanner className="mt-3">
           <p>{keepWhole(f.mix)}</p>
         </NoteBanner>
       ) : null}{" "}
-      <KindsBreakNote form={f.form} className="mt-3 max-w-3xl" />{" "}
+      <KindsBreakNote form={f.form} className="mt-3" />{" "}
       <div className="mt-6">
         <MonthBars key={f.form} bars={bars} scheme={schemeFor(f)} />
       </div>{" "}

@@ -96,7 +96,7 @@ export default async function SocCodesPage() {
           job.
         </p>
       </header>{" "}
-      <section id="soc-finder" className="mt-8 max-w-3xl scroll-mt-24" data-embed="soc-codes">
+      <section id="soc-finder" className="mt-8 scroll-mt-24" data-embed="soc-codes">
         <SearchParamsBoundary>
           <SocFinder examples={top.slice(0, 3).map(({ slug, title }) => ({ slug, title }))} />
         </SearchParamsBoundary>
@@ -187,7 +187,7 @@ export default async function SocCodesPage() {
           </div>
         </PageSection>
       ) : null}{" "}
-      <PageSection id="faqs" title="FAQs" className="max-w-3xl" foldOnPhone>
+      <PageSection id="faqs" title="FAQs" foldOnPhone>
         <FaqList items={FAQS} />
       </PageSection>{" "}
       <GuidesFor page="/soc-codes" />{" "}

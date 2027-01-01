@@ -25,7 +25,7 @@ export function StageAges({ stages, dolAverage = null }: StageAgesProps) {
   const rfi = drawn.find((s) => s.status === "RFI ISSUED") ?? drawn[0]!;
   const oldest = drawn[drawn.length - 1]!;
   return (
-    <div className="max-w-3xl">
+    <div>
       <p className="text-base font-semibold" data-answer="">
         {keepWhole(
           `Half of the ${rfi.meta.phrase} are past day ${formatInt(rfi.age.median)} from filing` +

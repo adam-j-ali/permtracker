@@ -109,7 +109,7 @@ export default function UnlawfulPresencePage() {
         <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={FAQS} />
       </section>{" "}
-      <FoldList className="mt-12 max-w-3xl sm:mt-12">
+      <FoldList className="mt-12 sm:mt-12">
         <Fold title="Where this comes from" hint={`The law and USCIS's own pages, read ${longDate(PRESENCE_READ)}`}>
           <ul className="list-disc pl-5 text-base leading-relaxed">
             {SOURCES.map((s) => (

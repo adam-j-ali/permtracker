@@ -29,7 +29,7 @@ export function MonthAnswer({ mine, at, standing, more, link }: {
   return (
     <div role="status" aria-live="polite">
       {known ? (
-        <div className="mt-4 max-w-3xl border-2 border-foreground bg-card p-4">
+        <div className="mt-4 border-2 border-foreground bg-card p-4">
           <p className="text-base leading-relaxed">
             {months === null ? null : (
               <>

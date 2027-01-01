@@ -191,13 +191,13 @@ export function SampleMonthProgress({
         </p>
       )}{" "}
       {mix ? (
-        <NoteBanner alert className="mt-4 max-w-3xl">
+        <NoteBanner alert className="mt-4">
           <p>{keepWhole(mix.note)}</p>{" "}
           {mix.premium ? <p className="mt-1">{keepWhole(mix.premium)}</p> : null}{" "}
           {mix.pointer ? <p className="mt-1">{keepWhole(mix.pointer)}</p> : null}
         </NoteBanner>
       ) : null}{" "}
-      <KindsBreakNote form={form} className="mt-4 max-w-3xl" />{" "}
+      <KindsBreakNote form={form} className="mt-4" />{" "}
       {opened ? <ol className="mt-5 px-4">{monthRow(opened)}</ol> : null}{" "}
       {columns.length > 1 ? (
         <>

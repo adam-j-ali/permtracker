@@ -211,15 +211,15 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
         </section>
       ) : null}{" "}
       {monthly ? <WeekLine doc={weeks} form={form} href={`/uscis-decisions/${slug}`} more={`${form} approvals day by day`} /> : null}{" "}
-      <SilentUpdateLink className="mt-10 max-w-3xl" />{" "}
-      <section aria-labelledby="next-title" className="mt-12 max-w-3xl">
+      <SilentUpdateLink className="mt-10" />{" "}
+      <section aria-labelledby="next-title" className="mt-12">
         <h2 id="next-title" className={SECTION_TITLE}>
           Where to go next
         </h2>{" "}
         <LinkRows className="mt-3" rows={nextSteps} />{" "}
         <ShareFormDates form={form} className="mt-4" />
       </section>{" "}
-      <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="faq-title" className="mt-12">
         <h2 id="faq-title" className={SECTION_TITLE}>
           FAQs
         </h2>{" "}
@@ -228,7 +228,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
       <GuidesTagged tags={trackerTags(form)} fallback="/uscis-case-status" />{" "}
       <TrackerGrid current={form} className="mt-12" />{" "}
       <DataProvenance datasets={["uscis-sample"]} className="mt-10" />{" "}
-      <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />
+      <StageClosingBox stage="uscis" source="data-page-end" className="mt-16" />
     </div>
   );
 }

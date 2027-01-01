@@ -21,7 +21,7 @@ export async function H1bFollow({ slug, revalidate }: { slug: string; revalidate
       <p className="mb-4 mt-2 max-w-2xl text-base leading-relaxed">
         <KeepWhole>{H1B_FOLLOW_PROMISE}</KeepWhole>
       </p>{" "}
-      <div className="max-w-2xl">
+      <div>
         <EmployerFollowForm slug={slug} source="employer-page-h1b" kind="h1b" />
       </div>
     </section>

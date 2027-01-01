@@ -49,7 +49,7 @@ export default function DecisionActivityPage() {
           Every case DOL moved on any day, and every PERM decision since 2007, counted by week.
         </p>
       </header>{" "}
-      <DecisionsSection part="record" afterChart={<StageClosingBox stage="perm" source="perm-decision-activity" className="mt-8 max-w-5xl" />} />{" "}
+      <DecisionsSection part="record" afterChart={<StageClosingBox stage="perm" source="perm-decision-activity" className="mt-8" />} />{" "}
       <StepBothSources here="/perm-decision-activity" groups={["perm"]} foldOnPhone />{" "}
       <GuideNext slug="dol-average-vs-your-wait">{"Why DOL's average wait isn't your wait"}</GuideNext>{" "}
       <GuidesFor page="/perm-decision-activity" />{" "}

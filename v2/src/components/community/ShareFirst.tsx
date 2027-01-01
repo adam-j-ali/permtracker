@@ -51,7 +51,7 @@ export function useDaysOpen(): readonly [boolean, () => void] {
  */
 export function ShareFirst({ onSkip, shareHref = "#share" }: { onSkip: () => void; shareHref?: string }) {
   return (
-    <div className="object mt-5 max-w-2xl p-5">
+    <div className="object mt-5 p-5">
       <p className="font-heading text-lg font-bold">Share your dates to see how long each step took</p>{" "}
       <p className="mt-1 text-base leading-relaxed">
         {keepWhole("It takes a minute, with no account and no case number, and it's how these figures grow.")}

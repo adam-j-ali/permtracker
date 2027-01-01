@@ -119,8 +119,8 @@ export function IndexHeader({
         </p>{" "}
         {/* The box and the figures share one width, so their right edges meet (Dec 9 2026: the box stopped at 768 px
             over a figure row running the whole column). */}
-        {aside ? <div className="mt-6 max-w-5xl">{aside}</div> : null}{" "}
-        <IndexFigures figures={figures} className="mt-6 max-w-5xl" />
+        {aside ? <div className="mt-6">{aside}</div> : null}{" "}
+        <IndexFigures figures={figures} className="mt-6" />
       </div>{" "}
       <FinderDockPanel className="mt-6" />
       </FinderDock>

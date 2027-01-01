@@ -261,7 +261,7 @@ export default async function BorderEncountersPage() {
         <BarRows inline rows={stateRows} id="cbp-states" label="CBP encounters by state over the last 12 months" className="mt-5" />{" "}
         <ListPages listId="cbp-states" total={stateRows.length} perPage={25} phonePerPage={10} noun="states" />
       </section>{" "}
-      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="how-title" className="mt-12">
         <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}

@@ -66,7 +66,7 @@ export function BlockApprovalDays({
   const { now, before } = week?.approved ?? { now: 0, before: 0 };
   const level = Math.abs(now - before) * 100 < LEVEL_PCT * before;
   return (
-    <section id="approvals-by-day" className="mt-10 max-w-3xl scroll-mt-24" aria-labelledby="approval-days-title">
+    <section id="approvals-by-day" className="mt-10 scroll-mt-24" aria-labelledby="approval-days-title">
       <h2 id="approval-days-title" className={SECTION_TITLE}>
         {`${named} by day in ${block}`}
       </h2>{" "}

@@ -158,7 +158,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         </h1>{" "}
       </header>{" "}
       {facets.all === 0 ? (
-        <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
+        <div className="mt-8 border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>
             {meta
               ? `We haven't checked a number in this ${noun} yet.`
@@ -296,7 +296,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                   , where its page gave one.
                 </p>
               ) : null}{" "}
-              <ReceiptCadenceLine className="mt-4 max-w-2xl text-base leading-relaxed" />
+              <ReceiptCadenceLine className="mt-4 text-base leading-relaxed" />
             </>
           )}{" "}
           {about}
@@ -304,7 +304,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
       )}{" "}
       {/* The same follow as the block's own page. A wider range has no follow. */}
       {isOne ? (
-        <section className="mt-10 max-w-2xl border-2 border-border bg-card p-5 print:hidden">
+        <section className="mt-10 border-2 border-border bg-card p-5 print:hidden">
           <h2 className={CARD_TITLE}>{`Follow ${block}`}</h2>{" "}
           <div className="mt-2">
             <BlockFollowForm block={block} source="uscis-block-numbers" />

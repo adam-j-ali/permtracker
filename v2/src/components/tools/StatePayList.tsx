@@ -47,7 +47,7 @@ export function StatePayList({
   if (drawn.length === 0) return null;
   const sure = drawn.filter((s) => s.count >= NAMED_MIN);
   return (
-    <div className="max-w-3xl">
+    <div>
       <p className="text-base font-semibold" data-answer="">{payRange(sure.length ? sure : drawn, "in")}</p>{" "}
       <p className="mt-1 text-sm text-soft">Half of a state&apos;s cases pay more than its bar, half less.</p>{" "}
       {drawn.length > 2 ? (

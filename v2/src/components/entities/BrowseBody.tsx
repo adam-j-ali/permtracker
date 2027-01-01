@@ -215,7 +215,7 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
 
       {/* The search box of the list's own page first: most people know the name. */}
       {kind === "occupation" ? null : (
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-6">
           <IndexSearch {...LIST_SEARCH[kind]} />
         </div>
       )}{" "}
@@ -379,7 +379,7 @@ export async function BrowseLetterBody({
       </header>
 
       {kind === "employer" ? (
-        <div className="mt-6 max-w-3xl">
+        <div className="mt-6">
           <IndexSearch title="Find an employer" button="Search" action={`${cfg.base}#all`} placeholder="Microsoft, Infosys..." />
         </div>
       ) : null}{" "}

@@ -210,7 +210,7 @@ export default async function NvcWaitingListPage() {
           </a>
           .
         </p>{" "}
-        <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-6 max-w-5xl" />
+        <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-6" />
         </>
       ) : (
         <>
@@ -263,7 +263,7 @@ export default async function NvcWaitingListPage() {
               />
             </div>
           </section>{" "}
-          <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-8 max-w-5xl" />{" "}
+          <StageClosingBox stage="consular" source="nvc-waiting-list" className="mt-8" />{" "}
           {/* The consulate pause follows the totals it qualifies; the scope note stays above them. */}
           <ConsularPauseNote className="mt-6" />{" "}
 
@@ -330,7 +330,7 @@ export default async function NvcWaitingListPage() {
           </PhonePart>{" "}
 
           <CaveatFold title="How it's read, and what it can't tell you" className="mt-12">
-            <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+            <div className="mt-3 space-y-3 text-base leading-relaxed text-soft">
               <p>
                 Everyone adjusting status inside the US is left out, so for employment categories the list understates
                 demand (&ldquo;significantly&rdquo;, in State&apos;s words). Consulates also remove cases unlikely to

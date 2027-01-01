@@ -1378,7 +1378,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         ) : null}{" "}
         {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
         <div id="posted-follow" className="scroll-mt-24">
-          <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
+          <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 border-2 border-border bg-card p-5" />
         </div>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           <IntentLink href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold inline-flex min-h-11 items-center"><span>Put your own {keepWhole(page.form)} on the calendar</span></IntentLink>
@@ -1557,7 +1557,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             : keepWhole(pileWords ?? (page.noTime ? `USCIS posts no processing time for the ${page.form}.` : `How long USCIS takes to decide the ${page.form}, from its own figures.`))}
         </p>
       </header>{" "}
-      <div className="mt-6 max-w-3xl space-y-4 [&>*]:min-w-0" data-step-answer="">
+      <div className="mt-6 space-y-4 [&>*]:min-w-0" data-step-answer="">
         {pace ? <PaceNote form={page.form} pace={pace} /> : null}{" "}
             {markedLine && marked ? (
               <div className="border-l-4 border-primary bg-tint pl-3 pr-4 pt-2 text-lg leading-relaxed">
@@ -1666,7 +1666,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </div>{" "}
           {/* A form with no posted time and no filing month to follow still has its receipt to watch. */}
           {categories.length === 0 && !follow ? (
-            <div id="receipt-alert" className="mt-5 max-w-3xl scroll-mt-24 border-2 border-border bg-card p-5">
+            <div id="receipt-alert" className="mt-5 scroll-mt-24 border-2 border-border bg-card p-5">
               <UscisWatchForm source="uscis-form-page" />
             </div>
           ) : null}{" "}
@@ -1718,11 +1718,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </PhonePart>
           ) : null}{" "}
           {/* A form USCIS offers premium on: how often it meets that clock in our sample (PremiumSample). */}
-          <PremiumSpeedLine doc={premiumSpeed} className="mt-8 max-w-3xl text-base leading-relaxed" />{" "}
+          <PremiumSpeedLine doc={premiumSpeed} className="mt-8 text-base leading-relaxed" />{" "}
           <PremiumSample form={page.form} />{" "}{" "}
           {rows.length > 0 || monthNow ? (
             <PhonePart row shutOn="both" title="The newest month and quarter, in figures" line={workloadLine}>
-              <div className="max-w-3xl">
+              <div>
       {monthNow && monthNow.approved !== null && monthNow.denied !== null && monthNow.pending !== null && monthRows[0] ? (
         <div className="mt-4">
           <FigureRow>
@@ -2047,7 +2047,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               lede={optLede(optNow)}
             >
               {optLine ? (
-                <div className="mb-5 max-w-3xl">
+                <div className="mb-5">
                   <PostedLineFigure line={optLine} />
                 </div>
               ) : null}{" "}
@@ -2332,7 +2332,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <div id="how" className="scroll-mt-24">
           <ChapterFold summary="How this works">
       {/* What the form is and who files it: someone here already holds one, so it waits here, under the figures. */}
-      <div className="mb-6 max-w-3xl">
+      <div className="mb-6">
         <p className="text-lg font-semibold">{page.name}</p>{" "}
         <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(page.who)}</p>
       </div>{" "}
@@ -2421,7 +2421,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </ChapterFold>
         </div>
       </section>{" "}
-      {page.form === "I-485" || page.form === "I-140" ? null : <SilentUpdateLink className="mt-10 max-w-3xl" />}{" "}
+      {page.form === "I-485" || page.form === "I-140" ? null : <SilentUpdateLink className="mt-10" />}{" "}
       <PageSection id="next" title="Where to go next" foldOnPhone foldOnWide foldLine="Tools for your own case, and every other form.">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[

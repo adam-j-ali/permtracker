@@ -74,7 +74,7 @@ export function OfficeBeside({
   return (
     <PhonePart row shutOn={shutOn} title={title} line={`For every 100 waiting, ${name} approved ${per100Words(own)} in three months. A typical ${kind} approved ${per100Words(middle)}.`}>
       <div className={shutOn === "both" ? "[&>section]:mt-3 [&>section>h2]:sr-only" : "max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only"}>
-        <section id={id} className="mt-8 max-w-3xl scroll-mt-24" aria-labelledby={`${id}-h`}>
+        <section id={id} className="mt-8 scroll-mt-24" aria-labelledby={`${id}-h`}>
           <h2 id={`${id}-h`} className={SECTION_TITLE}>
             {title}
           </h2>{" "}

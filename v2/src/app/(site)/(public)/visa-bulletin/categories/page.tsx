@@ -164,7 +164,7 @@ export default async function BulletinCategoriesPage() {
             </KeepWhole>
           </p>{" "}
           {/* The next step for the reader's own line, right under the table it watches. */}
-          <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+          <div id="bulletin-alert" className="mt-8 scroll-mt-24">
             <BulletinAlertForm source="visa-bulletin/categories" channels />
           </div>{" "}
           <p className="mt-3 text-base leading-relaxed">

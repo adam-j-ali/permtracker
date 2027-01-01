@@ -441,7 +441,7 @@ export function ConsularReports({
           ) : null}
         </>
       ) : (
-        <NoteBanner alert className="mt-6 max-w-2xl">
+        <NoteBanner alert className="mt-6">
           <p>The reports can&apos;t be read right now. Try again in a few minutes.</p>
         </NoteBanner>
       )}

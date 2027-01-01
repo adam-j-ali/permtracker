@@ -181,7 +181,7 @@ export default async function UscisAccountReaderPage() {
 
       <div className="mt-8 max-w-6xl" data-answer>
         <UscisAccountReader help={HELP} group={group} />{" "}
-        <ReceiptCadenceLine className="mt-6 max-w-2xl text-base leading-relaxed text-soft" />
+        <ReceiptCadenceLine className="mt-6 text-base leading-relaxed text-soft" />
       </div>{" "}
 
       <AccountReaderInvite />{" "}
@@ -196,7 +196,7 @@ export default async function UscisAccountReaderPage() {
               Type a code from your account to see what it means and what to do, if anything. A code is never a decision:
               USCIS decides a case in a notice.
             </p>{" "}
-            <SilentUpdateLine className="mt-2 max-w-3xl text-base" />{" "}
+            <SilentUpdateLine className="mt-2 text-base" />{" "}
             <div className="mt-5">
               <AccountCodeList />
             </div>{" "}

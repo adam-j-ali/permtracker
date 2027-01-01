@@ -250,7 +250,7 @@ export default async function VisaRefusalsPage() {
         </Link>
         .
       </p>{" "}
-      <section className="mt-12 max-w-3xl" aria-labelledby="cleared">
+      <section className="mt-12" aria-labelledby="cleared">
         <h2 id="cleared" className={SECTION_TITLE}>
           Which refusals get cleared
         </h2>{" "}
@@ -262,8 +262,8 @@ export default async function VisaRefusalsPage() {
           A 221(g) is cleared when the missing paper arrives or the check ends. After a 214(b), people apply again instead.
         </p>
       </section>{" "}
-      <StageClosingBox stage="consular" source="visa-refusals" className="mt-10 max-w-5xl" />{" "}
-      <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
+      <StageClosingBox stage="consular" source="visa-refusals" className="mt-10" />{" "}
+      <ConsularPauseNote className="mt-6" />{" "}
 
       <section className="mt-12" aria-labelledby="public-charge">
         <h2 id="public-charge" className={SECTION_TITLE}>

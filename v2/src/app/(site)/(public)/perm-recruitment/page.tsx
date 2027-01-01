@@ -289,7 +289,7 @@ export default async function PermRecruitmentPage() {
           </div>
           </PhonePart>{" "}
 
-          <section className="mt-12 max-w-3xl" aria-labelledby="more">
+          <section className="mt-12" aria-labelledby="more">
             <h2 id="more" className={SECTION_TITLE}>The rules, step by step</h2>{" "}
             <ul className="mt-3 space-y-1 text-base">
               <li>

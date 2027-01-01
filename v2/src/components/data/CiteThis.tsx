@@ -44,7 +44,7 @@ export function CiteThis({ dataThrough }: { dataThrough: string | null }) {
         />{" "}
         Cite this page
       </summary>{" "}
-      <div className="flex max-w-3xl flex-wrap items-start gap-3 pb-1 pl-5">
+      <div className="flex flex-wrap items-start gap-3 pb-1 pl-5">
         <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted-foreground">{text}</p>{" "}
         {text ? <CopyButton text={text} /> : null}
       </div>

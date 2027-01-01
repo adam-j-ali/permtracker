@@ -155,7 +155,7 @@ const MOVES_SHOWN = 12;
  */
 function OctoberSuspensions() {
   return (
-    <section className="mt-10 max-w-3xl" aria-labelledby="october-suspensions">
+    <section className="mt-10" aria-labelledby="october-suspensions">
       <h2 id="october-suspensions" className={CARD_TITLE}>
         {`The ${longDate(OCTOBER_HOLDS_DAY)} suspensions and the 180-day mark`}
       </h2>{" "}
@@ -589,7 +589,7 @@ export default async function EmployersUnderReviewPage() {
               <FoldCaret />
             </summary>
             <div className="border-t-2 border-border px-5 pb-6">
-          <section className="mt-4 max-w-3xl">
+          <section className="mt-4">
             <p className="mt-3 text-base leading-relaxed text-soft">
               These are DOL&apos;s own status words, confirmed on the date above. They say where a case is,
               never why: a hold can be administrative, an RFI is routine, and an appeal is the

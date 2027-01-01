@@ -302,7 +302,7 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
       </PageSection>{" "}
 
       {follows.length > 0 ? (
-        <PostedFollowForm form={follows[0]!} choices={follows} source="uscis-center-page" className="mt-10 max-w-3xl border-2 border-border bg-card p-5" />
+        <PostedFollowForm form={follows[0]!} choices={follows} source="uscis-center-page" className="mt-10 border-2 border-border bg-card p-5" />
       ) : null}{" "}
 
       <section className="mt-12" aria-labelledby="questions-h">

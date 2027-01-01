@@ -58,7 +58,7 @@ export function DecisionsOverTime({
   const name = form === EVERY_FORM ? "Every form" : form;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <div role="group" aria-label="Pick the time frame" className="mb-5 flex flex-wrap items-end gap-3">
         {forms ? (
           <ChoiceBox label="Form" value={form} onChange={(f) => patchAddress({ of: f === standing.form ? null : f })}>

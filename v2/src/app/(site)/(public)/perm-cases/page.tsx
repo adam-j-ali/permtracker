@@ -225,7 +225,7 @@ export default async function PermCasesPage() {
               title="Newer cases from DOL's live record"
               line={liveSummary ? `${formatInt(liveSummary.total)} newer than the published files, ${formatInt(liveSummary.pending)} still waiting` : "How many were filed last month"}
             >
-              <IndexFigures figures={figures} className="mt-4 max-w-5xl" />
+              <IndexFigures figures={figures} className="mt-4" />
             </PhonePart>
           ) : null}
         </>

@@ -450,7 +450,7 @@ export default async function UscisReceiptBlocksPage() {
                     movedAt ? `Counted ${checkedLabel(movedAt)}, once the day was whole. ` : ""
                   }Each bar shows what they changed to.`}
                 </p>{" "}
-                <ChartTips label={`Every case we found with a new status on ${movedOn}`} className="mt-4 max-w-3xl">
+                <ChartTips label={`Every case we found with a new status on ${movedOn}`} className="mt-4">
                   <BlockMixBar mix={moved.mix} label={`Every case we found with a new status on ${movedOn}`} />
                 </ChartTips>{" "}
                 <ul className="mt-2 flex max-w-3xl flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
@@ -472,7 +472,7 @@ export default async function UscisReceiptBlocksPage() {
                     {`The other ${formatInt(movedRest.blocks)} ${movedRest.blocks === 1 ? "block" : "blocks"} had ${formatInt(movedRest.cases)} ${movedRest.cases === 1 ? "change" : "changes"} between them. Each block's page shows its own.`}
                   </p>
                 ) : null}{" "}
-                <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
+                <div className="mt-6 border-2 border-border bg-card p-5">
                   <h3 className="font-heading text-lg font-bold">Get this list each day</h3>{" "}
                   <div className="mt-2">
                     <BlockFollowForm daily source="blocks-moved" />
@@ -547,7 +547,7 @@ export default async function UscisReceiptBlocksPage() {
               </section>
             ) : null}
 
-            <section className="mt-12 max-w-2xl border-2 border-border bg-card p-5" aria-labelledby="follow-title">
+            <section className="mt-12 border-2 border-border bg-card p-5" aria-labelledby="follow-title">
               <h2 id="follow-title" className={CARD_TITLE}>
                 Email me when a block moves
               </h2>{" "}
@@ -556,7 +556,7 @@ export default async function UscisReceiptBlocksPage() {
               </div>
             </section>{" "}
             {monthFollows.length > 0 ? (
-              <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 max-w-2xl border-2 border-border bg-card p-5" />
+              <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 border-2 border-border bg-card p-5" />
             ) : null}{" "}
             <section className="mt-12 max-sm:mt-0" aria-labelledby="approved-title" data-embed="uscis-receipt-blocks">
               <SectionFold
@@ -602,7 +602,7 @@ export default async function UscisReceiptBlocksPage() {
             <h3 id="read-title" className="font-heading text-lg font-bold">
               How to read a block
             </h3>{" "}
-            <CaveatBox className="mt-2 max-w-3xl">
+            <CaveatBox className="mt-2">
               <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed">
                 <li>
                   An IOE block is 100,000 receipt numbers in a row, named by its first eight characters (IOE09366). A
@@ -643,7 +643,7 @@ export default async function UscisReceiptBlocksPage() {
             <h3 id="method-title" className="font-heading text-lg font-bold">
               How these figures are made
             </h3>{" "}
-            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+            <div className="mt-2 space-y-3 text-base leading-relaxed text-soft">
               <p>
                 Each figure is estimated from a large random sample of USCIS receipts
                 {meta ? `, ${formatInt(meta.cases)} cases in ${formatInt(held.length)} IOE blocks so far` : ""}. A
@@ -670,7 +670,7 @@ export default async function UscisReceiptBlocksPage() {
           <h3 id="faq-title" className="font-heading text-lg font-bold">
             Questions people ask
           </h3>{" "}
-          <div className="mt-2 max-w-3xl">
+          <div className="mt-2">
             <FaqList items={faqs} />
           </div>
           <GuidesFor page="/uscis-receipt-blocks" />

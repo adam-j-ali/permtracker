@@ -115,7 +115,7 @@ export default function AsylumClockPage() {
         </p>
       </section>{" "}
       {/* The rules' sources are for whoever checks them: a fold at the foot, every link inside. */}
-      <FoldList className="mt-12 max-w-3xl sm:mt-12">
+      <FoldList className="mt-12 sm:mt-12">
         <Fold title="What stops the clock at USCIS" hint="Each event while USCIS has the case, and what starts the clock again">
           <UscisClockEvents />
         </Fold>{" "}

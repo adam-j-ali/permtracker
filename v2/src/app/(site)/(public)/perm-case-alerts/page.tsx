@@ -121,7 +121,7 @@ export default function Page() {
         </p>
       </section>{" "}
       <PageSection id="case" title="Your case" lede="Enter its number. On the next page, add your email under the answer.">
-        <div className="max-w-2xl">
+        <div>
           <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />{" "}
           <OwnNumberLinks own="cases" hash="#watch" className="mt-5" />
         </div>{" "}
@@ -153,7 +153,7 @@ export default function Page() {
         title="Your USCIS receipt"
         lede="After PERM, the I-140 and the I-485 each have a USCIS receipt number, at the top of the I-797 notice."
       >
-        <div className="max-w-2xl">
+        <div>
           <UscisWatchForm source="alerts-page" />
         </div>
       </PageSection>{" "}
@@ -162,7 +162,7 @@ export default function Page() {
         title="A receipt block"
         lede="A block is the run of receipt numbers yours sits in."
       >
-        <div className="max-w-2xl">
+        <div>
           <BlockFollowForm source="alerts-page" />
         </div>{" "}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
@@ -174,17 +174,17 @@ export default function Page() {
         </p>
       </PageSection>{" "}
       <PageSection id="month" foldOnPhone foldOnWide foldLine="DOL reaches the month you filed" title="Your filing month">
-        <div className="max-w-2xl">
+        <div>
           <QueueAlert source="alerts-page" bare />
         </div>
       </PageSection>{" "}
       <PageSection id="wage" foldOnPhone foldOnWide foldLine="DOL reaches your wage request's month" title="Your wage request">
-        <div className="max-w-2xl">
+        <div>
           <QueueAlert source="alerts-page" queue="pwd-oews" allowPwdChoice bare />
         </div>
       </PageSection>{" "}
       <PageSection id="bulletin" foldOnPhone foldOnWide foldLine="Your line's cutoff date moves" title="The visa bulletin">
-        <div className="max-w-2xl">
+        <div>
           <BulletinAlertForm source="alerts-page" bare />
         </div>
       </PageSection>{" "}
@@ -209,7 +209,7 @@ export default function Page() {
         title="The weekly digest"
         lede="Every Tuesday: where DOL's queue stands, what the visa bulletin moved, USCIS's processing times and the rules on their way."
       >
-        <div className="max-w-2xl">
+        <div>
           <DigestSignupForm source="alerts-page" />
         </div>
       </PageSection>{" "}

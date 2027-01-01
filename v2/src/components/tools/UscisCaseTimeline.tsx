@@ -387,7 +387,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           className="max-w-3xl border-2 border-border bg-card p-5"
         />
       ) : extras.postedFollows.includes(form) ? (
-        <PostedFollowForm key={form} form={form} source="uscis-case-inquiry" className="max-w-3xl border-2 border-border bg-card p-5" />
+        <PostedFollowForm key={form} form={form} source="uscis-case-inquiry" className="border-2 border-border bg-card p-5" />
       ) : null}{" "}
 
       {questions}{" "}

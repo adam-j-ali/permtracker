@@ -163,7 +163,7 @@ export function OfficeTimelines({
       foldLine={view === null ? undefined : view.total === 0 ? "None shared yet." : `${formatInt(view.total)} ${view.total === 1 ? "timeline" : "timelines"} so far.`}
     >
       {view === null ? (
-        <NoteBanner alert className="max-w-2xl">
+        <NoteBanner alert>
           <p>The shared timelines can&apos;t be read right now. Try again in a few minutes.</p>
         </NoteBanner>
       ) : view.total === 0 ? (

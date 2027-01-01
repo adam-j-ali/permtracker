@@ -90,7 +90,7 @@ export default async function BorderWaitTimesPage() {
         <NextTool href="#pending-case">Crossing with a case pending</NextTool>
       </header>{" "}
       {longest.length > 0 ? (
-        <section className="mt-8 max-w-3xl" aria-labelledby="longest-h">
+        <section className="mt-8" aria-labelledby="longest-h">
           <h2 id="longest-h" className={SECTION_TITLE}>
             Longest car waits now
           </h2>{" "}

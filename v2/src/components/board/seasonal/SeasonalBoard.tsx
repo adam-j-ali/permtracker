@@ -465,7 +465,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         </div>
       </PhonePart>{" "}
       <section id={`email-me-${v.program}`} className="mt-8 scroll-mt-24 border-2 border-border bg-card p-5">
-        <TypedCaseAlert title="Email me when my filing is decided" example="H-400-26270-111111" source="seasonal-cases" className="max-w-2xl" />
+        <TypedCaseAlert title="Email me when my filing is decided" example="H-400-26270-111111" source="seasonal-cases" />
       </section>{" "}
       <SectionNext
         label="Next steps for a filing"
