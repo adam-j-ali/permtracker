@@ -231,11 +231,11 @@ export function DatesYourClientSuggested({ caseId }: { caseId: Id<"cases"> }) {
                     ) : null}
                   </div>{" "}
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" className="min-h-11" disabled={busy !== null} aria-busy={busy === key} aria-label={`Add it: ${step(d.field)}`} onClick={() => void reply(key, c.linkId, d.field, d.date, true)}>
-                      Add it
+                    <Button type="button" className="min-h-11" disabled={busy !== null} aria-busy={busy === key} aria-label={`Add this date: ${step(d.field)}`} onClick={() => void reply(key, c.linkId, d.field, d.date, true)}>
+                      Add this date
                     </Button>{" "}
-                    <Button type="button" variant="outline" className="min-h-11" disabled={busy !== null} aria-label={`Don't add it: ${step(d.field)}`} onClick={() => void reply(key, c.linkId, d.field, d.date, false)}>
-                      Don&apos;t add it
+                    <Button type="button" variant="outline" className="min-h-11" disabled={busy !== null} aria-label={`Don't add this date: ${step(d.field)}`} onClick={() => void reply(key, c.linkId, d.field, d.date, false)}>
+                      Don&apos;t add
                     </Button>
                   </div>
                 </div>{" "}

@@ -78,7 +78,7 @@ export function ShareWithClient({ caseId }: { caseId: Id<"cases"> }) {
       </div>
       <div className="detail-card-body space-y-4">
         <p className="text-base text-muted-foreground">
-          Send your client a private, read-only page of this record. It shows the employer and the job title, the
+          Send your client a private, read-only page of this record. The page shows the employer and the job title, the
           recruitment steps and their dates, the filing window and the applicant log. It updates as you work.
         </p>{" "}
         <p className="text-base text-muted-foreground">

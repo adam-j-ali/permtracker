@@ -165,7 +165,7 @@ describe("the green card home, from what the account holds", () => {
   });
 
   it("passes the account's alerts through, and gives nothing it can't read", () => {
-    const alerts = [{ label: "Its receipt block, IOE09", email: true, phone: false, telegram: true, href: "/settings?tab=notifications" }];
+    const alerts = [{ label: "The receipt block, IOE09", email: true, phone: false, telegram: true, href: "/settings?tab=notifications" }];
     const h = buildGreenCardHome({ cases: [permCase], receipts: [], figures: {}, alerts, today: TODAY })!;
     expect(h.alerts).toEqual(alerts);
     expect(h.peers).toBeNull();

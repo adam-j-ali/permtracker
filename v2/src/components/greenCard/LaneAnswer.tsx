@@ -94,7 +94,7 @@ export function LaneAnswer({
             {step?.id === "consular" && caseId ? <CaseVisaStatus caseId={caseId} className="mt-3" /> : null}{" "}
             {a.asks && caseId ? (
               <Link href={editOwnCaseHref(caseId)} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-4 text-base" })}>
-                <PencilSimpleIcon weight="bold" aria-hidden="true" /> Add it
+                <PencilSimpleIcon weight="bold" aria-hidden="true" /> Add the date
               </Link>
             ) : null}{" "}
             {data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4" /> : null}{" "}

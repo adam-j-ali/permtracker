@@ -42,7 +42,7 @@ describe("an H-1B case's overview", () => {
     render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
     expect(screen.getByRole("button", { name: /^Change LCA case number\s+I-200-26001-123456$/ })).toBeInTheDocument();
     // A step still ahead offers its facts once asked.
-    fireEvent.click(screen.getByRole("button", { name: /^Add it\s*: In H-1B status$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add this step\s*: In H-1B status$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add H-1B start" }));
     expect(await screen.findByLabelText("H-1B start")).toHaveFocus();
   });

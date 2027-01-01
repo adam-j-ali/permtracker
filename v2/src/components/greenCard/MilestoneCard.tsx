@@ -136,7 +136,7 @@ export function MilestoneCard({
         {/* Under the title on a computer; the whole width on a phone, where the badge's column would squeeze it. */}
         <div className="col-span-2 sm:col-span-1 sm:col-start-2">
           <p className="mt-3 max-w-2xl text-base sm:mt-2">
-            <KeepWhole>{m.days !== null ? `It took ${tookWords(m.days)}. ${spanWords(m)}` : spanWords(m)}</KeepWhole>
+            <KeepWhole>{m.days !== null ? `This step took ${tookWords(m.days)}. ${spanWords(m)}` : spanWords(m)}</KeepWhole>
           </p>{" "}
           {m.next && showNext ? (
             <p className="mt-3 flex items-start gap-2 text-base font-semibold">

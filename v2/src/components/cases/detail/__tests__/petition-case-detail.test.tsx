@@ -100,7 +100,7 @@ describe("a no-PERM case's green card tab", () => {
 
   it("asks for the I-140's filing day as the priority date, never the ETA 9089's", () => {
     render(<GreenCardTab caseData={niw({ i140FilingDate: undefined, countryOfBirth: "IN" } as Partial<CaseDetailData>)} />);
-    expect(whole("The priority date is the I-140's filing day. Add it to read the line.")).toBeInTheDocument();
+    expect(whole("The priority date is the I-140's filing day. Add that date to read the line.")).toBeInTheDocument();
   });
 });
 

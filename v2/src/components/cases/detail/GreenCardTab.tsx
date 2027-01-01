@@ -307,10 +307,10 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
                 priority
                   ? `Priority date ${fmtISODate(priority.date)}, ${prioritySourceWords(priority.from, caseData)}.`
                   : set === "family"
-                    ? "The priority date is the I-130's filing day. Add it to read the line."
+                    ? "The priority date is the I-130's filing day. Add that date to read the line."
                     : needsLaborCertification(caseData)
-                      ? "The priority date is the ETA 9089's filing day. Add it to read the line."
-                      : `The priority date is ${prioritySourceWords("i140", caseData)}. Add it to read the line.`,
+                      ? "The priority date is the ETA 9089's filing day. Add that date to read the line."
+                      : `The priority date is ${prioritySourceWords("i140", caseData)}. Add that date to read the line.`,
               )}
             </p>{" "}
             {failed ? (

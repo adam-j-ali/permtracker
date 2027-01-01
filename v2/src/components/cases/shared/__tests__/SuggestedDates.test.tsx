@@ -75,16 +75,16 @@ describe("the firm's part", () => {
     state.answer.mockResolvedValue({ ok: true });
     firm();
     expect(screen.getByText("client@example.com")).toHaveAttribute("data-private");
-    fireEvent.click(screen.getByRole("button", { name: /^Don't add it/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Don't add this date/ }));
     await waitFor(() => expect(state.success).toHaveBeenCalledWith("Not added. Your client sees that."));
-    fireEvent.click(screen.getByRole("button", { name: /^Add it/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add this date/ }));
     await waitFor(() => expect(state.answer).toHaveBeenLastCalledWith({ linkId, field: "i485BiometricsDate", date: "2026-09-14", add: true }));
   });
 
   it("says why the case's rules refused it, in plain words", async () => {
     state.answer.mockRejectedValue(new ConvexError("Validation failed: [V-GC-02] i485_receipt_date: I-485 receipt date must be on or after the filing date"));
     firm();
-    fireEvent.click(screen.getByRole("button", { name: /^Add it/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add this date/ }));
     const said = await screen.findByRole("alert");
     expect(said).toHaveTextContent("I-485 receipt date must be on or after the filing date.");
     expect(said).not.toHaveTextContent("V-GC-02");

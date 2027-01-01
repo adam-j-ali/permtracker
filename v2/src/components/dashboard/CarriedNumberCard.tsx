@@ -31,7 +31,7 @@ export function CarriedNumberCard() {
             <KeepWhole>{`The ${carriedNumberNoun(carried)} you looked up`}</KeepWhole>
           </h2>{" "}
           <p className="mt-1 text-sm text-muted-foreground">
-            Add it to your road and it goes on its step, with its dates filled in on their own.
+            Add the number to your road, and the right step fills in with the dates DOL or USCIS shows.
           </p>
         </div>
       </div>{" "}

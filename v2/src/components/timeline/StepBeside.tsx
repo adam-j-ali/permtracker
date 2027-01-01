@@ -207,7 +207,7 @@ export function StepPosted({ c, sinceFiling, officeHref = null, className }: { c
       <div className="grid grid-cols-1 gap-x-8 gap-y-5 [&>*]:min-w-0 @2xl:grid-cols-2">
         <div>
           <TrendChip trend={trend} className="text-base" />{" "}
-          {sinceFiling ? <p className="mt-2 leading-snug">{`${c.when === "now" ? "It's been" : "It took"} ${formatInt(c.days)} days ${c.when === "now" ? "since you filed" : "from filing to the decision"}.`}</p> : null}{" "}
+          {sinceFiling ? <p className="mt-2 leading-snug">{`${c.when === "now" ? "So far:" : "Yours took"} ${formatInt(c.days)} days ${c.when === "now" ? "since you filed" : "from filing to the decision"}.`}</p> : null}{" "}
           {posted ? (
             <>
               <p className={cn("leading-snug", sinceFiling ? "mt-1" : "mt-2")}>

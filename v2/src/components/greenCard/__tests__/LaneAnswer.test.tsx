@@ -17,7 +17,7 @@ describe("the answer inside the case's own card", () => {
     const line = "Add the day your I-485 was filed to see when it's likely decided.";
     render(<LaneAnswer data={{ ...I485_FIELD_OFFICE, nowLine: line, nowWindow: null, inquiries: [] }} caseId="c1" />);
     expect(screen.getByText(/to see when it's likely decided/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add it" })).toHaveAttribute("href", "/cases/c1?edit=1");
+    expect(screen.getByRole("link", { name: "Add the date" })).toHaveAttribute("href", "/cases/c1?edit=1");
   });
 
   it("draws nothing with nothing to say", () => {

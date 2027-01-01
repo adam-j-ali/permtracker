@@ -267,7 +267,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
   doNow: null,
   alerts: [
     { label: "Your I-485 receipt", email: true, phone: true, telegram: false, href: "/settings?tab=notifications" },
-    { label: "Its receipt block, IOE00000", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" },
+    { label: "The receipt block, IOE00000", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" },
   ],
 };
 

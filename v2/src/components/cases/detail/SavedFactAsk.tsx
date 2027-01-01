@@ -46,7 +46,7 @@ function Question({ use, className }: { use: SavedFactUse; className?: string })
     setBusy(yes ? "yes" : "no");
     try {
       await save({ use, yes });
-      toast.success(yes ? "It's on. You can change it in Settings." : "It stays off. You can change it in Settings.");
+      toast.success(yes ? "Turned on. You can change this in Settings." : "Left off. You can change this in Settings.");
     } catch (error) {
       handleOperationError(error, { userMessage: "Couldn’t save your answer. Try again." });
       setBusy(null);

@@ -155,7 +155,7 @@ export function RoadNumberForm({
       }
       if (r.needs === "form") {
         setAskForm(true);
-        setSaid({ ok: false, plain: true, text: "We haven't seen this receipt yet. Its form is printed on your notice, beside the receipt number." });
+        setSaid({ ok: false, plain: true, text: "We haven't seen this receipt yet. The form is printed on your notice, beside the receipt number." });
         return;
       }
       // A PERM case or wage request fills its step from DOL's record at once (src/lib/myCase/fillFromDol.ts).

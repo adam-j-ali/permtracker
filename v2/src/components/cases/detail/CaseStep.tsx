@@ -89,7 +89,7 @@ export function CaseStep({ id, caseId, mine, line, fields, today, last, editing 
       {children}{" "}
       {!always && missing ? (
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)} className="link -mb-2 mt-1 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold">
-          {expanded ? "Show less" : fields.some((f) => f.value) ? "Add more" : state === "done" ? "Add its dates" : "Add it"}
+          {expanded ? "Show less" : fields.some((f) => f.value) ? "Add more" : state === "done" ? "Add the dates" : "Add this step"}
           <span className="sr-only">{`: ${title}`}</span>
           <CaretDownIcon className="fold-caret size-4" weight="bold" aria-hidden="true" />
         </button>

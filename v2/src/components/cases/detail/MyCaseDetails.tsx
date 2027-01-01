@@ -977,7 +977,7 @@ function RoadStep({
         {asksInquiry ? <SavedFactAsk uses={["inquiry"]} className="mt-3" /> : null}{" "}
         {!shown && (numbers.length > 0 || offLine.length > 0) ? (
           <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded((x) => !x)} className="link -mb-2 mt-1 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold">
-            {expanded ? "Show less" : step.state === "ahead" ? "Add it" : [...step.numbers, ...step.dates].some((f) => f.value) ? "See or change the rest" : "Add its dates"}
+            {expanded ? "Show less" : step.state === "ahead" ? "Add this step" : [...step.numbers, ...step.dates].some((f) => f.value) ? "See or change the rest" : "Add the dates"}
             <span className="sr-only">{`: ${step.title}`}</span>
             <CaretDownIcon className="fold-caret size-4" weight="bold" aria-hidden="true" />
           </button>

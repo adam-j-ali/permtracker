@@ -118,8 +118,8 @@ function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber;
       {visits.length > 1 || n.block ? (
         <div>
           {visits.length > 1 ? (
-            <Fold name="road" summary={`Its timeline: ${visits.length} statuses`}>
-              <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its timeline" headingAs="h4" />
+            <Fold name="road" summary={`Receipt timeline: ${visits.length} statuses`}>
+              <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Receipt timeline" headingAs="h4" />
             </Fold>
           ) : null}{" "}
           {n.block ? (

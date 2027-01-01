@@ -7,7 +7,7 @@ import type { BoldPictureName } from "@/lib/boldPictures";
 import { cn } from "@/lib/utils";
 
 /** A step's card with nothing typed on it yet: its picture, what goes there, and the one place to add it. */
-export function StepNotStarted({ picture, words, href, action = "Add its dates" }: { picture: BoldPictureName; words: string; href: string; action?: string }) {
+export function StepNotStarted({ picture, words, href, action = "Add the dates" }: { picture: BoldPictureName; words: string; href: string; action?: string }) {
   return (
     <div className="flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center">
       <BoldPicture name={picture} framed className="w-24 shrink-0" />{" "}

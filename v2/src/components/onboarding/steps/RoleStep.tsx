@@ -104,7 +104,7 @@ export function RoleStep({ onNext }: RoleStepProps) {
   return (
     <div className="flex flex-col">
       <h2 className={SECTION_TITLE}>What&apos;s your role?</h2>{" "}
-      <p className="mt-2 text-base text-muted-foreground">It words the app for your work.</p>{" "}
+      <p className="mt-2 text-base text-muted-foreground">Your answer fits the app's words to your work.</p>{" "}
       <div className="mt-6 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {PRACTICE_CHOICES.map(({ role, description, icon }) => {
           const isSelected = (selectedRole ?? profile?.jobTitle) === role;

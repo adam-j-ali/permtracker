@@ -72,7 +72,7 @@ export function CaseListEmptyState({
         title={besideShared ? OWN_CASE_TOO : "No cases yet"}
         line={
           onAddByNumber
-            ? `Paste their DOL case numbers and each case fills in from DOL’s record. Its deadlines then show ${where}.`
+            ? `Paste their DOL case numbers and each case fills in from DOL’s record. The deadlines then show ${where}.`
             : besideShared
               ? "A case you add is yours to edit, with its deadlines on your calendar and in your reminders."
               : `Add a case and its deadlines appear ${where}.`

@@ -219,7 +219,7 @@ function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip:
       <h2 id={headingId} className={SECTION_TITLE}>
         What are you waiting on?
       </h2>{" "}
-      <p className="mt-2 text-base text-muted-foreground">It sets the steps on your road.</p>{" "}
+      <p className="mt-2 text-base text-muted-foreground">Your answer sets the steps on your road.</p>{" "}
       <GoalPicker onPicked={onPicked} className="mt-6" />{" "}
       <button type="button" onClick={onSkip} className={cn("mt-4", QUIET_LINK)}>
         Not sure yet? Skip this

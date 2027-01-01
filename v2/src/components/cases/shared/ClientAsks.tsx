@@ -67,7 +67,7 @@ function AskOne({ linkId, name, asks }: { linkId: Id<"clientCaseLinks">; name: s
     try {
       const r = await ask({ linkId, words: text, day });
       if (r.ok) {
-        toast.success("Asked. It's on your client's page now.");
+        toast.success("Asked. Your client's page shows the question now.");
         setText("");
         setDay("");
         words.current?.focus();
