@@ -120,13 +120,13 @@ export function forModel(data: unknown, page: string, operation = "chat"): { dat
 /** The newest filing months, each in a sentence of its own: as rows of a table, the month a person named was passed over. */
 const PWD_MONTHS_SENT = 9;
 const PERM_MONTHS_SENT = 12;
-const byFilingMonth = (months: readonly { month: string; total: number; decided: number; pending: number }[] | null | undefined, sent: number) =>
+const byFilingMonth = (what: string, months: readonly { month: string; total: number; decided: number; pending: number }[] | null | undefined, sent: number) =>
   months?.length
     ? months
         .slice()
         .sort((a, b) => (a.month < b.month ? 1 : -1))
         .slice(0, sent)
-        .map((m) => `${monthYear(m.month)}: ${formatInt(m.decided)} of the ${formatInt(m.total)} filed that month are decided, ${formatInt(m.pending)} are still waiting.`)
+        .map((m) => `${monthYear(m.month)}: ${formatInt(m.decided)} of the ${formatInt(m.total)} ${what} filed that month are decided, ${formatInt(m.pending)} are still waiting.`)
     : null;
 
 /** DOL's averages over past decisions, in one sentence: as bare numbers they became the wait of a case filed today. */
@@ -172,13 +172,13 @@ export async function dolQueue(now: number = Date.now()): Promise<Read> {
                 says: "PERM Tracker's estimate for a case filed today, the same for every employer. What past cases waited isn't the answer to that.",
               }
             : null,
-        byFilingMonth: byFilingMonth(filed, PERM_MONTHS_SENT),
+        byFilingMonth: byFilingMonth("PERM cases", filed, PERM_MONTHS_SENT),
         olderMonthsStillWaiting: older.length ? older.map((m) => `${monthYear(m.month)}: ${formatInt(m.pending)}`).join("; ") : null,
       },
       prevailingWage: {
         ...wageRequests,
         decidingNow: line ? { filedOn: longDate(line.day), asOf: line.asOf, source: "PERM Tracker's check of DOL's case status, newer than the months DOL prints" } : null,
-        byFilingMonth: byFilingMonth(requests?.byMonth, PWD_MONTHS_SENT),
+        byFilingMonth: byFilingMonth("PERM wage requests", requests?.byMonth, PWD_MONTHS_SENT),
       },
     },
   };
@@ -207,6 +207,7 @@ export async function sponsorRecord(kind: Parameters<typeof readEntity>[0], slug
     data: {
       // A bare median was given with no years on it, so each one goes only in a sentence that holds its own.
       ...rest,
+      ...(kind === "employer" ? { besideItsH1bWages: "Different forms, years and jobs. No record says why the two differ: give both figures and no reason." } : {}),
       says: [
         certifiedShare === null || certifiedShare === undefined
           ? null
@@ -223,6 +224,8 @@ export async function sponsorRecord(kind: Parameters<typeof readEntity>[0], slug
  * were answered from, with no years on them, and the record that holds both windows was never opened.
  */
 export async function findSponsors(kind: Parameters<typeof readEntity>[0], name: string): Promise<Read> {
+  // An occupation asked for by its code: the search reads names, and found nothing.
+  if (kind === "occupation" && SOC.test(name)) return sponsorRecord(kind, name);
   const found = await searchEntities(kind, name, 10);
   if (!found.ok) return found;
   const rows = found.data.results as { slug: string; name: string; rankByVolume: number | null; publishedCases: number; url: string }[];
@@ -235,7 +238,7 @@ export async function findSponsors(kind: Parameters<typeof readEntity>[0], name:
       ...(first
         ? {
             recordOfTheFirst: Object.fromEntries(
-              ["name", "slug", "says", "certified", "denied", "pendingNow", "filingsLast12Months", "decidedInNewest12Months", first.data.medianOfferedWage ? "medianOfferedWage" : "medianAnnualWage"].flatMap((k) =>
+              ["name", "slug", "says", "certified", "denied", "pendingNow", "filingsLast12Months", "decidedInNewest12Months", "besideItsH1bWages", first.data.medianOfferedWage ? "medianOfferedWage" : "medianAnnualWage"].flatMap((k) =>
                 first.data[k] == null ? [] : [[k, first.data[k]]],
               ),
             ),
