@@ -130,8 +130,8 @@ describe("the legal entity", () => {
 
   it("leaves the brand on everything else", () => {
     expect(footer).toContain("&copy; {year} PERM Tracker");
-    expect(settings).toContain("&copy; {`${currentYear} PERM Tracker`}");
-    expect(emailLayout).toContain("&copy; {`${new Date().getFullYear()} PERM Tracker`}");
+    expect(settings).toContain("&copy; {`${easternYear()} PERM Tracker`}");
+    expect(emailLayout).toContain("&copy; {`${easternYear()} PERM Tracker`}");
     expect(emailLayout).toContain("{`PERM Tracker, ${POSTAL_ADDRESS}`}");
     expect(llms).toContain("- Run by: PERM Tracker.");
     for (const f of [["..", "LICENSE"], ["sdk", "LICENSE"], ["sdk-python", "LICENSE"], ["claude-plugin", "LICENSE"]]) {

@@ -15,6 +15,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "react-email";
 import { DeadlineDigest } from "../DeadlineDigest";
+import { easternYear } from "@convex/lib/time";
 import type { DeadlineDigestItem } from "@convex/lib/reminderDigest";
 import { StatusChange } from "../StatusChange";
 import { AutoClosure } from "../AutoClosure";
@@ -281,7 +282,7 @@ describe("Email Templates - Common Features", () => {
   });
 
   it("all templates include copyright notice", async () => {
-    const year = new Date().getFullYear();
+    const year = easternYear();
 
     const deadlineHtml = await render(
       DeadlineDigest(oneDeadline("Test", 7))
@@ -289,7 +290,7 @@ describe("Email Templates - Common Features", () => {
 
     // Note: The year may be rendered with HTML comments around it
     // e.g., "<!-- -->2025<!-- -->" due to React's rendering
-    expect(deadlineHtml).toContain(String(year));
+    expect(deadlineHtml).toContain(year);
     expect(deadlineHtml).toContain("PERM Tracker");
     expect(deadlineHtml).toContain("All rights reserved");
   });
