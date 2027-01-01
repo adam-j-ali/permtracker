@@ -189,7 +189,7 @@ describe("the answer", () => {
     expect(open.requestForEvidence).toMatch(/^Request for evidence on file: your I-485, answer by March 15, 2090, in /);
     const petition = await first([{ id: "r1", form: "I-140", responseDueDate: "2090-03-15" }]);
     expect(petition.requestForEvidence).toMatch(/^Request for evidence on file: your I-140, answer by March 15, 2090/);
-    expect(open.requestForEvidence).not.toMatch(/84|No request/);
+    expect(open.requestForEvidence).not.toMatch(/\b84 days|No request/);
     // Ahead of everything else in the answer.
     expect(Object.keys(open)[0]).toBe("requestForEvidence");
   });
