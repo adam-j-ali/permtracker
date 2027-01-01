@@ -452,6 +452,7 @@
       "Application Is Pending": "waiting",
       "Application Was Closed": "closed",
       "Application Was Not Accepted": "rejected",
+      "Application Was Not Accepted Online": "rejected",
       "Application Was Received": "waiting",
       "Approval Case Decision Rendered": "approved",
       "Approved in Part/Notice Sent": "approved",

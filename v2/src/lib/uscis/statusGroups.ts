@@ -219,6 +219,7 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
       "Reject After Ingest",
       "Request Was Rejected",
       "Application Was Not Accepted",
+      "Application Was Not Accepted Online",
     ],
   },
   {
@@ -363,6 +364,7 @@ export const ASYLUM_TITLES: readonly string[] = [
   "Decision Was Picked Up",
   "Application Was Closed",
   "Application Was Not Accepted",
+  "Application Was Not Accepted Online",
 ];
 
 /** A status explained by a section of a guide rather than a page of its own. */
