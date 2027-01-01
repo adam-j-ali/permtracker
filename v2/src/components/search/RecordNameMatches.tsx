@@ -15,6 +15,9 @@ import { recordSet } from "@/lib/search/records";
 import type { NameSuggestion } from "@/lib/search/suggestTypes";
 import { cn } from "@/lib/utils";
 
+/** The room of one kind's names, kept while they're asked for (here, and from the first paint in MasterSearch). */
+export const NAMES_ROOM = "mt-4 h-60 w-full sm:h-86";
+
 /** How many names of each kind the box shows. */
 const SHOWN = 3;
 
@@ -55,7 +58,7 @@ export function RecordNameMatches({
   const shown = groups.filter((g) => g.names.length && (g.how === "named" || !held));
   // Most searches name an employer with a few spellings: that group's room is kept until both kinds have answered, so
   // the cases under it move once at most, and a law firm close to the words never stands in for the employer meant.
-  if (on && !(employers.settled && firms.settled)) return <Skeleton className="mt-4 h-60 w-full sm:h-86" />;
+  if (on && !(employers.settled && firms.settled)) return <Skeleton className={NAMES_ROOM} />;
   if (!shown.length) return null;
   return (
     <div className="@container mt-4 space-y-4">

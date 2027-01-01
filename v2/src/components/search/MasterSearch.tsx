@@ -6,6 +6,7 @@ import { CircleNotchIcon } from "@phosphor-icons/react";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { CaseSearchBox } from "./CaseSearchBox";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { batchParam } from "@/lib/search/numbers";
 import { ComparePanel } from "./ComparePanel";
@@ -13,7 +14,7 @@ import { CourtCases, CourtViews } from "./CourtCases";
 import { CourtDecisions } from "./CourtDecisions";
 import { CourtPeriods } from "./CourtPeriods";
 import { CourtNameMatches } from "./CourtNameMatches";
-import { RecordNameMatches } from "./RecordNameMatches";
+import { NAMES_ROOM, RecordNameMatches } from "./RecordNameMatches";
 import { RecordPeriods } from "./RecordPeriods";
 import { RecordRows } from "./RecordRows";
 import { FilterChips } from "./FilterChips";
@@ -111,9 +112,10 @@ export function withTyped(q: SearchQuery, line: string): SearchQuery {
  * On a fresh load the server draws the empty search, and the address's own is read only once the page runs: the
  * overview and the examples an empty search shows would be drawn, then taken away under the reader. This marks the
  * search's own box, before the first paint, when the address narrows it (the keys that only sort or page it, and a
- * link's tracking, don't).
+ * link's tracking, don't). It says "words" when the address holds words that may name an employer or a law firm, whose
+ * box then has its room from the first paint; a case number opens its own page, and a list of programs may hold none.
  */
-const ARRIVED_SEARCHING = String.raw`if(/[?&](?!(?:sort|order|page|per|view|grain|lens|compare|focus|fbclid|gclid|msclkid|utm_\w+)=)[^=&]+=[^&]/.test(location.search))document.currentScript.parentNode.setAttribute("data-arrived","")`;
+const ARRIVED_SEARCHING = String.raw`if(/[?&](?!(?:sort|order|page|per|view|grain|lens|compare|focus|fbclid|gclid|msclkid|utm_\w+)=)[^=&]+=[^&]/.test(location.search))document.currentScript.parentNode.setAttribute("data-arrived",/[?&](?:q|text)=(?![^&]*\d{5})[^&]{2}/.test(location.search)&&!/[?&]programs=/.test(location.search)?"words":"")`;
 
 /** Left out of an arrival whose address already searches, as it will be once that address is read. */
 const UNTIL_READ = "[[data-arrived]_&]:hidden";
@@ -540,6 +542,7 @@ export function MasterSearch({
           ) : null}{" "}
           {/* Words that name an employer or a law firm: its page, its DOL cases (one press narrows to it, which is what
               an employer's email alert follows) and its rows in each list of records. */}
+          {!ready && !preset ? <Skeleton className={cn(NAMES_ROOM, "hidden [[data-arrived=words]_&]:block")} /> : null}{" "}
           {live && !recordList && dol && words.length >= 2 ? (
             <RecordNameMatches
               words={words}
