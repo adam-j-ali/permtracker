@@ -69,7 +69,7 @@ export default async function HumanitarianParolePage() {
         <NextTool href="/uscis-case-status">Check my receipt number</NextTool>
       </header>{" "}
       <PageSection id="now" title="Where each program stands">
-        <ul className="max-w-3xl divide-y-2 divide-border border-2 border-border bg-card">
+        <ul className="divide-y-2 divide-border border-2 border-border bg-card">
           {PAROLE_PROGRAMS.map((p) => (
             <Fragment key={p.id}>
               <li>

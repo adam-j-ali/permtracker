@@ -70,7 +70,7 @@ export function SkipTheWait({ from, wait, className }: { from: SkipFrom; wait?: 
   return (
     // Laid out by its own width, not the screen's: in a half-width cell beside a figure, the button set beside the words
     // squeezed them into a narrow column and stretched the figure next to it.
-    <aside aria-labelledby={`skip-wait-${from}`} className={cn("object mt-6 max-w-3xl @container", className)}>
+    <aside aria-labelledby={`skip-wait-${from}`} className={cn("object mt-6 @container", className)}>
       <div className="grid grid-cols-1 gap-4 p-5 [&>*]:min-w-0 @lg:grid-cols-[minmax(0,1fr)_auto] @lg:items-center @lg:p-6">
         <div className="flex gap-3">
           <LightningIcon aria-hidden="true" weight="bold" className="mt-1 size-6 shrink-0 text-primary-text" />{" "}

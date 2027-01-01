@@ -410,7 +410,7 @@ export default async function VisaBulletinPage() {
       ) : null}{" "}
       <StateNotes month={last.bulletinMonth} className="mt-8" />{" "}
       {/* Where the reader's own date stands, as two ways in right after the answer. */}
-      <nav aria-label="Your priority date" className="mt-5 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+      <nav aria-label="Your priority date" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {[
           { href: "/tools/i485-queue-position", name: "Your place in the green card line", note: "Your priority date against this bulletin and every one before it, and everyone in your line ahead of it." },
         ].map((l) => (

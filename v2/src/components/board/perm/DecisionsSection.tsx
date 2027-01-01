@@ -287,7 +287,7 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           <PhonePart title="The same cases, other ways in" line="Look up one case, browse them all, or see the queue." className="mt-6 sm:mt-0">
           <nav
             aria-label="Related records"
-            className="mt-6 max-w-3xl bg-sage p-4 border-2 border-border max-sm:mt-3"
+            className="mt-6 bg-sage p-4 border-2 border-border max-sm:mt-3"
           >
             <p className="text-sm font-bold max-sm:sr-only">
               The same cases, other ways in

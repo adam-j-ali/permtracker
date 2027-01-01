@@ -38,7 +38,7 @@ export function DecisionsSkeleton() {
       </div>
       <Skeleton variant="line" className="mt-4 h-6 w-72 max-w-full" />
       <Skeleton variant="line" className="mt-10 h-7 w-64 max-w-full" />
-      <Skeleton className="mt-4 h-56 max-w-3xl border-2" />
+      <Skeleton className="mt-4 h-56 border-2" />
       <Skeleton className="mt-6 h-11 w-64" />
       <Skeleton className="mt-8 h-72 border-2" />
       <div className="mt-12 grid gap-2">
