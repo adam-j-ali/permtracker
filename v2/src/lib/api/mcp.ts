@@ -302,7 +302,8 @@ function inputSchema(params: readonly ParamDoc[]) {
 /**
  * What a tool answers: where it came from first, so an assistant has what it needs to cite, then the data. The data's
  * own shape is named, by the schema the OpenAPI document publishes in full: written out here, 34 of them made the tool
- * list 160 KB. What the first three hold is said once, in the server's instructions.
+ * list 160 KB. What the first three hold is said once, in the server's instructions. Every answer carries all four; a
+ * `required` line saying so on each tool would take the list past its size limit with the sign-in and title lines on.
  *
  * IT DESCRIBES, IT NEVER REFUSES. The server checks a tool's output with this object's `validate`, and a schema
  * that refused would turn a real answer into a failed call the day a read gains a variant. So `validate` passes
@@ -318,7 +319,6 @@ function outputSchema(ops: readonly EndpointDoc[]): StandardSchemaWithJSON {
       page: { type: "string" },
       data: { type: "object", description: `${shapes} in /v1/openapi.json, or found: false.` },
     },
-    required: ["source", "asOf", "page", "data"],
   };
   return {
     "~standard": {

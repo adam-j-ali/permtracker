@@ -111,6 +111,11 @@ else
   # calendar's mapper and the test holding them on every surface, named after neither, only ran on GitHub.
   names=$(git diff --name-only --diff-filter=d --relative "$base" | grep -E '^(src|convex|emails)/.*\.(ts|tsx)$' | grep -vE '\.test\.|\.stories\.|__tests__/|_generated/|/(page|layout|route|index|types)\.tsx?$' | sed -E 's#.*/([^/]+)\.tsx?$#\1#' | sort -u | paste -sd'|' -)
   [ -z "$names" ] || own=$(printf '%s\n' $own $(grep -rlE "from \"[^\"]*/($names)\"" --include='*.test.ts' --include='*.test.tsx' src convex || true) | sort -u)
+  # And every test that asks a route drawing on a changed file: the connector's list of tools passed its size limit only
+  # with sign-in open, which a test two folders from the list measures through the route, and GitHub alone ran it.
+  asked=$(mktemp)
+  [ -z "$names" ] || { grep -rlE "from \"[^\"]*/($names)\"" --include='route.ts' src/app || true; } | sed -E 's#^src/(.*)\.ts$#"@/\1"#' > "$asked"
+  [ ! -s "$asked" ] || own=$(printf '%s\n' $own $(grep -rlF -f "$asked" --include='*.test.ts' --include='*.test.tsx' src convex || true) | sort -u)
   # And every test that names a changed file by its path: a rule about four files (links drawn from a pasted case never
   # load ahead) reads them as text and imports none, so only GitHub ran it, after the push.
   named=$(mktemp)
