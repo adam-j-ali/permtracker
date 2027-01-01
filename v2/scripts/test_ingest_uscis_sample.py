@@ -1990,6 +1990,35 @@ def test_base_from_table():
             lib_db.Database = was
 
 
+def test_a_status_dated_again_the_same_day_is_one_row():
+    """USCIS dated a notice December 30 and then December 31 within the day: one row, with the newer date. Rows truly out
+    of order are still refused."""
+    import ingest_uscis_sample as m
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "sample-history.csv")
+        made = "Advance Parole Document Was Produced"
+        rows = [
+            "LIN3500000001,I-131,Case Was Received,waiting,2026-02-23,2026-11-29,2026-12-30,",
+            f"LIN3500000001,I-131,{made},approved,2026-12-30,2026-12-31,2027-01-02,",
+            f"LIN3500000001,I-131,{made},approved,2026-12-31,2026-12-31,2026-12-31,",
+            "LIN3500000002,I-131,Case Was Received,waiting,2026-02-23,2026-11-29,2026-12-31,",
+        ]
+        def write(lines):
+            with open(path, "w") as f:
+                f.write(",".join(m.HISTORY_FIELDS) + "\n" + "\n".join(lines) + "\n")
+        write(rows)
+        for checked in (False, True):
+            got = [row for _, row in m.iter_history(path, checked=checked)]
+            check(len(got) == 3 and got[1][4:7] == ("2026-12-31", "2026-12-31", "2027-01-02"),
+                  f"one row, the newest date and the last day it was seen: {got[1:2]}")
+        write([rows[1], rows[0]])
+        try:
+            list(m.iter_history(path))
+            check(False, "rows out of order are refused")
+        except m.SampleError as exc:
+            check("order" in str(exc), f"rows out of order are refused: {exc}")
+
+
 def main() -> int:
     # Every test in the file: a list kept by hand left three of them never run (Dec 24 2026).
     for fn in [f for name, f in list(globals().items()) if name.startswith("test_")]:

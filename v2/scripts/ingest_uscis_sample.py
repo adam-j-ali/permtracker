@@ -2004,8 +2004,29 @@ OFFICE = re.compile(r"^[A-Za-z .,'&()-]{0,80}$")
 
 
 def iter_history(path: str, checked: bool = False):
-    """Each history row as ((receipt, first_seen, status), row), checked and in order; raises SampleError. `checked`:
-    a kept copy of a file a load has already checked whole, so its rows are only read."""
+    """Each history row as ((receipt, first_seen, status), row), checked, in order and one a key; raises SampleError.
+    `checked`: a kept copy of a file a load has already checked whole, so its rows are only read."""
+    return _one_a_key(_history_rows(path, checked))
+
+
+def _one_a_key(keyed):
+    """Rows of one receipt, day and status joined into one, with the newest day USCIS's words give. USCIS can date a
+    status again within the day it posts it ("produced" on December 30, then on December 31): five such receipts among
+    37.9 million rows had the whole file refused (Jan 1 2027)."""
+    held = None
+    for key, row in keyed:
+        if held is not None and held[0] == key:
+            newest = max(held[1], row, key=lambda r: r[4])
+            held = (key, (*newest[:6], max(held[1][6], row[6]), newest[7]))
+            continue
+        if held is not None:
+            yield held
+        held = (key, row)
+    if held is not None:
+        yield held
+
+
+def _history_rows(path: str, checked: bool):
     with open_csv(path) as f:
         reader = csv.reader(f)
         head = tuple(next(reader, ()))
@@ -2031,7 +2052,7 @@ def iter_history(path: str, checked: bool = False):
             if not OFFICE.match(office or ""):
                 raise SampleError(f"history line {i}: an office that isn't a name")
             key = (receipt, first, status)
-            if key <= before:
+            if key < before:
                 raise SampleError(f"history line {i}: out of receipt and day order")
             before = key
             yield key, (receipt, form, status, grp, usc_on, first, last, office)
