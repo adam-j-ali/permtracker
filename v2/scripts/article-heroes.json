@@ -2910,5 +2910,10 @@
     "drawing": "map",
     "credit": "Drawing: PERM Tracker",
     "alt": "A folded map with a pin and a route"
+  },
+  "changelog/decided-cases-on-employer-pages": {
+    "drawing": "signpost",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A signpost with three arrows"
   }
 }
