@@ -98,7 +98,7 @@ export function calculateAutoStatus(formData: Partial<CaseFormData>, dol?: Saved
     isProfessionalOccupation: formData.isProfessionalOccupation,
     additionalRecruitmentMethods: formData.additionalRecruitmentMethods,
     additionalRecruitmentEndDate: formData.additionalRecruitmentEndDate,
-    // Past the I-140: the choice, the I-485 or consulate dates, the card
+    // Past the I-140: the choice, the I-485 or consular processing dates, the card
     ...pickGreenCardFields(formData),
   });
 }

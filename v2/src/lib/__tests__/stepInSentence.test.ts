@@ -6,7 +6,7 @@ import { stepInSentence } from "../caseRoadView";
 describe("stepInSentence: a step's name inside \"You're at ...\"", () => {
   it.each([
     [{ id: "i485", name: "I-485" }, "the I-485"],
-    [{ id: "i485", name: "I-485 or consulate" }, "the I-485 or consulate step"],
+    [{ id: "i485", name: "I-485 or consular processing" }, "the I-485 or consular processing step"],
     [{ id: "visa", name: "Visa availability" }, "the visa availability step"],
     [{ id: "perm", name: "PERM" }, "PERM"],
     [{ id: "tpsWorkPermit", name: "Work permit (I-765)" }, "the work permit (I-765) step"],

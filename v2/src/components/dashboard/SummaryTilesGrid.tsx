@@ -141,7 +141,7 @@ export function SummaryTilesSkeleton() {
 function SummaryTilesGridContent() {
   const summary = useFirstQuery(api.dashboard.getSummary);
   if (summary === undefined) return <SummaryTilesSkeleton />;
-  // A server a release behind sends no I-130, I-485 or consulate counts: they read as none.
+  // A server a release behind sends no I-130, I-485 or consular processing counts: they read as none.
   const none = { count: 0, subtext: "" };
   const data = {
     ...summary,

@@ -33,7 +33,7 @@ describe("the road", () => {
       "Visa availability",
       // Batch 8 (Nov 25 2026): the I-485 and the consulate get groups of their own, in the road's order.
       "I-485",
-      "Consulate",
+      "Consular processing",
       "After the green card",
       "Employers and firms",
       "Breakdowns",

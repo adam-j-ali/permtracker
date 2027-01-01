@@ -171,7 +171,7 @@ describe("GreenCardPlanner, a filed PERM", () => {
   it("dates when the priority date becomes current both ways, and switches the plan in one press", async () => {
     renderPlanner();
     const supply = await screen.findByRole("button", { name: /By the people ahead of you/ }, ASKED);
-    const pace = screen.getByRole("button", { name: /At the cutoff's pace/ });
+    const pace = screen.getByRole("button", { name: /At the visa bulletin's pace/ });
     expect(pace).toHaveAttribute("aria-pressed", "true");
     // Nov 1 2026 + 21 months by the pace (315 days behind the cutoff at 15 a month); + 9 by the people ahead (30,000 at 40,000 a year).
     expect(within(pace).getByText("Aug 2028")).toBeInTheDocument();

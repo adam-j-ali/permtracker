@@ -22,7 +22,7 @@ describe("GreenCardSection: the adjustment-or-consulate choice", () => {
     renderSection({ i140ApprovalDate: "2025-01-02" });
     const group = screen.getByRole("radiogroup", { name: "The path to the green card" });
     const adjustment = within(group).getByRole("radio", { name: /Adjustment of status in the US/ });
-    const consular = within(group).getByRole("radio", { name: /Immigrant visa at a consulate abroad/ });
+    const consular = within(group).getByRole("radio", { name: /Consular processing, abroad/ });
     expect(adjustment).not.toBeChecked();
     expect(consular).not.toBeChecked();
     // Each path shows its own steps.
@@ -32,7 +32,7 @@ describe("GreenCardSection: the adjustment-or-consulate choice", () => {
 
   it("records the choice", () => {
     renderSection({});
-    fireEvent.click(screen.getByRole("radio", { name: /Immigrant visa at a consulate abroad/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Consular processing, abroad/ }));
     expect(onChange).toHaveBeenCalledWith("greenCardPath", "consular");
   });
 

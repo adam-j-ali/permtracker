@@ -589,7 +589,7 @@ export type GreenCardPath = (typeof GREEN_CARD_PATHS)[number];
 
 export const GREEN_CARD_PATH_LABELS: Record<GreenCardPath, string> = {
   adjustment: "Adjustment of status in the US (I-485)",
-  consular: "Immigrant visa at a consulate abroad",
+  consular: "Consular processing, abroad",
 };
 
 export function isGreenCardPath(value: unknown): value is GreenCardPath {

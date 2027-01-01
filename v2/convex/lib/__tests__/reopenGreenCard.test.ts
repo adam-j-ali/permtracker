@@ -13,7 +13,7 @@ describe("reopening a case past the I-140", () => {
     expect(determineReopenStatus(i140Approved)).toEqual({ caseStatus: "i140", progressStatus: "approved" });
   });
 
-  it("reopens at the I-485 or consulate stage its dates reach", () => {
+  it("reopens at the I-485 or consular processing stage its dates reach", () => {
     expect(determineReopenStatus({ ...i140Approved, i485FilingDate: "2025-01-02" })).toEqual({
       caseStatus: "i485",
       progressStatus: "filed",

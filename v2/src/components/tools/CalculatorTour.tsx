@@ -33,7 +33,7 @@ export const LOOK: Partial<Record<DataGroup, Look>> = {
   "I-140": { question: "What happens at the I-140, and can I change jobs?", picture: "employer" },
   "Visa availability": { question: "When will my priority date be current?", picture: "date" },
   "I-485": { question: "Which form do I need, and can I work while it waits?", picture: "card" },
-  Consulate: { question: "When is my consulate interview, and does a bar apply?", picture: "globe" },
+  "Consular processing": { question: "When is my visa interview, and does a bar apply?", picture: "globe" },
   "After the green card": { question: "When can I renew, or apply for citizenship?", picture: "certificate" },
   Wages: { question: "Is my job offer's pay ordinary?", picture: "bars" },
   "Students and OPT": { question: "How long does OPT carry me, and will I win the H-1B draw?", picture: "cap" },

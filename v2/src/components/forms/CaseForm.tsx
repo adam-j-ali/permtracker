@@ -533,7 +533,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
         {workVisa || ownSteps || later.includes("greenCard") ? null : (
-        <CollapsibleSection name="greenCard" picture="card" title="Green card (I-485 or consulate)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
+        <CollapsibleSection name="greenCard" picture="card" title="Green card (I-485 or consular processing)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
           <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} outcomesOpen={outcomesOpen} refusalOpen={refusalOpen} />
         </CollapsibleSection>
         )}

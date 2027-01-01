@@ -271,7 +271,7 @@ export default async function HowPermWorksPage() {
         id="card"
         title={<KeepWhole>{"9. The I-485 or the consulate, then the card"}</KeepWhole>}
         foldOnPhone
-        foldLine={i485 ? `An I-485 takes ${i485} at USCIS now.` : "In the US or at a consulate abroad."}
+        foldLine={i485 ? `An I-485 takes ${i485} at USCIS now.` : "In the US, or abroad through consular processing."}
       >
         <TwoTracks />{" "}
         <Lines>

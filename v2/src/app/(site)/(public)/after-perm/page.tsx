@@ -182,7 +182,7 @@ export default async function AfterPermPage() {
             </PhonePart>
           ))}{" "}
           {/* The fork: one of two ways to the card, side by side. */}
-          <PhonePart title="Step 6: one of two ways to the card" line="The I-485 inside the US, or a consulate abroad." shutOn="both" row>
+          <PhonePart title="Step 6: one of two ways to the card" line="The I-485 inside the US, or consular processing abroad." shutOn="both" row>
             <h2 className="sr-only">One of two ways to the card</h2>{" "}
             <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
               {fork.map((step) => (

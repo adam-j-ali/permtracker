@@ -12,7 +12,7 @@
  * - `userProfiles` - App-specific user data (settings, preferences)
  *
  * ### Case Management
- * - `cases` - PERM case tracking (PWD, recruitment, ETA 9089, I-140, then the I-485 or consulate and the card)
+ * - `cases` - PERM case tracking (PWD, recruitment, ETA 9089, I-140, then the I-485 or consular processing and the card)
  *
  * ### Communications
  * - `notifications` - Deadline alerts and system messages

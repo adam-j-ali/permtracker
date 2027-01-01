@@ -69,7 +69,7 @@ export const PERM_WAITING: GreenCardHomeData = {
       title: "Visa availability, EB-2 India",
       ahead: { figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" },
       lines: [
-        "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
+        "At the pace the visa bulletin has moved through December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
       ],
       source: "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
       // An illustrative two years of the line's cells for the story, its last the newest bulletin's.
@@ -97,8 +97,8 @@ export const PERM_WAITING: GreenCardHomeData = {
   },
   next: [
     { key: "i140", label: "I-140", window: "April to August 2027", note: "USCIS's typical and posted times" },
-    { key: "visa", label: "Visa availability", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/i485-queue-position" },
-    { key: "i485", label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's typical employment-based times, the last four quarters" },
+    { key: "visa", label: "Visa availability", window: "March 2038 to June 2041", note: "How fast the State Department's visa bulletin has moved for your category and country", href: "/tools/i485-queue-position" },
+    { key: "i485", label: "I-485 or consular processing", window: "September 2038 to February 2042", note: "USCIS's typical employment-based times, the last four quarters" },
   ],
   doNow: null,
   alerts: [
@@ -179,7 +179,7 @@ export const I140_REGULAR: GreenCardHomeData = {
   next: [
     { key: "visa", label: "Visa availability", window: null, note: "Add your country of birth to the case to date this step.", asks: "countryOfBirth", href: "/tools/i485-queue-position" },
     {
-      key: "i485", label: "I-485 or consulate",
+      key: "i485", label: "I-485 or consular processing",
       window: null,
       note: "Add your country of birth to the case to date this step.",
       asks: "countryOfBirth",
@@ -274,7 +274,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
 /** Consular processing, documentarily complete, with interviews paused. */
 export const CONSULATE_PAUSED: GreenCardHomeData = {
   firstName: "Ana",
-  now: { stepName: "the consulate", days: 151 },
+  now: { stepName: "consular processing", days: 151 },
   road: caseRoadView({
     caseStatus: "consular",
     greenCardPath: "consular",

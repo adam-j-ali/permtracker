@@ -68,7 +68,7 @@ describe("SiteHeader", () => {
     // one step 6), the groups beside the road, then Learn (Dec 2 2026: every page at once ran past the screen).
     const parts = [...wide.querySelectorAll<HTMLButtonElement>('button[aria-controls="menu-pages"]')];
     const names = parts.map((b) => (b.textContent ?? "").replace(/^\d\s*/, "").trim());
-    const road = MENU_ROAD.filter((g) => g !== "Consulate").map((g) => (g === "I-485" ? "Step 6: I-485 or consulate" : `Step ${ROAD_STEP[g]}: ${g}`));
+    const road = MENU_ROAD.filter((g) => g !== "Consular processing").map((g) => (g === "I-485" ? "Step 6: I-485 or consular processing" : `Step ${ROAD_STEP[g]}: ${g}`));
     expect(names).toEqual(["Your case", ...road, ...MENU_BESIDE, "Learn"]);
     expect(new Set(road.map((r) => r.match(/Step (\d)/)![1])).size).toBe(road.length);
     // One part open at a time; together they reach every page.
@@ -118,7 +118,7 @@ describe("SiteHeader", () => {
       expect(within(sheet).getByRole("link", { name }), name).toBeTruthy();
     }
     const rows = within(sheet).getAllByRole("button").map((b) => (b.textContent ?? "").replace(/^\d\s*/, "").trim());
-    const road = MENU_ROAD.filter((g) => g !== "Consulate").map((g) => (g === "I-485" ? "Step 6: I-485 or consulate" : `Step ${ROAD_STEP[g]}: ${g}`));
+    const road = MENU_ROAD.filter((g) => g !== "Consular processing").map((g) => (g === "I-485" ? "Step 6: I-485 or consular processing" : `Step ${ROAD_STEP[g]}: ${g}`));
     expect(rows).toEqual(["Your case", ...road, "Beside the road", "Learn", "All data and calculators"]);
     // No page links beyond the top tasks until a step is opened: the menu fits a phone's screen. Sign in comes last.
     const links = within(sheet).getAllByRole("link");
@@ -141,13 +141,13 @@ describe("SiteHeader", () => {
       expect(phone().querySelector(`a[href="${x.href}"]`), x.href).not.toBeNull();
     }
     fireEvent.click(within(phone()).getByRole("button", { name: /Back/ }));
-    fireEvent.click(within(phone()).getByRole("button", { name: /I-485 or consulate/ }));
-    expect(within(phone()).getByText("Consulate")).toBeTruthy();
+    fireEvent.click(within(phone()).getByRole("button", { name: /I-485 or consular processing/ }));
+    expect(within(phone()).getByText("Consular processing")).toBeTruthy();
   });
 
   // Every form's processing time sits under the I-140 group's own page of them all, yet belongs to its own step.
   it.each([
-    ["/uscis-processing-times/i-485", "Step 6: I-485 or consulate"],
+    ["/uscis-processing-times/i-485", "Step 6: I-485 or consular processing"],
     ["/uscis-processing-times/i-589", "Beside the road"],
     ["/uscis-processing-times/i-140", "Step 4: I-140"],
   ])("marks the one part of the menu that holds %s", (at, part) => {

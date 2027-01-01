@@ -101,7 +101,7 @@ export const STAGE_VISUALS: Record<CaseStatus, StageVisual> = {
     icon: IdentificationCardIcon,
   },
   consular: {
-    label: "Consulate",
+    label: "Consular processing",
     code: "Consul",
     fill: "bg-stage-consular",
     onFill: "text-white",

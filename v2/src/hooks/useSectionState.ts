@@ -261,7 +261,7 @@ function getI130Summary(values: Partial<CaseFormData>): string | undefined {
 function getGreenCardSummary(values: Partial<CaseFormData>): string | undefined {
   const parts: string[] = [];
   const path = greenCardPathOf(values);
-  if (path) parts.push(path === "consular" ? "Consulate" : "I-485");
+  if (path) parts.push(path === "consular" ? "Consular processing" : "I-485");
 
   const filed = fmtDate(path === "consular" ? values.ds260SubmittedDate : values.i485FilingDate);
   if (filed) parts.push(`Filed ${filed}`);

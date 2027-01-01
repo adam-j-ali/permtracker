@@ -24,7 +24,7 @@ const STEP_WORDS: Record<string, string> = {
   recruitment: "recruitment",
   perm: "PERM",
   asylum: "the asylum application",
-  consular: "the consulate",
+  consular: "consular processing",
   card: "your card",
   k1Nvc: "the National Visa Center",
 };

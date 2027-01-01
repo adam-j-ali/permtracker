@@ -18,7 +18,7 @@ export interface StepUsual {
 
 /** What the usual lengths read: three of the planner's spans, in days, and the day each DOL one was read. */
 export interface UsualFigures {
-  figures: { spans: { pwd?: Span; perm?: Span; i485?: Span } };
+  figures: { spans: { pwd?: Span; perm?: Span; i485?: Span; consular?: Span }; consularPause?: { sinceLabel: string } | null };
   asOf: { pwd?: string | null; perm?: string | null };
 }
 type Span = { low: number; high: number } | null | undefined;
@@ -63,6 +63,22 @@ export function lineFactsMissing(f: GreenCardFields): HomeFact[] {
   return chargeabilityOf(f) ? category : [...category, "countryOfBirth"];
 }
 
+const USCIS_EMPLOYMENT_TIMES = "USCIS's typical employment-based times, the last four quarters";
+
+/**
+ * Where a person hasn't said how they'll finish: both ways to the green card, each with what its time rests on. Inside
+ * the US that's USCIS's I-485; from abroad, the National Visa Center and then an embassy's interview.
+ */
+export function bothWays(i485: string, figures: UsualFigures["figures"] | null | undefined): string {
+  const span = figures?.spans.consular;
+  const abroad = figures?.consularPause
+    ? `immigrant visa interviews have been paused at most US embassies since ${figures.consularPause.sinceLabel}, so there's no date until they resume`
+    : span
+      ? `${monthsText(daysInMonths(span.low), daysInMonths(span.high))} for the National Visa Center's document review and an embassy interview, from the State Department's records`
+      : null;
+  return abroad ? `In the US, with an I-485: ${i485}. Abroad, with consular processing: ${abroad}.` : i485;
+}
+
 /**
  * How long a step still ahead usually takes, for one no date can be given for yet: DOL's newest decisions, USCIS's
  * posted time for the case's own kind (both the green card's kinds a PERM can end in while it has none), and the days
@@ -91,7 +107,7 @@ export function stepUsual(id: CaseRoadStepId, f: UsualCase, { plan, stepFigures,
     const span = isFamilyBased(f) ? null : plan?.figures.spans.i485;
     if (!span) return null;
     const [low, high] = [daysInMonths(span.low), daysInMonths(span.high)];
-    return { figure: monthsText(low, high), source: "USCIS's typical employment-based times, the last four quarters" };
+    return { figure: monthsText(low, high), source: greenCardPathOf(f) ? USCIS_EMPLOYMENT_TIMES : bothWays(USCIS_EMPLOYMENT_TIMES, plan?.figures) };
   }
   if (id === "card" && greenCardPathOf(f) !== "consular") {
     const mail = stepFigures?.cardMail;

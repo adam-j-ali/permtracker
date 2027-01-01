@@ -66,7 +66,7 @@ export function BulletinNote({
   const options = [
     {
       method: "pace" as const,
-      title: "At the cutoff's pace",
+      title: "At the visa bulletin's pace",
       reach: b.reachByPace,
       how: perMonth !== null ? `The cutoff has moved about ${perMonth} days a month` : "How fast the cutoff has moved",
       none: "The cutoff hasn't moved enough to measure a pace.",

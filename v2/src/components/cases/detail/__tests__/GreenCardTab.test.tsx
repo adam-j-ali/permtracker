@@ -155,7 +155,7 @@ describe("GreenCardTab", () => {
 
   it("shows the consulate's steps on the consular path, and no I-485", () => {
     render(<GreenCardTab caseData={caseData({ greenCardPath: "consular", ds260SubmittedDate: "2025-02-01" })} />);
-    expect(whole("Immigrant visa at a consulate abroad").closest("h2")).not.toBeNull();
+    expect(whole("Consular processing, abroad").closest("h2")).not.toBeNull();
     expect(whole("DS-260 submitted")).toBeInTheDocument();
     expect(screen.queryAllByText((_, el) => el?.textContent === "I-485 filed")).toEqual([]);
   });

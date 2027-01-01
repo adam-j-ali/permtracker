@@ -50,7 +50,7 @@ import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
 import type { HomeCaseInput } from "./build";
-import { dolUsual, I140_KIND, LEGACY_I140_KIND, monthsText, stepUsual } from "./stepUsual";
+import { bothWays, dolUsual, I140_KIND, LEGACY_I140_KIND, monthsText, stepUsual } from "./stepUsual";
 import { compareBrief, compareLine, monthsInDays, monthWindow, windowFromToday, type HomeFact, type HomeNextStep, type HomeNumber, type HomePlace, type UsualTime } from "./home";
 import type { StepWindow } from "./window";
 
@@ -62,7 +62,7 @@ import type { StepWindow } from "./window";
  * - the PERM decision and the wage determination: the case page's own estimate (`caseStepEstimate` on the corpus), so the
  *   home and the case page name one day;
  * - every other step: the green card planner (`buildPlan`, /tools/green-card-timeline) from the case's own dates, its
- *   filed PERM or wage request dated by that same estimate, the bulletin by its cutoff's measured pace;
+ *   filed PERM or wage request dated by that same estimate, the bulletin by how fast its dates have moved;
  * - a pending I-485: its best window (`bestWindow`: the field office's reports, then everyone's, then USCIS's posted
  *   time), the case page's road line;
  * - the consulate: the post's scheduling pace (`estimateScheduling`, the case page's interview card);
@@ -464,7 +464,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       const ends = pending?.to ?? d.window?.high;
       if (ends && ends < today) return { key: s.id, label: s.name, window: null, usual: stepUsual(s.id, fieldsOf(main), input), note: s.id === "visa" ? d.note : null };
       if (pending) return { key: s.id, label: s.name, window: windowFromToday(pending.from, pending.to, today), note: pending.note };
-      const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
+      const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : s.id === "i485" && d.window && d.note && !greenCardPathOf(fieldsOf(main)) ? bothWays(d.note, input.plan?.figures) : d.note;
       const window = asWindow(d, today);
       return { key: s.id, label: s.name, window, asks: d.asks, usual: window ? null : stepUsual(s.id, fieldsOf(main), input), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
@@ -617,7 +617,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   const month = monthYear(input.plan?.figures.bulletinMonth ?? null);
   if (current) place.lines.push(`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`);
   else if (reach) {
-    place.lines.push(`At the cutoff's pace in the bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${reachWords(reach, input.today)}.`);
+    place.lines.push(`At the pace the visa bulletin has moved${month ? ` through ${month}` : ""}, the Final Action date should reach your priority date ${reachWords(reach, input.today)}.`);
   } else {
     const cell = input.plan?.figures.pace[`${category}|${bl.country}`];
     place.lines.push(
@@ -662,7 +662,7 @@ function familyLinePlace(place: HomePlace, family: FamilyLinePace | null | undef
   else if (reach.kind !== "ahead") place.lines = [`The cutoff hasn't moved enough in the family bulletins${month ? ` to ${month}` : " so far"} to give a date.`];
   else {
     place.lines = [
-      `At the cutoff's pace in the family bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${reach.when}.`,
+      `At the pace the visa bulletin's family dates have moved${month ? ` through ${month}` : ""}, the Final Action date should reach your priority date ${reach.when}.`,
       reach.tested ?? "That pace hasn't been tested against past family bulletins, so take the month as a rough guide.",
     ];
   }

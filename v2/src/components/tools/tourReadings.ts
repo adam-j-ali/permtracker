@@ -150,7 +150,7 @@ export function tourReadings(i: TourInputs): Partial<Record<DataGroup, TourReadi
   const i485 = headline(heads.i485);
   if (i485) out["I-485"] = i485;
   const consular = headline(heads.consular);
-  if (consular) out.Consulate = consular;
+  if (consular) out["Consular processing"] = consular;
   const h1b = headline(heads.h1b);
   if (h1b) out["Other visas"] = h1b;
 

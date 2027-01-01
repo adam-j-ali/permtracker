@@ -34,9 +34,9 @@ describe("the data rail", () => {
       const n = inGroup.filter((s) => s.tool || !s.href.includes("#") || !pages.has(s.href.split("#")[0]!)).length;
       const step = ROAD_STEP[g];
       // A consulate is step 6's second way: "or Consulate" under "6 I-485", never a second 6 (Dec 2 2026).
-      const name = g === "Consulate" ? `or ${g}` : g;
+      const name = g === "Consular processing" ? `or ${g}` : g;
       const head = within(rail).getByRole("button", { name: `${step ? `Step ${step}: ` : ""}${name}, ${n} pages` });
-      if (g === "Consulate") expect(head.textContent?.replace(/\s+/g, " ").trim(), g).toMatch(/^or Consulate \d+$/);
+      if (g === "Consular processing") expect(head.textContent?.replace(/\s+/g, " ").trim(), g).toMatch(/^or Consular processing \d+$/);
       else if (step) expect(head.textContent, g).toContain(String(step));
       else expect(head.querySelector("svg"), g).not.toBeNull();
     }

@@ -12,7 +12,7 @@ describe("UscisChartNote", () => {
     expect(screen.getByText("Final Action Dates chart")).toBeTruthy();
     expect(screen.getByText("Dates for Filing chart")).toBeTruthy();
     expect(screen.getByRole("link", { name: "USCIS's notice for November 2026" }).getAttribute("href")).toContain("uscis.gov");
-    expect(screen.getByText(/Applying through a consulate abroad\?/)).toBeTruthy();
+    expect(screen.getByText(/Going through consular processing abroad\?/)).toBeTruthy();
   });
 
   it("shows one kind alone when asked", () => {

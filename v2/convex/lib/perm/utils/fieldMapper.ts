@@ -47,7 +47,7 @@ interface AdditionalRecruitmentMethod {
  * Input structure matching Convex mutation args (camelCase)
  */
 export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' | 'i140Category'> {
-  // The basis, a family case's I-130 and its category, and past the petition (greenCard.ts): the I-485 or consulate
+  // The basis, a family case's I-130 and its category, and past the petition (greenCard.ts): the I-485 or consular processing
   // dates, the card, the countries, the employment category.
 
   // PWD dates

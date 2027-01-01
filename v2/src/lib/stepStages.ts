@@ -14,7 +14,7 @@ export const STAGE_GROUPS: readonly { groups: readonly StepGroup[]; title: strin
   { groups: ["h1b", "pwd", "perm"], title: "Before and during PERM" },
   { groups: ["i140"], title: "The I-140" },
   { groups: ["i485"], title: "The I-485" },
-  { groups: ["consular"], title: "At the consulate" },
+  { groups: ["consular"], title: "Consular processing" },
 ];
 
 const stepCount = (n: number) => `${formatInt(n)} ${n === 1 ? "step" : "steps"}`;

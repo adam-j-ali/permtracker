@@ -45,7 +45,7 @@ export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   /** A spouse or child on the main applicant's petition (../derivative.ts), and the main case it's linked to. */
   derivative?: boolean;
   householdOf?: unknown;
-  // Past the I-140 (lib/perm/greenCard.ts): the path, the I-485 or consulate dates, the card.
+  // Past the I-140 (lib/perm/greenCard.ts): the path, the I-485 or consular processing dates, the card.
 
   // RFI/RFE entries (for active status detection); an RFE names its form, none being the I-140's (rfeForms.ts)
   rfiEntries?: Array<{ receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }>;
@@ -291,7 +291,7 @@ export function shownProgress(
 
 /**
  * The stage past the petition (the I-140, or a family case's I-130), or null when the case hasn't reached one:
- * complete once the card arrived, otherwise the I-485 or consulate step its dates reach. A path chosen with no date
+ * complete once the card arrived, otherwise the I-485 or consular processing step its dates reach. A path chosen with no date
  * yet starts that path only once the petition is approved, the way a certification starts the I-140. Reopening a case
  * reads it too (caseListHelpers.ts).
  */
@@ -469,7 +469,7 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
 /**
  * Calculate the appropriate case and progress status based on current data.
  *
- * Checks stages in reverse order (card → I-485 or consulate → I-140 → ETA 9089 → Recruitment → PWD).
+ * Checks stages in reverse order (card → I-485 or consular processing → I-140 → ETA 9089 → Recruitment → PWD).
  * This ensures the status reflects the most advanced stage of the case. A family-based case reads only its I-130 and
  * the steps after it (calculateFamilyStatus).
  *
@@ -477,7 +477,7 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
  * 0. The green card received: complete
  * 1. Active RFI/RFE (overrides stage-based status): the I-140's, then the I-485's, then DOL's RFI
  * 2. I-140 denied (closes the case, whatever was filed beside it)
- * 3. I-485 or consulate stage (card produced > approved > denied, back to working > interview > filed > working)
+ * 3. I-485 or consular processing stage (card produced > approved > denied, back to working > interview > filed > working)
  * 4. I-140 stage (approved > filed)
  * 5. ETA 9089 stage (certified > denied > certified by DOL's live record, its day not printed yet > filed)
  * 6. Recruitment stage (complete + window open > complete, the waiting period > in progress)

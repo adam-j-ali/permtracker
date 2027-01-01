@@ -62,7 +62,7 @@ import { daysBetween, easternDay } from "@/lib/time";
  * Case data shape required for next action/deadline calculations
  */
 export interface NextUpCaseData extends GreenCardFields {
-  // Past the I-140: the path, the I-485 or consulate dates, the card (convex/lib/perm/greenCard.ts)
+  // Past the I-140: the path, the I-485 or consular processing dates, the card (convex/lib/perm/greenCard.ts)
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;
   // PWD

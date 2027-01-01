@@ -237,7 +237,7 @@ describe("/green-card-timelines", () => {
 
     it("says its step figures are employment-based, and shows family-based cases apart only when they have figures", async () => {
       const first = htmlText(await html());
-      expect(first).toContain("These are employment-based cases, except the consulate steps, which count every kind of visa.");
+      expect(first).toContain("These are employment-based cases, except the consular processing steps, which count every kind of visa.");
       expect(first).toMatch(/Family-based cases aren(?:'|&#x27;)t counted in them\./);
       expect(await html()).not.toContain('id="family-h"');
       vi.mocked(getFamilySummary).mockResolvedValueOnce({ ...summary, steps: [step("i485-gc", "I-485 filed to green card", "i485", 300)] });

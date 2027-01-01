@@ -79,7 +79,7 @@ describe("a person's own case as their road", () => {
     const ir = { caseBasis: "family", familyCategory: "IR", countryOfBirth: "MX", i130FilingDate: "2025-01-10", i130ApprovalDate: "2026-06-01" };
     const r = myCaseRoad(ir);
     expect(r.steps.map((s) => s.key)).toEqual(["petition", "line", "undecided", "card"]);
-    expect(now(ir)).toEqual(["I-485 or consulate"]);
+    expect(now(ir)).toEqual(["I-485 or consular processing"]);
     expect(r.steps.at(-1)!.state).toBe("ahead");
     expect(r.ask).toMatchObject({ field: "greenCardPath", question: "Where will you finish your green card?" });
     // Skipped, it stays undecided: no date or number of either path is asked for.

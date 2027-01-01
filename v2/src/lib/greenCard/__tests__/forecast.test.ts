@@ -85,11 +85,13 @@ describe("a window for the step the person is at and every step ahead", () => {
     expect(h.nowLine).toBe("Likely decided January to March 2027.");
     expect(h.next.map((s) => [s.label, s.window])).toEqual([
       ["Visa availability", "December 2028"],
-      ["I-485 or consulate", "June to November 2029"],
+      ["I-485 or consular processing", "June to November 2029"],
       ["Green card", "June to November 2029"],
     ]);
-    expect(h.next[0]!.note).toBe("The cutoff's measured pace");
-    expect(h.next[1]!.note).toBe("USCIS's typical employment-based times, the last four quarters");
+    expect(h.next[0]!.note).toBe("How fast the State Department's visa bulletin has moved for your category and country");
+    // How they'll finish isn't said, so the step gives both ways, each with its source.
+    expect(h.next[1]!.note).toMatch(/^In the US, with an I-485: USCIS's typical employment-based times, the last four quarters\. Abroad, with consular processing: \d/);
+    expect(h.next[1]!.note).toMatch(/National Visa Center's document review and an embassy interview, from the State Department's records\.$/);
   });
 
   it("says a line that's current has no wait", () => {
@@ -117,7 +119,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     // No category yet: both kinds a PERM can end in, and the bulletin's line has no usual time.
     expect(petition).toMatchObject({ figure: expect.stringMatching(/^within [\d.]+ to [\d.]+ months$/), source: expect.stringMatching(/^For 8 in 10 EB-2 and EB-3 I-140s \(USCIS's posted time, \w+ \d+, 20\d\d\)$/) });
     expect(line).toBeNull();
-    expect(green).toMatchObject({ source: "USCIS's typical employment-based times, the last four quarters" });
+    expect(green?.source).toMatch(/^In the US, with an I-485: USCIS's typical employment-based times, the last four quarters\. Abroad, with consular processing: /);
     // A Schedule A nurse needs no PERM, so that petition's long wait never stretches this road's range.
     const nurse = getI140ProcessingTime("EB-3")!.subtypes.find((k) => k.code === "NUR")!.months80;
     expect(petition!.figure).not.toContain(` ${nurse} `);
@@ -310,7 +312,7 @@ describe("the person's place in line", () => {
     expect(place.title).toBe("Visa availability, EB-2 India");
     expect(place.ahead).toEqual({ figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" });
     expect(place.lines).toEqual([
-      "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date in December 2028.",
+      "At the pace the visa bulletin has moved through December 2026, the Final Action date should reach your priority date in December 2028.",
     ]);
     expect(place.source).toBe("Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.");
     expect(lineAsk(I140_CASE)).toEqual({ pd: "2025-09-01", category: "EB2", country: "india" });
@@ -378,13 +380,13 @@ describe("the person's place in line", () => {
     expect(place.href).toBe("/visa-bulletin/categories/f2a-mexico");
     // A year past the cutoff at 10 days a month, from the December bulletin; never widened by the employment backtest.
     expect(place.lines).toEqual([
-      "At the cutoff's pace in the family bulletins to December 2026, the Final Action date should reach your priority date in December 2029.",
+      "At the pace the visa bulletin's family dates have moved through December 2026, the Final Action date should reach your priority date in December 2029.",
       "That pace hasn't been tested against past family bulletins, so take the month as a rough guide.",
     ]);
     // Widened by the family lines' own test once it's there, with the test said beside it.
     const check = { 365: { readers: 2846, reached: 2670, typicalMissMonths: 7.7, withinQuarterShare: 0.266 } };
     expect(familyPlace(F2A_CASE, { ...FAMILY, check })!.lines).toEqual([
-      "At the cutoff's pace in the family bulletins to December 2026, the Final Action date should reach your priority date from April 2029 to August 2030.",
+      "At the pace the visa bulletin's family dates have moved through December 2026, the Final Action date should reach your priority date from April 2029 to August 2030.",
       "Tested on 2,846 past bulletin readings: for a date about a year past the cutoff, this pace was typically 8 months off, and within a quarter of the real wait 1 time in 4.",
     ]);
     // USCIS publishes no family inventory to count the people ahead.

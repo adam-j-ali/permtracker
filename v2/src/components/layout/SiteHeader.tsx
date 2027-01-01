@@ -184,9 +184,9 @@ const rowId = (name: string) => `menu-${name.toLowerCase().replace(/[^a-z0-9]+/g
 
 const ROAD_ROWS: readonly MenuRow[] = [
   { id: rowId("Your case"), name: "Your case", groups: ["Your case"] },
-  ...MENU_ROAD.filter((g) => g !== "Consulate").map((g): MenuRow =>
+  ...MENU_ROAD.filter((g) => g !== "Consular processing").map((g): MenuRow =>
     g === "I-485"
-      ? { id: rowId("I-485 or consulate"), name: "I-485 or consulate", step: ROAD_STEP["I-485"], groups: ["I-485", "Consulate"] }
+      ? { id: rowId("I-485 or consular processing"), name: "I-485 or consular processing", step: ROAD_STEP["I-485"], groups: ["I-485", "Consular processing"] }
       : { id: rowId(g), name: g, step: ROAD_STEP[g], groups: [g] },
   ),
 ];

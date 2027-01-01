@@ -516,7 +516,7 @@ export function myCaseRoad(
   }
   // Neither path picked nor started: the step is either one, named as the one road names it (caseRoadView), so the
   // green card never reads as where the person is.
-  if (!showAdjustment && !showConsular) steps.push({ key: "undecided", title: "I-485 or consulate", numbers: [], dates: [] });
+  if (!showAdjustment && !showConsular) steps.push({ key: "undecided", title: "I-485 or consular processing", numbers: [], dates: [] });
   steps.push({ key: "card", title: "The card", numbers: [], dates: [one("cardReceivedDate", "date", "Card received")] });
 
   // Each step's state by the one road's rule (greenCardStepStatesOf): done only once its decision is recorded or a later
@@ -1065,7 +1065,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
       field: "greenCardPath",
       kind: "path",
       question: w === SELF ? "Where will you finish your green card?" : `Where will ${w.who} finish their green card?`,
-      help: `In the US with an I-485, or abroad at a consulate.${petitionDone ? ` Your ${form} is approved, so this is next.` : ""}`,
+      help: `In the US with an I-485, or abroad through consular processing.${petitionDone ? ` Your ${form} is approved, so this is next.` : ""}`,
       step: null,
     };
   }

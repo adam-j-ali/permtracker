@@ -54,5 +54,5 @@ describe("the words that stay the I-140's", () => {
 
 it("names every stage in the weekly email, never its key", () => {
   const said = (caseStatus: string) => transformCaseUpdate({ caseId: "c" as never, employerName: "", beneficiaryIdentifier: "", caseStatus, updatedAt: 0 }).changeDescription;
-  expect(["i130", "i485", "consular", "complete"].map(said)).toEqual(["I-130 stage", "I-485 stage", "Consulate stage", "Complete"]);
+  expect(["i130", "i485", "consular", "complete"].map(said)).toEqual(["I-130 stage", "I-485 stage", "Consular processing stage", "Complete"]);
 });

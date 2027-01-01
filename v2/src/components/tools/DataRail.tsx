@@ -113,7 +113,7 @@ export const GROUP_ICONS: Record<DataGroup, Icon> = {
   "I-140": roadStepLook("i140").icon,
   "Visa availability": roadStepLook("bulletin").icon,
   "I-485": roadStepLook("i485").icon,
-  Consulate: roadStepLook("consular").icon,
+  "Consular processing": roadStepLook("consular").icon,
   "After the green card": roadStepLook("card").icon,
   "Employers and firms": BuildingsIcon,
   Breakdowns: ChartPieSliceIcon,
@@ -128,9 +128,9 @@ const RAIL_GROUPS: readonly DataGroup[] = ["Your case", ...MENU_ROAD, ...MENU_BE
 
 /**
  * A step's second way: a consulate is step 6 as the I-485 is, so its row reads "or Consulate" under "6 I-485", as the
- * menu's one "I-485 or consulate" tile does, rather than a second row numbered 6 (Dec 2 2026).
+ * menu's one "I-485 or consular processing" tile does, rather than a second row numbered 6 (Dec 2 2026).
  */
-const OR_STEP: ReadonlySet<DataGroup> = new Set<DataGroup>(["Consulate"]);
+const OR_STEP: ReadonlySet<DataGroup> = new Set<DataGroup>(["Consular processing"]);
 const railName = (g: DataGroup) => (OR_STEP.has(g) ? `or ${g}` : g);
 
 /** Each group's rows: the same on every page, so worked out once. */

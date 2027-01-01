@@ -69,7 +69,7 @@ export function casePremiumDates(caseDoc: Doc<"cases">): CasePremiumDates {
 /** An H-1B or H-2 case's kind and its own fields, as the calendar rows carry them; nothing for a green card case. */
 export type CaseWorkVisaFields = WorkVisaStored;
 
-/** The dates past the I-140 (the I-485 or consulate, the card), as the calendar and timeline rows carry them. */
+/** The dates past the I-140 (the I-485 or consular processing, the card), as the calendar and timeline rows carry them. */
 export type CaseGreenCardDates = Pick<Doc<"cases">, GreenCardDateField>;
 
 export function caseGreenCardDates(caseDoc: Doc<"cases">): CaseGreenCardDates {

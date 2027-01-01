@@ -69,7 +69,7 @@ const FAQS = [
     a: "Only inside the US, and only when your priority date is already current. Then the planner files them together, which is called concurrent filing. Otherwise the I-485 waits until the bulletin reaches your date.",
   },
   {
-    q: "What if I'll get the green card at a consulate abroad?",
+    q: "What if I'll get the green card through consular processing?",
     a:
       "Choose \"At a US consulate abroad\". The I-485 step becomes the National Visa Center and the consulate: NVC takes the case once the I-140 is approved, the documents go in once your date is current, and NVC's review time comes from the State Department's own weekly figure. The consulate's interview wait has no public figure, so the planner assumes one to six months, and you set your consulate's." +
       (pauseActive(CONSULAR_PAUSE) ? ` While State has interviews paused (since ${CONSULAR_PAUSE.sinceLabel}), the planner gives no visa date until you set that length yourself.` : "") +

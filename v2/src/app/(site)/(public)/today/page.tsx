@@ -351,7 +351,7 @@ export default async function TodayPage() {
     },
     {
       key: "consular",
-      name: "Consulate",
+      name: "Consular processing",
       who: "The worker and their family, abroad",
       form: "DS-260, through the National Visa Center, then an interview at a US consulate",
       howLong: nvcNewest ? `Reviewing ${shortDate(nvcNewest.reviewedThrough)}` : "Not read yet",

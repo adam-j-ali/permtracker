@@ -172,7 +172,7 @@ function useAskedRoad(roadData: Parameters<typeof myCaseRoad>[0], skip?: Readonl
 
 /** Where the question stands, the question and why it's asked: the card's words, in a page's first drawing too. */
 function AskWords({ ask, filled, total, about = "About you", journey, inputId }: { ask: MyRoadAsk; filled: number; total: number; about?: string; journey: readonly string[]; inputId?: string }) {
-  // A step this page names shortly ("I-485") is the same step the journey names in full ("I-485 or consulate").
+  // A step this page names shortly ("I-485") is the same step the journey names in full ("I-485 or consular processing").
   const at = ask.step ? journey.findIndex((n) => n === ask.step || n.startsWith(`${ask.step} `)) : -1;
   // With no box to label, as in a first drawing, the question is a paragraph.
   const Question = inputId ? "label" : "p";

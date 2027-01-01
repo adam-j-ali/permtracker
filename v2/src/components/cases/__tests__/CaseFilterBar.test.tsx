@@ -100,7 +100,7 @@ describe("CaseFilterBar on the Closed and Completed tabs", () => {
     await user.click(screen.getByRole("button", { name: "Filters" }));
     const panel = within(screen.getByRole("dialog", { name: "Filters" }));
     expect(panel.getByRole("radio", { name: "I-485" })).toBeInTheDocument();
-    expect(panel.getByRole("radio", { name: "Consulate" })).toBeInTheDocument();
+    expect(panel.getByRole("radio", { name: "Consular processing" })).toBeInTheDocument();
   });
 
   it("offers no progress on Completed, which is the cases whose green card arrived", async () => {

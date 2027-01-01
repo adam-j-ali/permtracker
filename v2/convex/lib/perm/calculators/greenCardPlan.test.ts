@@ -430,7 +430,7 @@ describe('buildPlan', () => {
       expect(plan.milestones.i485Filed).not.toBeNull();
       expect(plan.greenCard).toBeNull();
       expect(step(plan, 'consular').end).toBeNull();
-      expect(step(plan, 'consular').basis).toMatch(/Interviews paused at most consulates since about August 25, 2026/);
+      expect(step(plan, 'consular').basis).toMatch(/Immigrant visa interviews have been paused at most US embassies since about August 25, 2026/);
     });
 
     it('a pause never touches the I-485 inside the US', () => {

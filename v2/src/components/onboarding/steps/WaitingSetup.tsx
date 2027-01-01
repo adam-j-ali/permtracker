@@ -480,7 +480,7 @@ function SampleHomePicture() {
             height={202}
             sizes="(min-width: 640px) 30rem, 85vw"
             className="h-auto w-full"
-            alt="Its road: the wage request and recruitment done, PERM where the case is, then the I-140, visa availability, the I-485 or consulate, and the green card."
+            alt="Its road: the wage request and recruitment done, PERM where the case is, then the I-140, visa availability, the I-485 or consular processing, and the green card."
           />
         </div>
       </div>{" "}

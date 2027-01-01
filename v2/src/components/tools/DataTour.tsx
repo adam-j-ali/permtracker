@@ -75,9 +75,9 @@ const BANDS: Record<DataGroup, { id: string; lead: string; href: string; questio
     href: "/i485-by-field-office",
     question: STOP.i485!.question,
   },
-  Consulate: {
+  "Consular processing": {
     id: "data-consular",
-    lead: "The consulate route: the National Visa Center's waiting list, the visas each consulate issues, where each post stands, and the wait for an interview.",
+    lead: "Consular processing: the National Visa Center's waiting list, the visas each embassy issues, where each post stands, and the wait for an interview.",
     href: "/consular-posts",
     question: STOP.consular!.question,
   },

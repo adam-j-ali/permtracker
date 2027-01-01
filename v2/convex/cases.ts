@@ -1044,7 +1044,7 @@ export async function insertCaseByCreateRules(
     i140I907ReceivedDate: args.i140I907ReceivedDate,
     retainedPriorityDate: args.retainedPriorityDate,
     i140ServiceCenter: args.i140ServiceCenter,
-    // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
+    // Past the I-140: the path, the category, the countries, the I-485 or consular processing, the card
     ...pickGreenCardFields(args),
     ...ownKindFieldsForCreate(args),
     ...pickWorkVisaFields(args),
@@ -3575,7 +3575,7 @@ export const importCases = mutation({
         i140I907ReceivedDate: caseData.i140I907ReceivedDate,
         i140ServiceCenter: caseData.i140ServiceCenter,
         retainedPriorityDate: caseData.retainedPriorityDate,
-        // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
+        // Past the I-140: the path, the category, the countries, the I-485 or consular processing, the card
         ...pickGreenCardFields(caseData),
         ...ownKindFieldsForCreate(caseData),
         ...pickWorkVisaFields(caseData),

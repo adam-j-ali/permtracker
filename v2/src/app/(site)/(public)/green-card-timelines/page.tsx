@@ -432,7 +432,7 @@ export default async function GreenCardTimelinesPage() {
                 {/* Whose cases these are stays open, above the bars; how to read a bar is a fold under them. */}
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                   These are employment-based
-                  cases, except the consulate steps, which count every kind of visa.{" "}
+                  cases, except the consular processing steps, which count every kind of visa.{" "}
                   {familySteps.length ? "Family-based cases have their own figures below." : "Family-based cases aren't counted in them."}
                 </p>
                 <div className="mt-5">

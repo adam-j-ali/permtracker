@@ -708,7 +708,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
         ? 'People ahead of you, at the green cards issued in your line a year'
         : figures.paceDaysPerMonth
           ? `Your pace, ${figures.paceDaysPerMonth} days a month`
-          : "The cutoff's measured pace";
+          : "How fast the State Department's visa bulletin has moved for your category and country";
 
   const paused = route === 'cp' ? (figures.consularPause ?? null) : null;
   const lastSpan = route === 'cp' ? (paused ? null : figures.spans.consular) : figures.spans.i485;
@@ -717,9 +717,9 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
   basis[last] = knownSet.has('greenCard')
     ? 'Your date'
     : paused
-      ? `Interviews paused at most consulates since ${paused.sinceLabel}: no date until they resume`
+      ? `Immigrant visa interviews have been paused at most US embassies since ${paused.sinceLabel}: no date until they resume`
       : route === 'cp'
-        ? "NVC's document review this week, then the consulate's interview wait, an assumption"
+        ? "The National Visa Center's document review this week, then the wait for an embassy interview"
         : "USCIS's typical employment-based times, the last four quarters";
   holdUnderKnown(at, known, route);
 

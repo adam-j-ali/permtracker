@@ -220,7 +220,7 @@ export function picturesFromTimeline(t: TimelineFields, today: string): Timeline
     if (t.interviewOn || t.greenCardOn) {
       cards.push({
         form: "Immigrant visa",
-        name: "At the consulate",
+        name: "Consular processing",
         office: null,
         start: null,
         decidedOn: t.greenCardOn ?? null,

@@ -63,7 +63,7 @@ export function UscisChartNote({
         ))}
       </dl>{" "}
       <p className="mt-3 text-sm text-muted-foreground">
-        Applying through a consulate abroad? The visa is issued only once the priority date is before the Final Action
+        Going through consular processing abroad? The visa is issued only once the priority date is before the Final Action
         date.{" "}
       </p>{" "}
       <p className="mt-1 text-sm text-muted-foreground">

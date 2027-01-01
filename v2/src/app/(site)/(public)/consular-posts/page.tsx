@@ -255,11 +255,11 @@ export default async function ConsularPostsPage() {
       <NivByPost pages={new Map([...posts, ...workPosts].map((p) => [p.key, p.slug]))} className="mt-10" />{" "}
       {reports ? <ReportedPosts foldOnPhone busiest={reports.busiest} postMonths={reports.postMonths} today={reports.all.today} posts={posts} className="mt-10" /> : null}{" "}
       {consularSteps.some((st) => st.median !== null) ? (
-        <PhonePart title="How long the consulate steps took, as people report it" line={`${consularSteps.filter((s) => s.median !== null).length} steps timed from people's cases.`} row className="sm:mt-0">
+        <PhonePart title="How long consular processing took, step by step, as people report it" line={`${consularSteps.filter((s) => s.median !== null).length} steps timed from people's cases.`} row className="sm:mt-0">
           <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section className="mt-10" aria-labelledby="reported-steps-h">
               <h2 id="reported-steps-h" className={SECTION_TITLE}>
-                How long the consulate steps took, as people report it
+                How long consular processing took, step by step, as people report it
               </h2>{" "}
               <StepFrame today={summary!.today} held={await stepHeld(consularSteps.map((s) => s.id))}>
                 <FramedSteps steps={stepNames(consularSteps)} from={{ basis: "employment" }} allHref="/green-card-timelines" placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}>

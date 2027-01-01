@@ -57,7 +57,7 @@ describe("caseRoadView: which steps", () => {
 
   it("names the last step before the card for both ways until the path is chosen", () => {
     const r = caseRoadView({ caseStatus: "i140" });
-    expect(r.find((s) => s.id === "i485")?.name).toBe("I-485 or consulate");
+    expect(r.find((s) => s.id === "i485")?.name).toBe("I-485 or consular processing");
   });
 
   it("names the last step by the path its dates belong to, and starts an I-485 on its receipt day when that's all the case has", () => {

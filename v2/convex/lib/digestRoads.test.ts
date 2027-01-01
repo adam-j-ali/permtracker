@@ -70,7 +70,7 @@ describe("digestRoadsOf: one road per green card the account keeps", () => {
       {
         title: "Your green card",
         step: "Now: Visa availability",
-        track: { states: ["done", "now", "ahead", "ahead"], next: "I-485 or consulate" },
+        track: { states: ["done", "now", "ahead", "ahead"], next: "I-485 or consular processing" },
         moves: ["I-140 approved on Tuesday, December 8."],
         href: "/cases/mine",
       },

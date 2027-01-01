@@ -306,22 +306,22 @@ export const SECTIONS: DataNavSection[] = [
   t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
   s("uscis-silent-updates", "I-485", "USCIS silent updates", "/uscis-silent-updates"),
   s("uscis-account-reader", "I-485", "USCIS API case tracker", "/uscis-account-reader"),
-  s("nvc-times", "Consulate", "NVC processing times", "/nvc-processing-times"),
-  s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
-  s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),
-  s("consular-posts", "Consulate", "Consulates", "/consular-posts"),
+  s("nvc-times", "Consular processing", "NVC processing times", "/nvc-processing-times"),
+  s("nvc-waiting-list", "Consular processing", "NVC waiting list", "/nvc-waiting-list"),
+  s("visa-issuances", "Consular processing", "Visas issued", "/visa-issuances"),
+  s("consular-posts", "Consular processing", "Consulates", "/consular-posts"),
   // At the consulate since Dec 9 2026, where a refusal's ground (public charge, 221(g)) is met, and the step its links
   // already read it as (stageLinks.ts): Other visas reached ten pages again with the O-1 processing time.
-  s("visa-refusals", "Consulate", "Why visas are refused", "/visa-refusals"),
-  s("ceac-status", "Consulate", "CEAC visa status", "/ceac-visa-status"),
-  s("admin-processing", "Consulate", "221(g) administrative processing", "/221g-administrative-processing"),
+  s("visa-refusals", "Consular processing", "Why visas are refused", "/visa-refusals"),
+  s("ceac-status", "Consular processing", "CEAC visa status", "/ceac-visa-status"),
+  s("admin-processing", "Consular processing", "221(g) administrative processing", "/221g-administrative-processing"),
   // The interview at a consulate, the step its links already read it as and the consulate step's tool (Dec 14 2026,
   // when TPS and DACA joined Other visas).
-  s("visa-wait-times", "Consulate", "Visa interview waits", "/visa-wait-times"),
+  s("visa-wait-times", "Consular processing", "Visa interview waits", "/visa-wait-times"),
   // A calculator in two parts: the reader picks a consulate here, and its page works out a date from their own month.
   // Beside why visas are refused: the 3 and 10-year bars are met at the interview, after a person has left.
-  t("unlawful-presence", "Consulate", "Unlawful presence calculator", "/tools/unlawful-presence", "Whether the 3 or 10-year bar applies, and when it ends."),
-  t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview","When NVC should reach the month your documents were accepted, at your consulate."),
+  t("unlawful-presence", "Consular processing", "Unlawful presence calculator", "/tools/unlawful-presence", "Whether the 3 or 10-year bar applies, and when it ends."),
+  t("consulate-interview", "Consular processing", "When will my interview be scheduled?", "/consular-posts#interview","When NVC should reach the month your documents were accepted, at your consulate."),
 
   // The steps past the green card: removing the conditions on a two-year card, then citizenship.
   t("i751-window", "After the green card", "I-751 filing window", "/tools/i751-filing-window", "The 90 days to file to remove conditions."),
@@ -468,7 +468,7 @@ export const ROAD_STEP: Readonly<Partial<Record<DataGroup, number>>> = {
   "I-140": 4,
   "Visa availability": 5,
   "I-485": 6,
-  Consulate: 6,
+  "Consular processing": 6,
   "After the green card": 7,
 };
 
@@ -477,7 +477,7 @@ export const MENU_ROAD: readonly DataGroup[] = [...ROAD_MENU_GROUPS, "After the 
 export const MENU_BESIDE: readonly DataGroup[] = GROUPS.filter((g) => g !== "Your case" && !MENU_ROAD.includes(g));
 
 /** The steps past PERM: their pages sit under the After PERM page in the trail, and the hub lists them. */
-export const AFTER_PERM_GROUPS: ReadonlySet<DataGroup> = new Set<DataGroup>(["I-140", "Visa availability", "I-485", "Consulate", "After the green card"]);
+export const AFTER_PERM_GROUPS: ReadonlySet<DataGroup> = new Set<DataGroup>(["I-140", "Visa availability", "I-485", "Consular processing", "After the green card"]);
 
 /** The USCIS pages a reader past PERM starts from, filed under "Your case" for the lookup: the hub leads with them. */
 export const AFTER_PERM_LOOKUPS: readonly string[] = ["/uscis-case-status", "/uscis-receipt-blocks", "/green-card-timelines"];

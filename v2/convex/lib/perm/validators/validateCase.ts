@@ -69,7 +69,7 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
  * - RFI (V-RFI-01 to V-RFI-05)
  * - RFE (V-RFE-01 to V-RFE-05): each form's request against its own form's filing (the I-140, the I-485, the I-765, the
  *   I-131, the I-129, the I-130)
- * - Past the I-140: the I-485 or consulate, the card, the countries (V-GC-01 to V-GC-08)
+ * - Past the I-140: the I-485 or consular processing, the card, the countries (V-GC-01 to V-GC-08)
  * - A family-based case's I-130, and the line between the two kinds of case (V-FAM-01 to V-FAM-05)
  * - The day premium processing started on an O-1, H-1B, H-2B or OPT case (V-PRM-02)
  *
