@@ -82,7 +82,8 @@ export function FormTimelines({ form, name, view }: { form: FormTimelineId; name
                     marks={[{ id: "afterFiledOn", day: 0 }, ...r.steps].map((s) => ({
                       ...s,
                       look: look(s.id),
-                      tip: `${short(s.id)}\n${s.id === "afterFiledOn" ? "The first step" : `Day ${formatInt(s.day)} from the filing`}`,
+                      name: short(s.id),
+                      when: s.id === "afterFiledOn" ? "The first step" : `Day ${formatInt(s.day)} from the filing`,
                     }))}
                   />{" "}
                   <span className="block text-sm">

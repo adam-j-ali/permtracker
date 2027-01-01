@@ -31,7 +31,7 @@ import { BOARD_STOPS, rowMarks, rowMonth, rowStart, stopName } from "@convex/lib
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
 import { shortMonthName, shortDayName } from "@/lib/dolFormat";
-import { countWords } from "@convex/lib/format";
+import { andWords, countWords, lowerFirst } from "@convex/lib/format";
 
 /**
  * The visual half of the green card timelines page, server-rendered, no
@@ -103,15 +103,44 @@ export const markLook = (id: string) => cn(DOT[id], shape(id));
 /** How many days a list's tracks run to: past its longest case, in whole quarters of a year, never under one year. */
 export const trackSpan = (days: readonly number[]) => Math.ceil(Math.max(365, ...days) / 90) * 90;
 
+interface TrackMark {
+  id: string;
+  day: number;
+  look: string;
+  name: string;
+  /** "Day 15 from the first step". */
+  when: string;
+}
+
+/** The share of a track within which two marks touch on a phone: a finger can't tell them apart. */
+const TOUCHING = 0.06;
+
+/** Each mark's pop-up by its step: its own words, or for marks that touch, one pop-up naming them all. */
+function markTips(marks: readonly TrackMark[], span: number): Map<string, string> {
+  const groups: TrackMark[][] = [];
+  for (const m of [...marks].sort((a, b) => a.day - b.day)) {
+    const last = groups.at(-1);
+    if (last && m.day - last.at(-1)!.day < TOUCHING * span) last.push(m);
+    else groups.push([m]);
+  }
+  return new Map(
+    groups.flatMap((g) => {
+      const tip = g.length === 1 ? `${g[0]!.name}\n${g[0]!.when}` : [andWords(g.map((m) => m.name)), ...g.map((m) => `${m.name}: ${lowerFirst(m.when)}`)].join("\n");
+      return g.map((m) => [m.id, tip] as const);
+    }),
+  );
+}
+
 /** One case as marks on a line, each placed by its days from the first step. A picture of the words beside it, so hidden from a screen reader. */
-export function StepTrack({ marks, span }: { marks: readonly { id: string; day: number; look: string; tip: string }[]; span: number }) {
+export function StepTrack({ marks, span }: { marks: readonly TrackMark[]; span: number }) {
+  const tips = markTips(marks, span);
   return (
     <div className="relative mx-1.5 h-5" aria-hidden="true">
       <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-chart-sage" />
       {marks.map((m) => (
         <span
           key={m.id}
-          data-tip={m.tip}
+          data-tip={tips.get(m.id)}
           className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-input border", m.look)}
           style={{ left: `${Math.max(0, Math.min(100, (m.day / span) * 100))}%` }}
         />
@@ -368,7 +397,8 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                     marks={shown.map((s) => ({
                       ...s,
                       look: markLook(s.id),
-                      tip: `${stopName(s.id, r.route)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}`,
+                      name: stopName(s.id, r.route),
+                      when: s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`,
                     }))}
                   />
                 ) : null}{" "}

@@ -72,7 +72,7 @@ export function WaitLine({
           </div>
         ) : null}{" "}
         <div className="relative h-9 border-2 border-foreground bg-card text-input sm:h-10">
-          <span aria-hidden="true" className="absolute inset-0 bg-hatch opacity-50" data-tip={`After ${waitWords((most / 100) * end * 30.44)}\nStill waiting: fewer people`} />
+          <span aria-hidden="true" className="absolute inset-y-0 right-0 bg-hatch opacity-50" style={{ left: `${most}%` }} data-tip={`After ${waitWords((most / 100) * end * 30.44)}\nStill waiting: fewer people`} />
           <span aria-hidden="true" className="absolute inset-y-0 left-0 border-r-2 border-foreground bg-chart-yellow" style={{ width: `${most}%` }} data-tip={posted ? `Within ${monthsPhrase(posted.months)}\nUSCIS decides 8 in 10` : undefined} />
           {people && half < most ? (
             <span aria-hidden="true" className="absolute inset-y-0 left-0 border-r-2 border-foreground bg-chart-green" style={{ width: `${half}%` }} data-tip={halfFrom === "uscis" ? `Within ${halfSaid}\nUSCIS decided half` : `Within ${waitWords(people.median)}\nHalf of ${formatInt(people.n)} people were done`} />

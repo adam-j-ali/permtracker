@@ -70,6 +70,22 @@ def median_of(row: dict) -> str | None:
     return f"{float(v):g}" if v is not None and float(v) > 0 else None
 
 
+QUARTER_OF = {"Oct": 1, "Jan": 2, "Apr": 3, "Jul": 4}
+
+
+def median_shown(text: str) -> tuple[str, str] | None:
+    """(quarter, months) the page gives for its typical time: "USCIS decided half its I-90s within 6 months in FY2026 Q4",
+    or under its quarters, "half were decided within 3.5 months in Jul to Sep 2026"."""
+    m = re.search(r"half [^.]{1,120}? within ([\d.]+) months? in FY\d\d(\d\d Q\d)", text)
+    if m:
+        return f"FY{m.group(2)}", m.group(1)
+    m = re.search(r"half [^.]{1,120}? within ([\d.]+) months? in (Oct|Jan|Apr|Jul) to \w{3} (\d{4})", text, re.I)
+    if not m:
+        return None
+    quarter = QUARTER_OF[m.group(2)]
+    return f"FY{(int(m.group(3)) + (quarter == 1)) % 100:02d} Q{quarter}", m.group(1)
+
+
 def quarter_problems(text: str, history: list[dict], fy: int, quarter: int) -> tuple[int, list[str]]:
     """(figures compared, mismatches) for a form's newest quarter. `history` is every stored line of the form."""
     rows = [r for r in history if (int(r["fy"]), int(r["quarter"])) == (fy, quarter)]
@@ -93,19 +109,19 @@ def quarter_problems(text: str, history: list[dict], fy: int, quarter: int) -> t
         if not re.search(rf"(?<![\d,]){approved:,} (?:approved|granted), {denied:,} denied", text):
             m = re.search(r"([\d,]+ (?:approved|granted), [\d,]+ denied)", text)
             bad.append(f"Approved and denied: the page says {m.group(1) if m else None}, the rows {approved:,} and {denied:,}")
-    m = re.search(r"Median, (FY\d\d Q\d) ([\d.]+) months?", text)
-    # The card names its quarter: the newest one USCIS printed a median for, which can be older than the counts.
+    got = median_shown(text)
+    # The page names its quarter: the newest one USCIS printed a median for, which can be older than the counts.
     newest = max(((int(r["fy"]), int(r["quarter"])) for r in history if median_of(r)), default=None)
-    if newest or m:
+    if newest or got:
         compared += 1
         want = f"FY{newest[0] % 100:02d} Q{newest[1]}" if newest else None
         medians = {median_of(r) for r in history if newest == (int(r["fy"]), int(r["quarter"])) and median_of(r)}
-        if not m or m.group(1) != want:
+        if not got or got[0] != want:
             # A form of several lines leads with one line, whose newest median can be older than another line's.
             if len(rows) == 1:
-                bad.append(f"Median: the page shows {m.group(1) if m else 'none'}, the newest stored is {want}")
-        elif f"{float(m.group(2)):g}" not in medians:
-            bad.append(f"Median: the page says {m.group(2)} months, the form's lines hold {', '.join(sorted(medians))}")
+                bad.append(f"Median: the page shows {got[0] if got else 'none'}, the newest stored is {want}")
+        elif f"{float(got[1]):g}" not in medians:
+            bad.append(f"Median: the page says {got[1]} months, the form's lines hold {', '.join(sorted(medians))}")
     return compared, bad
 
 
