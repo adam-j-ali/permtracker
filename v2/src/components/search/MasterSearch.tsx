@@ -52,9 +52,9 @@ import { presetQuery, scopeMissing, withScope, type SearchPreset } from "@/lib/s
 import { MERGED_PAGE_MAX } from "@/lib/search/engine";
 import { finestOfSearch, sortsFor, tablesFor } from "@/lib/search/plan";
 import { picksCases, PICK_FIRST } from "@/lib/search/courtCases";
-import { EMPTY_COURT, type NameDim } from "@/lib/search/courts";
+import { COURTS_PROGRAM, EMPTY_COURT, type NameDim } from "@/lib/search/courts";
 import { pageRecords, recordSet } from "@/lib/search/records";
-import { dolAsked, keepSortFitting, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
+import { dolAsked, keepSortFitting, PAGE_MAX, PROGRAMS, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
 import { DEFAULT_WINDOW_DAYS, type Period } from "@/lib/search/periods";
 import { MONTH_PRESETS, PRESETS } from "@/lib/search/compare";
 import { grainFor, grainsFor } from "@/lib/search/recordTime";
@@ -113,9 +113,12 @@ export function withTyped(q: SearchQuery, line: string): SearchQuery {
  * overview and the examples an empty search shows would be drawn, then taken away under the reader. This marks the
  * search's own box, before the first paint, when the address narrows it (the keys that only sort or page it, and a
  * link's tracking, don't). It says "words" when the address holds words that may name an employer or a law firm, whose
- * box then has its room from the first paint; a case number opens its own page, and a list of programs may hold none.
+ * box then has its room from the first paint; a case number opens its own page, and the courts alone or a list of records
+ * (picked in `programs` too) show no such box.
  */
-const ARRIVED_SEARCHING = String.raw`if(/[?&](?!(?:sort|order|page|per|view|grain|lens|compare|focus|fbclid|gclid|msclkid|utm_\w+)=)[^=&]+=[^&]/.test(location.search))document.currentScript.parentNode.setAttribute("data-arrived",/[?&](?:q|text)=(?![^&]*\d{5})[^&]{2}/.test(location.search)&&!/[?&]programs=/.test(location.search)?"words":"")`;
+const PICKED = `(?:${[...PROGRAMS, COURTS_PROGRAM].join("|")})`;
+const SHOWS_NAMES = String.raw`(?!${COURTS_PROGRAM}(?:&|$))${PICKED}(?:(?:,|%2C)${PICKED})*(?:&|$)`;
+const ARRIVED_SEARCHING = String.raw`if(/[?&](?!(?:sort|order|page|per|view|grain|lens|compare|focus|fbclid|gclid|msclkid|utm_\w+)=)[^=&]+=[^&]/.test(location.search))document.currentScript.parentNode.setAttribute("data-arrived",/[?&](?:q|text)=(?![^&]*\d{5})[^&]{2}/.test(location.search)&&!/[?&]programs=(?!${SHOWS_NAMES})/.test(location.search)?"words":"")`;
 
 /** Left out of an arrival whose address already searches, as it will be once that address is read. */
 const UNTIL_READ = "[[data-arrived]_&]:hidden";
