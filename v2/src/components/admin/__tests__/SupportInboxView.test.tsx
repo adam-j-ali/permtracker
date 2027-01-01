@@ -88,7 +88,7 @@ describe("the mail screen", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Second Reader/ }));
     fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
     expect(props.onAct).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Keep it" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep" }));
     fireEvent.click(screen.getByRole("button", { name: "Put back" }));
     await waitFor(() => expect(props.onAct).toHaveBeenCalledWith(["t2"], "restore"));
     fireEvent.click(screen.getByRole("checkbox", { name: "Pick all 2" }));

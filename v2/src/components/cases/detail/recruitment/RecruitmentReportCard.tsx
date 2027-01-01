@@ -110,7 +110,7 @@ export function RecruitmentReportCard({
           </Button>
           <p className="mt-2 text-sm text-muted-foreground">
             One PDF of the wage determination, the Notice of Filing, each step&apos;s proof, the applicant log and this report,
-            with an index. The PDF is made on this device, and the files never leave here. Keep it 5 years from filing (20 CFR 656.10(f)).
+            with an index. The PDF is made here, and the files stay on this device. Keep the PDF for 5 years from filing (20 CFR 656.10(f)).
           </p>
         </div>
       </div>
