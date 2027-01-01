@@ -1,4 +1,5 @@
 import { IntentLink } from "@/components/ui/intent-link";
+import { ListPages } from "@/components/ui/list-pages";
 
 import type { WarnNotice as Notice } from "@/lib/db/warn";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
@@ -20,6 +21,10 @@ import { formatInt } from "@/lib/format";
 
 // New Jersey and Pennsylvania print a notice's month, not its day: "October 2026".
 const long = (iso: string) => warnDate(iso, "long");
+
+const LIST_ID = "layoff-notices";
+const PER_PAGE = 10;
+const PHONE_PER_PAGE = 5;
 
 export function WarnNoticeBand({
   slug,
@@ -51,6 +56,7 @@ export function WarnNoticeBand({
         Layoff notices filed by {pageName}
       </Heading>{" "}
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+        {rows.length > 1 ? `${formatInt(rows.length)} since ${long(rows[rows.length - 1]!.noticeDate)}, newest first. ` : ""}
         Notices of a mass layoff or closing filed with the state under the WARN Act, as the state printed them,
         matched to this sponsor by name.{" "}
         <IntentLink href="/guides/employer-layoffs-and-your-perm" className="link">
@@ -69,9 +75,12 @@ export function WarnNoticeBand({
           </IntentLink>
         </p>
       ) : null}{" "}
-      <ul className="mt-4 divide-y divide-border/40 border-t border-border/40">
+      <ul id={LIST_ID} className="mt-4 divide-y divide-border/40 border-t border-border/40">
         <WarnNoticeItems rows={rows} counts={counts} linked={!neutralPageEntry("employer", slug)} />
-      </ul>
+      </ul>{" "}
+      {rows.length > PHONE_PER_PAGE ? (
+        <ListPages listId={LIST_ID} total={rows.length} perPage={PER_PAGE} phonePerPage={PHONE_PER_PAGE} paramKey="notices" noun="notices" />
+      ) : null}
     </section>
   );
 }

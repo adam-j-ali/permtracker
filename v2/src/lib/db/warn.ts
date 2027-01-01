@@ -76,13 +76,16 @@ function hydrate(r: DbRow): WarnNotice {
   };
 }
 
+/** More than any sponsor has filed (the most is 145), so a page's count is the record's own. */
+const NOTICES_MAX = 500;
+
 /**
  * Notices matched to one sponsor, newest first. Indexed on (employer_slug,
  * notice_date). A failed read throws rather than answering "no notices", for
  * the same reason as `debarmentsForSlug`: the employer pages keep a render for
  * up to 30 days.
  */
-export const warnForSlug = cache(async (slug: string, limit = 10): Promise<WarnNotice[]> => {
+export const warnForSlug = cache(async (slug: string, limit = NOTICES_MAX): Promise<WarnNotice[]> => {
   const r = await rows<DbRow>(`SELECT ${COLS} FROM warn_notices WHERE employer_slug = ? ORDER BY notice_date DESC LIMIT ?`, [slug, limit]);
   return r.map(hydrate);
 });
