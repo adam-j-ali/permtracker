@@ -2905,5 +2905,10 @@
     "credit": "Photo: Аимаина хикари / Wikimedia Commons, CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Podil_view_from_Dnieper.JPG",
     "alt": "Kyiv's Podil district seen across the Dnipro river, its buildings reflected in calm water"
+  },
+  "changelog/faster-searches-on-a-wider-page": {
+    "drawing": "find",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A drawer of folders with a map pin on the green one"
   }
 }

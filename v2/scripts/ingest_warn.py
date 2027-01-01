@@ -60,7 +60,7 @@ from lib_db import (  # noqa: E402
 )
 from lib_gov_data import robots_allowed  # noqa: E402
 from lib_warn import (  # noqa: E402
-    FORM_WORD, DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable, printed_names,
+    FORM_WORD, DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable, printed_names, without_site,
 )
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -470,7 +470,22 @@ def sponsor_matcher(entities) -> Callable[[str], str | None]:
         return best if best and totals[best] >= max(BUSIER_BY * own, BUSY_FLOOR) else hit
 
     match.exact = held.get  # the key itself: no spacing alias and no busier neighbour
+    match.filings = lambda slug: totals.get(slug, 0)
     return match
+
+
+def site_match(match, company: str) -> str | None:
+    """The sponsor of a notice that adds its site to the name. A bare one-word name needs a sponsor big enough to be the
+    brand, as in `fallback`: "Kaiser (393 E. Walnut St.)" is no "Kaiser PLLC"."""
+    found = without_site(company)
+    if not found:
+        return None
+    name, formed = found
+    key = entity_key(name)
+    if formed:
+        return match.exact(key)
+    hit = match(key)
+    return hit if hit and (" " in key or match.filings(hit) >= SMALL_EXACT) else None
 
 
 def page_matcher(pairs) -> Callable[[str], str | None]:
@@ -518,7 +533,8 @@ def match_employers(db: Database, rows: list[dict]) -> int:
     for r in rows:
         # The other names the notice prints are asked last, so they only ever add a link.
         slug = (match(entity_key(r["company"])) or fallback(other, r["company"])
-                or next((hit for n in printed_names(r["company"]) if (hit := match.exact(entity_key(n)))), None))
+                or next((hit for n in printed_names(r["company"]) if (hit := match.exact(entity_key(n)))), None)
+                or site_match(match, r["company"]))
         r["employer_slug"] = slug
         n += 1 if slug else 0
     return n

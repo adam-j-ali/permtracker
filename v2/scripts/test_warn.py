@@ -293,8 +293,15 @@ def main() -> int:
     check(legal_name("SK hynix NAND Product Solutions Corp. dba Solidigm") == "SK hynix NAND Product Solutions Corp.", "the legal name", f)
     exact = sponsor_matcher([("zed", "zed", 1), ("zed labs", "zed-labs", 900)]).exact
     check(exact("zed") == "zed" and exact("zed la") is None, "another printed name takes its exact key, never a busier neighbour", f)
-    # The page map's read: only a missing table means "PERM sponsors only".
     import ingest_warn as iw
+    # A notice that adds its site to the name finds the company's sponsor, and a franchise or a small namesake doesn't.
+    at_site = sponsor_matcher([("google", "google-llc", 1617), ("intel", "intel-corporation", 900), ("kaiser", "kaiser-pllc", 1),
+                               ("holiday inn", "holiday-inn", 40), ("outback", "outback", 50), ("scripps health", "scripps-health", 1)])
+    for named, slug in (("Google (MP2)", "google-llc"), ("Google US-SVL-CRSM1265", "google-llc"), ("Google - 242", "google-llc"),
+                        ("Intel Corporation - SC-1 3065 Bowers", "intel-corporation"), ("Scripps Health - Corporate 1", "scripps-health"),
+                        ("Kaiser (393 E. Walnut St.)", None), ("Holiday Inn - Rosemont", None), ("Outback #4420", None), ("Google", None), ("Intel Corporation - WARN CANCELLED", None)):
+        check(iw.site_match(at_site, named) == slug, f"the site in {named!r} is taken off only where it's the company's own", f)
+    # The page map's read: only a missing table means "PERM sponsors only".
     real_q = iw.query_rows
     def q_map_fails(msg):
         def q(db, sql, *a):
