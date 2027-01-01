@@ -226,7 +226,7 @@ export default async function PolicyChangesPage() {
             <ListPages listId="register-list" total={rest.length} perPage={PER_PAGE} phonePerPage={PER_PAGE} paramKey="register" noun="documents" />
           </section>{" "}
 
-          <PolicyFollowForm className="mt-8 max-w-3xl" />{" "}
+          <PolicyFollowForm className="mt-8" />{" "}
 
           <RulePipeline rules={pipeline.rules} today={today} comments={comments} explainers={ruleExplainers()} />{" "}
 

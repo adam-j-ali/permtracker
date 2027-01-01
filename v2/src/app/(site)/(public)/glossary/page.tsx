@@ -193,7 +193,7 @@ export default function GlossaryPage() {
                       aria-hidden="true"
                     />
                   </summary>{" "}
-                  <div className="max-w-3xl pb-4 sm:ml-[calc(14rem+2rem)]">
+                  <div className="pb-4 sm:ml-[calc(14rem+2rem)]">
                     {rest.length > 0 ? (
                       <p className="text-base leading-relaxed text-soft">
                         {keepWhole(rest.join(" "))}

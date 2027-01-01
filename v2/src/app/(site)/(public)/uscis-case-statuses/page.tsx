@@ -180,7 +180,7 @@ export default async function UscisCaseStatusesPage() {
               <b className="text-foreground">What to do:</b> {keepWhole(g.next)}
             </p>{" "}
             {asking.length > 0 ? (
-              <div className="mt-4 max-w-2xl">
+              <div className="mt-4">
                 <h3 className="font-heading text-lg font-bold">{keepWhole(`With their own next step: ${g.name}`)}</h3>{" "}
                 <ul className="mt-2 grid grid-cols-1 gap-3 [&>*]:min-w-0">
                   {asking.map((a) => (
@@ -296,7 +296,7 @@ export default async function UscisCaseStatusesPage() {
           ))
         : null}{" "}
       {monthsDoc ? <FormEndingsTable doc={monthsDoc} /> : null}{" "}
-      <section className="mt-10 max-w-2xl" aria-labelledby="tps-asylum-h">
+      <section className="mt-10" aria-labelledby="tps-asylum-h">
         <h2 id="tps-asylum-h" className={SECTION_TITLE}>
           <KeepWhole>{"TPS (Form I-821) and asylum (Form I-589)"}</KeepWhole>
         </h2>{" "}
@@ -325,7 +325,7 @@ export default async function UscisCaseStatusesPage() {
         </ul>
       </section>{" "}
       {/* Questions people ask beside a status, each answered from USCIS's own page. */}
-      <FoldList className="mt-10 max-w-3xl sm:mt-10">
+      <FoldList className="mt-10 sm:mt-10">
         <Fold id="myprogress-tab" title="There's no myProgress tab on my case" hint="USCIS's own notices, read Dec 22, 2026">
           <p className="text-base leading-relaxed">
             myProgress is USCIS&apos;s estimate of the wait, shown in your online account. USCIS said the tab appears for a

@@ -182,7 +182,7 @@ export function TopicStack({ posts, type }: { posts: PostSummary[]; type: Exclud
                 "--card-h": "min(calc(100dvh - var(--site-header-h) - (var(--n) - 1) * 10px - 3rem), 600px)",
               } as CSSProperties
             }
-            className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 lg:motion-safe:relative lg:motion-safe:block lg:motion-safe:h-[calc(var(--card-h)_+_(var(--n)_-_1)_*_10px)] lg:motion-safe:w-full"
+            className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 xl:grid-cols-3 lg:motion-safe:relative lg:motion-safe:block lg:motion-safe:h-[calc(var(--card-h)_+_(var(--n)_-_1)_*_10px)] lg:motion-safe:w-full"
           >
             {cards.map((c, i) => (
               <Fragment key={c.topic.id}>

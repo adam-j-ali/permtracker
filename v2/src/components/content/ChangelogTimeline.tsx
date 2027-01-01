@@ -5,7 +5,8 @@
  * entry) and its one-line summary. Each entry's
  * picture and tags live on the entry's own page; on the list they made every
  * row a screen tall and the pictures meant little out of context (round 3,
- * Oct 15 2026). Plain server markup, nothing animates in.
+ * Oct 15 2026). On a wide screen the day, the title and the summary share one
+ * line, so the list fills the page. Plain server markup, nothing animates in.
  */
 
 import { IntentLink } from "@/components/ui/intent-link";
@@ -52,7 +53,7 @@ export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps)
   return (
     // The rail, drawn, never animated in: a pseudo-element, so the list's children are its entries alone and a pager
     // (ListPages) counts them by position.
-    <ol id={id} className="relative max-w-3xl before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-[2px] before:bg-border">
+    <ol id={id} className="relative before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-[2px] before:bg-border">
 
       {entries.map((entry) => {
         const { meta } = entry.post;
@@ -61,7 +62,7 @@ export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps)
           <li
             key={entry.key}
             id={entry.post.slug}
-            className="relative scroll-mt-24 pb-6 pl-8 last:pb-0"
+            className="relative scroll-mt-24 pb-6 pl-8 last:pb-0 lg:grid lg:grid-cols-[11rem_minmax(0,2fr)_minmax(0,3fr)] lg:items-baseline lg:gap-x-8"
           >
             <span
               className="absolute left-0 top-1.5 size-4 border-2 border-foreground bg-card"
@@ -78,13 +79,13 @@ export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps)
                 </span>
               ) : null}
             </div>{" "}
-            <h2 className="mt-1.5 font-heading text-lg font-bold leading-snug">
+            <h2 className="mt-1.5 font-heading text-lg font-bold leading-snug lg:mt-0">
               {/* The padding makes a one-line title a 44px tap target without moving the text. */}
               <IntentLink href={`/changelog/${entry.post.slug}`} className="inline-block py-2.5 -my-2.5">
                 <span className="hover-underline">{keepWhole(meta.title)}</span>
               </IntentLink>
             </h2>{" "}
-            <p className="mt-1 leading-relaxed text-soft">{keepWhole(meta.description)}</p>
+            <p className="mt-1 leading-relaxed text-soft lg:mt-0">{keepWhole(meta.description)}</p>
           </li>
         );
       })}

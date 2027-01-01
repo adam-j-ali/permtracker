@@ -124,7 +124,7 @@ export default async function UscisFormEditionsPage() {
           ))}
         </dl>
       </PageSection>{" "}
-      <PolicySignup title="Email me about new form editions" groups={["agencies"]} source="form-editions" cta="policy-follow" className="mt-10 max-w-2xl">
+      <PolicySignup title="Email me about new form editions" groups={["agencies"]} source="form-editions" cta="policy-follow" className="mt-10">
         <p className="mt-3 text-base">
           {keepWhole("New editions of the forms with a page here come in our agency announcements email, with other agency news. At most one a day.")}
         </p>

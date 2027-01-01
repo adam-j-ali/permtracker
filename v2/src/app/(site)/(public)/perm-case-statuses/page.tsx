@@ -276,7 +276,7 @@ function FlagEntry({ e, anchor, n, max }: { e: FlagStatusEntry; anchor: string; 
         <ShareBar n={n} max={max} status={e.status} />
         <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
       </summary>{" "}
-      <div className="max-w-3xl border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+      <div className="border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
         {rest ? <p className="text-sm leading-relaxed text-soft">{keepWhole(rest)}</p> : null}{" "}
         <Source cite={e.cite} unsourced={e.unsourced} />
       </div>
@@ -388,7 +388,7 @@ export default async function PermCaseStatusesPage() {
       {/* Searches like "perm case status" and "dol case status" land here, and
           most of those people want their own case, so the lookup comes first
           (Search Console, Oct 2026). The same plain GET form as the case page. */}
-      <UniversalCaseBox className="mt-8 max-w-2xl" source="status-dictionary" />{" "}
+      <UniversalCaseBox className="mt-8" source="status-dictionary" />{" "}
 
       {/* The answer before the lists: the statuses most readers arrive holding, a line each, each opening its full
           entry below. */}
@@ -482,7 +482,7 @@ export default async function PermCaseStatusesPage() {
                       <ShareBar n={permCount(m.status)} max={groupMax} status={m.status} />
                       <CaretDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary fold-caret" aria-hidden="true" />
                     </summary>{" "}
-                    <div className="max-w-3xl border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+                    <div className="border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
                       {rest ? <p className="text-sm leading-relaxed text-soft">{keepWhole(rest)}</p> : null}{" "}
                       <PermStatusMore status={m.status} queue={queue} />{" "}
                       {stagePage && permCount(m.status) ? (
@@ -581,7 +581,7 @@ export default async function PermCaseStatusesPage() {
       </ProgramSection>
 
       {ages.rows.length > 0 ? (
-        <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0 max-w-3xl">
+        <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0">
           <SectionFold foldOnWide headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line={`How old a waiting case usually is at each status${agesDay ? `, ${agesDay}` : ""}.`}>
           <p className="mt-3 text-base leading-relaxed text-soft">
             This counts every pending case{agesDay ? ` on ${agesDay}` : ""}.{" "}
@@ -633,7 +633,7 @@ export default async function PermCaseStatusesPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="status-limits" className="mt-14 max-sm:mt-0 max-w-3xl">
+      <section aria-labelledby="status-limits" className="mt-14 max-sm:mt-0">
         <SectionFold foldOnWide headingId="status-limits" title={"What a status can\u2019t tell you"} line="It carries no date, and a count doesn't say how long a case stays.">
         <ul className="mt-3 list-disc space-y-2 pl-6 text-base leading-relaxed text-soft">
           {STATUS_LIMITS.map((line) => (
@@ -651,7 +651,7 @@ export default async function PermCaseStatusesPage() {
         </SectionFold>
       </section>
 
-      <section className="mt-14 max-w-3xl" aria-labelledby="status-faq">
+      <section className="mt-14" aria-labelledby="status-faq">
         <h2 id="status-faq" className={SECTION_TITLE}>
           Questions people ask
         </h2>{" "}
@@ -660,7 +660,7 @@ export default async function PermCaseStatusesPage() {
         </div>
       </section>
 
-      <section className="mt-14 max-w-3xl">
+      <section className="mt-14">
         <h2 className={SECTION_TITLE}>Where these words come from</h2>{" "}
         <FactRows
           className="mt-4"

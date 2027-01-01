@@ -3300,9 +3300,9 @@ a:focus-visible .u-title,
    the measure the header set for them. */
 header:is(.max-w-2xl, .max-w-3xl):has(> [data-page-picture]) { max-width: none; }
 header:is(.max-w-2xl, .max-w-3xl):has(> [data-page-picture]) > :is(h1, p) { max-width: 48rem; }
-/* Beside the rail a page is as wide as the column (DataShell), and a line of text still isn't. */
+/* A wide page's column is 1280px, and a line of text still isn't. */
 @layer base {
-  [data-shell-column] p:not([data-answer]) { max-width: 48rem; }
+  :is([data-shell-column], #main-content > .max-w-7xl) p:not([data-answer]) { max-width: 48rem; }
 }
 /* In a card, the parts under its lines (a list, a bar, its buttons) start below the picture. */
 [data-card-picture] ~ :is(dl, ol, ul, div) { clear: right; }

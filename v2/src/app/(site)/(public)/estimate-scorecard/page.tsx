@@ -302,7 +302,7 @@ export default async function EstimateScorecardPage() {
       ) : null}
 
       {perm && permNow && permNowByHorizon && permNow.graded > 0 ? (
-        <section aria-labelledby="off-h" className="mt-8 max-w-3xl">
+        <section aria-labelledby="off-h" className="mt-8">
           <h2 id="off-h" className={SECTION_TITLE}>How many days off we were</h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-soft">
             Dates written down before DOL decided. Each bar is the typical gap between our date and the decision.
@@ -329,7 +329,7 @@ export default async function EstimateScorecardPage() {
       ) : null}{" "}
 
       {shortAnswer.length > 0 ? (
-        <section aria-labelledby="short-h" className="mt-8 max-w-3xl border-l-4 border-primary pl-5">
+        <section aria-labelledby="short-h" className="mt-8 border-l-4 border-primary pl-5">
           <h2 id="short-h" className={SECTION_TITLE}>In words</h2>{" "}
           <ul className="mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed">
             {shortAnswer.slice(0, LEAD_READINGS).map((line) => (
@@ -653,7 +653,7 @@ export default async function EstimateScorecardPage() {
           </table>
         </div>{" "}
         {rows.some((r) => r.prediction.note) ? (
-        <section className="mt-6 max-w-3xl">
+        <section className="mt-6">
           <p className="font-heading text-base font-bold text-foreground">Notes on the record</p>{" "}
           {/* One note per distinct text, with every case it covers: several
               predictions recorded together share one explanation. */}

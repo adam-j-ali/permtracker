@@ -118,7 +118,7 @@ export default async function StatusPage() {
           Whether the site is running and each source behind it is on schedule.
         </p>
       </header>{" "}
-      <section data-answer="" aria-labelledby="verdict" className="object mt-8 max-w-3xl p-5 sm:p-6">
+      <section data-answer="" aria-labelledby="verdict" className="object mt-8 p-5 sm:p-6">
         <h2 id="verdict" className={`flex items-start gap-3 ${SECTION_TITLE}`}>
           <mark.Icon weight="fill" className={`mt-0.5 size-8 shrink-0 ${mark.tone}`} aria-hidden="true" />{" "}
           <span>{keepWhole(verdict.headline)}</span>

@@ -125,7 +125,7 @@ export default async function AfterPermPage() {
           </div>
         </section>{" "}
         {/* The one next step: what people come here with is a USCIS update. */}
-        <div className="object mt-4 max-w-2xl bg-card p-5 sm:p-6">
+        <div className="object mt-4 bg-card p-5 sm:p-6">
           <h2 className={CARD_TITLE}>Check a USCIS receipt</h2>{" "}
           <p className="mt-2 text-base leading-relaxed">
             The last status we saw for it, how the cases filed near it are moving, and an email when it

@@ -337,7 +337,7 @@ export default async function PermByTheNumbersPage() {
       </header>{" "}
 
       {/* The one picture: where the waiting cases stand. Their total is the sentence above. */}
-      <section aria-labelledby="line-h" className="mt-8 max-w-3xl" data-answer="">
+      <section aria-labelledby="line-h" className="mt-8" data-answer="">
         <h2 id="line-h" className={cn("scroll-mt-24", SECTION_TITLE)}>
           Where they&apos;re waiting
         </h2>{" "}
@@ -355,7 +355,7 @@ export default async function PermByTheNumbersPage() {
         />
       </section>{" "}
 
-      <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="mt-8 max-w-3xl" />{" "}
+      <CaseNextStep question="Where do these figures leave your case?" source="by-the-numbers-end" className="mt-8" />{" "}
 
       <ul className="mt-10 grid grid-cols-2 gap-3 [&>*]:min-w-0 lg:grid-cols-4">
         {asked.map((a) => (
@@ -449,7 +449,7 @@ export default async function PermByTheNumbersPage() {
         </Tile>
       </div>{" "}
 
-      <div className="mt-10 max-w-4xl">
+      <div className="mt-10">
         <Tile
           id="monthly"
           claim="Filed and decided, month by month"

@@ -166,7 +166,7 @@ export default function UscisFilingFeesPage() {
           rows: g.rows.map((r) => ({ key: r.form, find: [r.form, r.name, ...r.lines.map((l) => l.what ?? "")].join(" ") })),
         }))}
       />{" "}
-      <table id="fees" className="mt-6 w-full max-w-4xl text-base">
+      <table id="fees" className="mt-6 w-full text-base">
         <caption className="sr-only">{`Every form's USCIS filing fee, on paper and online, edition ${S.edition}`}{" "}</caption>
         <thead>
           <tr className="border-b-2 border-border">
