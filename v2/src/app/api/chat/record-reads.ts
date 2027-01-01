@@ -117,7 +117,7 @@ export function forModel(data: unknown, page: string, operation = "chat"): { dat
 
 // ── DOL's two lines ──────────────────────────────────────────────────────────
 
-/** The newest filing months sent with their counts: the ones a person still waiting filed in. */
+/** The newest filing months, each in a sentence of its own: as rows of a table, the month a person named was passed over. */
 const PWD_MONTHS_SENT = 9;
 const PERM_MONTHS_SENT = 12;
 const byFilingMonth = (months: readonly { month: string; total: number; decided: number; pending: number }[] | null | undefined, sent: number) =>
@@ -126,7 +126,7 @@ const byFilingMonth = (months: readonly { month: string; total: number; decided:
         .slice()
         .sort((a, b) => (a.month < b.month ? 1 : -1))
         .slice(0, sent)
-        .map((m) => ({ filedIn: monthYear(m.month), filed: m.total, decided: m.decided, waiting: m.pending }))
+        .map((m) => `${monthYear(m.month)}: ${formatInt(m.decided)} of the ${formatInt(m.total)} filed that month are decided, ${formatInt(m.pending)} are still waiting.`)
     : null;
 
 /** DOL's averages over past decisions, in one sentence: as bare numbers they became the wait of a case filed today. */
@@ -152,10 +152,15 @@ export async function dolQueue(now: number = Date.now()): Promise<Read> {
   if (!queue.ok) return queue;
   const data = withDaysSaid(queue.data, now);
   const today = estimate?.data;
+  // Both lists of months are said below: the API's rows would be a second copy, and only the older months add to it.
+  const { pendingPermByFilingMonth, ...rest } = data;
+  const { permRequestsPending: _, ...wageRequests } = data.prevailingWage as Data;
+  const newest = new Set((filed ?? []).map((m) => m.month).sort().slice(-PERM_MONTHS_SENT));
+  const older = ((pendingPermByFilingMonth ?? []) as { month: string; pending: number }[]).filter((m) => m.pending > 0 && !newest.has(m.month));
   return {
     ...queue,
     data: {
-      ...data,
+      ...rest,
       perm: {
         ...withPastAverages(data.perm as Data),
         oneFiledToday:
@@ -168,9 +173,10 @@ export async function dolQueue(now: number = Date.now()): Promise<Read> {
               }
             : null,
         byFilingMonth: byFilingMonth(filed, PERM_MONTHS_SENT),
+        olderMonthsStillWaiting: older.length ? older.map((m) => `${monthYear(m.month)}: ${formatInt(m.pending)}`).join("; ") : null,
       },
       prevailingWage: {
-        ...(data.prevailingWage as Data),
+        ...wageRequests,
         decidingNow: line ? { filedOn: longDate(line.day), asOf: line.asOf, source: "PERM Tracker's check of DOL's case status, newer than the months DOL prints" } : null,
         byFilingMonth: byFilingMonth(requests?.byMonth, PWD_MONTHS_SENT),
       },
@@ -461,7 +467,13 @@ export interface FiguresAsk {
 
 const PREMIUM_ALONE = "This is premium processing alone. For approvals, denials, RFEs and what's waiting, ask again with the form and without premium.";
 
-export const uscisFigures = async (ask: FiguresAsk): Promise<Read> => named8In10(await figuresFor(ask));
+const TIME_ELSEWHERE = "Not in these counts. Asked how long, call uscisProcessingTimes with this form before answering.";
+
+export async function uscisFigures(ask: FiguresAsk): Promise<Read> {
+  const r = named8In10(await figuresFor(ask));
+  const countsAlone = ask.form !== "I-129" && !ask.premium && !ask.time && !ask.family;
+  return r.ok && countsAlone ? { ...r, data: { howLongItTakes: TIME_ELSEWHERE, ...r.data } } : r;
+}
 
 async function figuresFor({ form, visa, premium, thisMonth, time, family }: FiguresAsk): Promise<Read> {
   if (family) return readUscisQuarterlyFigures(family);
@@ -512,9 +524,16 @@ async function asylumFiguresNow(): Promise<Read> {
   if (!offices.ok) return offices;
   const last = (rows ?? []).reduce((n, r) => Math.max(n, r.fy * 4 + r.quarter), 0);
   const newest = (rows ?? []).filter((r) => r.fy * 4 + r.quarter === last);
-  const sum = (key: "approved" | "denied" | "completed") => newest.reduce((n, r) => n + (r[key] ?? 0), 0);
+  const sum = (key: "approved" | "denied" | "completed" | "pending") => newest.reduce((n, r) => n + (r[key] ?? 0), 0);
   const line = newest[0] ? asylumDecidedLine({ quarter: quarterLabel(newest[0].fy, newest[0].quarter), granted: sum("approved"), refused: sum("denied"), completed: sum("completed") }) : null;
-  return { ...offices, data: { everyOfficeTogetherNow: line, ...offices.data } };
+  const { byOffice, ...rest } = offices.data as Data & { byOffice?: { all?: unknown } & Data };
+  const { all: _, ...each } = byOffice ?? {};
+  // The workbook by office stops in 2024, and its own total for every office was answered with as the newest.
+  return {
+    ...offices,
+    meta: { ...offices.meta, asOf: newest[0]?.quarterEnd ?? offices.meta.asOf, source: `${offices.meta.source} everyOfficeTogetherNow is from USCIS's newest quarterly file, and it's the answer unless one office is named.` },
+    data: { everyOfficeTogetherNow: line, waitingNow: newest[0] ? `${formatInt(sum("pending"))} at the end of ${quarterLabel(newest[0].fy, newest[0].quarter)}.` : null, ...rest, ...(byOffice ? { oneOfficeInLate2024: line ? each : byOffice } : {}) },
+  };
 }
 
 type Quarter = { subtypes?: { approved: number | null; denied: number | null }[] };
