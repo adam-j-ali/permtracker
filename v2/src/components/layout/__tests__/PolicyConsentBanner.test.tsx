@@ -37,7 +37,7 @@ describe("PolicyConsentBanner", () => {
     mockAccept.mockResolvedValue({ ok: true });
     renderWithProviders(<PolicyConsentBanner />);
     const region = screen.getByRole("region", { name: "Policy update" });
-    expect(region.textContent).toContain("We updated our Privacy Policy and Terms. We now share alert counts with a partner. It applies to you only once you accept it.");
+    expect(region.textContent).toContain("We’ve updated our Privacy Policy and Terms. We now share alert counts with a partner. These changes apply to your account only after you accept them.");
     expect(screen.getByRole("link", { name: "Read what changed" }).getAttribute("href")).toBe("/privacy#changes-to-this-policy");
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(mockAccept).toHaveBeenCalledWith({ version: "2027-02-01" });

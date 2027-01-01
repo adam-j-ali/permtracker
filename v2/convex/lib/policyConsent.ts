@@ -148,9 +148,9 @@ export function signupPolicyVersion(): string {
  */
 export const POLICY_CHANGE_SUMMARIES: Readonly<Record<string, string>> = {
   [RECEIPT_NEWS_VERSION]:
-    "Changes to the USCIS receipts you watch and news about the receipt blocks you follow now also show in your account's notifications, and we keep each status a watched receipt has shown.",
+    "Your account's notifications now include status changes for the USCIS receipts you watch and news about the receipt blocks you follow, and we keep a record of each status a watched receipt has shown.",
   [LATER_DATES_VERSION]:
-    "If you count your cases in the public figures, their dates after the I-140 (the I-485, the work permit, the travel document, the consulate's interview and the card) count too, once you accept this change.",
+    "If your cases are counted in our public figures, your dates after the I-140 (the I-485, work permit, travel document, visa interview and green card) will be counted as well.",
 };
 
 /**

@@ -31,7 +31,7 @@ describe("who must accept a policy change", () => {
     const receipts = POLICY_CHANGE_SUMMARIES[RECEIPT_NEWS_VERSION] ?? "";
     const later = POLICY_CHANGE_SUMMARIES[LATER_DATES_VERSION] ?? "";
     expect(receipts).toMatch(/each status a watched receipt has shown/);
-    expect(later).toMatch(/their dates after the I-140 \(the I-485, the work permit, the travel document, the consulate's interview and the card\) count too/);
+    expect(later).toMatch(/your dates after the I-140 \(the I-485, work permit, travel document, visa interview and green card\) will be counted as well/);
     expect(changesSince(undefined)).toBe(`${receipts} ${later}`);
     expect(changesSince(POLICY_BASELINE_VERSION)).toBe(`${receipts} ${later}`);
     expect(changesSince(RECEIPT_NEWS_VERSION)).toBe(later);
