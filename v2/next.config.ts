@@ -427,12 +427,19 @@ const nextConfig: NextConfig = {
 
   // Required for PostHog reverse proxy: PostHog client sends requests with
   // trailing slashes (e.g., /ingest/decide/) which Next.js would otherwise
-  // 308-redirect, breaking analytics. Side effect: all app routes now accept
-  // trailing slashes without redirect (SEO handled by canonical tags).
+  // 308-redirect, breaking analytics. It turns the redirect off for every
+  // route, so the first entry of redirects() puts it back for all the others.
   skipTrailingSlashRedirect: true,
 
   async redirects() {
     return [
+      // One address per page: /perm-queue/ goes to /perm-queue, its query kept. The analytics relay and the routes
+      // programs call keep their slash.
+      {
+        source: "/:path((?!ingest/|c/|api/|v1/|mcp/|_next/|\\.well-known/).+)/",
+        destination: "/:path",
+        permanent: true,
+      },
       // Fix GSC 404s: stray URLs → clean routes
       { source: "/%24", destination: "/", permanent: true },
       // A link printed in a sentence is opened with the sentence's punctuation ("permtracker.app/developers)."),
