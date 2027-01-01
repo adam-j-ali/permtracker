@@ -37,6 +37,9 @@ SITE=(runuser -u permtracker --)
 UNPACK_RECORDS=5000
 WARM_SECONDS=90
 NAMES_SECONDS=60
+# The words most of the record's jobs and employers hold, asked of the new copy before it goes live, for this long at most.
+COMMON_WORDS="software engineer manager analyst developer systems services university"
+WORDS_SECONDS=60
 # The two jobs a release leaves behind, deleting old releases and rebuilding the stored documents, are heavy on the
 # disk. Started with the switch, they met every visitor's first page on fresh copies: one answer in five took over 3
 # seconds until the deleting ended (Dec 29 2026). They wait this long.
@@ -211,6 +214,13 @@ warm_names(){ # $1 port: ask until no list of names is still loading, a second a
   done
   log "the search box's name lists were still loading after ${NAMES_SECONDS} s on port $1; the first searches wait for them"
 }
+warm_words(){ # $1 port: the case search asked each common word once, for WORDS_SECONDS at most
+  # Jan 1 2027: the first "software" after a release read its words and cases from the disk for 15 s; asked again it took
+  # under half a second.
+  # shellcheck disable=SC2086
+  printf '%s\n' $COMMON_WORDS | timeout "$WORDS_SECONDS" xargs -I{} curl -s -o /dev/null --max-time 30 \
+    -H "Host: permtracker.app" -H "X-Forwarded-Proto: https" "http://127.0.0.1:$1/api/search?q={}" || true
+}
 warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   # Render the core pages on the NEW copy before it takes traffic. A release
   # without the shared page store starts with an empty page cache, so without this the first visitor to every
@@ -241,6 +251,7 @@ warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   # name loads them here instead. One ask isn't enough: a search of every kind answers after 2 s, naming in "warming"
   # the lists still loading.
   warm_names "$port"
+  warm_words "$port"
   log "warmed up to $(printf '%s\n' "$paths" | wc -l) pages on the new copy, the push's $changed changed pages and families first ($WARM_SECONDS-second budget)"
 }
 mark_deploying(){ # $H/deploying holds the time a release began, and goes when this run ends
