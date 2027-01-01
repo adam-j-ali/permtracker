@@ -59,6 +59,7 @@ from lib_db import (  # noqa: E402
     Database, add_missing_columns, note_offline, query_rows, record_run, stamp_freshness, write_doc,
 )
 from lib_gov_data import robots_allowed  # noqa: E402
+from lib_slugs import slugify  # noqa: E402
 from lib_warn import (  # noqa: E402
     FORM_WORD, DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable, printed_names, without_site,
 )
@@ -474,9 +475,15 @@ def sponsor_matcher(entities) -> Callable[[str], str | None]:
     return match
 
 
+def same_company(match, name: str, slug: str) -> bool:
+    """Whether a sponsor found by key is the company a notice means. A one-word key is shared by strangers, so it needs the
+    sponsor's own form ("HITPS, LLC.") or one big enough to be the brand: "Kaiser" is no "Kaiser PLLC", "ICS, LLC." no
+    "ICS Corporation"."""
+    return " " in entity_key(name) or slugify(name) == slug or match.filings(slug) >= SMALL_EXACT
+
+
 def site_match(match, company: str) -> str | None:
-    """The sponsor of a notice that adds its site to the name. A bare one-word name needs a sponsor big enough to be the
-    brand, as in `fallback`: "Kaiser (393 E. Walnut St.)" is no "Kaiser PLLC"."""
+    """The sponsor of a notice that adds its site to the name."""
     found = without_site(company)
     if not found:
         return None
@@ -485,7 +492,7 @@ def site_match(match, company: str) -> str | None:
     if formed:
         return match.exact(key)
     hit = match(key)
-    return hit if hit and (" " in key or match.filings(hit) >= SMALL_EXACT) else None
+    return hit if hit and same_company(match, name, hit) else None
 
 
 def page_matcher(pairs) -> Callable[[str], str | None]:
@@ -533,7 +540,7 @@ def match_employers(db: Database, rows: list[dict]) -> int:
     for r in rows:
         # The other names the notice prints are asked last, so they only ever add a link.
         slug = (match(entity_key(r["company"])) or fallback(other, r["company"])
-                or next((hit for n in printed_names(r["company"]) if (hit := match.exact(entity_key(n)))), None)
+                or next((hit for n in printed_names(r["company"]) if (hit := match.exact(entity_key(n))) and same_company(match, n, hit)), None)
                 or site_match(match, r["company"]))
         r["employer_slug"] = slug
         n += 1 if slug else 0

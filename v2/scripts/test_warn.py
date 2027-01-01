@@ -301,6 +301,8 @@ def main() -> int:
                         ("Intel Corporation - SC-1 3065 Bowers", "intel-corporation"), ("Scripps Health - Corporate 1", "scripps-health"),
                         ("Kaiser (393 E. Walnut St.)", None), ("Holiday Inn - Rosemont", None), ("Outback #4420", None), ("Google", None), ("Intel Corporation - WARN CANCELLED", None)):
         check(iw.site_match(at_site, named) == slug, f"the site in {named!r} is taken off only where it's the company's own", f)
+    for printed, slug, same in (("ICS, LLC.", "ics-corporation", False), ("HITPS, LLC.", "hitps-llc", True), ("Kaiser", "kaiser-pllc", False), ("Google", "google-llc", True)):
+        check(iw.same_company(at_site, printed, slug) is same, f"{printed!r} is {slug} only by its own form or its size", f)
     # The page map's read: only a missing table means "PERM sponsors only".
     real_q = iw.query_rows
     def q_map_fails(msg):
