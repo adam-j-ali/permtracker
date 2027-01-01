@@ -167,7 +167,7 @@ export function useCaseFormState({ mode, side = "firm", caseId, initialData, onS
     isCaseStatusOverridden,
     markCaseStatusOverridden,
     clearCaseStatusOverride,
-  } = useFormCalculations(formData, setFormData, initialData?.progressStatusOverride);
+  } = useFormCalculations(formData, setFormData, initialData?.progressStatusOverride, mode === "edit" ? initialData : undefined);
 
   // ============================================================================
   // UNSAVED CHANGES

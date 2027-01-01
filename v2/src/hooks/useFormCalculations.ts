@@ -1,5 +1,6 @@
 "use client";
 
+import { dolNumberKey } from "@convex/lib/dolCaseNumber";
 import { useState, useCallback, useMemo } from "react";
 import { captureError } from "@/lib/sentry";
 import { auditFieldsOf } from "@convex/lib/perm/deadlines/auditAnswer";
@@ -41,6 +42,12 @@ export interface AutoStatusResult {
   progressStatus: ProgressStatus;
 }
 
+/** DOL's status on the case as saved, and the number it was read for: a number typed over that one has no status yet. */
+export interface SavedDolStatus {
+  caseNumber?: string | null;
+  liveStatus?: string | null;
+}
+
 /**
  * Calculate the appropriate case and progress status based on current form data.
  * Checks stages in reverse order (I-140 → ETA9089 → Recruitment → PWD).
@@ -48,8 +55,9 @@ export interface AutoStatusResult {
  * This is a wrapper around the central PERM module's calculateAutoStatus function.
  * The central function is the single source of truth for status calculation.
  */
-export function calculateAutoStatus(formData: Partial<CaseFormData>): AutoStatusResult {
+export function calculateAutoStatus(formData: Partial<CaseFormData>, dol?: SavedDolStatus): AutoStatusResult {
   return calculateAutoStatusFromPerm({
+    liveStatus: dol?.liveStatus && dolNumberKey(formData.caseNumber) === dolNumberKey(dol.caseNumber) ? dol.liveStatus : undefined,
     // A step's own number starts the step (convex/lib/perm/statusCalculation.ts, stepsBegun)
     caseNumber: formData.caseNumber,
     eta9089CaseNumber: formData.eta9089CaseNumber,
@@ -96,14 +104,14 @@ export function calculateAutoStatus(formData: Partial<CaseFormData>): AutoStatus
 }
 
 /** Legacy wrapper for backward compatibility */
-export function detectProgressStatus(formData: Partial<CaseFormData>): ProgressStatus {
-  return calculateAutoStatus(formData).progressStatus;
+export function detectProgressStatus(formData: Partial<CaseFormData>, dol?: SavedDolStatus): ProgressStatus {
+  return calculateAutoStatus(formData, dol).progressStatus;
 }
 
 /** Legacy wrapper for backward compatibility */
-export function detectCaseStatusAdvancement(formData: Partial<CaseFormData>): CaseStatus | null {
+export function detectCaseStatusAdvancement(formData: Partial<CaseFormData>, dol?: SavedDolStatus): CaseStatus | null {
   const currentStatus = formData.caseStatus || "pwd";
-  const autoStatus = calculateAutoStatus(formData);
+  const autoStatus = calculateAutoStatus(formData, dol);
   return autoStatus.caseStatus !== currentStatus ? autoStatus.caseStatus : null;
 }
 
@@ -308,8 +316,11 @@ function useBooleanOverride(initial: boolean): [boolean, () => void, () => void]
 export function useFormCalculations(
   formData: CaseFormData,
   setFormData: (data: CaseFormData) => void,
-  initialStatusOverride?: boolean
+  initialStatusOverride?: boolean,
+  dol?: SavedDolStatus
 ): UseFormCalculationsResult {
+  const savedNumber = dol?.caseNumber;
+  const savedStatus = dol?.liveStatus;
   const [autoCalculatedFields, setAutoCalculatedFields] = useState<Set<keyof CaseFormData>>(
     new Set()
   );
@@ -322,15 +333,15 @@ export function useFormCalculations(
 
   const suggestedProgressStatus = useMemo(() => {
     if (isProgressStatusOverridden) return null;
-    const detected = detectProgressStatus(formData);
+    const detected = detectProgressStatus(formData, { caseNumber: savedNumber, liveStatus: savedStatus });
     return detected !== formData.progressStatus ? detected : null;
-  }, [formData, isProgressStatusOverridden]);
+  }, [formData, isProgressStatusOverridden, savedNumber, savedStatus]);
 
   const suggestedCaseStatus = useMemo(() => {
     if (isCaseStatusOverridden) return null;
-    const detected = detectCaseStatusAdvancement(formData);
+    const detected = detectCaseStatusAdvancement(formData, { caseNumber: savedNumber, liveStatus: savedStatus });
     return detected !== formData.caseStatus ? detected : null;
-  }, [formData, isCaseStatusOverridden]);
+  }, [formData, isCaseStatusOverridden, savedNumber, savedStatus]);
 
   const triggerCalculation = useCallback(
     (fieldName: keyof CaseFormData, updatedValue?: string): ClearedFieldInfo[] => {

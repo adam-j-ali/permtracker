@@ -130,7 +130,7 @@ import {
   unlinkCaseHouseholds,
 } from "./lib/deletion";
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
-import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate } from "./lib/dolCaseNumber";
+import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { watchedNumberOf } from "./lib/watchedNumber";
 import { onTimeline, timelineSwitchFor, timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
@@ -1551,6 +1551,8 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     derivative: caseDoc.derivative,
     householdOf: caseDoc.householdOf,
     h4StatusOnly: caseDoc.h4StatusOnly,
+    // DOL's live status stands for the number it was read for: a number this edit changes has none yet.
+    liveStatus: dolNumberKey(resolve(args.caseNumber, caseDoc.caseNumber)) === dolNumberKey(caseDoc.caseNumber) ? caseDoc.liveStatus : undefined,
     i539ReceiptNumber: resolve(args.i539ReceiptNumber, caseDoc.i539ReceiptNumber),
     i539FilingDate: resolve(args.i539FilingDate, caseDoc.i539FilingDate),
     i539ApprovalDate: resolve(args.i539ApprovalDate, caseDoc.i539ApprovalDate),

@@ -27,6 +27,7 @@ import { isDerivative } from '../derivative';
 import { petitionRevokedOn } from '../laterDecisions';
 import { dolRequestsLeft, requestsLeft } from './openRequests';
 import { holdsPermNumber, holdsWageRequest } from '../dolCaseNumber';
+import { isApproval } from '../../../src/lib/caseStatusVocabulary';
 
 // ============================================================================
 // TYPES
@@ -100,6 +101,9 @@ export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   i539ReceiptNumber?: string | null;
   i539FilingDate?: string | null;
   i539ApprovalDate?: string | null;
+
+  /** DOL's own status for the number in the DOL case number box, as its live record last gave it. */
+  liveStatus?: string | null;
 
   // A step's own number: on the case, the step has started, dates or not (stepNumberSays).
   caseNumber?: string | null;
@@ -475,7 +479,7 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
  * 2. I-140 denied (closes the case, whatever was filed beside it)
  * 3. I-485 or consulate stage (card produced > approved > denied, back to working > interview > filed > working)
  * 4. I-140 stage (approved > filed)
- * 5. ETA 9089 stage (certified > denied > filed)
+ * 5. ETA 9089 stage (certified > denied > certified by DOL's live record, its day not printed yet > filed)
  * 6. Recruitment stage (complete + window open > complete, the waiting period > in progress)
  * 7. PWD stage (filed > working)
  *
@@ -581,6 +585,11 @@ export function calculateAutoStatus(c: StatusCalculationInput): AutoStatusResult
   }
   if (denial) {
     return { caseStatus: 'eta9089', progressStatus: 'working' };
+  }
+  // DOL's live record says certified, and its file, which prints the day, runs a quarter behind: the case is at the
+  // I-140 all the same. The day stays empty until the file or the person gives it.
+  if (holdsPermNumber(input) && input.liveStatus && isApproval(input.liveStatus)) {
+    return { caseStatus: 'i140', progressStatus: 'working' };
   }
   // A PERM case number (G-100-...) is DOL's receipt of the filing itself.
   if (stepsBegun(input).eta9089) {

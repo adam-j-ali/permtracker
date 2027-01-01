@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { dolCarriedFields, fillsFromDol, type DolCarriedFields } from "@/lib/dolCarried";
+import { longDate } from "@convex/lib/months";
+import { dolCarriedFields, fillsFromDol, type DolCarried, type DolCarriedFields } from "@/lib/dolCarried";
 import { askDolRecord } from "@/lib/dolRecordAnswer";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 
@@ -19,6 +20,16 @@ export interface DolRecordReading {
 const numberOnRecord = (typed: string | undefined) => (typed ? tidyCaseNumber(typed).toUpperCase() : "");
 
 const NUMBERS: readonly string[] = ["caseNumber", "eta9089CaseNumber", "pwdCaseNumber"] satisfies (keyof DolCarriedFields)[];
+
+/**
+ * A decision DOL's live record shows before its file prints the day: what's known, and where the exact day is. The day our
+ * checks saw it never goes in the box, because the I-140's 180 days run from the day DOL printed.
+ */
+function dayNotPublished(record: DolCarried, empty: (field: string) => boolean): string | null {
+  const seen = record.seenDecided ? longDate(record.seenDecided) : null;
+  if (!seen || record.outcome?.toUpperCase() !== "CERTIFIED" || !empty("eta9089CertificationDate")) return null;
+  return `DOL certified this case on or shortly before ${seen}, and hasn't published the exact date yet. Enter the certification date printed on the ETA 9089.`;
+}
 
 /**
  * Fills the case's empty fields from DOL's public record of a number (/api/my-road/record, the record a person's own
@@ -44,12 +55,12 @@ export function useDolRecordFill(values: Readonly<Record<string, unknown>>, onFi
       const found = Object.entries(dolCarriedFields(record)).filter(([field, value]) => !NUMBERS.includes(field) && value !== undefined && empty(field));
       for (const [field, value] of found) onFill(field as keyof DolCarriedFields, value as string | number);
       const n = found.length;
+      const day = dayNotPublished(record, empty);
+      const filled = n > 0 ? `Filled in ${n} ${n === 1 ? "field" : "fields"} from DOL's record. Check ${n === 1 ? "the field" : "them"} before you save.` : null;
       setSaid(
         !fromDol
           ? `DOL hasn't listed this number yet${n > 0 ? ", so its filing day comes from the number itself" : ""}.`
-          : n > 0
-            ? `Filled in ${n} ${n === 1 ? "field" : "fields"} from DOL's record. Check them before you save.`
-            : "Everything DOL's record holds for this number is already in the form.",
+          : [filled, day].filter(Boolean).join(" ") || "The form already has every detail DOL has published for this case number.",
       );
     } else {
       setSaid("DOL's record couldn't be read just now. Try again in a minute.");

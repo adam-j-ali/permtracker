@@ -54,3 +54,26 @@ describe("a step's number places the road there", () => {
     expect(calculateAutoStatus({ caseNumber: "2026-114", eta9089CaseNumber: "G-100-26212-140019" }).caseStatus).toBe("eta9089");
   });
 });
+
+describe("DOL's live record says certified before its file prints the day", () => {
+  const filed = { caseNumber: "G-100-26001-000001", eta9089FilingDate: "2026-01-01" };
+
+  it("puts the case at the I-140, with no certification date", () => {
+    expect(calculateAutoStatus({ ...filed, liveStatus: "CERTIFIED" })).toEqual({ caseStatus: "i140", progressStatus: "working" });
+  });
+
+  it("stays at the ETA 9089 while DOL is reviewing, and after a denial or a withdrawal", () => {
+    for (const liveStatus of ["ANALYST REVIEW", "DENIED", "WITHDRAWN", undefined, null, ""]) {
+      expect(calculateAutoStatus({ ...filed, liveStatus }).caseStatus).toBe("eta9089");
+    }
+  });
+
+  it("reads a certified status as the PERM's only when the number is a PERM's", () => {
+    expect(calculateAutoStatus({ caseNumber: "P-100-26001-000001", pwdFilingDate: "2026-01-01", liveStatus: "CERTIFIED" }).caseStatus).not.toBe("i140");
+  });
+
+  it("keeps a later step where the case is, and a denial the person entered", () => {
+    expect(calculateAutoStatus({ ...filed, liveStatus: "CERTIFIED", i140FilingDate: "2026-11-02" })).toEqual({ caseStatus: "i140", progressStatus: "filed" });
+    expect(calculateAutoStatus({ ...filed, liveStatus: "CERTIFIED", eta9089DenialDate: "2026-10-20" }).caseStatus).toBe("eta9089");
+  });
+});

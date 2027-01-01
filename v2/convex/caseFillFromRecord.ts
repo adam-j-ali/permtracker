@@ -23,6 +23,7 @@ import { isFinalDolStatus } from "./lib/dolFinal";
 import { addsRefusals } from "./lib/fillGuard";
 import { placeholders, query, type Statement } from "./lib/publicMirror";
 import { dolNumbersOf } from "./lib/recordFill";
+import { restage } from "./lib/caseRestage";
 import { saveFilled } from "./lib/saveFilled";
 import { easternDay } from "./lib/time";
 
@@ -137,6 +138,8 @@ async function write(ctx: MutationCtx, c: Doc<"cases">, fill: ReturnType<typeof 
   }
   if (Object.keys(patch).length === 0) return false;
   await saveFilled(ctx, c, patch as Partial<Doc<"cases">>, { datesChanged, source: "caseFillFromRecord.calendar" });
+  // DOL's status can move the stage by itself: a certified case is at the I-140, its day known or not.
+  if (fill.status) await restage(ctx, c._id);
   // A case DOL has certified takes its certification day now, with the I-140's last day, before the next sweep would.
   if (fill.status && isApproval(fill.status)) {
     await ctx.scheduler.runAfter(0, internal.certificationFromDol.fillCaseFromDol, { caseId: c._id });

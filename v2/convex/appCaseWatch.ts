@@ -65,6 +65,7 @@ import { canonicalStatus, isApproval } from "../src/lib/caseStatusVocabulary";
 import { placeholders, query, type Row, type Statement } from "./lib/publicMirror";
 import { dayDolActed, filingDayOnRecord } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
+import { restage } from "./lib/caseRestage";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { queueSavedCaseNote } from "./congratsNotes";
 import { watchedNumberOf } from "./lib/watchedNumber";
@@ -424,8 +425,9 @@ function stillWatchable(caseDoc: Doc<"cases"> | null): caseDoc is Doc<"cases"> {
  * Record DOL's live status on a case as the baseline, silently.
  *
  * Idempotent: if a racing sweep already set this status, or the case stopped
- * qualifying between the read and the write, it does nothing. It never touches
- * `caseStatus` or `progressStatus`.
+ * qualifying between the read and the write, it does nothing. The stage follows
+ * the one rule (lib/caseRestage.ts), unless the person set it by hand: a case
+ * first seen certified is at the I-140.
  */
 export const seedLiveStatus = internalMutation({
   args: {
@@ -451,6 +453,7 @@ export const seedLiveStatus = internalMutation({
       liveStatusIsFinal: args.isFinal,
       ...(args.filedOn ? { dolFiledOn: args.filedOn } : {}),
     });
+    await restage(ctx, args.caseId);
     return true;
   },
 });
@@ -478,8 +481,9 @@ export const recordFiledDay = internalMutation({
  * sweeps racing notify once, keyed on the case's own field, which is the
  * dedup the plan asks for). The email is suppressed when the owner is ALSO a
  * confirmed public email subscriber on this same number — that path owns the
- * email, and the in-app notification still fires here. `caseStatus` and
- * `progressStatus` are never touched.
+ * email, and the in-app notification still fires here. The stage follows the
+ * one rule (lib/caseRestage.ts), unless the person set it by hand: certified
+ * puts the case at the I-140, before its certification day is known.
  */
 export const recordLiveChange = internalMutation({
   args: {
@@ -521,6 +525,7 @@ export const recordLiveChange = internalMutation({
       ...(args.filedOn ? { dolFiledOn: args.filedOn } : {}),
       updatedAt: now,
     });
+    await restage(ctx, args.caseId);
 
     if (args.quiet === true) return { changed: true, notified: false, emailed: false };
 
