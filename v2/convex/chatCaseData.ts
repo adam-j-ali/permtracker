@@ -10,7 +10,8 @@
  */
 
 import { shownWorker, WORKER_PLACEHOLDER } from "./lib/caseLabel";
-import { casesNamedIn } from "./lib/namedCases";
+import { casesNamedIn, roadMeant } from "./lib/namedCases";
+import { roadShownOf } from "./lib/ownRoad";
 import { FUZZY_MATCH_MIN, everyWordScore } from "./lib/fuzzy";
 import { casesTable } from "./lib/casesTable";
 import { query } from "./_generated/server";
@@ -48,6 +49,8 @@ type CaseDoc = Doc<"cases">;
 
 /** The most cases one answer lists, and how many it lists unless asked for fewer. */
 const MOST_LISTED = 100;
+/** How much of a message is read for the case it names. */
+const MOST_WORDS = 4_000;
 
 /** The requests for evidence the assistant's filters may count: none on a filing of the person's own. */
 const assistantRequests = (c: CaseDoc) => withoutOwnFilingRequests(c.caseBasis, c.rfeEntries);
@@ -257,8 +260,15 @@ function projectFields(
  * every change to one case, so a page left open on another case is never changed for the one they meant.
  */
 export const casesNamed = query({
-  args: { caseId: v.id("cases"), words: v.string() },
+  args: {
+    caseId: v.id("cases"),
+    words: v.string(),
+    /** A waiting person's latest messages, when the case picked should be checked against their own road. */
+    whoseFrom: v.optional(v.string()),
+  },
   returns: v.object({
+    /** Their own road, when the words name no case and the one picked is another of the same kind. */
+    theirRoad: v.optional(v.object({ caseId: v.id("cases"), employerName: v.string(), beneficiaryIdentifier: v.string(), positionTitle: v.string() })),
     thisOne: v.boolean(),
     /** Named by an employer that has more than one case, so the words alone don't say which. */
     oneOfSeveral: v.boolean(),
@@ -267,19 +277,23 @@ export const casesNamed = query({
   handler: async (ctx, args) => {
     const account = await casesAccountOrNull(ctx);
     if (!account || !args.words.trim()) return { thisOne: false, oneOfSeveral: false, others: [] };
-    const { by, cases: named } = casesNamedIn(args.words.slice(0, 4_000), (await readAccountCases(ctx, account)).cases);
+    const all = (await readAccountCases(ctx, account)).cases;
+    const { by, cases: named } = casesNamedIn(args.words.slice(0, MOST_WORDS), all);
+    const asNamed = (c: CaseDoc) => ({
+      caseId: c._id,
+      employerName: c.employerName,
+      beneficiaryIdentifier: shownWorker(c.beneficiaryIdentifier),
+      positionTitle: c.positionTitle,
+    });
+    const road = args.whoseFrom && named.length === 0 ? roadMeant(args.whoseFrom.slice(0, MOST_WORDS), all, args.caseId) : null;
     return {
+      ...(road ? { theirRoad: asNamed(road) } : {}),
       thisOne: named.some((c) => c._id === args.caseId),
       oneOfSeveral: by === "employer" && named.length > 1,
       others: named
         .filter((c) => c._id !== args.caseId)
         .slice(0, 5)
-        .map((c) => ({
-          caseId: c._id,
-          employerName: c.employerName,
-          beneficiaryIdentifier: shownWorker(c.beneficiaryIdentifier),
-          positionTitle: c.positionTitle,
-        })),
+        .map(asNamed),
     };
   },
 });
@@ -589,6 +603,14 @@ export const queryCases = query({
       return { on: last.lastOn, update: last.code ? `${last.code}: ${last.meaning}` : last.meaning };
     };
 
+    // Whose each case is on a waiting person's account, so a change they name no case for lands on their own road.
+    const ownRoadId = waiting ? roadShownOf(read.cases)?._id : undefined;
+    const whoseCase = (c: CaseDoc) => {
+      if (!waiting) return {};
+      if (c.householdRole === "spouse" || c.householdRole === "child") return { whose: `their ${c.householdRole}'s` };
+      return c._id === ownRoadId ? { whose: "their own, the one their home page shows" } : {};
+    };
+
     // The answer names the same progress the filter and the card go by.
     const projectedCases = limitedCases.map((c) => {
       const out = workerAsShown(projectFields(c, fieldsToProject, returnAllFields));
@@ -603,6 +625,7 @@ export const queryCases = query({
       const empty = asked.filter((f) => !NEVER_CALLED_EMPTY.has(f) && (c as Record<string, unknown>)[f] == null);
       const filed = {
         ...(teamOf ? { onTheAccountOf: teamOf } : {}),
+        ...whoseCase(c),
         ...(empty.length > 0 ? { notSavedYet: empty } : {}),
         ...(uscis ? { lastUscisUpdate: uscis } : {}),
         ...(pending ? { waitingOn: { filing: pending.what, agency: pending.agency, since: pending.filed ?? "its day isn't saved" } } : {}),

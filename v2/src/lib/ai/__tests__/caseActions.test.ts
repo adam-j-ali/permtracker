@@ -773,3 +773,29 @@ describe('the case a message names', () => {
     }
   });
 });
+
+describe('what nobody said is asked', () => {
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  it("never saves today's date for an approval told without its day", async () => {
+    const words = 'My Northwind case was approved';
+    const out = await prepareAction('updateCase', { caseId: ID, i140ApprovalDate: today() }, 't', words, { words: '' });
+    expect(out).toMatchObject({ kind: 'answer', response: { changed: false, needsInfo: true } });
+    expect(fetchQuery).not.toHaveBeenCalled();
+  });
+
+  it('asks before an approval takes the place of a saved one, and names the saved day', async () => {
+    fetchQuery.mockResolvedValue(caseDoc({ i140ApprovalDate: '2026-07-14' }));
+    const out = await prepareUpdateCase(params({ i140ApprovalDate: '2026-12-20' }), 't', 'My I-140 was approved on December 20');
+    expect(out).toMatchObject({ kind: 'answer', response: { changed: false, needsInfo: true } });
+    expect(JSON.stringify(out)).toContain('Jul 14, 2026');
+  });
+
+  it("sends a waiting person's change to their own case when they named none", async () => {
+    const road = { caseId: 'k577zsgc2hqkypgjp070hhnh458road', employerName: 'Northwind Analytics', beneficiaryIdentifier: '', positionTitle: '' };
+    fetchQuery.mockResolvedValue({ thisOne: false, oneOfSeveral: false, others: [], theirRoad: road });
+    const said = 'My I-485 interview is on February 10';
+    const out = await prepareAction('updateCase', { caseId: ID, i485InterviewDate: '2027-02-10' }, 't', said, { words: said, whoseFrom: said });
+    expect(out).toMatchObject({ kind: 'answer', response: { changed: false, theirOwnCase: { caseId: road.caseId } } });
+  });
+});

@@ -57,6 +57,7 @@ import {
   runSetBulletinAlert,
 } from './undoActions';
 import { prepareAnswerSuggestedDate, prepareStartFamilyCase, runAnswerSuggestedDate, runStartFamilyCase } from './familyActions';
+import { givesADay, holdsToday, meansToReplace } from './theirWords';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS, SUB_ENTRY_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
 import { methodFirstDay } from '@convex/lib/perm/dates/pwdValidity';
@@ -750,7 +751,31 @@ export function buildCaseUpdate(
   return { args, changes };
 }
 
-export async function prepareUpdateCase(params: UpdateCaseInput, token: string): Promise<Prepared> {
+/** The cards that are renewed, each new one approved on a day of its own. */
+const RENEWED_CARDS: ReadonlySet<string> = new Set(['eadApprovalDate', 'apApprovalDate']);
+
+/** Asks before one approval day takes another's place when the words only tell of an approval: it may be a second card. */
+function approvedAlready(params: UpdateCaseInput, current: CaseDoc, newest: string): Answer | null {
+  if (!newest.trim() || meansToReplace(newest)) return null;
+  for (const field of SCALAR_UPDATE_FIELDS) {
+    const [asked, saved] = [(params as Args)[field], (current as unknown as Args)[field]];
+    if (!field.endsWith('ApprovalDate') || !asked || !saved || asked === saved) continue;
+    return {
+      kind: 'answer',
+      response: {
+        changed: false,
+        needsInfo: true,
+        message:
+          `Nothing was changed: ${FIELD_LABELS[field] ?? field} is already saved as ${day(saved)}. Tell the person that day and ask whether ${day(asked)} corrects it or ` +
+          `${RENEWED_CARDS.has(field) ? "is a renewal's new card (then ask for the new card's last day too)" : 'is for another filing'}.`,
+      },
+    };
+  }
+  return null;
+}
+
+/** `newest` is the person's newest message. */
+export async function prepareUpdateCase(params: UpdateCaseInput, token: string, newest = ''): Promise<Prepared> {
   if (!CONVEX_ID.test(params.caseId)) return badId('case');
   const current = await readCaseOrUnreadable(params.caseId, token);
   if (current === UNREADABLE) return unreadable();
@@ -761,6 +786,9 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
       response: { needsInfo: true, changed: false, message: 'Closing a case is archiveCase, not updateCase.' },
     };
   }
+
+  const again = approvedAlready(params, current, newest);
+  if (again) return again;
 
   const built = buildCaseUpdate(params, current);
   if ('kind' in built) return built;
@@ -1662,15 +1690,31 @@ export interface MeantCase {
   missed?: string;
   /** The change is made without a card, so nobody sees which case it's for before it's saved. */
   unseen?: boolean;
+  /** A waiting person's latest messages, when whose case it is should be read from them (not from the open page). */
+  whoseFrom?: string;
 }
 
 /** The answer when a change to one case isn't for the case the person named: the open page's case taken for another. */
 async function notTheirCase(params: unknown, token: string, meant: MeantCase): Promise<Answer | null> {
   const caseId = (params as { caseId?: unknown } | null)?.caseId;
   if (!meant.words.trim() || typeof caseId !== 'string' || !CONVEX_ID.test(caseId)) return null;
-  const named = await fetchQuery(api.chatCaseData.casesNamed, { caseId: caseId as Id<'cases'>, words: meant.words }, { token }).catch(orNull('casesNamed'));
+  const named = await fetchQuery(
+    api.chatCaseData.casesNamed,
+    { caseId: caseId as Id<'cases'>, words: meant.words, ...(meant.whoseFrom ? { whoseFrom: meant.whoseFrom } : {}) },
+    { token },
+  ).catch(orNull('casesNamed'));
   if (!named || (named.thisOne && !(meant.unseen && named.oneOfSeveral))) return null;
   const nothing = { changed: false, needsInfo: true };
+  if (named.theirRoad) {
+    return {
+      kind: 'answer',
+      response: {
+        ...nothing,
+        message: "Nothing was changed: the person named no case, and this isn't the one their home page shows as their own. Make the change on their own case. If what they said fits only the other one, ask which they mean.",
+        theirOwnCase: { caseId: named.theirRoad.caseId, case: caseLabel(named.theirRoad) },
+      },
+    };
+  }
   if (named.others.length > 0) {
     return {
       kind: 'answer',
@@ -1690,15 +1734,28 @@ async function notTheirCase(params: unknown, token: string, meant: MeantCase): P
   };
 }
 
+/** Asks for the day when a change holds today's date and nobody said so: a date is never assumed. */
+function dayNobodyGave(params: unknown, said: string, newest: string): Answer | null {
+  if (!said.trim() || givesADay(said, newest) || !holdsToday(params, Date.now())) return null;
+  return {
+    kind: 'answer',
+    response: {
+      changed: false,
+      needsInfo: true,
+      message: "Nothing was changed: the person didn't say which day, and today's date is never assumed. Ask for the day. When their cases hold more than one filing that could be meant, ask which one in the same question.",
+    },
+  };
+}
+
 /** `said` is the person's own latest words: the only place an address to write to may come from. */
 export async function prepareAction(toolName: ActionTool, params: unknown, token: string, said = '', meant: MeantCase = { words: '' }): Promise<Prepared> {
   const notTheirs = await notTheirCase(params, token, meant);
   if (notTheirs) return notTheirs;
   switch (toolName) {
     case 'createCase':
-      return prepareCreateCase(params as CreateCaseInput, token);
+      return dayNobodyGave(params, said, meant.words) ?? prepareCreateCase(params as CreateCaseInput, token);
     case 'updateCase':
-      return prepareUpdateCase(params as UpdateCaseInput, token);
+      return dayNobodyGave(params, said, meant.words) ?? prepareUpdateCase(params as UpdateCaseInput, token, meant.words);
     case 'archiveCase':
       return prepareArchiveCase(params as ArchiveCaseInput, token);
     case 'reopenCase':
@@ -1760,7 +1817,7 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
     case 'changeClientLink':
       return prepareChangeClientLink(params as ChangeClientLinkInput, token, said);
     case 'startFamilyCase':
-      return prepareStartFamilyCase(params as StartFamilyCaseInput);
+      return prepareStartFamilyCase(params as StartFamilyCaseInput, token, meant.words);
     case 'answerSuggestedDate':
       return prepareAnswerSuggestedDate(params as AnswerSuggestedDateInput, token);
     case 'bulkUpdateStatus':

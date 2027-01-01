@@ -3,6 +3,9 @@
  * page is open. A worker's name decides when one is said; the employer's does only when no worker is.
  */
 import { shownWorker, WORKER_PLACEHOLDER, type CaseNameParts } from "./caseLabel";
+import { roadShownOf, type OwnRoadCandidate } from "./ownRoad";
+import { caseBasisOf } from "./perm/greenCard";
+import { caseTypeOf } from "./perm/workVisa";
 
 const NOT_NAME = /[^\p{L}\p{N}]+/u;
 const tokensOf = (s: string | null | undefined): string[] => (s ?? "").split(NOT_NAME).filter(Boolean);
@@ -46,4 +49,29 @@ export function casesNamedIn<C extends CaseNameParts>(text: string, cases: reado
   const said = saidOf(text);
   const byWorker = cases.filter((c) => saysWorker(said, c));
   return byWorker.length > 0 ? { by: "worker", cases: byWorker } : { by: "employer", cases: cases.filter((c) => saysEmployer(said, c)) };
+}
+
+/** The words that say a family member's case is meant. */
+const SAYS_WHOSE = {
+  spouse: /\b(?:spouse|wife|husband|partner|fianc[eé]e?)\b/i,
+  child: /\b(?:child|children|kids?|son|sons|daughters?)\b/i,
+} as const;
+
+/**
+ * The road a waiting person's words are about when they name no case and `picked` is another one of the same kind: a
+ * second case of their own, or a family member's nobody mentioned. Null when the one picked is theirs, is a different
+ * kind (an H-1B beside the green card) or is the one they spoke of.
+ */
+export function roadMeant<C extends CaseNameParts & OwnRoadCandidate & { _id: string } & Parameters<typeof caseTypeOf>[0] & Parameters<typeof caseBasisOf>[0]>(
+  words: string,
+  cases: readonly C[],
+  picked: string,
+): C | null {
+  const one = cases.find((c) => c._id === picked);
+  const road = roadShownOf(cases);
+  if (!one || !road || one._id === road._id) return null;
+  if (caseTypeOf(one) !== caseTypeOf(road) || caseBasisOf(one) !== caseBasisOf(road)) return null;
+  const role = one.householdRole;
+  if ((role === "spouse" || role === "child") && SAYS_WHOSE[role].test(words)) return null;
+  return casesNamedIn(words, [one]).cases.length > 0 ? null : road;
 }

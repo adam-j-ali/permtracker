@@ -507,6 +507,16 @@ export function createTools(
   const ranInReply = new Map<string, Record<string, unknown>>();
   /** The name last looked for and found under no case: a change after it is never made on the open page's case instead. */
   let missedName: string | undefined;
+  /** Cases it was already told aren't the person's own road: proposed again in the same reply, the card decides. */
+  const toldWhose = new Set<string>();
+
+  /** A waiting person's latest words, for whose case a change is about. The case whose page is open needs none. */
+  const whoseFrom = (params: unknown): string | undefined => {
+    const caseId = (params as { caseId?: unknown } | null)?.caseId;
+    if (side !== 'waiting' || typeof caseId !== 'string' || caseId === pageContext?.currentCaseId || toldWhose.has(caseId)) return undefined;
+    toldWhose.add(caseId);
+    return said;
+  };
 
   /**
    * Every write tool: prepare the change against the case as it is now
@@ -521,7 +531,7 @@ export function createTools(
 
     let prepared: Prepared;
     try {
-      prepared = await prepareAction(toolName, params, token, said, { words: justSaid, missed: missedName, unseen: !requiresConfirmation(toolName, actionMode) });
+      prepared = await prepareAction(toolName, params, token, said, { words: justSaid, missed: missedName, unseen: !requiresConfirmation(toolName, actionMode), whoseFrom: whoseFrom(params) });
     } catch (error) {
       captureError(error);
       return buildToolError(toolName, error);

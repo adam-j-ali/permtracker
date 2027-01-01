@@ -11,20 +11,35 @@ import { GREEN_CARD_FIELD_LABELS } from '@convex/lib/perm/greenCard';
 import { longDate } from '@convex/lib/months';
 import { badId, caseLabel, CONVEX_ID, outcome, type ActionOutcome, type Args, type Prepared } from './actionBase';
 import { isAnswer, say, theCase } from './reachActions';
+import { asksAsIfNone } from './theirWords';
 import type { AnswerSuggestedDateInput, StartFamilyCaseInput } from './tools';
 
 /** The two H-4 cases, as the card names them. */
 const H4_CASE = { workPermit: 'H-4 work permit', status: 'H-4 status' } as const;
 
-export function prepareStartFamilyCase(params: StartFamilyCaseInput): Prepared {
+/** The cases already here for a spouse, or for children. */
+async function alreadyHere(whose: StartFamilyCaseInput['whose'], token: string): Promise<{ caseId: unknown }[]> {
+  const { cases } = await fetchQuery(api.chatCaseData.queryCases, { fields: ['householdRole'] }, { token });
+  return (cases as Args[]).filter((c) => c.householdRole === whose).map((c) => ({ caseId: c._id }));
+}
+
+/** `newest` is the person's newest message: asked for a spouse's case as if there were none, it's told of the one here. */
+export async function prepareStartFamilyCase(params: StartFamilyCaseInput, token: string, newest = ''): Promise<Prepared> {
   if (params.mainCaseId !== undefined && !CONVEX_ID.test(params.mainCaseId)) return badId('case');
+  const who = params.whose;
+  const here = await alreadyHere(who, token);
+  if (who === 'spouse' && here.length > 0 && asksAsIfNone(newest)) {
+    return say("Nothing was started: a case for their spouse is already here. Tell them so and offer to open it. Start another only if they say they want a second one.", {
+      needsInfo: true,
+      alreadyHere: here,
+    });
+  }
   if (params.onMyPetition === undefined && params.h4 === undefined) {
     return say(
-      `Ask whether the ${params.whose} is on their petition (the same category and priority date) or has a case of their own, then ask for the case again.`,
+      `Ask whether the ${who} is on their petition (the same category and priority date) or has a case of their own, then ask for the case again.`,
       { needsInfo: true },
     );
   }
-  const who = params.whose;
   return {
     kind: 'plan',
     toolName: 'startFamilyCase',
@@ -32,6 +47,7 @@ export function prepareStartFamilyCase(params: StartFamilyCaseInput): Prepared {
     description: `Start a case for your ${who}${params.h4 ? ` (${H4_CASE[params.h4]})` : ''}, linked to yours`,
     changes: [
       `A new case for your ${who} shows beside yours. You fill in its dates and numbers on its page.`,
+      ...(here.length > 0 ? [`You already have ${here.length === 1 ? 'a case' : `${here.length} cases`} for a ${who} here. This adds one more.`] : []),
       'To undo it, delete the new case.',
     ],
   };

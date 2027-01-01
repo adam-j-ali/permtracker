@@ -22,13 +22,16 @@ import { prepareAction, runAction } from '../caseActions';
 const name = (fn: unknown) => getFunctionName(fn as never);
 const ID = 'k577zsgc2hqkypgjp070hhnh458g4dyg';
 const EMAIL = 'sam@example.com';
+let HERE: { _id: string; householdRole?: string }[] = [];
 const WAITING = [{ linkId: 'm177zsgc2hqkypgjp070hhnh458g4dyc', email: EMAIL, dates: [{ field: 'i485ReceiptDate', date: '2026-11-02' }] }];
 
 beforeEach(() => {
   fetchQuery.mockReset();
   fetchMutation.mockReset();
+  HERE = [];
   fetchQuery.mockImplementation(async (fn: unknown) => {
     if (name(fn) === name(api.cases.get)) return { _id: ID, employerName: 'Acme Corp', updatedAt: 1000 };
+    if (name(fn) === name(api.chatCaseData.queryCases)) return { cases: HERE, count: HERE.length };
     if (name(fn) === name(api.suggestedDates.isOpen)) return true;
     if (name(fn) === name(api.suggestedDates.forFirm)) return WAITING;
     throw new Error(`unexpected query ${name(fn)}`);
@@ -44,6 +47,13 @@ describe("a family member's case", () => {
   it('asks whether they are on the petition before any card', async () => {
     const plan = await prepareAction('startFamilyCase', { whose: 'spouse' }, 't');
     expect(plan).toMatchObject({ kind: 'answer', response: { needsInfo: true } });
+  });
+
+  it("says a spouse's case is already here, and starts a second only when asked for one", async () => {
+    HERE = [{ _id: ID, householdRole: 'spouse' }];
+    const ask = (words: string) => prepareAction('startFamilyCase', { whose: 'spouse', onMyPetition: true }, 't', words, { words });
+    expect(await ask("Add my spouse's case, on my petition")).toMatchObject({ kind: 'answer', response: { needsInfo: true, alreadyHere: [{ caseId: ID }] } });
+    expect(await ask("Add a second case for my spouse")).toMatchObject({ kind: 'plan' });
   });
 
   it('records a card and starts nothing until the yes', async () => {
