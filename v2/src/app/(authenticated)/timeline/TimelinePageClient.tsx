@@ -173,7 +173,7 @@ function WaitingTimeline({ usual, view, onOpen }: { usual: UsualFigures | null; 
         );
       })}{" "}
       {inOrder.filter((c) => goalUnknown(c)).map((c) => (
-        <UnknownCaseCard key={String(c._id)} caseId={String(c._id)} />
+        <UnknownCaseCard key={String(c._id)} caseId={String(c._id)} role={c.householdRole} />
       ))}
     </div>
   );

@@ -187,7 +187,7 @@ export function WaitingHome(): ReactNode {
         <div className="empty:hidden" onClickCapture={home.track}>{home.today}</div>{" "}
         <NewUpdates cases={rows as never} />{" "}
         {unknown.map((c) => (
-          <HomeGoalCard key={c._id} caseId={c._id as Id<"cases">} family={!!c.householdRole} />
+          <HomeGoalCard key={c._id} caseId={c._id as Id<"cases">} role={c.householdRole} />
         ))}{" "}
         {/* The road first: with one case it's almost surely theirs, and the question under it changes nothing they see. */}
         <JourneyMap lanes={drawnLanes} today={today} />{" "}

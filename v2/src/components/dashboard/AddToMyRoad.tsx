@@ -26,7 +26,7 @@ import { BAND_TITLE, CARD_TITLE } from "@/lib/pageTitle";
 const GIVES: readonly { picture: BoldPictureName; text: string }[] = [
   { picture: "queue", text: "How many cases are ahead of yours" },
   { picture: "date", text: "When you'll likely hear" },
-  { picture: "email", text: "An email when it moves" },
+  { picture: "email", text: "An email when your case moves" },
 ];
 
 /**
@@ -106,20 +106,23 @@ export function AddToMyRoad({
           }}
         />
       ) : null}{" "}
-      <div className={cn("grid grid-cols-1 gap-6 [&>*]:min-w-0", ways > 1 && "lg:grid-cols-2")}>
+      {/* By the column's own width: beside the app's menu, a wide window can still leave each card too narrow for its button. */}
+      <div className="@container">
+      <div className={cn("grid grid-cols-1 gap-6 [&>*]:min-w-0", ways > 1 && "@[54rem]:grid-cols-2")}>
         {welcome ? null : (
           <Way picture="month" title="No number?" line="Start from the days you know. The number can come later.">
             <StartFromDates asButton />
           </Way>
         )}{" "}
         {canPaste ? (
-          <Way picture="phone" title="Have a USCIS account?" line="Paste its page, and every case in it is added at once.">
+          <Way picture="phone" title="Have a USCIS account?" line="Paste your USCIS account page, and every case on the page is added at once.">
             <AccountPasteButton from="home" asButton>
-              Add it all
+              Add all your cases
             </AccountPasteButton>
           </Way>
         ) : null}{" "}
         <OtherForm />
+      </div>
       </div>{" "}
       <ErrorBoundary fallback={<></>}>
         <ManyReceipts />
@@ -164,7 +167,7 @@ function OtherForm(): ReactNode {
         ))}
       </select>{" "}
       <Button variant="outline" onClick={() => void add()} disabled={!form} loading={busy}>
-        Add it
+        Add this form
       </Button>{" "}
       {failed ? <p className="text-sm font-semibold text-data-warn-ink">That didn&apos;t open just now. Try again in a minute.</p> : null}
     </Way>
@@ -178,7 +181,7 @@ function Way({ picture, title, line, children }: { picture: BoldPictureName; tit
       <span className="flex items-center border-r-2 border-foreground bg-(--ground) p-2 dark:bg-(--ground-dark) sm:p-4" style={pictureGround(picture)}>
         <BoldPicture name={picture} className="w-full" />
       </span>{" "}
-      <div className="flex min-w-0 flex-col items-start justify-center gap-3 p-4 sm:p-5">
+      <div className="flex min-w-0 flex-col items-start justify-center gap-3 p-4 sm:p-5 [&>*]:max-w-full">
         <div>
           <h3 className="font-heading text-lg font-bold leading-tight">{title}</h3> {line ? <p className="mt-1 text-base text-soft">{line}</p> : null}
         </div>{" "}

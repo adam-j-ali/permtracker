@@ -546,7 +546,8 @@ export function myCaseRoad(
   // Any empty case of the person's own: the road, or a second case of their own beside it ("A new case of my own").
   // An H-1B or a season's own case (caseType) is already what it's for.
   const greenCard = (c.caseType ?? "green-card") === "green-card" && c.ownVisa !== true;
-  const needsGoal = greenCard && (c.ownRoad === true || c.ownCase === true) && !basis && !pick.ebCategory && !steps.some(stepStarted);
+  // A spouse's or child's case of their own is asked the same way: nothing says it's through a job.
+  const needsGoal = greenCard && !derivative && (c.ownRoad === true || c.ownCase === true || !!c.householdRole) && !basis && !pick.ebCategory && !steps.some(stepStarted);
   // DOL's own status can show a PERM certified before the case holds the day it was certified, and that day starts the
   // I-140's 180-day deadline: until the I-140 is filed, it's asked before anything else.
   const needsCertified =
@@ -1014,9 +1015,17 @@ export function whoseOf(c: { householdRole?: unknown }): Whose {
   return SELF;
 }
 
+/** The first question on a case nobody has said the kind of, and why it's asked. */
+export function goalWords(w: Pick<Whose, "whose"> = SELF): { question: string; help: string } {
+  return {
+    question: w.whose === SELF.whose ? "What is this case for?" : `What is ${w.whose} case for?`,
+    help: "Your answer sets the steps we show. Not every case has a wage request or PERM.",
+  };
+}
+
 function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, needsCertified = false, waitsInLine, maybeFiled = false, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; petitionDone: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; waitsInLine: boolean; maybeFiled?: boolean; w?: Whose }): MyRoadAsk | null {
   if (needsGoal && !skip.has("goal")) {
-    return { field: "goal", kind: "goal", question: "What is this case for?", help: "It sets your road's steps. Not every case has a wage request or PERM.", step: null };
+    return { field: "goal", kind: "goal", ...goalWords(w), step: null };
   }
   if (needsCertified && !skip.has("eta9089CertificationDate")) {
     return {

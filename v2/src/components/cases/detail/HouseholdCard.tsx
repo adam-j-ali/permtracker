@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
+import { OnYourCase } from "@/components/cases/OnYourCase";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
 import { Fold } from "@/components/ui/fold";
@@ -119,26 +120,7 @@ function AddFamilyCase({ own, mainCaseId, follows }: { own: boolean; mainCaseId:
   };
   // First, whether they're on this petition or have one of their own: on it, the case has no PERM or I-140 of its own.
   if (asking) {
-    const who = asking === "spouse" ? "your spouse" : "your child";
-    return (
-      <fieldset className="space-y-3" aria-describedby={`${mainCaseId}-on-case-help`}>
-        <legend className="font-heading text-lg font-bold">{`Is ${who} on your case?`}</legend>
-        <p id={`${mainCaseId}-on-case-help`} className="text-base text-muted-foreground">
-          {`On your case, ${who} gets a green card through your petition, with your category and priority date. With a case of their own, they have their own petition.`}
-        </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-          <Button className="min-h-11" onClick={() => void add(asking, true)} disabled={busy !== null} loading={busy === asking}>
-            On my case
-          </Button>
-          <Button variant="outline" className="min-h-11" onClick={() => void add(asking, false)} disabled={busy !== null}>
-            A case of their own
-          </Button>
-        </div>
-        <Button variant="ghost" className="min-h-11 px-0 underline" onClick={() => setAsking(null)} disabled={busy !== null}>
-          Back
-        </Button>
-      </fieldset>
-    );
+    return <OnYourCase role={asking} busy={busy !== null} onPick={(onThis) => void add(asking, onThis)} onBack={() => setAsking(null)} />;
   }
   return (
     <div className="flex flex-wrap gap-3">

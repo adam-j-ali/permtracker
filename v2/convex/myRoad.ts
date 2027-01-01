@@ -314,9 +314,8 @@ const whoseArg = v.union(v.literal("own"), v.literal("spouse"), v.literal("child
 
 /**
  * A spouse's or child's case with no number yet, linked to the main applicant's case in the household view
- * (convex/households.ts): `mainCaseId`, else the person's road. A family main case hands on its kind and category (a
- * derivative waits in the main applicant's line); a job-based one hands on nothing, so the new case starts at the
- * petition and asks its category, never a wage request or PERM of its own.
+ * (convex/households.ts): `mainCaseId`, else the person's road. On the main applicant's petition (`derivative`) it takes
+ * that case's kind and category; with a case of their own it takes nothing, and its page asks what kind it is first.
  */
 async function startHouseholdCase(
   ctx: MutationCtx,
@@ -358,7 +357,7 @@ async function startHouseholdCase(
   }
   await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
   // On the main applicant's petition, the case takes its kind and category (read afresh from the main case too, so a
-  // later change there carries over); with a case of their own, a job-based main hands on nothing.
+  // later change there carries over); with a case of their own, the main case hands on nothing and the page asks the kind.
   const rides = besideK1 || (derivative && !besideWorker);
   const fields = besideWorker
     ? // The work permit rests on the worker's approved I-140 when their own case holds the approval.
@@ -369,9 +368,7 @@ async function startHouseholdCase(
         ...(main.ebCategory ? { ebCategory: main.ebCategory } : {}),
         ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}),
       }
-    : main.caseBasis === "family"
-      ? { caseBasis: "family" as const, ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}) }
-      : {};
+    : {};
   const link = { householdOf: main._id, householdRole: role, ...(rides ? { derivative: true } : {}), ...(h4StatusOnly ? { h4StatusOnly: true } : {}) };
   return await insertCaseByCreateRules(
     ctx,
@@ -784,6 +781,7 @@ export const noteDolStatus = mutation({
     // No day with it: the record says where the case is, not since when, and the day we read it is never that day.
     // A final status (certified, denied, withdrawn) ends the PERM, so its estimate stops counting down.
     await ctx.db.patch(held._id, { liveStatus: status, ...(isFinalDolStatus(status) || (held.h2CaseNumber === number && SEASONAL_FINAL_STATUSES.has(status)) ? { liveStatusIsFinal: true } : {}) });
+    await restage(ctx, held._id);
     // A certified PERM with no certification day takes DOL's from its quarterly file, when the file holds it
     // (convex/certificationFromDol.ts); the fill checks the case again and writes only an empty day.
     if (held === road && isApproval(status) && !held.eta9089CertificationDate) {

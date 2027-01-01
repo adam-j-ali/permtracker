@@ -116,7 +116,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
               return (
                 <li key={c._id} className="relative md:col-span-2">
                   <PickBox id={c._id} name={pickName(c)} />
-                  <UnknownCaseCard caseId={c._id} heading={rows ? "h3" : "h2"} />
+                  <UnknownCaseCard caseId={c._id} role={c.householdRole} heading={rows ? "h3" : "h2"} />
                 </li>
               );
             }

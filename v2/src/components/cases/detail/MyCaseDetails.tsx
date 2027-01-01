@@ -278,7 +278,7 @@ export function MyCaseDetails({
   if (road.ask?.kind === "goal") {
     return (
       <div className="space-y-8">
-        <GoalAsk caseId={caseId} family={!!caseData.householdRole} onSkip={() => addSkip("goal")} />{" "}
+        <GoalAsk caseId={caseId} role={caseData.householdRole} onSkip={() => addSkip("goal")} />{" "}
         {caseData.ownRoad === true ? <AddToMyRoad /> : null}
       </div>
     );

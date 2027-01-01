@@ -1260,11 +1260,12 @@ export function ownRoadDates(c: RoadCase): (RoadEvent & { field?: string })[] | 
 }
 
 /**
- * A case of the person's own that holds nothing yet, its kind included: the page is still asking what it's for
+ * A case of the person's own, or a spouse's or child's with a case of their own, that holds nothing yet, its kind included: the page is still asking what it's for
  * (src/lib/myCase/road.ts `needsGoal`), so no step of any road is where it is.
  */
 function kindNotPicked(c: RoadCase, steps: readonly RoadViewStep[]): boolean {
-  if ((c.ownRoad !== true && c.ownCase !== true) || c.caseBasis || c.ebCategory) return false;
+  const theirs = Boolean(c.householdRole) && !isDerivative(c as { derivative?: unknown; householdOf?: unknown });
+  if ((c.ownRoad !== true && c.ownCase !== true && !theirs) || c.caseBasis || c.ebCategory) return false;
   const numbers = { caseNumber: c.caseNumber, eta9089CaseNumber: c.eta9089CaseNumber } as CaseNumbers;
   if (holdsWageRequest(numbers) || holdsPermNumber(numbers)) return false;
   return !steps.some((s) => s.events.length > 0) && !Object.keys(c).some((k) => /[a-z0-9](Receipt|Case)Number$/.test(k) && Boolean(c[k]));

@@ -39,8 +39,20 @@ describe("starting from your dates with a case already saved", () => {
     expect(screen.getByRole("link", { name: "The case I already have" })).toHaveAttribute("href", "/cases/road1");
 
     fireEvent.click(screen.getByRole("button", { name: "My spouse’s case" }));
-    await waitFor(() => expect(calls.start).toHaveBeenCalledWith({ whose: "spouse", mainCaseId: "road1" }));
+    // Through a job, a spouse can be on the same petition: asked, never assumed.
+    expect(calls.start).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "A case of their own" }));
+    await waitFor(() => expect(calls.start).toHaveBeenCalledWith({ whose: "spouse", derivative: false, mainCaseId: "road1" }));
     expect(onStarted).toHaveBeenCalledWith("new1");
+  });
+
+  it("starts a child's case on the person's own petition when that's the answer", async () => {
+    calls.cases.current = [ROAD];
+    render(<RoadNumberForm onStarted={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start from your dates" }));
+    fireEvent.click(screen.getByRole("button", { name: "My child’s case" }));
+    fireEvent.click(screen.getByRole("button", { name: "On my case" }));
+    await waitFor(() => expect(calls.start).toHaveBeenCalledWith({ whose: "child", derivative: true, mainCaseId: "road1" }));
   });
 
   it("makes a new case of the person's own when that's the answer", async () => {
