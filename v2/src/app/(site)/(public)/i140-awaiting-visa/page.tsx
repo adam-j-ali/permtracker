@@ -132,7 +132,7 @@ export default async function I140AwaitingVisaPage() {
   const datasetSchema = datasetSchemaFor(SITE, DATASETS, {
     name: "USCIS approved employment-based petitions awaiting visa availability",
     description:
-      "Approved Form I-140, I-360 and I-526 petitions awaiting a visa number by employment preference category and country of birth, as counted by USCIS each quarter. It also holds I-140 receipts by fiscal year, class and country.",
+      "Approved Form I-140, I-360 and I-526 petitions awaiting a visa number by employment preference category and country of birth, as counted by USCIS each quarter. It also has I-140 receipts by fiscal year, class and country.",
     url: `${SITE}${PATH}`,
     ...(awaiting ? { dateModified: periodOf(`${awaiting.asOf}-01`, "month").end } : {}),
     variableMeasured: ["approved petitions awaiting visa availability", "preference category", "country of birth", "I-140 receipts by fiscal year"],

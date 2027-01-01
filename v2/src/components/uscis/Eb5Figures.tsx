@@ -54,7 +54,7 @@ export function Eb5Figures({ form, data }: { form: "I-526" | "I-526E"; data: Eb5
     <UscisFigurePart
       id="eb5"
       title={`Who's filing the ${form}?`}
-      answer={`USCIS received ${formatInt(year.value)} ${form} petitions in FY${fy}${through}. A fiscal year runs from October to September.${busiest?.kind === "counted" ? ` The busiest month the reports hold is ${monthYear(busiest.period)}, with ${formatInt(busiest.value)}.` : ""}`}
+      answer={`USCIS received ${formatInt(year.value)} ${form} petitions in FY${fy}${through}. A fiscal year runs from October to September.${busiest?.kind === "counted" ? ` The busiest month the reports have is ${monthYear(busiest.period)}, with ${formatInt(busiest.value)}.` : ""}`}
       chart={{
         kind: "bars",
         label: `${form} petitions received each month`,

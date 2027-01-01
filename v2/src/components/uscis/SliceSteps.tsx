@@ -40,7 +40,7 @@ export function SliceSteps({
             <IntentLink href={`/uscis-receipt-blocks/${slice.wider}`} className="link font-mono">
               {slice.wider}
             </IntentLink>{" "}
-            range holds ten times as many.
+            range has ten times as many.
           </>
         ) : (
           <>
@@ -75,7 +75,7 @@ export function SliceSteps({
       {cases && empty ? (
         <p className="mt-3 text-base text-muted-foreground">
           {shown.length
-            ? `The other ${empty} ${empty === 1 ? "range holds" : "ranges hold"} no case we've checked.`
+            ? `The other ${empty} ${empty === 1 ? "range has" : "ranges hold"} no case we've checked.`
             : "None of the narrower ranges holds a case we've checked."}
         </p>
       ) : null}{" "}

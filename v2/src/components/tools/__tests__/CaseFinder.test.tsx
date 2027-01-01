@@ -112,7 +112,7 @@ describe("CaseFinder, on a host's date", () => {
   it("asks by the host's day alone where the host asks for it, says what the day holds, and lists its filings only on request", async () => {
     const asked = stub(() => answerOf({ ofEmployer: undefined }));
     render(<CaseFinder programs={["perm"]} day="2026-01-30" dayAlone source="t" />);
-    await screen.findByText(/DOL’s record holds 4 PERM cases filed on January 30, 2026: 2 decided, 2 still waiting\./);
+    await screen.findByText(/DOL’s record has 4 PERM cases filed on January 30, 2026: 2 decided, 2 still waiting\./);
     expect(finds(asked)).toEqual([{ program: "perm", from: "2026-01-30", to: "2026-01-30" }]);
     // The host's own answer keeps its place: no rows until they're asked for.
     expect(screen.queryByRole("list")).toBeNull();
@@ -250,7 +250,7 @@ describe("CaseFinder, on a host's date", () => {
     stub((ask) => answerOf({ cases: [], matched: 0, ofEmployer: 0, period: { filed: 0, decided: 0, waiting: 0 }, window: { from: ask.get("from"), to: ask.get("to"), assumed: false } }));
     render(<CaseFinder programs={["perm"]} day="2026-01-31" source="t" />);
     type("google");
-    await screen.findByText("DOL’s record holds no PERM cases filed on January 31, 2026.");
+    await screen.findByText("DOL’s record has no PERM cases filed on January 31, 2026.");
     expect(screen.queryByText(/None is from/)).toBeNull();
     expect(screen.queryByRole("link", { name: "See everything filed that day" })).toBeNull();
   });
@@ -292,7 +292,7 @@ describe("CaseFinder, standing apart", () => {
     const asked = stub((ask) => answerOf({ ofEmployer: undefined, window: { from: ask.get("from"), to: ask.get("from"), assumed: false } }));
     render(<CaseFinder source="lookup" heading="Find your case without the number" />);
     typeIn("Filed from", "2026-01-30");
-    await screen.findByText(/DOL’s record holds 4 PERM cases filed on January 30, 2026: 2 decided, 2 still waiting\./);
+    await screen.findByText(/DOL’s record has 4 PERM cases filed on January 30, 2026: 2 decided, 2 still waiting\./);
     expect(finds(asked)).toEqual([{ program: "perm", from: "2026-01-30" }]);
     // The line above the boxes stays, so nothing jumps under a thumb. The dates' rule gives its place to the answer.
     expect(screen.getByText(/Fill in what you know\. One box is enough/)).toBeInTheDocument();
@@ -316,7 +316,7 @@ describe("CaseFinder, standing apart", () => {
     type("google");
     typeIn("Filed from", "2026-01-05");
     typeIn("Filed to", "2026-01-31");
-    await screen.findByText(/DOL’s record holds 11,635 PERM cases filed from January 5, 2026 to January 31, 2026: 9,000 decided, 2,635 still waiting\. 2 are from an employer matching “google”\./);
+    await screen.findByText(/DOL’s record has 11,635 PERM cases filed from January 5, 2026 to January 31, 2026: 9,000 decided, 2,635 still waiting\. 2 are from an employer matching “google”\./);
     await waitFor(() => expect(finds(asked).at(-1)).toEqual({ program: "perm", employer: "google", from: "2026-01-05", to: "2026-01-31" }));
     const rows = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Filed January 20, 2026");
@@ -423,7 +423,7 @@ describe("CaseFinder, standing apart", () => {
     await screen.findByText(/2 are from an employer matching “google”\./);
     fireEvent.click(screen.getByRole("button", { name: "Wage request" }));
     await waitFor(() => expect(finds(asked).at(-1)).toMatchObject({ program: "pwd", employer: "google", from: "2026-01-30" }));
-    await screen.findByText(/DOL’s record holds 4 wage requests filed on January 30, 2026/);
+    await screen.findByText(/DOL’s record has 4 wage requests filed on January 30, 2026/);
     fireEvent.click(screen.getByRole("button", { name: "H-2A, H-2B or CW-1" }));
     expect(screen.getByLabelText("Law firm or agent")).toBeInTheDocument();
   });

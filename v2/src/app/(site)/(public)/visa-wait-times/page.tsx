@@ -241,7 +241,7 @@ export default async function VisaWaitTimesPage() {
           {slots.some((s) => !s.reading) ? (
             <p className="mt-3 text-sm text-soft">
               A dashed frame is a month with no figure: State printed NA for that consulate, or no copy of its table
-              survives (State shows only the current one, and the Internet Archive holds none from{" "}
+              survives (State shows only the current one, and the Internet Archive has none from{" "}
               {slots.filter((s) => !s.reading).map((s) => monthYear(s.month) ?? s.month).join(", ")}).
             </p>
           ) : null}

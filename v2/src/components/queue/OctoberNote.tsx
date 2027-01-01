@@ -146,7 +146,7 @@ export function OctoberNote() {
           issued 21 PERM determinations in the whole of October 2025, against
           14,239 in September and 8,890 in November. Nineteen of the 21 landed
           on 31 October. That release holds decided cases only, while the
-          1,201 above is from the per-case scan, which holds every application
+          1,201 above is from the per-case scan, which has every application
           whether or not it has been decided.
         </p>{" "}
         <p>

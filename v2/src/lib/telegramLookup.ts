@@ -355,7 +355,7 @@ export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: strin
   const now = (lines: string[]): LookupFound => found([...lines, ...lately]);
   const day = (iso: string) => formatAsOf(iso) ?? iso;
   if (!isCurrent(posted, today)) {
-    return found([`The newest USCIS posting we hold is from ${day(posted.published)}, too old to quote as today's ${page.form} time.`]);
+    return found([`The newest USCIS posting we have is from ${day(posted.published)}, too old to quote as today's ${page.form} time.`]);
   }
   const forms = [page.form, ...(page.alsoPosted ?? [])];
   if (page.postedOnly) {

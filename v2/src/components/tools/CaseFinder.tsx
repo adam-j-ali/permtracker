@@ -626,8 +626,8 @@ function AnswerWords({ answer, names }: { answer: Answer; names: { plural: strin
   if (!w) held = `Looking through every year of DOL’s record of ${names.plural}, the newest filing first.`;
   else if (w.assumed) held = `Looking at ${names.plural} filed in the last three months, since ${longDate(w.from) ?? w.from}. Add dates to look earlier.`;
   else if (!p) held = `Looking at ${names.plural} filed ${spanWords(w.from, w.to)}.`;
-  else if (p.filed === 0) held = `DOL’s record holds no ${names.plural} filed ${spanWords(w.from, w.to)}.`;
-  else held = `DOL’s record holds ${formatInt(p.filed)} ${plural(p.filed)} filed ${spanWords(w.from, w.to)}: ${formatInt(p.decided)} decided, ${formatInt(p.waiting)} still waiting.`;
+  else if (p.filed === 0) held = `DOL’s record has no ${names.plural} filed ${spanWords(w.from, w.to)}.`;
+  else held = `DOL’s record has ${formatInt(p.filed)} ${plural(p.filed)} filed ${spanWords(w.from, w.to)}: ${formatInt(p.decided)} decided, ${formatInt(p.waiting)} still waiting.`;
 
   let fits = "";
   const nothingHeld = w !== undefined && !w.assumed && p !== undefined && p.filed === 0;

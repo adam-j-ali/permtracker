@@ -531,7 +531,7 @@ export const add = mutation({
       const had = visa[placed.field];
       if (had === placed.value) return { ok: true, message: `Your ${what} is already on your H-1B.`, caseId: visa._id };
       if (typeof had === "string" && had.length > 0) {
-        return { ok: false, message: `Your H-1B already holds a different ${what} (${had}). Change it on its page if this one replaces it.`, caseId: visa._id };
+        return { ok: false, message: `Your H-1B already has a different ${what} (${had}). Change it on its page if this one replaces it.`, caseId: visa._id };
       }
       await ctx.db.patch(visa._id, { [placed.field]: placed.value, updatedAt: Date.now() });
       let told = "";
@@ -653,7 +653,7 @@ export const add = mutation({
     if (typeof held === "string" && held.length > 0) {
       return {
         ok: false,
-        message: `Your road already holds a different ${label} (${held}). Change it on My case if this one replaces it.`,
+        message: `Your road already has a different ${label} (${held}). Change it on My case if this one replaces it.`,
         caseId: road._id,
       };
     }

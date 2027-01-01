@@ -153,7 +153,7 @@ export function EmployerPrograms({
           whatever unit the filing quoted, and withheld under {WAGE_FLOOR} wages
           (&ldquo;too few&rdquo;).
           {older
-            ? ` Published counts every year DOL's files hold, back to FY${OLDER_FROM_FY}: the PERM decisions from FY${OLDER_FROM_FY} to FY${NEWER_FROM_FY.perm - 1} and the LCAs from FY${OLDER_FROM_FY} to FY${NEWER_FROM_FY.lca - 1} come from DOL's older yearly files, counted when each one loads.`
+            ? ` Published counts every year DOL's files have, back to FY${OLDER_FROM_FY}: the PERM decisions from FY${OLDER_FROM_FY} to FY${NEWER_FROM_FY.perm - 1} and the LCAs from FY${OLDER_FROM_FY} to FY${NEWER_FROM_FY.lca - 1} come from DOL's older yearly files, counted when each one loads.`
             : ""}
           {dated ? " The PERM and LCA typical wages read the newer files only, from the year each one names." : ""}
           {keepWhole(lca ? " The LCA line counts every LCA DOL publishes for the employer, the E-3 and H-1B1 LCAs filed on the same form among them." : "")}

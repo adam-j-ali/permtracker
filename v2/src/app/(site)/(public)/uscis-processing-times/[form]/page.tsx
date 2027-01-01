@@ -1905,7 +1905,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 {gaps.length > 0 ? (
                   <p className="mt-3 text-sm text-soft">
                     A dashed frame is a quarter whose workbook no one kept: USCIS keeps only its last four quarters, and the
-                    Internet Archive holds no copy of {gaps.map((g) => slotShort(g)).join(" or ")}.
+                    Internet Archive has no copy of {gaps.map((g) => slotShort(g)).join(" or ")}.
                   </p>
                 ) : null}
               </>

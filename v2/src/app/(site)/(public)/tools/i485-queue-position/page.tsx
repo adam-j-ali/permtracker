@@ -122,7 +122,7 @@ const FAQS = [
   },
   {
     q: "Why is the count of people ahead a range?",
-    a: "USCIS counts approved petitions waiting for a visa number but doesn't say which priority dates they hold, so they're spread by when USCIS approved I-140s, moved back by the time the PERM took. That time is measured for petitions filed since October 2023 and assumed for older ones, and a family's size varies by year. The range carries all of it, and it never goes below USCIS's own count.",
+    a: "USCIS counts approved petitions waiting for a visa number but doesn't say which priority dates they have, so they're spread by when USCIS approved I-140s, moved back by the time the PERM took. That time is measured for petitions filed since October 2023 and assumed for older ones, and a family's size varies by year. The range carries all of it, and it never goes below USCIS's own count.",
   },
   {
     q: "Does it count my spouse and children?",
@@ -154,7 +154,7 @@ const FAQS = [
   },
   {
     q: "Why does it say every published application is ahead of me?",
-    a: "Usually because filing hasn’t opened for your priority date yet. USCIS publishes each category only as far as the priority dates it holds applications for, and it holds none past the Dates for Filing cutoff, because nobody past that cutoff has been allowed to file. India’s EB-2 chart stands at January 15, 2015 and its published inventory stops at 2015, which is the same boundary seen from two sides.",
+    a: "Usually because filing hasn’t opened for your priority date yet. USCIS publishes each category only as far as the priority dates it has applications for, and it has none past the Dates for Filing cutoff, because nobody past that cutoff has been allowed to file. India’s EB-2 chart stands at January 15, 2015 and its published inventory stops at 2015, which is the same boundary seen from two sides.",
   },
   {
     q: "Do the I-485s pending tell me when I’ll get my green card?",

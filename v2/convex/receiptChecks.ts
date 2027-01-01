@@ -65,7 +65,7 @@ export const keepMine = mutation({
       if (back) {
         const there = c[back.field as CaseReceiptField];
         if (typeof there === "string" && there.trim() !== "" && there !== check.receipt) {
-          return { ok: false, message: `Your ${back.form} step already holds another receipt. Clear it first, then put this one back.` };
+          return { ok: false, message: `Your ${back.form} step already has another receipt. Clear it first, then put this one back.` };
         }
         patch[back.field] = check.receipt;
         patch[args.field] = undefined;

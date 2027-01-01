@@ -23,7 +23,7 @@ export function LayoffMonthsPick({ months }: { months: LayoffMonth[] }) {
           <p className="text-lg leading-relaxed">
             <KeepWhole>
               {sum.answered === 0
-                ? "DOL's files hold no answered application decided in those months. Pick others."
+                ? "DOL's files have no answered application decided in those months. Pick others."
                 : `Of ${formatInt(sum.answered)} applications DOL decided ${monthSpanWords({ from: picked[0]![0], to: picked[picked.length - 1]![0] })} that answered, ${formatInt(sum.yes)} said yes (${formatShareOf(sum.yes, sum.answered)}).${
                     yesEnded && noEnded
                       ? ` ${formatShareOf(sum.yesOutcomes.certified, yesEnded)} of those were certified, against ${formatShareOf(sum.noOutcomes.certified, noEnded)} of the ones that said no.`

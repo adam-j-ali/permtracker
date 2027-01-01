@@ -165,7 +165,7 @@ export function StepBars({
         {has("missing") ? (
           <li className="flex items-center gap-2">
             <span aria-hidden="true" className="inline-block size-3.5 shrink-0 border-2 border-dashed border-input" />
-            Not counted: no record holds it{" "}
+            Not counted: no record has it{" "}
           </li>
         ) : null}{" "}
         {has("not-published") || has("not-read") ? (

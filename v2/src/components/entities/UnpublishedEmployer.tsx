@@ -97,7 +97,7 @@ export function UnpublishedEmployer({
           {name}
         </h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          We hold {formatInt(total)} PERM {total === 1 ? "case" : "cases"} for this
+          We have {formatInt(total)} PERM {total === 1 ? "case" : "cases"} for this
           sponsor{first ? `, filed from ${first}` : ""}
           {last && last !== first ? ` to ${last}` : ""}. Name as DOL prints it
           on the application.
@@ -131,7 +131,7 @@ export function UnpublishedEmployer({
         <div className="grid [&>*]:min-w-0 grid-cols-2 gap-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3">
           {[
             {
-              k: "Cases we hold",
+              k: "Cases we have",
               v: formatInt(total),
               sub: "from DOL's live case record",
             },

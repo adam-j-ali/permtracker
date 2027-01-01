@@ -177,7 +177,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
                 ...(leader
                   ? [{ kind: "measured" as const, label: "The busiest", value: leader.label, href: `${path}/${leader.slug}`, note: `${formatInt(leader.total)} decisions` }]
                   : []),
-                ...(tenShare !== null ? [{ kind: "measured" as const, label: "The ten busiest hold", value: tenShare, note: `of ${formatInt(all)} decisions` }] : []),
+                ...(tenShare !== null ? [{ kind: "measured" as const, label: "The ten busiest have", value: tenShare, note: `of ${formatInt(all)} decisions` }] : []),
               ]
             : []
         }
@@ -252,7 +252,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
             )}
             {kind === "industry" ? (
               <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
-                {`${tenShare !== null ? `The ten busiest hold ${tenShare} of ${formatInt(all)} decisions. ` : ""}${c.coverage}`}
+                {`${tenShare !== null ? `The ten busiest have ${tenShare} of ${formatInt(all)} decisions. ` : ""}${c.coverage}`}
               </p>
             ) : null}
           </section>{" "}

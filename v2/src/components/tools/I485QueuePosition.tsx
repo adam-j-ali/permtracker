@@ -518,7 +518,7 @@ export function I485QueuePosition({
                 </p>{" "}
                 <p className="mt-3 text-base leading-relaxed text-muted-foreground">
                   Exact. USCIS suppressed no cell in this span, so every
-                  application it holds ahead of your priority date is counted
+                  application it has ahead of your priority date is counted
                   individually.
                 </p>
               </div>

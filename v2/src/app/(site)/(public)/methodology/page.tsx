@@ -166,7 +166,7 @@ const TRACE: Traced[] = [
   {
     figure: "Share of denials",
     where: { href: "/perm-denial-risk", label: "Denial rates" },
-    how: "A group's denials divided by every denial we hold. It's published beside the rate and never multiplied with it into an expected count.",
+    how: "A group's denials divided by every denial we have. It's published beside the rate and never multiplied with it into an expected count.",
     population: "The same decided cases the rate runs over.",
   },
   {
@@ -495,8 +495,8 @@ export default async function MethodologyPage() {
             Is each source current?
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Every source, the newest data it holds, and whether that&apos;s on schedule. Where it isn&apos;t, the table says why: the
-            source has posted nothing newer, its site is offline, or it has figures we don&apos;t hold yet.
+            Every source, the newest data it has, and whether that&apos;s on schedule. Where it isn&apos;t, the table says why: the
+            source has posted nothing newer, its site is offline, or it has figures we don&apos;t have yet.
           </p>{" "}
           <div className="mt-5">
             <SourceStatusTable freshness={freshness} />
@@ -518,7 +518,7 @@ export default async function MethodologyPage() {
               number.{" "}
             </>
           ) : null}
-          When a figure needs a rule that isn&apos;t obvious, this page holds
+          When a figure needs a rule that isn&apos;t obvious, this page has
           the rule.
         </p>
         {/* A REGISTER, NOT AN ESSAY. Each figure's rule stays in the DOM for

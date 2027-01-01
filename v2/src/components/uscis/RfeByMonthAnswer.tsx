@@ -28,7 +28,7 @@ export function RfeByMonthAnswer({ months }: { months: RfeMonthCounts[] }) {
       <p className="mb-4 text-lg leading-relaxed" aria-live="polite">
         <KeepWhole>
           {decided === 0
-            ? `USCIS's files hold no H-1B decisions ${words}.`
+            ? `USCIS's files have no H-1B decisions ${words}.`
             : `${formatShareOf(rfe, decided)} of the ${formatInt(decided)} H-1B petitions USCIS decided ${words} had a request for evidence${rfe ? `, and ${formatShareOf(approved, rfe)} of those were approved` : ""}.`}
         </KeepWhole>
       </p>{" "}

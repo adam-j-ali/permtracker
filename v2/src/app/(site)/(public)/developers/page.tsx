@@ -628,8 +628,8 @@ export default function DevelopersPage() {
             X-Export-Rows-Left-Today says what&rsquo;s left.
           </p>{" "}
           <p>
-            Add <code className="font-mono">live=1</code> to a case lookup and a number our records don&rsquo;t hold yet
-            is asked of DOL right now, then kept and followed. A case we hold answers from our record
+            Add <code className="font-mono">live=1</code> to a case lookup and a number our records don&rsquo;t have yet
+            is asked of DOL right now, then kept and followed. A case we have answers from our record
             and costs nothing.
           </p>{" "}
           <p>

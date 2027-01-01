@@ -713,7 +713,7 @@ export default async function OccupationPage({
             <>
               Occupations sharing this one&apos;s SOC major group, which is
               carried in the first two digits of the code. Wages inside a group
-              still swing hard, because the group holds every seniority level
+              still swing hard, because the group has every seniority level
               and every metro.
             </>
           ) : (

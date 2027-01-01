@@ -32,7 +32,7 @@ export const ASYLEE_RELATIVE_LABELS: Record<AsyleeRelativeField, string> = {
 };
 
 export const ASYLEE_RELATIVE_CLOSED = "An I-730 can't be kept on a case yet.";
-const NOT_AN_ASYLEE = "Only the main applicant's asylum case holds an I-730.";
+const NOT_AN_ASYLEE = "Only the main applicant's asylum case has an I-730.";
 /** Years after the grant an I-730 may be filed in. */
 export const ASYLEE_RELATIVE_YEARS = 2;
 

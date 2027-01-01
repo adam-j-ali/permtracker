@@ -1481,7 +1481,7 @@ describe("the three FLAG programs", () => {
     const body = sends[0]!;
     const text = String(body.text);
     expect(text).toContain("We couldn't check this case number just now. Check it against your receipt before you confirm.");
-    expect(text).not.toMatch(/typo|don't hold this case number/);
+    expect(text).not.toMatch(/typo|don't have this case number/);
     expect(String(body.html)).toContain("We couldn’t check this case number just now");
     expect(String(body.html)).not.toMatch(/typo/);
   });
@@ -1803,7 +1803,7 @@ describe("a pasted list of cases", () => {
     expect(String(mail.text)).toContain(`${A}: ANALYST REVIEW`);
     expect(String(mail.text)).toContain(`${B}: not in our records yet`);
     expect(String(mail.text)).toContain(`${WAGE}: DETERMINATION ISSUED`);
-    expect(String(mail.text)).toContain("We don't hold 1 of them yet");
+    expect(String(mail.text)).toContain("We don't have 1 of them yet");
     expect(String(mail.html)).toContain("Analyst Review");
     expect(String(mail.html)).toContain("Not in our records yet");
   });

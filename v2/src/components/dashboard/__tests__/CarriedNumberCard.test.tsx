@@ -64,10 +64,10 @@ describe("the dashboard's card for a number brought from a lookup", () => {
 
   it("keeps the number when the road refuses it, and goes when dismissed", async () => {
     rememberCarriedNumber({ number: "G-100-26059-671463" });
-    add.mockResolvedValueOnce({ ok: false, message: "Your road already holds a different PERM case (G-100-25001-000001)." });
+    add.mockResolvedValueOnce({ ok: false, message: "Your road already has a different PERM case (G-100-25001-000001)." });
     render(<CarriedNumberCard />);
     fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your road already holds a different PERM case"));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your road already has a different PERM case"));
     expect(window.localStorage.getItem("pt:lookup-number")).not.toBeNull();
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Discard" }));

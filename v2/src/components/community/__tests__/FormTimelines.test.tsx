@@ -188,7 +188,7 @@ describe("a form page's own box", () => {
     form({ road: { route: null, basis: "i751" } });
     fireEvent.change(screen.getByLabelText(/Paste its edit code/), { target: { value: GREEN_KEY } });
     press("Open it");
-    await screen.findByText("That code opens a green card timeline, and this form holds I-751 ones.");
+    await screen.findByText("That code opens a green card timeline, and this form has I-751 ones.");
   });
 });
 

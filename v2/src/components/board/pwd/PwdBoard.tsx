@@ -385,7 +385,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
               </p>{" "}
               {disclosure ? (
                 <p>
-                  {`DOL's own published files hold ${formatInt(disclosure.rows)} decided requests with the wage DOL set on each${
+                  {`DOL's own published files have ${formatInt(disclosure.rows)} decided requests with the wage DOL set on each${
                     longDate(disclosure.latestDecision) ? `, through ${longDate(disclosure.latestDecision)}` : ""
                   }.`}
                 </p>

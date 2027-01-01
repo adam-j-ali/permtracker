@@ -113,7 +113,7 @@ const FAQS = [
   },
   {
     q: "What does ‘withheld’ mean?",
-    a: "USCIS prints a D where a cell holds between one and nine cases, because a count that small could identify a person. This page marks the cell as withheld and never shows it as zero. The state and national totals are USCIS's own printed figures, so a withheld cell never makes a total wrong.",
+    a: "USCIS prints a D where a cell has between one and nine cases, because a count that small could identify a person. This page marks the cell as withheld and never shows it as zero. The state and national totals are USCIS's own printed figures, so a withheld cell never makes a total wrong.",
   },
   {
     q: "Can I choose my field office?",
@@ -452,7 +452,7 @@ export default async function I485ByFieldOfficePage() {
                 caption={
                   <>
                     Pending divided by the quarter&apos;s approvals plus denials: how long the
-                    office would need at that pace to clear what it holds.
+                    office would need at that pace to clear what it has.
                     This compares how busy offices are. It doesn&apos;t tell you how long any one case will take. An office
                     that cleared old cases in a burst reads better this quarter than next.
                   </>
@@ -495,7 +495,7 @@ export default async function I485ByFieldOfficePage() {
                 caption={
                   <>
                     Green card applications filed through a relative, such as a husband, wife or parent, awaiting a
-                    decision on the quarter&apos;s last day, by the state of the office that holds them. Under the map are
+                    decision on the quarter&apos;s last day, by the state of the office that has them. Under the map are
                     the offices holding the most, with the quarter&apos;s decisions and how long that pace would take.
                     {workRows.length > 0 ? null : " It compares workload. It doesn't tell you how long any one case will take."}
                   </>
@@ -612,7 +612,7 @@ export default async function I485ByFieldOfficePage() {
       </section>
 
       {data ? (
-        <FinePrint summary="What the table holds, and the columns in USCIS's words" className="mt-8">
+        <FinePrint summary="What the table has, and the columns in USCIS's words" className="mt-8">
           <p>
             Search for yours, filter by state, or sort on
             any column. An office&apos;s name opens its own page, with its last four quarters and the timelines

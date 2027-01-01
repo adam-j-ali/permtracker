@@ -883,7 +883,7 @@ function TheRecord({
   ];
 
   return (
-    <PageSection title="The record" lede="As DOL holds it, with nothing worked out.">
+    <PageSection title="The record" lede="As DOL shows it, with nothing worked out.">
       <RecordList rows={rows} />{" "}
       {parsed ? (
         <FinePrint summary="What the case number says" className="mt-3">

@@ -143,7 +143,7 @@ const SECTIONS: TourSection[] = [
           id: "work-visa",
           short: "H-1B and H-2",
           title: "H-1B, H-2A, H-2B and CW-1 too",
-          lead: "An H-1B, H-2A, H-2B or CW-1 case has its own page: what's ahead on it, and every date it holds.",
+          lead: "An H-1B, H-2A, H-2B or CW-1 case has its own page: what's ahead on it, and every date it has.",
           facts: [
             "H-1B: the LCA, the petition and the six years",
             "H-2A and H-2B: the job order, DOL's certification and the petition",

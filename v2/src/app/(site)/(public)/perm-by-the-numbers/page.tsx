@@ -415,7 +415,7 @@ export default async function PermByTheNumbersPage() {
             closed={{
               open: "wide",
               title: "Employers with the most holds",
-              line: onHold > 0 ? `Three employers hold ${formatShareOf(topThree, onHold)} of the cases on hold.` : "DOL puts cases on hold in batches.",
+              line: onHold > 0 ? `Three employers have ${formatShareOf(topThree, onHold)} of the cases on hold.` : "DOL puts cases on hold in batches.",
             }}
             sub="DOL puts them on hold in batches, an employer at a time."
             more={{ href: "/perm-employers/under-review", label: "Every employer under review" }}

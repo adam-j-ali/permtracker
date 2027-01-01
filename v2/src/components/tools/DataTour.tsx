@@ -41,7 +41,7 @@ const BANDS: Record<DataGroup, { id: string; lead: string; href: string; questio
   },
   "Wage request": {
     id: "data-pwd",
-    lead: "Every wage request DOL holds, the month it's deciding now, and DOL's four wage levels for a job and a place.",
+    lead: "Every wage request DOL has, the month it's deciding now, and DOL's four wage levels for a job and a place.",
     href: "/pwd-cases",
     question: STOP.pwd!.question,
   },
@@ -71,7 +71,7 @@ const BANDS: Record<DataGroup, { id: string; lead: string; href: string; questio
   },
   "I-485": {
     id: "data-i485",
-    lead: "What each USCIS office holds and decides, how long the I-485, the work permit and the travel document take, and your own account's updates in plain words.",
+    lead: "What each USCIS office has and decides, how long the I-485, the work permit and the travel document take, and your own account's updates in plain words.",
     href: "/i485-by-field-office",
     question: STOP.i485!.question,
   },

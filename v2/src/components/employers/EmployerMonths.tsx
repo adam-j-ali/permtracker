@@ -61,7 +61,7 @@ export function EmployerMonths({
             ))}
           </dl>
         ) : (
-          <p className="mt-4 text-base leading-relaxed">{`We hold nothing for ${name} ${monthSpanWords(shown)}.`}</p>
+          <p className="mt-4 text-base leading-relaxed">{`We have nothing for ${name} ${monthSpanWords(shown)}.`}</p>
         )}{" "}
         {wait && wait.p50 === null ? (
           <p className="mt-3 text-base leading-relaxed text-soft">

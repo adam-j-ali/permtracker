@@ -104,7 +104,7 @@ export function emptyWords(e: Empty, label: string, s: StepSeries): string {
     case "off":
       return `${label} isn't a DOL working day.`;
     case "missing":
-      return `Nobody counted ${label}: neither DOL's file nor our check holds it. It isn't a zero.`;
+      return `Nobody counted ${label}: neither DOL's file nor our check has it. It isn't a zero.`;
     case "not-read":
       return "Today's first count hasn't run yet.";
   }
@@ -206,7 +206,7 @@ export function compareOf(s: StepSeries, pick: Pick, today: string, set?: Period
       const held = all - side.missing;
       return refuse(
         held === 0
-          ? `Our record holds none of the ${formatInt(all)} ${unit} in ${name}, so it isn't compared.`
+          ? `Our record has none of the ${formatInt(all)} ${unit} in ${name}, so it isn't compared.`
           : `Our record holds only ${formatInt(held)} of the ${formatInt(all)} ${unit} in ${name}, so it isn't compared.`,
       );
     }

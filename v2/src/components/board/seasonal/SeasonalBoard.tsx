@@ -404,7 +404,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
                   n: summary.decided,
                   note: (() => {
                     const earliest = [...summary.byMonth].map((m) => m.month).sort()[0];
-                    return earliest && longDate(`${earliest}-01`) ? `Filed since ${longDate(`${earliest}-01`)}` : "Every filing our check holds";
+                    return earliest && longDate(`${earliest}-01`) ? `Filed since ${longDate(`${earliest}-01`)}` : "Every filing our check has";
                   })(),
                 }
               : null
@@ -678,10 +678,10 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
                 {keepWhole(
-                  "The pick counts applications, the record DOL's published files hold, so both halves count one thing. A decision counts on the day DOL made it: from DOL's files through their last day, and from our own check after that.",
+                  "The pick counts applications, the record DOL's published files have, so both halves count one thing. A decision counts on the day DOL made it: from DOL's files through their last day, and from our own check after that.",
                 )}{" "}
                 {keepWhole(
-                  "Here our check's record covers only its newest five weeks, so the days between DOL's files and those aren't counted. A day neither record holds is said as not counted, never as a zero.",
+                  "Here our check's record covers only its newest five weeks, so the days between DOL's files and those aren't counted. A day neither record has is said as not counted, never as a zero.",
                 )}
               </p>{" "}
               <p>

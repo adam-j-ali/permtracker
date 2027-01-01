@@ -75,9 +75,9 @@ describe("the bulletin figure draws one line's real bulletins", () => {
     expect(poseOf(gap, gap.steps[i]!)).toEqual({ gate: null, strip: null, shut: 0 });
     const into = frameAt(gap, i - 0.5);
     expect(into.gate).toBeCloseTo(poseOf(gap, gap.steps[i - 1]!).gate!, 9);
-    expect(readingAt(gap, i)).toBe("The archive holds no EB-2 India cutoff for February 2025.");
+    expect(readingAt(gap, i)).toBe("The archive has no EB-2 India cutoff for February 2025.");
     expect(captionOf(gap)).toContain("23 of the 24 bulletins");
-    expect(captionOf(gap)).toContain("The archive holds no cutoff for February 2025, so the drawing shows none.");
+    expect(captionOf(gap)).toContain("The archive has no cutoff for February 2025, so the drawing shows none.");
   });
 
   it("reads each bulletin in words", () => {

@@ -170,7 +170,7 @@ export const admitInvite = internalMutation({
     if (live.some((r) => r.email !== undefined && canonicalAddress(r.email) === canonicalAddress(email))) {
       return refuse("You've already invited that address.");
     }
-    if (live.length >= TEAM_MAX) return refuse(`Your team has ${TEAM_MAX} people, the most it holds. Take someone off to invite another.`);
+    if (live.length >= TEAM_MAX) return refuse(`Your team has ${TEAM_MAX} people, the most it has. Take someone off to invite another.`);
 
     const refused = await charged(ctx, args.userId, email);
     if (refused) return refused;

@@ -118,7 +118,7 @@ export async function readBulletinLine(category: string, country: string): Promi
   const set = isFamilyLine(cat) ? "family" : "employment";
   const series = await (set === "family" ? getFamilyBulletinSeries() : getVisaBulletinSeries());
   if (!categoriesIn(series).includes(cat)) {
-    return { ok: false, status: 404, code: "not_found", message: `The bulletin archive holds no ${cat} line.` };
+    return { ok: false, status: 404, code: "not_found", message: `The bulletin archive has no ${cat} line.` };
   }
   const months = lineOf(set, cat, where, series).months;
   const newest = months[months.length - 1];

@@ -86,7 +86,7 @@ const FAQS = [
   },
   {
     q: "My filing month has already passed and I have no decision. What does that mean?",
-    a: "It usually means the case is in audit, in supervised recruitment, or waiting on a response to a request for information. Those run on their own queues, apart from analyst review. You don't have to guess which one: put the case number into the case status page and DOL's own status for it says which. If we don't already hold the number, we ask DOL for it right then.",
+    a: "It usually means the case is in audit, in supervised recruitment, or waiting on a response to a request for information. Those run on their own queues, apart from analyst review. You don't have to guess which one: put the case number into the case status page and DOL's own status for it says which. If we don't already have the number, we ask DOL for it right then.",
   },
 ];
 

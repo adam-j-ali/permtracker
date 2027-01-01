@@ -250,7 +250,7 @@ export default async function PressPage() {
               <PhoneFold
                 phoneOnly
                 plain
-                title={<span className="py-1 text-base font-semibold underline underline-offset-4">What it holds and how to credit it</span>}
+                title={<span className="py-1 text-base font-semibold underline underline-offset-4">What it has and how to credit it</span>}
               >
                 <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(d.line)}</p>{" "}
                 <p className="mt-3 text-base leading-relaxed">

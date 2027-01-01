@@ -81,7 +81,7 @@ describe("approvalPaceWords", () => {
 
   it("ranks the quarter only near an end of a long record, counting a withheld quarter below it", () => {
     const low = years(2024, 2026, (fy, k) => (fy === 2026 && k === 4 ? 100 : 5_000));
-    expect(approvalPaceWords(low.at(-1)!, low)).toContain("That's its lowest of the 12 quarters we hold since Oct to Dec 2023.");
+    expect(approvalPaceWords(low.at(-1)!, low)).toContain("That's its lowest of the 12 quarters we have since Oct to Dec 2023.");
     const withheld = years(2024, 2026, (fy, k) => (fy === 2026 && k === 4 ? 100 : fy === 2024 && k === 1 ? null : 5_000));
     expect(approvalPaceWords(withheld.at(-1)!, withheld)).toContain("second lowest of the 12");
     const middle = years(2024, 2026, (fy, k) => fy * 10 + k + (fy === 2026 && k === 4 ? -15 : 0));

@@ -224,7 +224,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             <a href="#your-case" className="link">
               Look up your LCA
             </a>{" "}
-            to see your employer&apos;s PERM filings for the same job too, when DOL&apos;s records hold any.
+            to see your employer&apos;s PERM filings for the same job too, when DOL&apos;s records have any.
           </p>{" "}
           {where && line ? (
             <ShareLine
@@ -344,7 +344,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
                 The wait is how long the LCAs DOL certified on its newest morning had waited, counted in DOL working days
                 from the day the middle one was filed.
                 {disclosure
-                  ? ` DOL's own published files hold ${formatInt(disclosure.rows)} decided LCAs with the wage offered on each${
+                  ? ` DOL's own published files have ${formatInt(disclosure.rows)} decided LCAs with the wage offered on each${
                       longDate(disclosure.latestDecision) ? `, through ${longDate(disclosure.latestDecision)}` : ""
                     }.`
                   : null}
@@ -357,7 +357,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
               <p>
                 Days are Eastern days. A decision counts on the morning DOL issued it, from our own check of
                 DOL&apos;s case status.{" "}
-                {step.decided ? `Our check holds every day from ${longDate(step.decided.first)}, so an older period isn't counted. ` : null}
+                {step.decided ? `Our check has every day from ${longDate(step.decided.first)}, so an older period isn't counted. ` : null}
                 DOL&apos;s published files go back further, but they aren&apos;t counted by day here.
               </p>{" "}
               <p>

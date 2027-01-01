@@ -21,7 +21,7 @@ const CACHE = "public, max-age=3600, s-maxage=21600, stale-while-revalidate=8640
 
 export async function GET() {
   const newest = await getNewestBulletin();
-  if (!newest) throw new Error("[visa-bulletin/employment-chart] the archive holds no bulletin");
+  if (!newest) throw new Error("[visa-bulletin/employment-chart] the archive has no bulletin");
   const image = renderRoadBulletin(roadBulletinSheet(newest.month, newest.finalAction), await loadCardFonts());
   const grays = await sharp(Buffer.from(await image.arrayBuffer())).greyscale().png({ palette: true, colours: 16 }).toBuffer();
   const webp = await sharp(grays).webp({ lossless: true }).toBuffer();

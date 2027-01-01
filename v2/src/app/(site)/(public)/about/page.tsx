@@ -454,7 +454,7 @@ export default async function AboutPage() {
             <span className="block font-heading text-xl font-bold text-primary-text">PERM Tracker</span>{" "}
             <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">
               Follows DOL&apos;s case statuses, loads each new file the day it lands, and asks DOL on the spot about
-              a case it doesn’t hold yet.
+              a case it doesn’t have yet.
             </span>
           </div>{" "}
           <span aria-hidden="true" className="grid place-items-center py-1">

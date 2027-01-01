@@ -190,13 +190,13 @@ export async function FilingsSection() {
       </section>{" "}
       <FinePrint summary="How the days are counted" className="mt-12">
         <p>
-          DOL holds each case twice: its live case-status service has every case it has indexed, pending ones included,
+          DOL has each case twice: its live case-status service has every case it has indexed, pending ones included,
           and its quarterly files have decided cases only, reaching back further. A case is counted once, by its case
           number: on the live service&apos;s filing day when the service holds it, otherwise on the file&apos;s received day.
         </p>{" "}
         <p>
           &ldquo;Files give another day&rdquo; counts cases on a day whose published file dates them differently, most by a
-          day. &ldquo;Only in DOL&apos;s published files&rdquo; counts decided cases the live service doesn&apos;t hold.
+          day. &ldquo;Only in DOL&apos;s published files&rdquo; counts decided cases the live service doesn&apos;t have.
           Today&apos;s count grows through the day as new filings are found.
         </p>{" "}
         <p>

@@ -117,7 +117,7 @@ export function CaseNotFound({
               : undefined
           }
         >
-          {dolMiss === "records" ? "We couldn't check" : "We hold no record for"}{" "}
+          {dolMiss === "records" ? "We couldn't check" : "We have no record for"}{" "}
           <b className="font-mono" translate="no">
             {caseNumber}
           </b>
@@ -186,12 +186,12 @@ export function CaseNotFound({
           <ul className="max-w-3xl space-y-3 text-base leading-relaxed text-soft">
             <li>
               <b className="font-semibold text-foreground">DOL doesn&apos;t return it.</b> A number we don&apos;t
-              already hold is asked of DOL at the moment you search, so a filing from this week resolves. If DOL&apos;s
+              already have is asked of DOL at the moment you search, so a filing from this week resolves. If DOL&apos;s
               own system has no exact match, neither do we.
             </li>{" "}
             <li>
               <b className="font-semibold text-foreground">It was decided before October 2015.</b> DOL&apos;s published
-              decision files we hold start then.
+              decision files we have start then.
             </li>{" "}
             <li>
               <b className="font-semibold text-foreground">A digit is off.</b> One wrong digit in the serial is still a

@@ -356,7 +356,7 @@ function LineAnswer({
   const marks = reach && reach.months > 0 ? waitMarks(check, reach.gapDays, reach.months) : null;
   const { parts } = result;
   const segs = [
-    { key: "current", label: "Current, not finished", note: "I-485s USCIS holds with a visa number available", value: (parts.currentUnfinished.low + parts.currentUnfinished.high) / 2, cls: "bg-chart-green" },
+    { key: "current", label: "Current, not finished", note: "I-485s USCIS has with a visa number available", value: (parts.currentUnfinished.low + parts.currentUnfinished.high) / 2, cls: "bg-chart-green" },
     { key: "approved", label: "Approved, waiting for the bulletin", note: "USCIS's own count, spread across priority dates", value: (parts.approvedWaiting.low + parts.approvedWaiting.high) / 2, cls: "bg-chart-blue" },
     { key: "pending", label: "Waiting for I-140 approval", note: "pending petitions at the rate USCIS approves them", value: (parts.pendingApproval.low + parts.pendingApproval.high) / 2, cls: "bg-chart-yellow" },
   ];
@@ -534,13 +534,13 @@ function LineAnswer({
         <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
           <p>
             USCIS counted <b className="font-bold">{result.awaitingTotal.toLocaleString("en-US")}</b> approved
-            petitions in this line waiting for a visa number as of {formatMonth(result.awaitingAsOf)}<KeepWhole>{", primary applicants only. It doesn't say which priority dates they hold, so this spreads them by how USCIS approved I-140s year by year, each moved back by the time the PERM took (a priority date is the day DOL received the PERM)."}</KeepWhole>
+            petitions in this line waiting for a visa number as of {formatMonth(result.awaitingAsOf)}<KeepWhole>{", primary applicants only. It doesn't say which priority dates they have, so this spreads them by how USCIS approved I-140s year by year, each moved back by the time the PERM took (a priority date is the day DOL received the PERM)."}</KeepWhole>
           </p>{" "}
           <p>
             <KeepWhole>
               {"That time is measured from DOL's decided cases for petitions filed since October 2023 (about 11 " +
                 "to 17 months), plus up to six months to file the I-140, since a certification lasts 180 days. For " +
-                "older petitions this site holds no DOL decisions, so it assumes "}
+                "older petitions this site has no DOL decisions, so it assumes "}
             </KeepWhole>{PERM_MONTHS_BEFORE_MEASURED.low} to{" "}
             {PERM_MONTHS_BEFORE_MEASURED.high} months. National interest waivers skip the PERM and keep their filing
             date. The range above carries both.

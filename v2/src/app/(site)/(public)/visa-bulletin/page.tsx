@@ -172,7 +172,7 @@ function moveTone(m: SameMonthMove | null | undefined): string {
 const FAQS = [
   {
     q: "When does the next visa bulletin come out?",
-    a: "The State Department publishes each month's bulletin during the month before it, usually in the middle of the month, and doesn't announce a date. The only publication evidence this site holds is the day the Internet Archive first captured each bulletin, printed above as a floor: the bulletin existed by that day, and may have been out earlier.",
+    a: "The State Department publishes each month's bulletin during the month before it, usually in the middle of the month, and doesn't announce a date. The only publication evidence this site has is the day the Internet Archive first captured each bulletin, printed above as a floor: the bulletin existed by that day, and may have been out earlier.",
   },
   {
     q: "Is this a prediction?",
@@ -184,7 +184,7 @@ const FAQS = [
   },
   {
     q: "What does ‘applications ahead of the cutoff’ mean?",
-    a: "USCIS publishes, monthly, how many adjustment-of-status applications it holds pending by category, country and priority-date month. The column counts the ones with a priority date earlier than the current cutoff, which is the queue a visa number has to clear before the cutoff can move past them. It's a floor: USCIS withholds small cells.",
+    a: "USCIS publishes, monthly, how many adjustment-of-status applications it has pending by category, country and priority-date month. The column counts the ones with a priority date earlier than the current cutoff, which is the queue a visa number has to clear before the cutoff can move past them. It's a floor: USCIS withholds small cells.",
   },
 ] as const;
 
@@ -464,7 +464,7 @@ export default async function VisaBulletinPage() {
       >
       <MoreText gist={"One row per country: the newest cutoff, what this month did in past years, and the line ahead of it."} className="mt-3">
         <p className="max-w-3xl text-base leading-relaxed text-soft">
-          Each row is one country. The cutoff is the newest final action date we hold. The moves are every {monthName(targetMonth)} bulletin in the archive, measured against its own September. A median is printed only when there were date-to-date moves to take it over. &ldquo;Ahead of the cutoff&rdquo; is {inventoryAsOf ?? "USCIS's inventory"}: pending adjustment applications with an earlier priority date than the cutoff, a floor because USCIS withholds small cells.
+          Each row is one country. The cutoff is the newest final action date we have. The moves are every {monthName(targetMonth)} bulletin in the archive, measured against its own September. A median is printed only when there were date-to-date moves to take it over. &ldquo;Ahead of the cutoff&rdquo; is {inventoryAsOf ?? "USCIS's inventory"}: pending adjustment applications with an earlier priority date than the cutoff, a floor because USCIS withholds small cells.
         </p>
       </MoreText>
 

@@ -145,7 +145,7 @@ function NameRecords({ id, kind, name, onRows }: { id: string; kind: Kind; name:
       ) : !data ? (
         <p className="py-3 text-sm text-soft">Looking through the lists</p>
       ) : !lists.length ? (
-        <p className="py-3 text-sm">None of our other lists hold this name.</p>
+        <p className="py-3 text-sm">None of our other lists have this name.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-x-6 @2xl:grid-cols-2 [&>*]:min-w-0">
           {lists.map((l) => (

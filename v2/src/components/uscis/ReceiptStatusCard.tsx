@@ -76,7 +76,7 @@ export function ReceiptStatusCard({
         {queuedNote}{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
           It&apos;s in our queue now, ahead of the rest of the receipts we check. Its status usually shows here within about{" "}
-          {QUEUED_READ_MINUTES} minutes, and this page checks again by itself. The page&apos;s address holds the number, so you can bookmark
+          {QUEUED_READ_MINUTES} minutes, and this page checks again by itself. The page&apos;s address has the number, so you can bookmark
           it and come back.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">

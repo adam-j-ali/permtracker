@@ -324,7 +324,7 @@ function CodeResult({ code }: { code: CodeAnswer }) {
           ? `${code.filings.toLocaleString("en-US")} filings under it in DOL's files.`
           : retired
             ? ""
-            : "No filings under it in the DOL files this site holds."}
+            : "No filings under it in the DOL files this site has."}
         {code.zone ? ` O*NET Job Zone ${zoneLabelOf(code.zone)}.` : ""}
       </p>{" "}
       {retired ? (

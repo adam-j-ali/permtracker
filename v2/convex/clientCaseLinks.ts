@@ -406,7 +406,7 @@ export const admitInvite = internalMutation({
     if (live.length >= LIVE_LINKS_PER_CASE) {
       return {
         ok: false,
-        message: `This case is shared with ${LIVE_LINKS_PER_CASE} people already, the most a case holds. End a link to invite someone else.`,
+        message: `This case is shared with ${LIVE_LINKS_PER_CASE} people already, the most a case has. End a link to invite someone else.`,
       };
     }
 
@@ -702,7 +702,7 @@ export const accept = mutation({
     if (mine.length >= SHARED_CASES_MAX) {
       return {
         ok: false as const,
-        message: `${SHARED_CASES_MAX} cases are shared with your account, the most it holds. Leave one first.`,
+        message: `${SHARED_CASES_MAX} cases are shared with your account, the most it has. Leave one first.`,
       };
     }
 

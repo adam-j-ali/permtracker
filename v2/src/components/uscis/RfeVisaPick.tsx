@@ -21,7 +21,7 @@ export function RfeVisaPick({ months, visas }: { months: string[]; visas: RfeVis
       {span ? (
         <div className="mt-4 border-2 border-border bg-card p-4" aria-live="polite">
           {counted.length === 0 ? (
-            <p>USCIS&apos;s files hold no month in that pick.</p>
+            <p>USCIS&apos;s files have no month in that pick.</p>
           ) : (
             <>
               <p className="text-base font-bold">

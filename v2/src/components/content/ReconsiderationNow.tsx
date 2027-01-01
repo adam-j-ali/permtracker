@@ -44,7 +44,7 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
         <IntentLink href="/perm-rfi-audit#step-by-step" className="link">
           RFI, audit and appeal page
         </IntentLink>{" "}
-        carries what our record holds.
+        carries what our record has.
       </p>
     );
   }

@@ -149,7 +149,7 @@ const FAQS = [
   },
   {
     q: "How often does this update?",
-    a: "USCIS posts a quarter's file roughly three months after the quarter ends. This site reads its data page on the 15th of every month and loads any quarter it doesn't already hold. The date on every figure is the quarter it describes. It isn't the day the file was read.",
+    a: "USCIS posts a quarter's file roughly three months after the quarter ends. This site reads its data page on the 15th of every month and loads any quarter it doesn't already have. The date on every figure is the quarter it describes. It isn't the day the file was read.",
   },
 ];
 

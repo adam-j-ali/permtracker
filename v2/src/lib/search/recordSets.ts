@@ -149,7 +149,7 @@ const H1B_RANKS: RecordSet = {
       sql: "state",
       choices: { US: "Whole country", ...STATES },
       pattern: STATE_RE,
-      note: "Each place holds its own top 100. An LCA counts where the job is; a USCIS approval where the employer files from.",
+      note: "Each place has its own top 100. An LCA counts where the job is; a USCIS approval where the employer files from.",
     },
     { key: "rank_lca", label: "Rank by certified LCAs", kind: "number", sql: "rank_lca", unit: "rank" },
     { key: "rank_uscis", label: "Rank by USCIS approvals", kind: "number", sql: "rank_uscis", unit: "rank" },
@@ -180,7 +180,7 @@ const H1B_RANKS: RecordSet = {
   // the box doesn't offer them until one is installed.
   lookup: false,
   source:
-    "From DOL's H-1B LCA disclosure files and USCIS's H-1B Employer Data Hub (FY2009 on): each fiscal year and place holds the 100 employers with the most certified H-1B LCAs and the 100 with the most USCIS approvals. The whole country is its own place, so a sum over every place counts an employer more than once. The hold, layoff and debarment figures describe the employer today.",
+    "From DOL's H-1B LCA disclosure files and USCIS's H-1B Employer Data Hub (FY2009 on): each fiscal year and place has the 100 employers with the most certified H-1B LCAs and the 100 with the most USCIS approvals. The whole country is its own place, so a sum over every place counts an employer more than once. The hold, layoff and debarment figures describe the employer today.",
 };
 
 const APPROVED = H1B_KINDS.map((k) => `${k.key}_appr`).join(" + ");
@@ -338,7 +338,7 @@ const FIRM_RANKS: RecordSet = {
       sql: "state",
       choices: { US: "Whole country", ...STATES },
       pattern: STATE_RE,
-      note: "Each place holds its own top 100, by where the job is.",
+      note: "Each place has its own top 100, by where the job is.",
     },
     { key: "rank", label: "Rank", kind: "number", sql: "rank", unit: "rank" },
     { key: "prev_rank", label: "Rank the year before", kind: "number", sql: "prev_rank", unit: "rank" },
@@ -361,7 +361,7 @@ const FIRM_RANKS: RecordSet = {
   // No index leads with `slug` (Dec 14 2026: one firm's rows took about 0.9 s on the live database).
   lookup: false,
   source:
-    "From DOL's PERM disclosure files (FY2015 on: the cases DOL decided each year) and its H-1B LCA files (FY2019 on: certified H-1B LCAs and the positions they cover): each program, fiscal year and place holds the 100 law firms with the most filings. The whole country is its own place, so a sum over every place counts a firm more than once. DOL names the law firm, never the attorney.",
+    "From DOL's PERM disclosure files (FY2015 on: the cases DOL decided each year) and its H-1B LCA files (FY2019 on: certified H-1B LCAs and the positions they cover): each program, fiscal year and place has the 100 law firms with the most filings. The whole country is its own place, so a sum over every place counts a firm more than once. DOL names the law firm, never the attorney.",
 };
 
 /** The firm's name, from its page: `firm_programs` keys each row by the page alone. */
@@ -630,7 +630,7 @@ const SEVP_SCHOOLS: RecordSet = {
   sort: { key: "school", dir: "asc" },
   lead: ["school", "city", "state"],
   source:
-    "From the Student and Exchange Visitor Program's certified school list, as DHS publishes it on studyinthestates.dhs.gov: every school and campus certified to enrol F-1 (academic) or M-1 (vocational) students. The list holds no student counts.",
+    "From the Student and Exchange Visitor Program's certified school list, as DHS publishes it on studyinthestates.dhs.gov: every school and campus certified to enrol F-1 (academic) or M-1 (vocational) students. The list has no student counts.",
 };
 
 const BULLETIN = "The visa bulletin";
@@ -1402,7 +1402,7 @@ const I485_INVENTORY: RecordSet = {
   lead: ["country", "priority_month", "status", "count"],
   bound: { field: "report", max: 1, unless: ["report_month"] },
   source:
-    "From USCIS's monthly inventory of pending employment-based I-485s, since February 2024: a row for each country, category, visa number status and priority date month. USCIS prints D where a cell holds 1 to 10 applications, so a total is a range: at least (each D as 1) to at most (each D as 10). A cell USCIS leaves empty isn't a row. Each report counts everyone still waiting again, so totals are added up inside one report only. USCIS gives no office here.",
+    "From USCIS's monthly inventory of pending employment-based I-485s, since February 2024: a row for each country, category, visa number status and priority date month. USCIS prints D where a cell has 1 to 10 applications, so a total is a range: at least (each D as 1) to at most (each D as 10). A cell USCIS leaves empty isn't a row. Each report counts everyone still waiting again, so totals are added up inside one report only. USCIS gives no office here.",
 };
 
 /**
@@ -2735,7 +2735,7 @@ const RECRUITMENT_MONTHS: RecordSet = {
   sort: { key: "month", dir: "desc" },
   lead: ["cases", "to_filing_p50", "certified"],
   source:
-    "From DOL's PERM disclosure files: every decided case filed on the current Form 9089, by the month its first recruitment step began (the job order, the newspaper ads or an additional step). DOL's file holds decided cases only, so a month is listed once nearly all of its cases have been decided.",
+    "From DOL's PERM disclosure files: every decided case filed on the current Form 9089, by the month its first recruitment step began (the job order, the newspaper ads or an additional step). DOL's file has decided cases only, so a month is listed once nearly all of its cases have been decided.",
 };
 
 /** One DOL reading's rows from one of its lists, the reading DOL recorded last for its date, as dolRows keeps them. */
@@ -2991,7 +2991,7 @@ const H1B_WHO: RecordSet = {
   sort: { key: "approved", dir: "desc" },
   lead: ["fy", "kind", "approved"],
   source:
-    "From USCIS's yearly report to Congress on the characteristics of H-1B workers. Country lists hold the twenty largest each year. A petition isn't a person: an extension or a change of employer counts too.",
+    "From USCIS's yearly report to Congress on the characteristics of H-1B workers. Country lists have the twenty largest each year. A petition isn't a person: an extension or a change of employer counts too.",
 };
 
 const H1B_YEARS: RecordSet = {

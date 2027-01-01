@@ -49,7 +49,7 @@ export const CASE_OUTCOME_LABELS: Record<CaseOutcomeField, string> = {
 };
 
 export const CASE_OUTCOMES_CLOSED = "How a case was decided, and the date on a Notice to Appear, can't be kept yet.";
-const OFFICE_KIND = "Only an asylum case holds an asylum office's decision.";
+const OFFICE_KIND = "Only an asylum case has an asylum office's decision.";
 
 /** Whether this deployment keeps them: only "on" opens it. Read from its env var, server side. */
 export function caseOutcomesOpen(): boolean {

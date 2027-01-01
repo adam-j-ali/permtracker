@@ -133,7 +133,7 @@ export const ASYLUM_COURT_LABELS: Record<AsylumCourtField, string> = {
 };
 
 export const ASYLUM_COURT_CLOSED = "A hearing's adjournment code, the judge's decision and a remand can't be kept yet.";
-export const ASYLUM_COURT_KIND = "Only an asylum case holds an adjournment code, a judge's decision or a remand.";
+export const ASYLUM_COURT_KIND = "Only an asylum case has an adjournment code, a judge's decision or a remand.";
 
 /** Whether this deployment keeps them: only "on" opens it. Read from its env var, server side. */
 export function asylumCourtClockOpen(): boolean {

@@ -344,7 +344,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("I-129 petitions USCIS decided each month from FY2015, by visa, and how many of them had a request for evidence. It covers initial decisions only, and a petition with several RFEs is counted once. There are no figures for the I-140, the I-485 or any employer."),
   // --- ICE SEVIS by the Numbers -------------------------------------------------
   "sevp-schools":
-    official("Every school and campus certified to enrol F-1 or M-1 students, with its city and state, from the list the Student and Exchange Visitor Program publishes. It holds no student counts."),
+    official("Every school and campus certified to enrol F-1 or M-1 students, with its city and state, from the list the Student and Exchange Visitor Program publishes. It has no student counts."),
   "sevp-top-employers":
     official("The 200 employers with the most F-1 students on OPT or STEM OPT, and on CPT, for each year ICE published a list, under ICE's own employer names. Top 200 only. A student in two programs at one employer is counted in each."),
   // --- EOIR's immigration courts (added Dec 6 2026) ------------------------------

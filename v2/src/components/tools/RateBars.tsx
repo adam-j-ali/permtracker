@@ -519,7 +519,7 @@ export function RankedRateViews({
   const empty = (
     <p className="bg-tint p-6 text-base text-muted-foreground border-2 shadow-hard-sm border-border">
       No {noun} clear a floor of {floor.toLocaleString("en-US")} decided cases in this
-      window. Lower the floor to see what the files hold.
+      window. Lower the floor to see what the files have.
     </p>
   );
 

@@ -112,11 +112,11 @@ export function requestWords(c: HomeCaseInput, today: string): string {
     .map((e) => `${sentName(e)} on file: your ${rfeFormWords(rfeFormOf(e), petitionFormOf(c as never))}, answer by ${longDate(e.responseDueDate) ?? e.responseDueDate}, ${inDays(e.responseDueDate!, today)}.`);
   if (ahead.length > 0) return `${ahead.join(" ")} The day on the letter is the one that counts.`;
   const open = left.filter((e) => !e.responseSubmittedDate);
-  if (open.some((e) => !e.responseDueDate)) return "This case holds a request with no answer saved, and its last day isn't saved: the letter names it.";
+  if (open.some((e) => !e.responseDueDate)) return "This case has a request with no answer saved, and its last day isn't saved: the letter names it.";
   const late = open.map((e) => e.responseDueDate!).sort().at(-1);
-  if (late) return `This case holds a request with no answer saved, and its last day, ${longDate(late) ?? late}, has passed. If it was answered, that day can be added.`;
+  if (late) return `This case has a request with no answer saved, and its last day, ${longDate(late) ?? late}, has passed. If it was answered, that day can be added.`;
   const answered = entries.map((e) => e.responseSubmittedDate ?? "").sort().at(-1);
-  if (!answered) return "This case holds a request with no answer saved, and nothing is due on it: USCIS has decided that form since.";
+  if (!answered) return "This case has a request with no answer saved, and nothing is due on it: USCIS has decided that form since.";
   return `This case's request was answered on ${longDate(answered) ?? answered}. No other is saved.`;
 }
 
@@ -189,7 +189,7 @@ export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null,
   const own = casePriorityDate(f);
   if (!own || immediateRelative(c)) return null;
   const line = bulletinLineOf(f);
-  if (!line) return { yours: longDate(own.date) ?? own.date, missing: "The case doesn't hold both the green card category and the country of birth, so its line in the visa bulletin isn't known." };
+  if (!line) return { yours: longDate(own.date) ?? own.date, missing: "The case doesn't have both the green card category and the country of birth, so its line in the visa bulletin isn't known." };
   return lineStanding({ priorityDate: own.date, line, path: greenCardPathOf(c as never) ?? null, i485Filed: i485Filed(c as never) }, reading, today, people);
 }
 

@@ -141,7 +141,7 @@ export function WorkVisasView({
         <FigurePlate
           title="H-1B and L-1 visas issued each month"
           subject={`${name}, ${monthName(first)} to ${monthName(newest)}`}
-          caption="Each column is one month: H-1B in lime at the foot, L-1 in blue above. A dashed outline is a month this site doesn't hold State's table for. State calls the figures preliminary."
+          caption="Each column is one month: H-1B in lime at the foot, L-1 in blue above. A dashed outline is a month this site doesn't have State's table for. State calls the figures preliminary."
           source="U.S. Department of State, monthly nonimmigrant visa issuances by post"
           className="mt-8"
         >

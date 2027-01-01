@@ -749,7 +749,7 @@ export async function PermBoard({
               <p>
                 Days are Eastern days. A decision counts on the day DOL made it: from DOL&rsquo;s published file where
                 the file reaches, and from our own check of DOL&rsquo;s case status after that. A day neither
-                record holds is said as not counted, never as a zero.
+                record has is said as not counted, never as a zero.
               </p>{" "}
               <p>
                 A month or a week still under way is set beside the same number of DOL&rsquo;s working days of the other.

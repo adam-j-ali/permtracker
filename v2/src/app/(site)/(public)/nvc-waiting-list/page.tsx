@@ -345,7 +345,7 @@ export default async function NvcWaitingListPage() {
               </p>{" "}
               <ul className="list-disc space-y-2 pl-5">
                 <li>How long anyone waits. The list is a count with no queue position, and the adjusting half is missing.</li>{" "}
-                <li>Anything after {dateLabel(newest.asOf)}. That&apos;s the newest report this site holds.</li>{" "}
+                <li>Anything after {dateLabel(newest.asOf)}. That&apos;s the newest report this site has.</li>{" "}
                 <li>How many people were culled rather than issued visas between two Novembers.</li>
               </ul>{" "}
               <p>

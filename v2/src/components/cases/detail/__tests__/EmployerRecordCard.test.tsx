@@ -69,7 +69,7 @@ describe("the employer's record on an H-1B or H-2 case", () => {
     vi.stubGlobal("fetch", answer({ ok: true, employer: { name: "ACME ROBOTICS INC", slug: "acme-robotics" } }));
     render(<EmployerRecordCard caseId="c1" kind="h1b" />);
     expect(await screen.findByRole("region", { name: "The employer in DOL's files" })).toHaveTextContent(
-      "DOL's files hold no H-1B LCAs under this name.",
+      "DOL's files have no H-1B LCAs under this name.",
     );
   });
 

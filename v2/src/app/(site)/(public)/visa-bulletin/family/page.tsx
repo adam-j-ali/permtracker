@@ -338,7 +338,7 @@ export default async function FamilyBulletinPage() {
         <section className="mt-10">
           <h2 className={SECTION_TITLE}>What earlier {MONTH_NAMES[nextMonth - 1]} bulletins did</h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-            Final action dates in every earlier {MONTH_NAMES[nextMonth - 1]} bulletin we hold, each measured against the month
+            Final action dates in every earlier {MONTH_NAMES[nextMonth - 1]} bulletin we have, each measured against the month
             before it. It&apos;s what happened, not a forecast.
           </p>{" "}
           <EarlierMonthFolds sections={earlier} month={MONTH_NAMES[nextMonth - 1]!} newest={formatMonth(board.lastMonth) ?? board.lastMonth} />

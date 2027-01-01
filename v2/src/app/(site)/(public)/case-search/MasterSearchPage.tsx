@@ -175,7 +175,7 @@ export async function MasterSearchPage() {
           },
           {
             q: "Why does a case show two or three sources?",
-            a: "DOL keeps a case in its live record while it moves and publishes it in a quarterly file once decided, and some seasonal cases also have a job posting. The case is listed once, tagged with each place that holds it.",
+            a: "DOL keeps a case in its live record while it moves and publishes it in a quarterly file once decided, and some seasonal cases also have a job posting. The case is listed once, tagged with each place that has it.",
           },
           {
             q: "Can I compare this month with last month, or with a year ago?",

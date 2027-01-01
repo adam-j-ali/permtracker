@@ -396,7 +396,7 @@ export function DailyUpdateView({
               <FiledOnDay perm={cases} pwd={[]} dayLabel={dayLabel} moved tabs={false} />
             </SearchParamsBoundary>
             {capped ? (
-              <p className="mt-4 text-sm text-soft">This day holds more moves than the list shows. The counts above are of the whole day.</p>
+              <p className="mt-4 text-sm text-soft">This day has more moves than the list shows. The counts above are of the whole day.</p>
             ) : null}
           </div>
         )}

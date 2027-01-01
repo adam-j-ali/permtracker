@@ -948,7 +948,7 @@ export function PriorityDateEstimator({
               {monthsBehind > 0 || (bulletinsBehind !== null && bulletinsBehind > 0) ? (
                 <>
                   <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-                    That&apos;s the newest bulletin this page holds. New ones are read from the State
+                    That&apos;s the newest bulletin this page has. New ones are read from the State
                     Department the day they&apos;re published, so a gap like this usually means a missed read.
                     State&apos;s own page has the current cutoff.
                   </p>{" "}
@@ -1283,7 +1283,7 @@ export function PriorityDateEstimator({
               {/* Said only while the archive is behind this month or the newest published bulletin; current, it's false. */}
               {monthsBehind > 0 || (bulletinsBehind !== null && bulletinsBehind > 0) ? (
               <li className="text-base leading-relaxed">
-                It can’t tell you this month&apos;s cutoff. It holds archived
+                It can’t tell you this month&apos;s cutoff. It has archived
                 bulletins only, and the archive itself stops at{" "}
                 {newestMonth ? formatMonth(newestMonth) : "the last month captured"}.{" "}
                 <a

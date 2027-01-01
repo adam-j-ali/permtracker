@@ -139,7 +139,7 @@ describe("CaseReceiptsCard", () => {
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
     await screen.findByText("Case Was Approved");
     expect(screen.getAllByRole("heading", { name: "Follow IOE00000" })).toHaveLength(1);
-    expect(whole("It holds this case's I-485 and I-765.")).toBeInTheDocument();
+    expect(whole("This case's I-485 and I-765 are in this block.")).toBeInTheDocument();
   });
 
   it("shows the case's own PERM and I-485 beside its I-140, and nothing without them", async () => {

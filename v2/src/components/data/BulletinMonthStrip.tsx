@@ -98,7 +98,7 @@ export function BulletinMonthStrip({ months, newest }: BulletinMonthStripProps) 
       <h2 className={SECTION_TITLE}>Every bulletin held</h2>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
         {months.length} months, every employment and family cutoff, each on its own page with what moved since the month
-        before. A dashed month is one the archive doesn&apos;t hold.
+        before. A dashed month is one the archive doesn&apos;t have.
       </p>{" "}
       <ol className="mt-5 flex flex-col gap-3">{rows(open)}</ol>{" "}
       {folded.length > 0 ? (

@@ -13,7 +13,7 @@ import { BAND_TITLE } from "@/lib/pageTitle";
  */
 const ROWS = [
   { label: "Sensitive fields encrypted", value: "AES-256-GCM on the employer's FEIN and on Google Calendar tokens" },
-  { label: "Database", value: "Convex, which holds a SOC 2 Type II report" },
+  { label: "Database", value: "Convex, which has a SOC 2 Type II report" },
   { label: "Session", value: `Signed out after ${IDLE_SIGN_OUT_MINUTES} minutes without activity${KEEP_SIGNED_IN_OPEN ? ", unless you choose to stay signed in on your own device" : ""}` },
   { label: "Isolation", value: "Each account's cases are visible to that account only" },
   { label: "Export", value: "Every case as CSV or JSON, at any time" },

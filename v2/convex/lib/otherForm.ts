@@ -86,7 +86,7 @@ const OWN_KINDS = new Map<string, string>(
 export const ownKindOf = (id: string): string | undefined => OWN_KINDS.get(id);
 
 export const OTHER_PICK_FORM = "Pick the form this case is on.";
-const NOT_OTHER = "Only a case on another USCIS form holds these.";
+const NOT_OTHER = "Only a case on another USCIS form has these.";
 const NO_REQUEST_LIST = "A request for evidence on this case is kept as the day USCIS asked, not as a request with a due date.";
 
 export type OtherFacts = Partial<Record<OtherTextField, string | null | undefined>> & {

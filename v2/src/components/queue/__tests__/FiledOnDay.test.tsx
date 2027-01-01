@@ -166,7 +166,7 @@ describe("FiledOnDay", () => {
 
   it("says so when the day holds none of a kind", () => {
     render(<FiledOnDay perm={[]} pwd={[]} dayLabel="January 15, 2026" />);
-    expect(screen.getByText("DOL's record holds none filed on January 15, 2026.")).toBeInTheDocument();
+    expect(screen.getByText("DOL's record has none filed on January 15, 2026.")).toBeInTheDocument();
   });
 });
 

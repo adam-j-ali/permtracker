@@ -84,9 +84,9 @@ export default async function BadgesPage() {
 
       <section className="mt-12 max-w-3xl">
         <h2 className={SECTION_TITLE}>What a badge won&apos;t do</h2>{" "}
-        <MoreText gist={"Each badge prints a figure an agency published or a count we hold, with its publisher and date drawn in."} className="mt-3">
+        <MoreText gist={"Each badge prints a figure an agency published or a count we have, with its publisher and date drawn in."} className="mt-3">
           <p className="text-base leading-relaxed text-soft">
-            It won&apos;t predict anything. Every figure is one a federal agency printed or a count PERM Tracker holds, from
+            It won&apos;t predict anything. Every figure is one a federal agency printed or a count PERM Tracker has, from
             federal files, USCIS&apos;s case status pages or people&apos;s own reports. Each badge draws the publisher and the date into the image, because a number on a page
             that isn&apos;t ours has to say where it came from. On a day nothing was published for a figure, that badge
             says so and never shows yesterday&apos;s. That&apos;s the only safe behaviour on a page nobody is watching.

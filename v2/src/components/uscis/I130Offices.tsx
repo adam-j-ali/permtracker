@@ -48,7 +48,7 @@ export function I130Offices({ data, form = "I-130" }: { data: OfficeCounts; form
       <FinePrint summary="What these counts mean, and their source" className="mt-4">
         <p>
           <KeepWhole>
-            {`USCIS counts ${thing} at the office that holds it, which may not be the office nearest to you. Pending means still waiting on the quarter's last day, so a big count shows a busy office and doesn't tell you how long one case will take. “Withheld” is a cell USCIS leaves out because it's too small.`}
+            {`USCIS counts ${thing} at the office that has it, which may not be the office nearest to you. Pending means still waiting on the quarter's last day, so a big count shows a busy office and doesn't tell you how long one case will take. “Withheld” is a cell USCIS leaves out because it's too small.`}
           </KeepWhole>
         </p>{" "}
         <p>

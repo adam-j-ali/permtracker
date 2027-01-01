@@ -353,7 +353,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
       {row.isFinal ? <AfterLca caseNumber={row.caseNumber} status={row.status} begins={detail?.begins ?? null} /> : null}{" "}
       {disclosed ? <Disclosed d={disclosed} detail={detail} /> : null}
 
-      <PageSection title="The record" lede="As DOL holds it.">
+      <PageSection title="The record" lede="As DOL shows it.">
         <RecordList
           rows={[
             { label: "Employer", raw: true, value: employerLink(row.employerName) },

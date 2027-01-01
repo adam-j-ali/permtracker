@@ -398,7 +398,7 @@ export default async function PermRfiAuditPage() {
           foldOnPhone
           foldOnWide
           foldLine={busiestRfiMonth ? `The most open RFIs sit in ${monthName(busiestRfiMonth)} filings.` : "Cases at each stage, by the month they were filed."}
-          title="Which filing months hold which stage"
+          title="Which filing months have which stage"
           lede={
             <>
               Each stage holds its own slice of the backlog: pick one to see its months.{" "}
@@ -708,7 +708,7 @@ function Concentration({
           Most spread out
         </p>{" "}
         <p className="mt-2 font-heading text-xl font-bold leading-snug">
-          {least.employerNames.toLocaleString()} employers hold the{" "}
+          {least.employerNames.toLocaleString()} employers have the{" "}
           {least.cases.toLocaleString()} {stageMeta(least.status).phrase}
         </p>{" "}
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

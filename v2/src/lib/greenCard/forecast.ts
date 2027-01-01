@@ -656,7 +656,7 @@ function familyLinePlace(place: HomePlace, family: FamilyLinePace | null | undef
   }
   const month = monthYear(family.month);
   const reach = familyReach(family, line.category, line.country, pd, today);
-  if (reach.kind === "none") place.lines = ["The family bulletins we hold print no cutoff for this line yet."];
+  if (reach.kind === "none") place.lines = ["The family bulletins we have print no cutoff for this line yet."];
   else if (reach.kind === "now") place.lines = [`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`];
   else if (reach.kind === "shut") place.lines = [`The ${month ? `${month} ` : "latest "}bulletin has no visa numbers for this line, so no date can be given.`];
   else if (reach.kind !== "ahead") place.lines = [`The cutoff hasn't moved enough in the family bulletins${month ? ` to ${month}` : " so far"} to give a date.`];

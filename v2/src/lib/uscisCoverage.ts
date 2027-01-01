@@ -48,8 +48,8 @@ export function receiptsCoverage(sample: SampleMonthsDoc | null, form: string, t
   const per100 = Math.round((100 * ours) / theirs);
   const line =
     per100 >= 99
-      ? `These months hold nearly every ${form} USCIS received: we count ${formatInt(ours)} for ${when}, and USCIS reports ${formatInt(theirs)}.`
-      : `These months hold ${per100 < 1 ? "fewer than 1" : per100} of every 100 ${form}s USCIS received: ${formatInt(ours)} of the ${formatInt(theirs)} it reports for ${when}. The rest have a ${CENTER_NUMBER}, or an IOE number we can't place in a month.`;
+      ? `These months have nearly every ${form} USCIS received: we count ${formatInt(ours)} for ${when}, and USCIS reports ${formatInt(theirs)}.`
+      : `These months have ${per100 < 1 ? "fewer than 1" : per100} of every 100 ${form}s USCIS received: ${formatInt(ours)} of the ${formatInt(theirs)} it reports for ${when}. The rest have a ${CENTER_NUMBER}, or an IOE number we can't place in a month.`;
   const decisions =
     `${keys[0]}-01` < DECISIONS_WHOLE_FROM
       ? `We don't set our decisions beside USCIS's total yet. We've counted every day's only since November 30, 2026, and USCIS's newest report covers ${when}.`

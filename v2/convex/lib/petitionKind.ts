@@ -44,7 +44,7 @@ export const PETITION_KIND_HINTS: Record<KindOf, string> = {
 
 export const PETITION_KIND_CLOSED = "The kind of petition can't be kept yet.";
 const NOT_LISTED = "Pick the kind of petition from the list.";
-const WRONG_CASE = "Only an EB-4 or H-1B case holds the kind of petition.";
+const WRONG_CASE = "Only an EB-4 or H-1B case has the kind of petition.";
 
 /** Whether this deployment keeps it: only "on" opens it. Read from its env var, server side. */
 export function petitionKindOpen(): boolean {

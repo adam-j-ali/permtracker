@@ -13,7 +13,7 @@ const save = vi.fn(async ({ reads, on }: { reads: Read[]; on?: { receipt: string
 }));
 const start = vi.fn(async (_: { whose: string }) => ({ caseId: "spouse1" }));
 const add = vi.fn(async ({ number }: { number: string; form?: string }) => {
-  if (world.clash) return { ok: false, message: "Your road already holds a different I-485 receipt." };
+  if (world.clash) return { ok: false, message: "Your road already has a different I-485 receipt." };
   world.holds[number] = "road1";
   return { ok: true, message: "Added.", caseId: "road1" };
 });

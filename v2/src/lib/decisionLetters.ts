@@ -89,4 +89,4 @@ export function lettersLine(row: LettersRow): string {
 
 /** What the counts can't say, under every table of them. */
 export const LETTERS_CAUTION =
-  `IOE is ${IOE_SYSTEM} and names no office. We don't check the same part of every set of letters, so a longer bar isn't a busier office. Each set also holds its own kinds of case, so a different share doesn't mean one office is stricter than another.`;
+  `IOE is ${IOE_SYSTEM} and names no office. We don't check the same part of every set of letters, so a longer bar isn't a busier office. Each set also has its own kinds of case, so a different share doesn't mean one office is stricter than another.`;

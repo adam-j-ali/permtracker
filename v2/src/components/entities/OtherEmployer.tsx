@@ -152,7 +152,7 @@ export function OtherEmployer({
   const last = longDate(record.lastChanged);
   const mix = programsMix(record, formatInt);
   const stats = [
-    { k: "Filings we hold", v: formatInt(record.cases), sub: mix },
+    { k: "Filings we have", v: formatInt(record.cases), sub: mix },
     {
       k: "Still open",
       v: pending === null ? "Unknown" : formatInt(pending),

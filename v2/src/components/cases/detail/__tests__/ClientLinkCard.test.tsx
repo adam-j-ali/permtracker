@@ -135,7 +135,7 @@ describe("sharing a case with a client", () => {
     state.rows = [row({ linkId: "a" as Id<"clientCaseLinks"> }), row({ linkId: "b" as Id<"clientCaseLinks"> }), row({ linkId: "c" as Id<"clientCaseLinks"> })];
     render(<ClientLinkCard caseId={caseId} />);
     expect(screen.queryByLabelText("Your client's email address")).toBeNull();
-    expect(screen.getByText(/the most a case holds/)).toBeInTheDocument();
+    expect(screen.getByText(/the most for one case/)).toBeInTheDocument();
   });
 });
 

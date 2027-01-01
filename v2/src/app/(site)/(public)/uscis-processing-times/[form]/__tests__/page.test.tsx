@@ -197,7 +197,7 @@ describe("how much of USCIS's own total the months hold", () => {
       { fy: 2026, quarter: 4, quarterEnd: "2026-09-30", title: "Application to Register Permanent Residence (Employment)", received: 1_000, approved: 1, denied: 1, completed: 2, pending: 5, medianMonths: 6 },
     ] as never);
     const said = await page("i-485");
-    expect(said).toContain("These months hold 69 of every 100 I-485s USCIS received: 690 of the 1,000 it reports for Jul to Sep 2026.");
+    expect(said).toContain("These months have 69 of every 100 I-485s USCIS received: 690 of the 1,000 it reports for Jul to Sep 2026.");
     expect(said).toContain("We don't set our decisions beside USCIS's total yet.");
     getUscisFormRows.mockResolvedValue([]);
   });

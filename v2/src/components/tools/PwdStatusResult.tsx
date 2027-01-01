@@ -594,7 +594,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         </PageSection>
       ) : null}
 
-      <PageSection title="The record" lede="As DOL holds it.">
+      <PageSection title="The record" lede="As DOL shows it.">
         <RecordList
           rows={[
             {

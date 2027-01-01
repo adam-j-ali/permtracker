@@ -124,7 +124,7 @@ export const PAGE_CARD_ALT = {
   "methodology": "How these numbers are computed. Where every figure comes from, how it's computed, and what we refuse to publish.",
   "perm-attorneys": "Who files the most PERM cases. Every firm named on a PERM filing, ranked, with its approval rate from DOL's files.",
   "perm-by-state": "PERM filings, state by state. Every certified, denied and withdrawn case at its worksite state.",
-  "perm-case-status": "Check a PERM case. The status DOL holds, its place in the queue, and an email when it changes.",
+  "perm-case-status": "Check a PERM case. The status DOL has, its place in the queue, and an email when it changes.",
   "perm-decision-activity": "How fast the queue is moving. Decisions counted by the day DOL issued them, and the cases it moved.",
   "perm-denial-risk": "What gets denied. Denial rates by job, worksite and what the form asks, from DOL's own files.",
   "perm-employers": "PERM employer search. Each employer's filings, approval rate and cases waiting today.",

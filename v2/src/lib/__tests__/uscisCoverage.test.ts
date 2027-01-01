@@ -22,12 +22,12 @@ describe("how much of USCIS's total our counts hold", () => {
   it("sets the newest reported quarter's three months beside USCIS's count, and says why the rest is missing", () => {
     const got = receiptsCoverage(sample(WHOLE), "I-485", [total(2026, 3, 5_000), total(2026, 4, 1_000), total(2027, 1, null)])!;
     expect(got).toMatchObject({ ours: 690, theirs: 1_000 });
-    expect(got.line).toBe("These months hold 69 of every 100 I-485s USCIS received: 690 of the 1,000 it reports for Jul to Sep 2026. The rest have a service center number, or an IOE number we can't place in a month.");
+    expect(got.line).toBe("These months have 69 of every 100 I-485s USCIS received: 690 of the 1,000 it reports for Jul to Sep 2026. The rest have a service center number, or an IOE number we can't place in a month.");
     expect(got.decisions).toContain("USCIS's newest report covers Jul to Sep 2026.");
   });
 
   it("says nearly every one when the two counts meet, on either side", () => {
-    expect(receiptsCoverage(sample(WHOLE), "I-485", [total(2026, 4, 689)])!.line).toBe("These months hold nearly every I-485 USCIS received: we count 690 for Jul to Sep 2026, and USCIS reports 689.");
+    expect(receiptsCoverage(sample(WHOLE), "I-485", [total(2026, 4, 689)])!.line).toBe("These months have nearly every I-485 USCIS received: we count 690 for Jul to Sep 2026, and USCIS reports 689.");
   });
 
   it("gives nothing where the two don't count the same thing", () => {

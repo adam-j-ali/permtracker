@@ -559,7 +559,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         detail={detail}
       />{" "}
 
-      <PageSection title="The record" lede="As DOL holds it.">
+      <PageSection title="The record" lede="As DOL shows it.">
         <RecordList
           rows={[
             {

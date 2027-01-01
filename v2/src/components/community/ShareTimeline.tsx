@@ -241,7 +241,7 @@ export function ShareTimeline({
       (mine !== null && (mine.caseNumber == null || mine.caseNumber === fixedCase) && (!mine.input.category || isPermCategory(mine.input.category)));
     const opens = kindOf(mine?.input.category);
     if (mine && !offers(opens)) {
-      if (fromCode) setCodeNote(`That code opens ${KIND_WORDS[opens].join(" ")} timeline, and this form holds ${KIND_WORDS[onlyKind ?? "green-card"][1]} ones.`);
+      if (fromCode) setCodeNote(`That code opens ${KIND_WORDS[opens].join(" ")} timeline, and this form has ${KIND_WORDS[onlyKind ?? "green-card"][1]} ones.`);
       return;
     }
     if (!mine || !fits) {

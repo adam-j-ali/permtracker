@@ -64,7 +64,7 @@ export async function BulletinRowsNow({
         <IntentLink href="/visa-bulletin" className="link">
           {month} visa bulletin
         </IntentLink>
-        , the newest this site holds.
+        , the newest this site has.
       </p>{" "}
       <ScrollBox cue label={`${title} in the ${month} visa bulletin`} className="overscroll-x-none">
         <table className="w-full border border-border text-sm" aria-label={`${title} in the ${month} visa bulletin`}>

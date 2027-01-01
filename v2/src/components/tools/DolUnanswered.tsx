@@ -43,7 +43,7 @@ export function DolUnanswered({
         ) : undefined
       }
     >
-      {miss === "records" ? "We couldn't check this number just now: " : "We hold no record for this number yet, "}
+      {miss === "records" ? "We couldn't check this number just now: " : "We have no record for this number yet, "}
       {unsettledClause(miss)}{" "}
       <a href={retry} className="link">
         Try again

@@ -143,7 +143,7 @@ export function FiledOnDay({
         </p>
       ) : cases.length === 0 ? (
         <p className="mt-6 text-base text-soft">
-          {moved ? <>Our checks saw DOL move none on {dayLabel}.</> : <>DOL&apos;s record holds none filed on {dayLabel}.</>}
+          {moved ? <>Our checks saw DOL move none on {dayLabel}.</> : <>DOL&apos;s record has none filed on {dayLabel}.</>}
         </p>
       ) : (
         <>
@@ -236,7 +236,7 @@ export function FiledOnDay({
             ))}
           </ul>{" "}
           {lazy && loaded?.capped ? (
-            <p className="mt-4 text-sm text-soft">This day holds more than the list shows, so it lists the first of them by employer.</p>
+            <p className="mt-4 text-sm text-soft">This day has more than the list shows, so it lists the first of them by employer.</p>
           ) : null}
           <Pagination
             className="mt-6"

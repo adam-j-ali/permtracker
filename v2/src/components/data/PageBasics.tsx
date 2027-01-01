@@ -60,7 +60,7 @@ function whyMissing(why: ReactNode): BasicsEntry {
         <IntentLink href="/perm-case-status" className={link}>
           case lookup
         </IntentLink>{" "}
-        asks DOL live, so it finds a case this list doesn&apos;t hold yet, and
+        asks DOL live, so it finds a case this list doesn&apos;t have yet, and
         a mistyped number is worth checking first.
       </>
     ),
@@ -253,7 +253,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "to pay. That request is form ETA-9141. DOL answers with a prevailing wage determination, and the " +
               "PERM offer can't come in under it. Case numbers start with"}
           </KeepWhole>{" "}
-          <b className="font-bold">P-</b>. PERM Tracker holds every decided
+          <b className="font-bold">P-</b>. PERM Tracker has every decided
           wage request in DOL&apos;s published files, from October 2023 to the
           end of DOL&apos;s newest file.
         </>
@@ -314,7 +314,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "H-1B. It commits them to a wage and a named worksite, and DOL certifies it in days rather than " +
               "months. An H-1B number starts with "}
           </KeepWhole><b className="font-bold"><KeepWhole>{"I-200"}</KeepWhole></b>.{" "}
-          <b className="font-bold"><KeepWhole>{"I-201"}</KeepWhole></b> and <b className="font-bold"><KeepWhole>{"I-202"}</KeepWhole></b><KeepWhole>{" are the H-1B1 for Chile and Singapore, and "}</KeepWhole><b className="font-bold"><KeepWhole>{"I-203"}</KeepWhole></b><KeepWhole>{" the E-3 for Australians. PERM Tracker holds every LCA in DOL's disclosure files from FY2020 to the newest quarter."}</KeepWhole>
+          <b className="font-bold"><KeepWhole>{"I-201"}</KeepWhole></b> and <b className="font-bold"><KeepWhole>{"I-202"}</KeepWhole></b><KeepWhole>{" are the H-1B1 for Chile and Singapore, and "}</KeepWhole><b className="font-bold"><KeepWhole>{"I-203"}</KeepWhole></b><KeepWhole>{" the E-3 for Australians. PERM Tracker has every LCA in DOL's disclosure files from FY2020 to the newest quarter."}</KeepWhole>
         </>
       ),
     },

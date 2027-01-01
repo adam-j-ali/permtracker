@@ -30,8 +30,8 @@ export const STEP_DETAIL_LABELS: Record<StepDetailField, string> = {
 
 export const STEP_DETAILS_CLOSED = "This can't be kept on a case yet.";
 const WRONG_CASE: Record<StepDetailField, string> = {
-  asylumBiometricsDate: "Only an asylum case holds this appointment.",
-  i130InterviewDate: "Only a family case holds an I-130 interview.",
+  asylumBiometricsDate: "Only an asylum case has this appointment.",
+  i130InterviewDate: "Only a family case has an I-130 interview.",
   i907ReceiptNumber: "Only a case whose form can have premium processing holds an I-907.",
 };
 

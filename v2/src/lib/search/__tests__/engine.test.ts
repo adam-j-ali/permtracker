@@ -245,10 +245,10 @@ describe("a list of case numbers across the two databases (Dec 2 2026)", () => {
     const got = await searchCases(q({ numbers: ["G-100-26045-000001", "G-100-99999-999999", "I-200-99999-999999"] }), split);
     expect(numbers(got.rows)).toEqual(["G-100-26045-000001"]);
     expect(got.refused).toEqual([
-      "2 of the 3 case numbers aren't among the cases this search holds, so they aren't listed: G-100-99999-999999, I-200-99999-999999",
+      "2 of the 3 case numbers aren't among the cases this search has, so they aren't listed: G-100-99999-999999, I-200-99999-999999",
     ]);
     const one = await searchCases(q({ numbers: ["G-100-26045-000001", "G-100-99999-999999"] }), split);
-    expect(one.refused).toEqual(["G-100-99999-999999 isn't among the cases this search holds, so it isn't listed"]);
+    expect(one.refused).toEqual(["G-100-99999-999999 isn't among the cases this search has, so it isn't listed"]);
   });
 
   it("a case number typed as the words still opens that case, the list left unread", async () => {

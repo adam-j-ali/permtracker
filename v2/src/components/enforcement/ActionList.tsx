@@ -142,7 +142,7 @@ function Record({ action, records }: { action: EnforcementAction; records: Reado
   if (!pages.length) {
     return (
       <div className="bg-tint p-4 text-sm text-muted-foreground">
-        No page here: DOL&apos;s records hold no filing under this name.
+        No page here: DOL&apos;s records have no filing under this name.
       </div>
     );
   }

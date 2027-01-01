@@ -492,7 +492,7 @@ export default async function CohortPage({
             files yet: {formatInt(liveMonth.pending)} still waiting, {formatInt(liveMonth.decided)}{" "}
             decided since the last file. DOL&apos;s case-status service gives their employer,
             job title and status. Everything else arrives when DOL publishes the
-            case. The list holds every {label} filing from both, a published one
+            case. The list has every {label} filing from both, a published one
             with its wage, law firm and decision date.
           </p>
         ) : (

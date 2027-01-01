@@ -279,7 +279,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
       <FigurePlate
         title="Cases received and decided each fiscal year"
         subject="This court, October to September"
-        caption="Received counts each case once, in the year a court first received it. Decided counts every decision, a case decided again after it was reopened or sent back included, as EOIR's own totals do. A case moved to another court counts at the court that holds it now."
+        caption="Received counts each case once, in the year a court first received it. Decided counts every decision, a case decided again after it was reopened or sent back included, as EOIR's own totals do. A case moved to another court counts at the court that has it now."
         source="Justice Department, EOIR case data"
         className="mt-10"
       >

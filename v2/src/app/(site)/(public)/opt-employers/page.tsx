@@ -79,7 +79,7 @@ function LeaderBar({ list }: { list: SevpList }) {
   return (
     <figure className="m-0 bg-sage p-5 border-2 shadow-hard border-border">
       <figcaption className="font-heading text-lg font-bold leading-snug">
-        The {LEADERS} busiest hold {pct} of the {list.year} list
+        The {LEADERS} busiest have {pct} of the {list.year} list
       </figcaption>{" "}
       <span className="sr-only">{`The ${LEADERS} busiest employers: ${formatInt(s.lead)}. The other ${list.rows.length - LEADERS}: ${formatInt(s.rest)}.`}</span>
       <div aria-hidden="true" className="mt-4 flex h-6 border-input border">

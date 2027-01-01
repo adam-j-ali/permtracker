@@ -3257,17 +3257,17 @@ export const importCases = mutation({
     // A family-based case opens with its Privacy Policy line, like the form's and the chat's (FAMILY_CASES_OPEN). Checked
     // before anything is written, so a refused file leaves no half an import behind.
     if (!FAMILY_CASES_OPEN && args.cases.some((c) => c.caseBasis === "family")) {
-      throw new ConvexError("This file holds a family-based case, and family-based cases can't be added yet. Remove it and import the rest.");
+      throw new ConvexError("This file has a family-based case, and family-based cases can't be added yet. Remove it and import the rest.");
     }
     // So does a client's asylum, TPS, DACA or other personal kind of case (FIRM_ROADS_OPEN).
     if (await firmRoadRefusal(ctx, userId, args.cases)) {
-      throw new ConvexError("This file holds a kind of case that can't be added for a client yet. Remove it and import the rest.");
+      throw new ConvexError("This file has a kind of case that can't be added for a client yet. Remove it and import the rest.");
     }
     // So do the consulate, the visa and the entry (CONSULAR_DETAILS_OPEN).
     for (const c of args.cases) {
       const held = consularDetailsHeld(c, CONSULAR_DETAILS_OPEN);
       if (held.length > 0) {
-        throw new ConvexError(`This file holds ${held.join(", ")}, which a case can't keep yet. Remove it and import the rest.`);
+        throw new ConvexError(`This file has ${held.join(", ")}, which a case can't keep yet. Remove it and import the rest.`);
       }
     }
     // And an I-485J (Supplement J) receipt (I485J_RECEIPTS_OPEN).

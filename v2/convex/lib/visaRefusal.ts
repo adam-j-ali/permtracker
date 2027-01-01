@@ -38,7 +38,7 @@ export const VISA_REFUSAL_LABELS: Record<VisaRefusalField, string> = {
 };
 
 export const VISA_REFUSAL_CLOSED = "A visa refusal and its ground can't be kept yet.";
-const NO_VISA = "Only a green card case holds an immigrant visa's refusal.";
+const NO_VISA = "Only a green card case has an immigrant visa's refusal.";
 
 /** Whether this deployment keeps them: only "on" opens it. Read from its env var, server side. */
 export function visaRefusalOpen(): boolean {

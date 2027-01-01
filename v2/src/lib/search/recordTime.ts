@@ -291,7 +291,7 @@ export async function recordCompare(
   const set = recordSet(ask.set)!;
   const date = timeDateOf(set, ask)!;
   if (!presetsFor(date.finest).includes(request.preset)) throw new Error(`"${request.preset}" isn't a comparison these dates take`);
-  if (!held.asOf) throw new Error("This list holds no dates to compare");
+  if (!held.asOf) throw new Error("This list has no dates to compare");
   const asOf = held.asOf;
   const focus = periodOf(request.focus ?? asOf, grainFor(date.finest, request.grain));
   // A period the data has reached the end of is whole: it's read as of the day after, so nothing is cut.

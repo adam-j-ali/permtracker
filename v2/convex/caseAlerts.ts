@@ -1148,7 +1148,7 @@ export const sendConfirmation = internalAction({
                   ? ["We couldn't check these case numbers just now. Check them against your receipts before you confirm.", ""]
                   : notHeld > 0
                     ? [
-                        `We don't hold ${formatInt(notHeld)} of them yet. That's normal for a recent filing,`,
+                        `We don't have ${formatInt(notHeld)} of them yet. That's normal for a recent filing,`,
                         "and it's also what a typo looks like, so check against your receipts.",
                         "",
                       ]
@@ -1168,7 +1168,7 @@ export const sendConfirmation = internalAction({
                   : lookupFailed
                     ? ["We couldn't check this case number just now. Check it against your receipt before you confirm."]
                     : [
-                        "We don't hold this case number yet. That's normal for a recent filing,",
+                        "We don't have this case number yet. That's normal for a recent filing,",
                         "and it's also what a typo looks like, so check it against your receipt.",
                       ]),
                 "",

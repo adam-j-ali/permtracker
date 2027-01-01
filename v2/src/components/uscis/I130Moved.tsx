@@ -20,7 +20,7 @@ export function I130Moved({ move }: { move: I130Move }) {
         <span className="inline-flex items-center gap-2"><span className="size-3 border border-foreground bg-data-info" />{" "}Service centers{" "}</span>{" "}
         <span className="inline-flex items-center gap-2"><span className="size-3 border border-foreground bg-data-warn" />{" "}Field offices{" "}</span>
       </p>{" "}
-      <ChartTips label="Waiting I-130s by where USCIS holds them">
+      <ChartTips label="Waiting I-130s by where USCIS has them">
         <ul className="mt-2 space-y-3">
           {move.quarters.map((q) => {
             const [c, f] = [q.centers / q.total, q.field / q.total];

@@ -151,7 +151,7 @@ export default async function LayoffsPage() {
         <section className="mt-10">
             <p className="mb-4 text-base text-muted-foreground">
               {matched.length < totals.matched
-                ? `The table holds the newest ${formatInt(matched.length)} of the ${formatInt(totals.matched)} notices matched to a sponsor, out of ${formatInt(totals.notices)} held across ${WARN_STATE_COUNT - 1} states and DC. Its search and filters read those.`
+                ? `The table has the newest ${formatInt(matched.length)} of the ${formatInt(totals.matched)} notices matched to a sponsor, out of ${formatInt(totals.notices)} held across ${WARN_STATE_COUNT - 1} states and DC. Its search and filters read those.`
                 : `The table lists every one of the ${formatInt(matched.length)} notices matched to a sponsor, out of ${formatInt(totals.notices)} held across ${WARN_STATE_COUNT - 1} states and DC.`}
             </p>{" "}
             {filed ? <p className="mb-4 max-w-3xl text-base text-muted-foreground">{`${FILED_CAVEAT} ${filedThroughLine(filed.through)}`}</p> : null}{" "}

@@ -110,7 +110,7 @@ export function approvalPaceWords(now: OfficeFormQuarter, history: readonly Offi
     const others = history.filter((q) => index(q) !== index(now)).map((q) => q.approved ?? 0);
     const place = (end: string, beyond: number) => (PLACES[beyond] === undefined ? null : `${PLACES[beyond]}${end}`);
     const stands = place("lowest", others.filter((n) => n < now.approved!).length) ?? place("highest", others.filter((n) => n > now.approved!).length);
-    if (stands) said.push(`That's its ${stands} of the ${history.length} quarters we hold since ${quarterMonths(first.fy, first.quarter)}.`);
+    if (stands) said.push(`That's its ${stands} of the ${history.length} quarters we have since ${quarterMonths(first.fy, first.quarter)}.`);
   }
   return said.join(" ");
 }

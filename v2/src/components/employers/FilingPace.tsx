@@ -46,7 +46,7 @@ export function FilingPace({
       </h2>{" "}
       <p aria-live="polite" className="mt-2 max-w-2xl text-base leading-relaxed">
         {none
-          ? `It filed no PERM applications ${monthSpanWords(now)}, or in the same months a year earlier. The newest we hold was filed ${longDate(newestFiled) ?? newestFiled}.`
+          ? `It filed no PERM applications ${monthSpanWords(now)}, or in the same months a year earlier. The newest we have was filed ${longDate(newestFiled) ?? newestFiled}.`
           : `It filed ${formatInt(now.n)} PERM ${now.n === 1 ? "application" : "applications"} ${monthSpanWords(now)}, against ${formatInt(before.n)} ${monthSpanWords(before)}.`}
       </p>{" "}
       {columns.some((c) => c.value > 0) ? (

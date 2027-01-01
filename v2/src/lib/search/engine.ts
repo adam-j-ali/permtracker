@@ -394,10 +394,10 @@ async function unheld(q: SearchQuery, read: Reader): Promise<string[]> {
 /** The words naming a list's numbers no record holds; null when every one is held. */
 function unheldWords(missing: readonly string[], listed: number): string | null {
   if (!missing.length) return null;
-  if (missing.length === 1) return `${missing[0]} isn't among the cases this search holds, so it isn't listed`;
+  if (missing.length === 1) return `${missing[0]} isn't among the cases this search has, so it isn't listed`;
   const shown = missing.slice(0, MISSING_NAMED).join(", ");
   const more = missing.length > MISSING_NAMED ? `, and ${missing.length - MISSING_NAMED} more` : "";
-  return `${missing.length} of the ${listed} case numbers aren't among the cases this search holds, so they aren't listed: ${shown}${more}`;
+  return `${missing.length} of the ${listed} case numbers aren't among the cases this search has, so they aren't listed: ${shown}${more}`;
 }
 
 /** One table's page of cases, with the plan that read it. */

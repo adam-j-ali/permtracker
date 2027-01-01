@@ -185,7 +185,7 @@ export function readingAt(run: BulletinRun, index: number): string {
   const step = run.steps[Math.min(run.steps.length - 1, Math.max(0, Math.round(index)))]!;
   const month = monthYear(step.month);
   const c = step.cutoff;
-  if (!c) return `The archive holds no ${run.label} cutoff for ${month}.`;
+  if (!c) return `The archive has no ${run.label} cutoff for ${month}.`;
   if (c.kind === "current") return `${month} bulletin: Current. Every date is current.`;
   if (c.kind === "unavailable") return `${month} bulletin: Unavailable. No date is current.`;
   const example = shortDate(run.example);
@@ -230,7 +230,7 @@ export function eventsOf(run: BulletinRun): string[] {
     events.push({ at: r[0], text: `${cap(span(steps, r))} the line was Current, so every date was.` });
   }
   for (const r of runsOf(steps, (s) => s.cutoff === null)) {
-    events.push({ at: r[0], text: `The archive holds no cutoff ${span(steps, r, "for")}, so the drawing shows none.` });
+    events.push({ at: r[0], text: `The archive has no cutoff ${span(steps, r, "for")}, so the drawing shows none.` });
   }
   for (let i = 1; i < steps.length; i += 1) {
     const a = steps[i - 1]!.cutoff;

@@ -175,7 +175,7 @@ export default async function PermCasesPage() {
         title="Browse decided PERM cases"
         lede={
           meta ? (
-            `DOL's published files hold ${formatInt(meta.totalCases)} decided PERM cases, ` +
+            `DOL's published files have ${formatInt(meta.totalCases)} decided PERM cases, ` +
             `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}, with the wages offered.`
           ) : (
             <>

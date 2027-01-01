@@ -3,7 +3,7 @@
   "@context": "https://schema.org",
   "@type": "Dataset",
   "name": "USCIS approved employment-based petitions awaiting visa availability",
-  "description": "Approved Form I-140, I-360 and I-526 petitions awaiting a visa number by employment preference category and country of birth, as counted by USCIS each quarter. It also holds I-140 receipts by fiscal year, class and country.",
+  "description": "Approved Form I-140, I-360 and I-526 petitions awaiting a visa number by employment preference category and country of birth, as counted by USCIS each quarter. It also has I-140 receipts by fiscal year, class and country.",
   "url": "https://permtracker.app/i140-awaiting-visa",
   "isBasedOn": "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data",
   "creator": {

@@ -358,7 +358,7 @@ export function H1bEmployerRanks({
         {view && rows.length === 0 ? (
           <p className="mt-8 bg-sage p-5 text-base border-2 border-border">
             {keepWhole(by === "lca"
-              ? `DOL's files hold no certified H-1B LCAs for ${placeName(state)} in FY${year.fy}.`
+              ? `DOL's files have no certified H-1B LCAs for ${placeName(state)} in FY${year.fy}.`
               : `USCIS's counts hold no H-1B approvals for ${placeName(state)} in FY${year.fy}.`)}
           </p>
         ) : null}{" "}

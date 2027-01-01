@@ -191,7 +191,7 @@ export const OPEN_DATA_DOIS: ReadonlyArray<{ title: string; doi: string; what: s
   {
     title: "Visa bulletin cutoffs",
     doi: "10.5281/zenodo.25214492",
-    what: "Every cell of every visa bulletin we hold, employment and family, both charts.",
+    what: "Every cell of every visa bulletin we have, employment and family, both charts.",
   },
   {
     title: "DOL processing times",

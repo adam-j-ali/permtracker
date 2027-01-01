@@ -538,7 +538,7 @@ export default async function EstimateScorecardPage() {
         <FinePrint summary="How these are graded">
           <KeepWhole>
             {"The wage-request estimate names a month, so it’s graded against the middle of the month, and the " +
-              "month is its range. An H-2A, H-2B or CW-1 range holds half of DOL’s past certifications, so " +
+              "month is its range. An H-2A, H-2B or CW-1 range has half of DOL’s past certifications, so " +
               "a well-judged one catches about half. It’s graded on certifications only, as the case page dates " +
               "them, and only once 95% of the applications written down up to that day have an outcome: DOL’s " +
               "quickest decisions come first, so grading sooner makes every date look too late. Our H-2A dates for the " +

@@ -1149,12 +1149,12 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   <SampleMonthProgress
                     doc={sample}
                     form="I-485"
-                    note="The sample can't tell which office holds a case, so these are every office's together, not this center's alone."
+                    note="The sample can't tell which office has a case, so these are every office's together, not this center's alone."
                   />{" "}
                   <FinePrint summary="Where this comes from" className="mt-3">
                     <p>
                       <KeepWhole>
-                        {"Our own large sample of USCIS receipts, beside USCIS's counts above. It holds I-485s of every kind, family and employment."}
+                        {"Our own large sample of USCIS receipts, beside USCIS's counts above. It has I-485s of every kind, family and employment."}
                       </KeepWhole>
                     </p>
                   </FinePrint>

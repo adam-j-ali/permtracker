@@ -298,7 +298,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "case-search",
     llms: "data",
     about:
-      "One search over every record PERM Tracker holds: PERM, prevailing wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings together, the USCIS receipts its sample checked, immigration court cases, green card and visa timelines people shared with the account updates (silent updates and codes) they reported, and the agencies' own published tables. Any one field alone, several or none: an employer, a law firm, a case number, a city, a form, an office or a date, sorted by any column, grouped, charted by month and downloaded. DOL publishes its programs separately; here an employer's filings come back together, each labelled with its program.",
+      "One search over every record PERM Tracker has: PERM, prevailing wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings together, the USCIS receipts its sample checked, immigration court cases, green card and visa timelines people shared with the account updates (silent updates and codes) they reported, and the agencies' own published tables. Any one field alone, several or none: an employer, a law firm, a case number, a city, a form, an office or a date, sorted by any column, grouped, charted by month and downloaded. DOL publishes its programs separately; here an employer's filings come back together, each labelled with its program.",
   },
   {
     path: "/calculators",
@@ -972,7 +972,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "consular-posts",
     llms: "data",
     about:
-      "State's IV Scheduling Status Tool at every monthly update this site holds: for each consulate, the month of completed cases NVC is scheduling for employment, family preference and immediate relative visas, beside the immigrant visas that post issued each month. The worldwide interview pause since about August 25 2026 is dated from State's sworn court filings. A paperwork queue: it doesn't show an interview wait. Each consulate's page also has the work visas it issued (H-1B, L-1 and the rest) and every nonimmigrant class, K-1 fiancé(e) included, from State's monthly nonimmigrant tables, and the index ranks the consulates by H-1B, L-1 and K-1 visas.",
+      "State's IV Scheduling Status Tool at every monthly update this site has: for each consulate, the month of completed cases NVC is scheduling for employment, family preference and immediate relative visas, beside the immigrant visas that post issued each month. The worldwide interview pause since about August 25 2026 is dated from State's sworn court filings. A paperwork queue: it doesn't show an interview wait. Each consulate's page also has the work visas it issued (H-1B, L-1 and the rest) and every nonimmigrant class, K-1 fiancé(e) included, from State's monthly nonimmigrant tables, and the index ranks the consulates by H-1B, L-1 and K-1 visas.",
   },
   {
     path: "/visa-refusals",
@@ -1203,7 +1203,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One page per USCIS field office and service center",
     about:
-      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based and family-based I-485s received, approved, denied and pending there in recent quarters, each kind with its own pace and table. Each page opens with what the office approved and still held in USCIS's newest quarter, sets its approvals for every 100 waiting beside the middle and busiest offices, and shows where the office's pending pile ranks among the others, and the one processing time USCIS posts for employment-based cases at every field office together. A field office's page also gives the family-based time USCIS posts for that office, with every posting since March 2022. These are USCIS's own counts. No employment-based wait per office is published, and none is invented. Under them, the timelines people shared from that office, family-based ones apart (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared. Four places USCIS posts times for outside that file have a page too, listing every form and its posted time: ${POSTED_PLACES.map((o) => `${o.name} at /i485-by-field-office/${o.slug}`).join(", ")}. A service center page links its own page under /uscis-service-centers, which holds every form USCIS times there.`,
+      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based and family-based I-485s received, approved, denied and pending there in recent quarters, each kind with its own pace and table. Each page opens with what the office approved and still held in USCIS's newest quarter, sets its approvals for every 100 waiting beside the middle and busiest offices, and shows where the office's pending pile ranks among the others, and the one processing time USCIS posts for employment-based cases at every field office together. A field office's page also gives the family-based time USCIS posts for that office, with every posting since March 2022. These are USCIS's own counts. No employment-based wait per office is published, and none is invented. Under them, the timelines people shared from that office, family-based ones apart (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared. Four places USCIS posts times for outside that file have a page too, listing every form and its posted time: ${POSTED_PLACES.map((o) => `${o.name} at /i485-by-field-office/${o.slug}`).join(", ")}. A service center page links its own page under /uscis-service-centers, which has every form USCIS times there.`,
   },
   {
     path: "/uscis-service-centers",
@@ -1264,7 +1264,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "status",
     llms: "data",
     about:
-      "Whether the site is running and its data is current: any source that's late by name, the server's own health check, and every source with the newest data it holds.",
+      "Whether the site is running and its data is current: any source that's late by name, the server's own health check, and every source with the newest data it has.",
   },
   // llms.txt's "Product"
   // known-routes.json has never listed the homepage: its readers add "/" themselves.
