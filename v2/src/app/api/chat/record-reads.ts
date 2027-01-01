@@ -8,7 +8,7 @@ import "server-only";
 
 import { deniedShareOfDecisions } from "@convex/lib/approval";
 import { isAlertCategory, isFamilyLine, linePath } from "@convex/lib/bulletinLineNames";
-import { formatInt, formatShareOf } from "@convex/lib/format";
+import { countWords, formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { ANSWER_LIMIT, compact } from "@/lib/api/compact";
@@ -40,7 +40,9 @@ import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
 import { readBulletin, readEntity, readEstimate, readQueue, type ReadResult } from "@/lib/api/reads";
 import { withDaysSaid } from "@/lib/ai/namedDays";
 import { asylumDecidedLine } from "@/lib/asylumDecided";
+import { IV_CATEGORIES, IV_CATEGORY_LABEL, type IvCategory } from "@/lib/consular/scheduling";
 import { getEntityTimes } from "@/lib/db/entityTimes";
+import { getLiveBacklog } from "@/lib/db/publicData";
 import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { getPwdLine } from "@/lib/db/pwdDayQueue";
 import { occupationSlugs } from "@/lib/db/reference";
@@ -113,24 +115,33 @@ export function forModel(data: unknown, page: string, operation = "chat"): { dat
 
 // ── DOL's two lines ──────────────────────────────────────────────────────────
 
-/** The newest filing months of wage requests sent: the ones a person still waiting filed in. */
+/** The newest filing months sent with their counts: the ones a person still waiting filed in. */
 const PWD_MONTHS_SENT = 9;
+const PERM_MONTHS_SENT = 12;
+const byFilingMonth = (months: readonly { month: string; total: number; decided: number; pending: number }[] | null | undefined, sent: number) =>
+  months?.length
+    ? months
+        .slice()
+        .sort((a, b) => (a.month < b.month ? 1 : -1))
+        .slice(0, sent)
+        .map((m) => ({ filedIn: monthYear(m.month), filed: m.total, decided: m.decided, waiting: m.pending }))
+    : null;
 
 /**
  * DOL's queue with the two questions it's asked most worked out. "How long for one filed today" was answered with what
  * DOL's past decisions had waited, and a wage request filed in October with the month DOL's own page last printed.
  */
 export async function dolQueue(now: number = Date.now()): Promise<Read> {
-  const [queue, estimate, line, requests] = await Promise.all([
+  const [queue, estimate, line, requests, filed] = await Promise.all([
     readQueue(),
     part(() => readEstimate({ filed: easternDay(now) })),
     getPwdLine().catch(softFail("chat/dolQueue.getPwdLine", null)),
     getPwdSummary().then(permScope).catch(softFail("chat/dolQueue.getPwdSummary", null)),
+    getLiveBacklog().catch(softFail("chat/dolQueue.getLiveBacklog", null)),
   ]);
   if (!queue.ok) return queue;
   const data = withDaysSaid(queue.data, now);
   const today = estimate?.data;
-  const months = requests?.byMonth.slice().sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, PWD_MONTHS_SENT);
   return {
     ...queue,
     data: {
@@ -146,11 +157,12 @@ export async function dolQueue(now: number = Date.now()): Promise<Read> {
                 says: "PERM Tracker's estimate for a case filed today, the same for every employer. What past cases waited isn't the answer to that.",
               }
             : null,
+        byFilingMonth: byFilingMonth(filed, PERM_MONTHS_SENT),
       },
       prevailingWage: {
         ...(data.prevailingWage as Data),
         decidingNow: line ? { filedOn: longDate(line.day), asOf: line.asOf, source: "PERM Tracker's check of DOL's case status, newer than the months DOL prints" } : null,
-        byFilingMonth: months?.length ? months.map((m) => ({ filedIn: monthYear(m.month), filed: m.total, decided: m.decided, waiting: m.pending })) : null,
+        byFilingMonth: byFilingMonth(requests?.byMonth, PWD_MONTHS_SENT),
       },
     },
   };
@@ -513,8 +525,26 @@ export interface ConsulatesAsk {
 const NAMED = 10;
 const LONGEST = 5;
 
+/** A consulate's line in words: its bare month was read out as a priority date. */
+function schedulingWords(cells: unknown): string[] | null {
+  const held = cells as Partial<Record<IvCategory, { asPrinted: string; month: string | null; monthsBehind: number | null }>> | null;
+  return held
+    ? IV_CATEGORIES.flatMap((c) => {
+        const cell = held[c];
+        if (!cell) return [];
+        const behind = cell.monthsBehind ? `, ${countWords(cell.monthsBehind, "month")} behind` : "";
+        return cell.month
+          ? [`${IV_CATEGORY_LABEL[c]} cases: interviews go to those whose papers were all in (documentarily complete) in ${monthYear(cell.month)}${behind}. That month is never a priority date or an interview date.`]
+          : [`${IV_CATEGORY_LABEL[c]} cases: State prints "${cell.asPrinted}".`];
+      })
+    : null;
+}
+
 export async function consulates({ slug, interviewFor }: ConsulatesAsk): Promise<Read> {
-  if (slug) return readConsulate(slug);
+  if (slug) {
+    const one = await readConsulate(slug);
+    return one.ok ? { ...one, data: { ...one.data, scheduling: schedulingWords(one.data.scheduling) } } : one;
+  }
   const kind = NEXT_INTERVIEWS.find((k) => k.id === interviewFor);
   if (!kind) return readConsulates();
   const waits = await getVisaWaits();
