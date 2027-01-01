@@ -11,6 +11,7 @@ import * as React from "react";
 
 import { POSTAL_ADDRESS } from "../../lib/constants/about";
 import { SITE_URL } from "../../../convex/lib/links";
+import { easternYear } from "../../../convex/lib/time";
 import { NOTIFICATION_SETTINGS_PATH } from "../../../convex/lib/mailKinds";
 import { EmailKeepWhole } from "./EmailKeepWhole";
 import { EmailHero, HERO_FILL, type EmailHeroProps } from "./EmailHero";
@@ -234,7 +235,7 @@ export function EmailLayout({
               {`PERM Tracker, ${POSTAL_ADDRESS}`}
             </Text>
             <Text className="em-footer-muted" style={styles.copyright}>
-              &copy; {`${new Date().getFullYear()} PERM Tracker`}. All rights
+              &copy; {`${easternYear()} PERM Tracker`}. All rights
               reserved.
             </Text>
           </Section>

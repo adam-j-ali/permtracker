@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { NotFoundBody } from "@/components/layout/NotFoundBody";
 import { Footer, SiteHeader } from "@/components/layout/notFoundParts";
+import { easternYear } from "@/lib/time";
 
 /**
  * A 404 must not be indexable. Without this it inherits the site default and
@@ -27,7 +28,7 @@ export default function NotFound() {
       <main id="main-content" tabIndex={-1} className="relative flex-1 pt-(--site-header-h)">
         <NotFoundBody />
       </main>
-      <Footer />
+      <Footer year={easternYear()} />
     </div>
   );
 }

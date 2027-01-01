@@ -2,6 +2,7 @@ import SiteHeader from "@/components/layout/SiteHeader";
 import Footer from "@/components/layout/Footer";
 import { PublicSignIn } from "@/components/auth/PublicSignIn";
 import { DataClearance } from "@/components/security/DataClearance";
+import { easternYear } from "@/lib/time";
 
 /**
  * The shell shared by every logged-out page: the marketing and data pages in
@@ -34,7 +35,7 @@ export default function SiteLayout({
 
       {children}
 
-      <Footer />
+      <Footer year={easternYear()} />
 
       {/* Turnstile for the data routes behind Cloudflare's browser check: nothing until a list or search needs it. */}
       <DataClearance />

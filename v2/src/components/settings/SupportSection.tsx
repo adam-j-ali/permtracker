@@ -59,6 +59,7 @@ import {
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { plainError } from "@/lib/caseWriteErrors";
 import { readerToday } from "@/lib/readerToday";
+import { easternYear } from "@/lib/time";
 
 // ============================================================================
 // CONSTANTS
@@ -84,7 +85,6 @@ export interface SupportSectionProps {
 export default function SupportSection({ profile }: SupportSectionProps) {
   // Version from env or fallback
   const appVersion = process.env.NEXT_PUBLIC_APP_VERSION || "2.0.0";
-  const currentYear = new Date().getFullYear();
   const { restartTour } = useOnboarding();
   const [isRestarting, setIsRestarting] = useState(false);
 
@@ -313,7 +313,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
       </SettingsCard>
 
       <p className="border-t border-border pt-6 text-sm text-muted-foreground">
-        PERM Tracker v{appVersion}. &copy; {`${currentYear} PERM Tracker`}
+        PERM Tracker v{appVersion}. &copy; {`${easternYear()} PERM Tracker`}
       </p>
 
       {/* Confirmation Dialog */}

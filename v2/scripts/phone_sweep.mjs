@@ -333,7 +333,10 @@ async function sweepOne(page, open, errors, preloaded, width, entry) {
     if (over > 0) spills.push(...(await page.evaluate(pastTheEdge, width)).map((s) => `${width}: ${s}`));
     await wider.evaluate((el) => el.remove());
   }
-  if (r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || pieces.length || (SPLIT_BLOCKS && split.length) || spills.length || (ENGINE && errors.length)) bad++;
+  // Words that differ between the server's page and the browser's first draw: React throws the page away and draws it
+  // again. Extensions cause it on people's own browsers, so the error tracker leaves it out; here nothing else can.
+  const twice = errors.filter((x) => /error #4(18|23|25)\b|Hydration failed/.test(x)).length;
+  if (twice || r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || pieces.length || (SPLIT_BLOCKS && split.length) || spills.length || (ENGINE && errors.length)) bad++;
   console.log(
     `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}  pieces=${pieces.length}${preloads === null ? "" : `  preload=${preloads}`}${ENGINE ? `  wide=${spills.length}  errors=${errors.length}` : ""}  (${secs} s)`,
   );
@@ -345,6 +348,7 @@ async function sweepOne(page, open, errors, preloaded, width, entry) {
   for (const s of split.slice(0, 6)) console.log(`    split: ${s}`);
   for (const s of pieces.slice(0, 6)) console.log(`    in pieces: ${s}`);
   for (const s of spills.slice(0, 6)) console.log(`    past the edge at ${s}`);
+  if (twice) console.log("    drawn twice: the browser's first words differ from the server's (React #418)");
   if (ENGINE) for (const x of errors.slice(0, 4)) console.log(`    script error: ${x}`);
   if (process.env.SHOTS && width === 390) await page.screenshot({ path: `${process.env.SHOTS}/${p.replace(/\W+/g, "_") || "home"}-${width}.png` });
 }
@@ -353,7 +357,9 @@ try {
   for (const width of WIDTHS) {
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(WORKERS, swept.length) }, async () => {
-      const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: true, ...(ENGINE === firefox ? {} : { isMobile: true }) }); // Firefox has no isMobile
+      // The browser's own clock is India's, where many readers are and the day is often another one than the server's: a page
+      // that draws from the reader's clock before React has the server's words is drawn twice, and named below.
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, timezoneId: "Asia/Kolkata", deviceScaleFactor: 2, hasTouch: true, ...(ENGINE === firefox ? {} : { isMobile: true }) }); // Firefox has no isMobile
       // The data routes behind Cloudflare's browser check get the audit key, so a page's tables load as a person sees them.
       await sendAuditKeyOnCheckedRoutes(ctx, base);
       const page = await ctx.newPage();

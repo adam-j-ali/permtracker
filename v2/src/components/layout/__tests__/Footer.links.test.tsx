@@ -14,20 +14,20 @@ import { APP_FOOTER, FOOTER_COLUMNS, FOOTER_LEGAL } from "@/lib/siteMap";
 describe("Footer", () => {
   for (const audience of ["public", "app"] as const) {
     it(`says this isn't a law firm, and whose site it is, for the ${audience} audience`, () => {
-      renderWithProviders(<Footer audience={audience} />);
+      renderWithProviders(<Footer year="2026" audience={audience} />);
       expect(screen.getByText(NOT_LEGAL_SERVICES)).toBeInTheDocument();
-      expect(screen.getByText(new RegExp(`© ${new Date().getFullYear()} ${TRADE_NAME}`))).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(`© 2026 ${TRADE_NAME}`))).toBeInTheDocument();
     });
 
     it(`never offers sign in or sign up for the ${audience} audience (the header does that)`, () => {
-      const { container } = renderWithProviders(<Footer audience={audience} />);
+      const { container } = renderWithProviders(<Footer year="2026" audience={audience} />);
       expect(container.querySelector('a[href="/login"]')).toBeNull();
       expect(container.querySelector('a[href="/signup"]')).toBeNull();
     });
   }
 
   it("lays the public footer out as its three columns and the legal line", () => {
-    renderWithProviders(<Footer />);
+    renderWithProviders(<Footer year="2026" />);
     for (const col of FOOTER_COLUMNS) {
       const nav = screen.getByRole("navigation", { name: col.title });
       for (const p of col.pages) expect(nav.querySelector(`a[href="${p.href}"]`), p.href).not.toBeNull();
@@ -38,7 +38,7 @@ describe("Footer", () => {
   });
 
   it("gives the signed-in app the public footer, with Help beside the legal pages", () => {
-    renderWithProviders(<Footer audience="app" />);
+    renderWithProviders(<Footer year="2026" audience="app" />);
     for (const col of FOOTER_COLUMNS) {
       const nav = screen.getByRole("navigation", { name: col.title });
       for (const p of col.pages) expect(nav.querySelector(`a[href="${p.href}"]`), p.href).not.toBeNull();

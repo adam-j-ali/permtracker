@@ -38,6 +38,7 @@ import { AppBadge } from "@/components/pwa/AppBadge";
 import { ConvexProviders } from "@/app/providers";
 import { FirstReadsProvider } from "@/components/app/FirstReads";
 import { readFirstScreen } from "@/lib/firstReads";
+import { easternYear } from "@/lib/time";
 import { api } from "@convex/_generated/api";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 
@@ -138,7 +139,7 @@ export default function AuthenticatedLayout({
         </main>
 
         {/* Footer */}
-        <Footer audience="app" />
+        <Footer year={easternYear()} audience="app" />
 
         {/* "How would you rate PERM Tracker?", bottom right, after good news or a third day of use (lib/reviews/whenToAsk) */}
         <AppReviewAsk />

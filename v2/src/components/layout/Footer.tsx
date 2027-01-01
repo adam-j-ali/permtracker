@@ -57,9 +57,12 @@ const LINK = "text-soft transition-colors hover:text-foreground";
 /** The four agencies most figures come from, each linked to its own site. */
 const SOURCE_SITES = SOURCE_AGENCIES.flatMap((a) => (a.href ? [{ href: a.href, name: a.name }] : []));
 
-export default function Footer({ audience = "public" }: { audience?: "public" | "app" }) {
-  const year = new Date().getFullYear();
-
+/**
+ * `year` comes from the layout that draws the page, never from a clock here: a page kept since December and opened in
+ * January (or opened an ocean away on New Year's Eve) would draw another year than its HTML holds, and React answers
+ * one differing word by throwing the whole page away and drawing it again.
+ */
+export default function Footer({ year, audience = "public" }: { year: string; audience?: "public" | "app" }) {
   // The signed-in app has the same footer, with Help and the bug report beside the legal pages and room under it
   // for the chat button fixed in the corner.
   const app = audience === "app";

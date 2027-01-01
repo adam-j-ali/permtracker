@@ -32,6 +32,7 @@ import { Preloader, PRELOADER_BOOT, PRELOADER_CSS } from "@/components/home/Prel
 import { EMAILED_CODE_BOOT } from "@/lib/auth/emailedCode";
 import { PRIVACY_MASK_BOOT } from "@/lib/privacyMask";
 import { TIME_UP_BOOT } from "@/lib/auth/timeUpBoot";
+import { NOTICE_SPACE_BOOT } from "@/lib/flagNoticeSpace";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
 
@@ -194,6 +195,8 @@ export default async function RootLayout({
           <script dangerouslySetInnerHTML={{ __html: PRIVACY_MASK_BOOT }} />
           {/* A page of the app opened after its session's time ran out shows the way out, never the account (src/lib/auth/timeUpBoot.ts). */}
           <script dangerouslySetInnerHTML={{ __html: TIME_UP_BOOT }} />
+          {/* DOL's notice keeps its place from the first paint, so it doesn't push the page when it's read (src/lib/flagNoticeSpace.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: NOTICE_SPACE_BOOT }} />
           {/* Folds that start shut are shut as the page arrives, so nothing moves once React is up (src/lib/foldStart.ts). */}
           <script dangerouslySetInnerHTML={{ __html: FOLD_BOOT }} />
           {/* A picture that fails to load falls back to its original (src/lib/imageLoader.ts). */}

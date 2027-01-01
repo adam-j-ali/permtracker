@@ -45,6 +45,9 @@ export function easternDay(at: Date | number = new Date()): string {
   return ISO_DAY.format(at);
 }
 
+/** The Eastern year of an instant, "YYYY": the server's own clock is already in the next one at 7 PM on December 31. */
+export const easternYear = (at: Date | number = new Date()): string => easternDay(at).slice(0, 4);
+
 /**
  * One day formatter a zone, kept: building one costs far more than using it. The daily reminder run asked for the day
  * some 32 times a case, each with a formatter of its own, and passed Convex's one second a query at 514 cases.

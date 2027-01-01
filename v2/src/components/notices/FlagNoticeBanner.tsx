@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import type { FlagNotice } from "@/lib/flagNotice";
+import { NOTICE_PLACE, rememberNoticeHeight } from "@/lib/flagNoticeSpace";
 import { isDataPath } from "@/lib/siteMap";
 import { checkedLabel } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -17,11 +18,13 @@ import { cn } from "@/lib/utils";
  * Fetched after the page loads (`/api/flag-notice`, cached five minutes), so
  * a notice that has since ended doesn't stay in a page's cached HTML. The home
  * page also draws the one up when it was rendered (`initial`), so it's there
- * from the first paint; it's redrawn when the notice changes. One line, the
+ * from the first paint; it's redrawn when the notice changes. Elsewhere its
+ * place is held at the height it last had (`flagNoticeSpace.ts`). One line, the
  * notice's own title; what it means here and DOL's words, kept whole, behind it.
  */
 export function FlagNoticeBanner({ initial, atHome = false }: { initial?: FlagNotice | null; atHome?: boolean }) {
   const [notice, setNotice] = useState<FlagNotice | null>(initial ?? null);
+  const placeRef = useRef<HTMLDivElement>(null);
   const path = usePathname() ?? "";
   // On a data page a phone shows the data menu's tab at the left edge; leave it room.
   const dataPage = isDataPath(path);
@@ -33,15 +36,22 @@ export function FlagNoticeBanner({ initial, atHome = false }: { initial?: FlagNo
     fetch("/api/flag-notice")
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { notice?: FlagNotice | null } | null) => {
-        if (live) setNotice(j?.notice ?? null);
+        if (!live || !j) return;
+        setNotice(j.notice ?? null);
+        if (!j.notice) rememberNoticeHeight(0);
       })
       .catch(() => {});
     return () => {
       live = false;
     };
   }, [elsewhere]);
-  if (!notice || elsewhere) return null;
-  return (
+  // Measured closed, as the next page will first draw it.
+  useEffect(() => {
+    const place = placeRef.current;
+    if (notice && place && !place.querySelector("details[open]")) rememberNoticeHeight(place.offsetHeight);
+  }, [notice]);
+  if (elsewhere) return null;
+  const banner = notice && (
     <section aria-label="DOL notice on FLAG" className="border-b-2 border-data-warn bg-card">
       {/* One line above every page's own title: on a phone the notice once took 186 of 844 px and pushed most pages'
           answers below the first screen (Dec 8 2026). What it means here and DOL's own words sit behind the line. */}
@@ -62,5 +72,10 @@ export function FlagNoticeBanner({ initial, atHome = false }: { initial?: FlagNo
         </div>
       </details>
     </section>
+  );
+  return (
+    <div ref={placeRef} className={NOTICE_PLACE}>
+      {banner}
+    </div>
   );
 }
