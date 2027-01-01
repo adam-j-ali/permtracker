@@ -3304,6 +3304,11 @@ header:is(.max-w-2xl, .max-w-3xl):has(> [data-page-picture]) > :is(h1, p) { max-
 @layer base {
   :is([data-shell-column], #main-content > .max-w-7xl) p:not([data-answer]) { max-width: 48rem; }
 }
+/* A tinted note's box runs its column's whole width; the words in it keep the measure. */
+:is([data-shell-column], #main-content > .max-w-7xl) p:is([class*="border-2"], [class*="border-l-"])[class*="bg-"]:not(.w-fit, .inline-flex, .inline-block, .flex > *) {
+  max-width: none;
+  padding-inline-end: max(1rem, calc(100% - 49rem));
+}
 /* In a card, the parts under its lines (a list, a bar, its buttons) start below the picture. */
 [data-card-picture] ~ :is(dl, ol, ul, div) { clear: right; }
 
