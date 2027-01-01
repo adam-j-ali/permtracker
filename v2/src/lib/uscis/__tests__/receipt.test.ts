@@ -299,7 +299,7 @@ describe("a State case number's consulate", () => {
 
 describe("receiptOfficeLine: what the letters can and can't tell about the office", () => {
   it("names the center the number came from, and never the office that has the case", () => {
-    expect(receiptOfficeLine("LIN")).toBe("LIN says the number came from the Nebraska Service Center. It can't tell you which office has your case now.");
+    expect(receiptOfficeLine("LIN")).toBe("LIN says the number came from the Nebraska Service Center. The number can't tell you which office has your case now.");
     expect(receiptOfficeLine("IOE")).toContain("names no office");
     expect(receiptOfficeLine("ABC")).toContain("isn't on USCIS's list");
   });

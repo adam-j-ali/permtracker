@@ -29,6 +29,6 @@ describe("statusFaq", () => {
     ]);
     const rfi = getStatusMeaning("RFI ISSUED")!;
     expect(all[2]!.a).toContain(rfi.summary);
-    if (rfi.deadline) expect(all[2]!.a).toContain(`Its deadline: ${rfi.deadline.charAt(0).toLowerCase()}${rfi.deadline.slice(1)}`);
+    if (rfi.deadline) expect(all[2]!.a).toContain(`The deadline: ${rfi.deadline.charAt(0).toLowerCase()}${rfi.deadline.slice(1)}`);
   });
 });

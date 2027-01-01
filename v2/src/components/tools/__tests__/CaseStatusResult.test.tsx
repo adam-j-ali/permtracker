@@ -417,7 +417,7 @@ describe("CaseStatusResult, pending case", () => {
       .closest("details")!;
     const text = section.textContent ?? "";
     // 7 of 7 certified is worth knowing and is not a 100% approval rate.
-    expect(text).toMatch(/it isn't a rate/);
+    expect(text).toMatch(/too few for a rate/);
     expect(text).not.toMatch(/\d+(\.\d)?%/);
     expect(screen.getByRole("link", { name: /Psomagen Inc/ })).toHaveAttribute(
       "href",
@@ -443,7 +443,7 @@ describe("CaseStatusResult, pending case", () => {
     expect(container.textContent).toMatch(/94\.0%/);
     expect(container.textContent).toMatch(/carries no claim about this one/);
     expect(container.textContent).not.toMatch(/too small a sample/);
-    expect(container.textContent).toMatch(/Across FY2024 to FY2026\. It describes/);
+    expect(container.textContent).toMatch(/Across FY2024 to FY2026\. This describes/);
   });
 
   it("counts decided cases as certified plus denied: a withdrawal was never decided (D4)", () => {
@@ -488,7 +488,7 @@ describe("CaseStatusResult, pending case", () => {
     const { container } = renderPending({
       employer: { ...PENDING.employer!, fyFrom: null, fyTo: null },
     });
-    expect(container.textContent).toMatch(/Since FY2024\. It describes/);
+    expect(container.textContent).toMatch(/Since FY2024\. This describes/);
   });
 
   it("decodes the status with its regulation, not a paraphrase", () => {
@@ -746,7 +746,7 @@ describe("CaseStatusResult, decided case", () => {
       p75Days: 504,
     });
     expect(container.textContent).toMatch(
-      /9 days longer than the middle of its month/,
+      /9 days longer than the middle of the same month/,
     );
   });
 

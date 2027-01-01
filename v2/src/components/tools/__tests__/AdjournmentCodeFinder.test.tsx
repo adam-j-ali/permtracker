@@ -18,7 +18,7 @@ describe("the adjournment codes", () => {
     render(<AdjournmentCodeFinder />);
     search("8A");
     expect(shown()).toEqual(["8A"]);
-    expect(screen.getByRole("row", { name: /^8A .* Stops the clock, or runs it if the judge moved the case to another court/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^8A .* Stops the clock, or keeps the clock running if the judge moved the case to another court/ })).toBeInTheDocument();
     search("fingerprint");
     expect(shown()).toEqual(["36"]);
     search("stops the clock");

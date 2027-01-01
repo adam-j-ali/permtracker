@@ -95,7 +95,7 @@ const APPROVED: Readonly<Record<string, string>> = {
   "I-140": "The approval notice goes to the employer or the employer's lawyer, or to you if you filed for yourself. There's no card. Next, watch your priority date in the visa bulletin.",
   "I-130": "This gives no card or status by itself. Once a visa number is open, your relative files an I-485 in the US or waits for the National Visa Center abroad.",
   "I-129": "The approval notice goes to the employer or the employer's lawyer, so ask for a copy. From outside the US, you usually get a visa at a consulate next.",
-  "I-539": "Watch the mail for the approval notice, and check the new end date on the I-94 in the same envelope.",
+  "I-539": "Watch the mail for the approval notice, and check the new end date on the attached I-94.",
   "I-765": "Watch the mail for the work permit card, which shows the days you can work.",
   "I-131": "Watch the mail for the document. With advance parole, don't leave the US before the document is in your hands.",
   "I-821D": "Watch the mail for the approval notice. The work permit comes as a separate card, from the I-765.",

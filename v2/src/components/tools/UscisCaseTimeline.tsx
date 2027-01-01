@@ -341,7 +341,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
               {formWide && row ? (
                 <li>
                   Across every {row.form} category together, half were decided within {formWide.months} months in{" "}
-                  {formWide.quarter}. That figure counts all of them, so don&apos;t read a date for yours.
+                  {formWide.quarter}. That figure counts all of them, and gives no date for yours.
                 </li>
               ) : null}
             </ul>

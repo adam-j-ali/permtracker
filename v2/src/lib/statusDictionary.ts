@@ -393,7 +393,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & {
     pending: false,
     forms: "H-2A applications",
     summary:
-      "DOL took back a certification already granted. DOL can do that for fraud or misrepresentation in the application, or for a substantial violation of the certification's terms. Refusing to cooperate with a DOL investigation, or ignoring a sanction, can also lead to it.",
+      "DOL took back a certification already granted. DOL can do that for fraud or misrepresentation in the application, or for a substantial violation of the certification's terms. Refusing to cooperate with a DOL investigation, or ignoring a sanction, can also lead to a revocation.",
     cite: { label: "20 CFR 655.181", href: CFR("655", "655.181") },
   },
   {

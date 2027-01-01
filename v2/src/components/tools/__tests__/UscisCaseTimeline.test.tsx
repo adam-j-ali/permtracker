@@ -161,7 +161,7 @@ describe("UscisCaseTimeline", () => {
     expect(screen.getByText("Eight in ten are decided by about February 6, 2027, if USCIS keeps the posted time of 3 months.")).toBeInTheDocument();
     expect(screen.queryByText(/Half decided by/)).toBeNull();
     expect(screen.queryByText(/Half of cases like yours/)).toBeNull();
-    expect(screen.getByText(/That figure counts all of them, so don't read a date for yours\./)).toBeInTheDocument();
+    expect(screen.getByText(/That figure counts all of them, and gives no date for yours\./)).toBeInTheDocument();
   });
 
   it("still marks half and eight in ten for a case whose median is its own", () => {
@@ -177,7 +177,7 @@ describe("UscisCaseTimeline", () => {
     fireEvent.change(screen.getByLabelText("Form"), { target: { value: "I-90" } });
     receipt("2026-08-03");
     expect(screen.getByText("You can ask from February 3, 2027.")).toBeInTheDocument();
-    expect(screen.getByText(/USCIS posts no time for this one, so its default applies/)).toBeInTheDocument();
+    expect(screen.getByText(/USCIS posts no time for this one, so the default applies/)).toBeInTheDocument();
     expect(screen.queryByText(/Eight in ten/)).toBeNull();
   });
 
@@ -208,7 +208,7 @@ describe("UscisCaseTimeline", () => {
     expect(note).toContain("takes inquiries for cases received before April 21, 2025");
     expect(note.toLowerCase()).not.toContain("social security number:");
     const section = screen.getByRole("heading", { name: "A note for a congressional office" }).closest("section")!;
-    expect(within(section).getByText(/Never put a Social Security number in it\./)).toBeInTheDocument();
+    expect(within(section).getByText(/Never include a Social Security number\./)).toBeInTheDocument();
   });
 });
 

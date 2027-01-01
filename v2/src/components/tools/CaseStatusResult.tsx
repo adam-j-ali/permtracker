@@ -1280,7 +1280,7 @@ function StatusExplainer({
       {nowInStatus !== null ? (
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           <b className="font-semibold text-foreground">{formatInt(nowInStatus)} cases</b> are in this status right
-          now, across every filing month. That shows how common the status is. That doesn&apos;t show how likely this case is to move on. Status changes
+          now, across every filing month. That shows how common the status is, and nothing about how likely this case is to move on. Status changes
           have only been recorded since August 2026, too short a record to price those odds.
         </p>
       ) : null}{" "}
@@ -1432,7 +1432,7 @@ function EmployerRecord({
   return (
     <div>
       <p className="max-w-2xl text-base leading-relaxed text-soft">
-        {employerYearsWords(employer)} This describes the employer&apos;s filings. This doesn&apos;t describe this one case.
+        {employerYearsWords(employer)} This describes the employer&apos;s filings as a whole, and says nothing about this one case.
       </p>{" "}
       <div className="mt-5 border-2 shadow-hard p-5 sm:p-6 bg-card border-border">
         <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-4">

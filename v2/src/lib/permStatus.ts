@@ -58,7 +58,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "ANALYST REVIEW": {
     kind: "queue",
     summary:
-      "The ordinary queue. An analyst will work through it in filing order, and until then nothing about the case changes. This is where the overwhelming majority of pending cases sit, and waiting is the whole of it.",
+      "The ordinary queue. Analysts work through the queue in filing order, and nothing about a case changes until an analyst gets there. This is where the overwhelming majority of pending cases sit, and waiting is the whole of it.",
     action: null,
     deadline: null,
     // FLAG's own queue name rather than a regulatory term: 20 CFR 656.24
@@ -169,7 +169,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "DENIED - BALCA AFFIRMED": {
     kind: "decided",
     summary:
-      "The employer appealed the denial to the Board of Alien Labor Certification Appeals, and the Board affirmed the denial. The Board reviews the record the decision was made on and must affirm the denial, direct the Certifying Officer to grant the certification, or order a hearing. Here it took the first of the three. The regulation names no further step inside DOL.",
+      "The employer appealed the denial to the Board of Alien Labor Certification Appeals, and the Board affirmed the denial. The Board reviews the record the decision was made on and must affirm the denial, direct the Certifying Officer to grant the certification, or order a hearing. Here the Board took the first of the three. The regulation names no further step inside DOL.",
     action: null,
     deadline: null,
     cite: { label: "20 CFR 656.27(c)", href: CFR("656.27") },
@@ -189,7 +189,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
     summary:
       "DOL granted the certification and the 180-day window to file an I-140 has passed. The regulation is explicit: a certification expires unless filed in support of an I-140 petition within 180 calendar days of the date DOL granted it.",
     action:
-      "This is our reading rather than DOL's, because DOL publishes no note on this status. Expiry is a calendar event, and doesn't mean nothing was filed. DOL grants the certification and USCIS receives the I-140. Nothing suggests DOL is told when one arrives. So a case where the employer filed on day 30 and a case where nobody ever filed both end up here. If an I-140 went in inside the window, it's unaffected. The employer's attorney knows which of the two happened, and this page can't.",
+      "This is our reading rather than DOL's, because DOL publishes no note on this status. Expiry is a calendar event, and doesn't mean nothing was filed. DOL grants the certification and USCIS receives the I-140. Nothing suggests DOL is told when one arrives. So a case where the employer filed on day 30 and a case where nobody ever filed both end up here. If an I-140 went in inside the window, that petition is unaffected. The employer's attorney knows which of the two happened, and this page can't.",
     deadline: null,
     cite: { label: "20 CFR 656.30(b)(1)", href: CFR("656.30") },
   },

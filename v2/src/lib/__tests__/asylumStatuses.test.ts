@@ -24,7 +24,7 @@ describe("asylum wordings", () => {
 
   it("never says which way an asylum decision went", () => {
     expect(receiptHeadline("I-589", "Decision Is Pending", "Decision Was Mailed")).toBe("USCIS decided your I-589");
-    expect(whatToDo("Decision Was Mailed")).toContain("granted asylum, denied it or sent the case to immigration court");
+    expect(whatToDo("Decision Was Mailed")).toContain("granted or denied asylum, or sent the case to immigration court");
   });
 
   it("calls a closed application closed, never denied", () => {
