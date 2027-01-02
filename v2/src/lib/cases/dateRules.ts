@@ -38,6 +38,6 @@ export const recruitmentCompleteRule = (firstDay?: string) =>
   `Recruitment must be complete within ${RECRUITMENT_WINDOW_DAYS} days of the first recruitment step${firstDay ? ` (${firstDay})` : ""}, leaving a ${FILING_WINDOW_WAIT_DAYS}-day quiet period (${FILING_WINDOW_CLOSE_DAYS} days total).`;
 
 export const BEGAN_INSIDE_RULE =
-  "Recruitment began while the PWD was valid, so its expiry no longer limits the filing (20 CFR 656.40(c)).";
+  "Recruitment began while the PWD was valid, so the expiry no longer limits the filing (20 CFR 656.40(c)).";
 
 export const PWD_LIMITED_RULE = `Recruitment must complete ${PWD_RECRUITMENT_BUFFER_DAYS} days before PWD expires to preserve the filing window.`;

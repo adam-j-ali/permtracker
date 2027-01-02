@@ -60,7 +60,7 @@ describe("the waiting side's timeline", () => {
     expect(said("2027-01-04").step).toMatch(/Jan 11 to Feb 19, 2027\s*Expected soon/);
     expect(said("2027-01-20").step).toMatch(/Likely by Feb 19, 2027\s*Could come any day now/);
     expect(said("2027-02-23").answer).toMatch(/Was likely by\s*Feb 19, 2027\s*Later than expected\s*4 days past the last likely day/);
-    expect(said("2027-02-23").step).toMatch(/Later than expected\s*It was likely by Feb 19, 2027\./);
+    expect(said("2027-02-23").step).toMatch(/Later than expected\s*Was likely by Feb 19, 2027\./);
     windows.value = null;
   });
 

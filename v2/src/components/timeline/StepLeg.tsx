@@ -300,7 +300,7 @@ export function LegLine({ leg, window, color, today, stopped, edit }: { leg: Leg
       {stage && window && !likely ? (
         <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-soft">
           <StageTag stage={stage} />{" "}
-          <KeepWhole>{`It ${window.to < today ? "was" : "is"} likely ${window.openEnd ? "around" : "by"} ${whenWords(window, window.to, day)}.`}</KeepWhole>
+          <KeepWhole>{`${window.to < today ? "Was likely" : "Likely"} ${window.openEnd ? "around" : "by"} ${whenWords(window, window.to, day)}.`}</KeepWhole>
         </p>
       ) : null}
     </>
