@@ -979,8 +979,8 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
       said.push(r.message);
     }
     expect(said).toEqual([
-      "A family member's case can't be shared, because it holds their details. Only your own case can be.",
-      "This kind of case stays in your account alone, so it can't be shared.",
+      "A family member's case can't be shared, because the case has their details. Only your own case can be.",
+      "This kind of case stays in your account alone and can't be shared.",
       "Only a green card case can be shared.",
     ]);
     expect(await links(t)).toEqual([]);

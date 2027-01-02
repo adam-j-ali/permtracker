@@ -186,7 +186,7 @@ export function Ac21View({
         <ThreeYear reading={reading.threeYear} line={lineState} />
       </ul>{" "}
       <p className="mt-4 text-sm text-soft">
-        {keepWhole("The rules are 8 CFR 214.2(h)(13)(iii)(D) and (E). USCIS decides each extension on its own petition.")}
+        {keepWhole("The rules are 8 CFR 214.2(h)(13)(iii)(D) and (E). USCIS decides each extension on that extension's petition.")}
       </p>
     </section>
   );

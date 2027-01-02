@@ -291,7 +291,7 @@ export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
   const summary = useQuery(api.dashboard.getSummary);
   const noCases = holdsNoCase(summary);
   const { title, description } = noCases
-    ? { title: "No notifications", description: "Add a case, and its deadline reminders and status changes land here." }
+    ? { title: "No notifications", description: "Add a case, and the deadline reminders and status changes land here." }
     : messages[activeTab];
 
   // Nothing can ever land here yet, so the page shows what will and the way to start.

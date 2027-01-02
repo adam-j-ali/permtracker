@@ -140,7 +140,7 @@ describe("CreateCaseStep", () => {
     render(<CreateCaseStep onNext={onNext} />);
     openByHand();
     expect(screen.queryByText("Current PERM stage")).toBeNull();
-    expect(screen.getByText(/stage follows its dates/)).toBeInTheDocument();
+    expect(screen.getByText(/stage follows the dates/)).toBeInTheDocument();
     fill();
     await waitFor(() => expect(onNext).toHaveBeenCalled());
     const args = calls.create.mock.calls[0]![0];

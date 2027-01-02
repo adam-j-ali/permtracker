@@ -52,7 +52,7 @@ describe("sharing the record with the client", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share with your client" }));
     await waitFor(() => expect(screen.getByText(URL)).toBeInTheDocument());
     expect(state.create).toHaveBeenCalledWith({ caseId });
-    expect(screen.getByText(/Copy the link now: this is the only time you'll see it here\./)).toBeInTheDocument();
+    expect(screen.getByText(/Copy the link now: you won't see the link here again\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
   });
 

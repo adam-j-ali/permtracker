@@ -104,7 +104,7 @@ const APPROVED: Readonly<Record<string, string>> = {
   "I-824": "USCIS does what you asked, such as sending the approval to a consulate. There's no card.",
   "I-290B": "Read the decision. A granted appeal or motion can send the case back to be decided again.",
   "I-601A": "This is no visa or status. You still go to the visa interview abroad, and the waiver takes effect only if the officer finds you otherwise eligible.",
-  "I-526E": "There's no card from this form. Once a visa number is open, you ask for a visa at a consulate or file an I-485 in the US.",
+  "I-526E": "There's no card from this form. Once a visa number is open, you go through consular processing or file an I-485 in the US.",
   "I-730": "A relative abroad is called to a consulate next. One in the US should watch the mail for the notice.",
   "N-400": "You're not a citizen yet. Watch for the oath ceremony notice: you become one when you take the oath.",
   "N-600": "Watch the mail for the notice about the certificate and any oath ceremony.",

@@ -384,7 +384,7 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
   // ========== Past the I-140 ==========
   "Choose the green card path": {
     type: "complex",
-    complexMessage: "Choose the I-485 in the US or an immigrant visa at a consulate in the full edit form.",
+    complexMessage: "Choose the I-485 in the US or consular processing in the full edit form.",
     linkToFullForm: true,
   },
 

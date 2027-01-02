@@ -516,7 +516,7 @@ export function CaseEstimateSection({
               </>
             ) : null}{" "}
             <p>
-              Every model and its spread is on{" "}
+              Every model and the spread of each is on{" "}
               <NewTabLink inline href="/tools/perm-timeline-calculator">the timeline calculator</NewTabLink>, and how each is
               computed on <NewTabLink inline href="/methodology">the methodology page</NewTabLink>.
             </p>

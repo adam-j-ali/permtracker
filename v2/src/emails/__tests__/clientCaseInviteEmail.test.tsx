@@ -25,7 +25,7 @@ describe("the client's invitation", () => {
     const html = await render(ClientCaseInvite(props));
     const text = wordsOf(html);
     expect(text).toContain("Robotics Engineer at ACME Robotics");
-    expect(text).toContain("Jordan Lee keeps this case for you on PERM Tracker and invited you to see it in your own account.");
+    expect(text).toContain("Jordan Lee keeps this case for you on PERM Tracker and invited you to see the case in your own account.");
     expect(text).toContain("the case shows in your account, read-only");
     expect(text).toContain("Jordan Lee sees only that you accepted, never anything else in your account.");
     expect(text).toContain("Either of you can end the link at any time.");

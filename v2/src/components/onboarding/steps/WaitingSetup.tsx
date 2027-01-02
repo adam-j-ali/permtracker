@@ -264,8 +264,8 @@ function NumberScreen({
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         <KeepWhole>
           {carried
-            ? "It's in the box. We fill in its dates, show where you are, and email you when it moves."
-            : `${hint ?? "Your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt from your I-797 notice."} We fill in its dates and email you when it moves.`}
+            ? "Your number is in the box. We fill in the dates, show where you are, and email you when the case moves."
+            : `${hint ?? "Your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt from your I-797 notice."} We fill in the dates and email you when the case moves.`}
         </KeepWhole>
       </p>{" "}
       <RoadNumberForm
@@ -382,7 +382,7 @@ function AskScreen({ caseId, ask, onNext }: { caseId: Id<"cases">; ask: MyRoadAs
       onSubmit={async (e) => {
         e.preventDefault();
         if (!draft.trim()) {
-          setNote("Pick or type an answer, or skip it.");
+          setNote("Pick or type an answer, or skip the question.");
           return;
         }
         setBusy(true);
@@ -435,7 +435,7 @@ export function WaitingDone({ onTakeTour, onSkip }: { onTakeTour: () => void; on
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         {watched
           ? "We'll email you when your case moves. A short tour shows where everything is."
-          : "Add a number from your case any time, and we'll email you when it moves. A short tour shows where everything is."}
+          : "Add a number from your case any time, and we'll email you when the case moves. A short tour shows where everything is."}
       </p>{" "}
       {drawn ? (
         <div className="mt-6 border-2 border-border bg-card p-4">
@@ -471,7 +471,7 @@ function SampleHomePicture() {
           height={790}
           sizes="(min-width: 640px) 32rem, 92vw"
           className="h-auto w-full"
-          alt={`${WAITING_HOME_NAME} for a sample case: the step it's at, when it's likely decided, what comes next, and the figures that place it in line.`}
+          alt={`${WAITING_HOME_NAME} for a sample case: the current step, the likely decision date, what comes next, and the figures behind the place in line.`}
         />{" "}
         <div className="relative -mt-4 ml-6 border-2 border-foreground bg-[#fafafa] p-2 shadow-hard">
           <SiteImage
@@ -480,7 +480,7 @@ function SampleHomePicture() {
             height={202}
             sizes="(min-width: 640px) 30rem, 85vw"
             className="h-auto w-full"
-            alt="Its road: the wage request and recruitment done, PERM where the case is, then the I-140, visa availability, the I-485 or consular processing, and the green card."
+            alt="The case's road: the wage request and recruitment done, PERM where the case is, then the I-140, visa availability, the I-485 or consular processing, and the green card."
           />
         </div>
       </div>{" "}

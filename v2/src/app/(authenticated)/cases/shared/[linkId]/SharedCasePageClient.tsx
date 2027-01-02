@@ -312,7 +312,7 @@ function SharedCase({ shared }: { shared: Shared }) {
           ) : null}{" "}
           <p className="mt-2 text-base [overflow-wrap:anywhere]">
             {keepWhole(
-              `Shared with you by ${shared.sharedBy} on ${longDate(easternDay(shared.acceptedAt))}. It's read-only: only they can change it.`,
+              `Shared with you by ${shared.sharedBy} on ${longDate(easternDay(shared.acceptedAt))}. This page is read-only: only they can change the case.`,
             )}
           </p>{" "}
           {shared.firm ? (

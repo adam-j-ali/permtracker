@@ -300,7 +300,7 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
   }
   return done(
     "Choose the green card path",
-    `${petition} approved. Next is the I-485 in the US or an immigrant visa at a consulate.`,
+    `${petition} approved. Next is the I-485 in the US or consular processing abroad.`,
     createElement(CheckCircle2, { className: "h-5 w-5" }),
   );
 }

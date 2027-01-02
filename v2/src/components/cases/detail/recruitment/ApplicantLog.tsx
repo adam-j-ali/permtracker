@@ -312,7 +312,7 @@ export function ApplicantLog({
               />
               <p id={`${id}-reason-note`} className={cn("mt-1 text-sm text-muted-foreground")}>
                 {notHired
-                  ? "Write the reason as the report will say it, tied to the job's stated requirements. A worker who could learn the job's skills with a reasonable period of on-the-job training counts as qualified (20 CFR 656.17(g)(2)). This is general information from the rule."
+                  ? "Write the reason the way the report should read, tied to the job's stated requirements. A worker who could learn the job's skills with a reasonable period of on-the-job training counts as qualified (20 CFR 656.17(g)(2)). This is general information from the rule."
                   : `Up to ${APPLICANT_REASON_MAX} characters.`}
               </p>
             </div>

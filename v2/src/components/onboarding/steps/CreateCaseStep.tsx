@@ -68,7 +68,7 @@ function AddListStep({ list, onNext, onOther }: CreateCaseStepProps & { list: Im
       onNext();
     } catch (error) {
       captureError(error, { operation: "addCarriedList" });
-      setProblem(plainError(error, "The list couldn't be added, and it's still here. Try again in a minute."));
+      setProblem(plainError(error, "The list couldn't be added. Your list is still here, so try again in a minute."));
     } finally {
       setAdding(false);
     }
@@ -199,7 +199,7 @@ function CasesByNumber({ onNext }: CreateCaseStepProps) {
         </KeepWhole>
       </p>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
-        Each case belongs to the account that adds it. A colleague can get its deadline reminders too, set on the
+        Each case belongs to the account that adds the case. A colleague can get the deadline reminders too, set on the
         case&apos;s page.
       </p>{" "}
       <div className="mt-6">
@@ -301,12 +301,12 @@ function CasesByNumber({ onNext }: CreateCaseStepProps) {
                   placeholder="e.g. initials or internal ID"
                 />
                 <p className="text-sm text-muted-foreground">
-                  So you can tell your cases apart. It doesn&rsquo;t need a name.
+                  So you can tell your cases apart. A name isn&rsquo;t needed.
                 </p>
               </div>
 
               <p className="text-sm text-muted-foreground">
-                The case&rsquo;s stage follows its dates, so there&rsquo;s no stage to pick.
+                The case&rsquo;s stage follows the dates, so there&rsquo;s no stage to pick.
               </p>
             </div>
 

@@ -696,7 +696,7 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
 /** How long the form takes: its own processing-time page, or the index for a form without one. */
 function waitStep(form: string | null): NextStep {
   if (form === "I-140") {
-    return { title: "How long the I-140 takes", body: "USCIS publishes figures too, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
+    return { title: "How long the I-140 takes", body: "USCIS publishes figures too, and premium processing runs on a separate clock.", link: NEXT_LINKS.i140Wait };
   }
   // USCIS posts no processing time for these: their pages have what's waiting and completed instead.
   if (form === "I-589" || form === "N-648" || form === "I-192") {

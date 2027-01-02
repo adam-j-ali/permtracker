@@ -42,7 +42,7 @@ const GROUPS: readonly { title: string; stages: readonly Stage[] }[] = [
   { title: "I-130", stages: ["i130"] },
   { title: "I-140", stages: ["i140"] },
   { title: "Green card in the US", stages: ["i485"] },
-  { title: "Visa at a consulate", stages: ["consular"] },
+  { title: "Consular processing", stages: ["consular"] },
   { title: "The card", stages: ["complete"] },
 ];
 

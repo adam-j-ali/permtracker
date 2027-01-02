@@ -212,7 +212,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
       console.error("Failed to skip tour:", error);
       captureError(error, { operation: "skipTour" });
     });
-    toast("Tour skipped. You can replay it anytime from Support in Settings.");
+    toast("Tour skipped. You can replay the tour anytime from Support in Settings.");
   }, [updateStep, createSampleCaseMutation]);
 
   const advanceTourPhase = useCallback(() => {
@@ -229,7 +229,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
         console.error("Failed to complete tour:", error);
         captureError(error, { operation: "completeTour" });
       });
-      toast.success("Tour complete. You can replay it anytime from Support in Settings.");
+      toast.success("Tour complete. You can replay the tour anytime from Support in Settings.");
     } else {
       setTourPhase(order[nextIndex] ?? null);
     }

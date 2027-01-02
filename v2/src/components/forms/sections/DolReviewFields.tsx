@@ -186,7 +186,7 @@ const SUPERVISED_WORDS: Record<CaseSide, Record<SupervisedField, { label: string
     supervisedReportSentDate: { label: SUPERVISED_LABELS.supervisedReportSentDate, hint: "Stops the reminders" },
   },
   own: {
-    supervisedNoticeDate: { label: "DOL's letter", hint: "The date on the letter. DOL then checks each ad before your employer runs it." },
+    supervisedNoticeDate: { label: "DOL's letter", hint: "The date on the letter. DOL then checks each ad before your employer runs the ad." },
     supervisedAdDueDate: { label: "Draft ad due", hint: `Leave this empty for ${SUPERVISED_ANSWER_DAYS} days from the letter. Add a day only if the letter names another.` },
     supervisedAdSentDate: { label: "Draft ad sent", hint: "The day the draft ad went to DOL. That stops the reminders." },
     supervisedReportAskedDate: { label: "Report asked for", hint: "The day DOL asked your employer how the recruitment went." },

@@ -88,7 +88,7 @@ export function ShareWithClient({ caseId }: { caseId: Id<"cases"> }) {
 
         {fresh ? (
           <div className="object p-4" role="status">
-            <p className="text-base font-bold">Here&apos;s the link. Copy the link now: this is the only time you&apos;ll see it here.</p>{" "}
+            <p className="text-base font-bold">Here&apos;s the link. Copy the link now: you won&apos;t see the link here again.</p>{" "}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-1 break-all border-2 border-border bg-tint px-3 py-2 font-mono text-sm">{fresh}</code>{" "}
               <CopyButton text={fresh} label="Copy link" className="min-h-11" />

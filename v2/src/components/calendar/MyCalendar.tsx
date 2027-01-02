@@ -194,7 +194,7 @@ export function MyCalendar({
   for (const e of allPast ? past : past.slice(0, PAST_SHOWN)) byYear.set(e.date.slice(0, 4), [...(byYear.get(e.date.slice(0, 4)) || []), e]);
   const nothingAhead =
     shown.length > 0 && shown.every((c) => shared.some((s) => s.linkId === c.id))
-      ? "Each date still to come shows here once the firm that shares the case adds it."
+      ? "Each date still to come shows here once added by the firm that shares the case."
       : "Add an interview or any other date on your case's page, and each one still to come shows here.";
   // In the order of the days printed on the cards.
   const comingUp = [

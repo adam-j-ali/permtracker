@@ -29,8 +29,8 @@ const PATH_NOTES = [
 export function previewLede(info: OnboardingCaseInfo | null): string {
   const count = info?.count ?? (info ? 1 : 0);
   if (count > 1) return `Your ${count} cases are in. Here's what we do with them.`;
-  if (count === 1) return "Your case is in. Here's what we do with it.";
-  return "Every case you add gets these, worked out from its dates.";
+  if (count === 1) return "Your case is in. Here's what happens next.";
+  return "Every case you add gets these, worked out from the dates.";
 }
 
 /**

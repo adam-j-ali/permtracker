@@ -76,7 +76,7 @@ export function shown(f: Pick<MyCaseField, "kind" | "value" | "reads"> & { field
   if (f.kind === "date") return longDate(f.value) ?? f.value;
   if (f.kind === "country") return countryName(f.value);
   if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;
-  if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
+  if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "Consular processing" : f.value;
   if (f.kind === "yesno") return f.value === "yes" ? "Yes" : "No";
   if (f.kind === "days") return `${f.value} ${f.value === "1" ? "day" : "days"}`;
   if (f.kind === "money") return dollars(Number(f.value));

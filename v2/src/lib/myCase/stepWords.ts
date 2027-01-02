@@ -112,7 +112,7 @@ const WORDS: Partial<Record<CaseRoadStepId, Rule>> = {
   k1GreenCard: k1Filing,
   optCard: () => say(CARD_TRACKING_WORDS),
   h4Card: () => say(CARD_TRACKING_WORDS),
-  dacaDecision: (c) => (initialRequestWaiting(c) ? say(`USCIS says it “${INITIAL_REQUESTS_WORDS.replace(/^USCIS /, "").replace(/\.$/, "")}.”`, { href: DACA_PAGE.url, words: "USCIS's DACA page" }) : null),
+  dacaDecision: (c) => (initialRequestWaiting(c) ? say(`In USCIS's words: “${INITIAL_REQUESTS_WORDS}”`, { href: DACA_PAGE.url, words: "USCIS's DACA page" }) : null),
   tpsReregistration: (c, today, day) => {
     const note = tpsCountryNote(c, today, day);
     const d = tpsDesignationOf(c.tpsCountry);
@@ -173,7 +173,7 @@ export function stepAsk(c: Facts): string | null {
   }
   if (step === "pwd" && !c.pwdFilingDate && !c.pwdCaseNumber) return "Once the employer's wage request is with DOL, add the case number to see when DOL should decide.";
   if (step === "asylum" && !c.i589FilingDate) return "Add the day your I-589 was filed to see when you can ask for a work permit.";
-  if (step === "i485" && !c.greenCardPath && !c.i485FilingDate && !c.i485ReceiptNumber) return "Say where you'll finish, with an I-485 in the US or a visa at a consulate, to see what's next.";
+  if (step === "i485" && !c.greenCardPath && !c.i485FilingDate && !c.i485ReceiptNumber) return "Say where you'll finish, with an I-485 in the US or consular processing, to see what's next.";
   if (step === "i130" && c.i130FilingDate) return null;
   const form = step === "otherFiled" ? otherCaseForm(c) : FIRST_FORM[step];
   return form ? `Once the ${form} is filed, add the receipt number and we'll email you when USCIS changes the status.` : null;

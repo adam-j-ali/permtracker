@@ -73,7 +73,7 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
 
       <p className="text-muted-foreground text-sm max-w-xs mb-8">
         {count > 1
-          ? "Your cases are on your dashboard. Take a quick tour to see where everything is, or jump straight into it."
+          ? "Your cases are on your dashboard. Take a quick tour to see where everything is, or go straight to your dashboard."
           : madeACase
             ? "Your first case is ready. Take a quick tour to see where everything is, or jump straight into your dashboard."
             : "Take a quick tour to see where everything is, or jump straight into your dashboard."}

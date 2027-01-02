@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 const SAYS: Record<Side, { title: string; body: string }> = {
   waiting: {
     title: "You're now on the waiting side",
-    body: "Your home page follows your own green card: where it stands and what's next. Nothing you added was removed.",
+    body: "Your home page follows your own green card: where the case stands and what's next. Nothing you added was removed.",
   },
   managing: {
     title: "You're now on the case manager side",

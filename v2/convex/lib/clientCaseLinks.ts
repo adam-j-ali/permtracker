@@ -71,7 +71,7 @@ export function sharedDatesOpen(): boolean {
 
 /** What an invitation says of that, while it's open: the Privacy Policy's sentence, after a line that names the case. */
 export const SHARED_DATES_SAID =
-  "Its dates also show in your own calendar, your Monday email and your account's search. Only you see them there, and you can turn the Monday email off in Settings.";
+  "The case's dates also show in your own calendar, your Monday email and your account's search. Only you see them there, and you can turn the Monday email off in Settings.";
 
 /**
  * What an invitation says the account that sent it sees of the reader's. `mayShow` while the reader can choose to show
@@ -95,10 +95,10 @@ export const OWN_SHARING_CLOSED = "Sharing your own case isn't available yet.";
  * person they invited would see an empty case.
  */
 export function ownShareRefusal(c: { householdRole?: unknown; caseBasis?: unknown; caseType?: unknown }): string | null {
-  if (c.householdRole) return "A family member's case can't be shared, because it holds their details. Only your own case can be.";
+  if (c.householdRole) return "A family member's case can't be shared, because the case has their details. Only your own case can be.";
   if (c.caseType !== undefined && c.caseType !== null && c.caseType !== "green-card") return "Only a green card case can be shared.";
   if (isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis)) {
-    return "This kind of case stays in your account alone, so it can't be shared.";
+    return "This kind of case stays in your account alone and can't be shared.";
   }
   return null;
 }
@@ -189,7 +189,7 @@ export function clientInviteSubject(inviter: string, own = false): string {
 export function inviteOpening(who: string, own: boolean): string {
   return own
     ? `${who} shared their own case on PERM Tracker with you, to see in your own account.`
-    : `${who} keeps this case for you on PERM Tracker and invited you to see it in your own account.`;
+    : `${who} keeps this case for you on PERM Tracker and invited you to see the case in your own account.`;
 }
 
 /** The invitation as plain text, for mail apps that show no HTML. */
@@ -200,7 +200,7 @@ export function inviteText(inviter: string, caseLine: string, link: string, work
     "",
     inviteOpening(who, own),
     "",
-    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it.${!own && sharedDatesOpen() ? ` ${SHARED_DATES_SAID}` : ""}`,
+    `Once you accept, the case shows in your account, read-only: the steps, the dates and where the case stands. You can turn on email alerts for the case.${!own && sharedDatesOpen() ? ` ${SHARED_DATES_SAID}` : ""}`,
     "",
     `${whatInviterSees(who, !own && firmSeesAccountOpen(), !own && clientSuggestsOpen())} Either of you can end the link at any time.`,
     "",
@@ -485,7 +485,7 @@ export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
       "updatedAt",
     ],
     noDol: {
-      says: "Where the case stands, and whether it was closed.",
+      says: "Where the case stands, and whether the case was closed.",
       without: ["liveStatus", "liveStatusSeenAt", "liveStatusChangedAt", "liveStatusIsFinal"],
     },
   },
@@ -594,9 +594,9 @@ export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
     },
   },
   {
-    says: "The dates of any request DOL or USCIS sent, and when it was answered, never what it said.",
+    says: "The dates of any request DOL or USCIS sent, and the day of the answer, never what the request said.",
     fields: ["rfiEntries", "rfeEntries"],
-    noDol: { says: "The dates of any request USCIS sent, and when it was answered, never what it said.", without: ["rfiEntries"] },
+    noDol: { says: "The dates of any request USCIS sent, and the day of the answer, never what the request said.", without: ["rfiEntries"] },
   },
 ];
 

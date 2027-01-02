@@ -508,7 +508,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           {path ? null : (
             <StepNotStarted
               picture="card"
-              words="Choose the I-485 in the US or a visa at a consulate in the case form, and the steps appear here."
+              words="Choose the I-485 in the US or consular processing in the case form, and the steps appear here."
               href={buildEditSectionUrl(caseData._id, "greenCard")}
               action="Choose the path"
             />

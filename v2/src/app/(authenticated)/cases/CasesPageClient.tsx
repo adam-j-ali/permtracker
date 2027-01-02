@@ -1380,7 +1380,7 @@ function CaseManagerCases() {
               {confirmDialog.type === "reopen" && (
                 <>
                   Are you sure you want to reopen {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
-                  Each case goes back to the stage its dates support.
+                  Each case goes back to the stage the dates support.
                 </>
               )}
             </DialogDescription>

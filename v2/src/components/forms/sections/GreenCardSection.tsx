@@ -69,7 +69,7 @@ const PATH_STAGE: Record<GreenCardPath, "i485" | "consular"> = { adjustment: "i4
 /** What a path's choice says beneath its title, in one sentence. */
 const PATH_NOTE: Record<GreenCardPath, string> = {
   adjustment: "For someone in the US. The work permit and travel document are usually filed with the I-485.",
-  consular: "For someone abroad, or who chooses to finish at a consulate. The card follows entry to the US.",
+  consular: "For someone abroad, or who chooses to finish abroad. The card follows entry to the US.",
 };
 
 export interface GreenCardSectionProps {
@@ -253,7 +253,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
           )}
           {/* Read only for the travel caution on a case through a consulate, never the bulletin line. */}
           {props.citizenshipOpen
-            ? countrySelect("citizenshipCountry", "Not set", "Used only for the travel caution on a case through a consulate")
+            ? countrySelect("citizenshipCountry", "Not set", "Used only for the travel caution on a case in consular processing")
             : null}
         </div>{" "}
         <p className="text-sm">
@@ -316,7 +316,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
 
       {path === "consular" ? (
         <div className="space-y-4">
-          <h3 className="text-sm font-semibold">Immigrant visa at a consulate</h3>
+          <h3 className="text-sm font-semibold">Consular processing (the immigrant visa)</h3>
           {/* State's order of steps (convex/lib/perm/greenCard.ts CONSULAR_DATE_FIELDS). The person types each one. */}
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
             {CONSULAR_DETAILS_OPEN ? (

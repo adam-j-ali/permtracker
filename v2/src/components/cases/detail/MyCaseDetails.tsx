@@ -531,7 +531,7 @@ function YourI539({
 /** What two of them mean, said while they're empty: neither name explains itself. */
 const ABOUT_HINT: Partial<Record<string, string>> = {
   chargeabilityCountry: "Only if that isn't the country you were born in",
-  greenCardPath: "In the US with an I-485, or at a consulate",
+  greenCardPath: "In the US with an I-485, or consular processing",
 };
 
 /** One fact about the person on its own line: what it is, what's saved, and the whole line opens it. */
@@ -1296,7 +1296,7 @@ function StepFacts({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
   if (step.key === "undecided" && step.state === "now") {
     return (
       <p className="mt-3 text-base">
-        <KeepWhole>{`Pick the path under ${aboutHeading(caseData ?? {})}: an I-485 in the US, or a visa at a consulate.`}</KeepWhole>
+        <KeepWhole>{`Pick the path under ${aboutHeading(caseData ?? {})}: an I-485 in the US, or consular processing.`}</KeepWhole>
       </p>
     );
   }
