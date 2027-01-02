@@ -580,6 +580,14 @@ def run(conf_text: str) -> None:
     for sel in LOOKUPS:
         b = locs.get(sel, "")
         check(f"{sel}: lookup limit", "pt_lookup" in zones_in(b, "limit_req"))
+    # A block's list pages have a smaller allowance beside it, counted the same way, and no other page does (Jan 1 2027).
+    check("the block lists: their own allowance, on them alone",
+          [sel for sel, b in locs.items() if "pt_list" in zones_in(b, "limit_req")] == [BLOCK_NUMBERS])
+    list_rate = re.search(r"limit_req_zone\s+\$pt_lookup_key\s+zone=pt_list:\S+\s+rate=(\d+)r/m;", head)
+    list_wait = re.search(r"limit_req zone=pt_list burst=(\d+) delay=(\d+);", locs.get(BLOCK_NUMBERS, ""))
+    check("the block lists: a reader turning pages gets 30 at once, and a page past that waits 15 s at most",
+          list_rate is not None and list_wait is not None and int(list_wait[2]) >= 30
+          and (int(list_wait[1]) - int(list_wait[2])) * 60 / int(list_rate[1]) <= 15)
     for sel in ("/", *LOOKUPS):
         req = zones_in(locs.get(sel, ""), "limit_req")
         check(f"{sel}: page and pre-load limits", {"pt_page", "pt_prefetch"} <= set(req))
@@ -631,7 +639,7 @@ def run(conf_text: str) -> None:
         caps = [int(c) for c in re.findall(rf"limit_conn\s+{conn}\s+(\d+);", server)]
         check(f"{zone}: the part of a burst let through at once fits its in-flight cap",
               bool(delays) and bool(caps) and max(delays) + 1 <= min(caps), f"delay {delays} cap {caps}")
-    for zone in ("pt_page", "pt_lookup", "pt_api", "pt_search", "pt_assist"):
+    for zone in ("pt_page", "pt_lookup", "pt_list", "pt_api", "pt_search", "pt_assist"):
         lines = re.findall(rf"limit_req\s+zone={zone}\s+([^;]*);", server)
         check(f"{zone}: two-stage (delay=), never nodelay",
               bool(lines) and all("delay=" in x and "nodelay" not in x for x in lines), str(lines))
@@ -1004,6 +1012,11 @@ def probe() -> None:
             "    location ~ ^/uscis-receipt-blocks/[^/]+/numbers/?$ {", "    location ~ ^/uscis-receipt-blocks-off/[^/]+/numbers/?$ {", 1),
         "the receipt lookup drops its lookup limit": re.sub(
             r"(location = /uscis-case-status \{[^}]*?)\n\s*limit_req zone=pt_lookup burst=100 delay=60;", r"\1", good, count=1),
+        "the block lists drop their own allowance": good.replace("        limit_req zone=pt_list burst=40 delay=35;\n", "", 1),
+        "the block lists refused instead of slowed": good.replace("zone=pt_list burst=40 delay=35", "zone=pt_list burst=40 nodelay", 1),
+        "the block lists' readers held a minute": good.replace("zone=pt_list burst=40 delay=35", "zone=pt_list burst=40 delay=20", 1),
+        "the block lists' allowance counts pre-loads": good.replace("limit_req_zone $pt_lookup_key   zone=pt_list", "limit_req_zone $pt_key   zone=pt_list", 1),
+        "the block lists' allowance on every page": good.replace("        limit_req zone=pt_page burst=300 delay=150;\n", "        limit_req zone=pt_page burst=300 delay=150;\n        limit_req zone=pt_list burst=40 delay=35;\n", 1),
         "the block lists drop the frozen label's limit": re.sub(
             r"(location ~ \^/uscis-receipt-blocks/\[\^/\]\+/numbers/\?\$ \{[^}]*?)\n\s*limit_req zone=pt_stale_label burst=10 nodelay;",
             r"\1", good, count=1),
