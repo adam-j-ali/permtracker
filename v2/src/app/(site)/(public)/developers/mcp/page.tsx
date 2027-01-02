@@ -5,6 +5,7 @@
  * mcpTools.ts, mcp.ts and convex/lib/apiPlans.ts), so this page can't describe a tool or a limit that isn't there.
  */
 
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
@@ -215,7 +216,7 @@ export default function McpServerPage() {
                 {g.steps.map((step) => (
                   <li key={step}>
                     {/* Backticks mark what the reader types, so it prints as code. */}
-                    {step.split("`").map((part, i) => (i % 2 ? <code key={part} className="font-mono text-sm">{part}</code> : keepWhole(part)))}
+                    {step.split("`").map((part, i) => (i % 2 ? <code key={part} className="font-mono text-sm">{part}</code> : <Fragment key={part}>{keepWhole(part)}</Fragment>))}
                   </li>
                 ))}
               </ol>{" "}
