@@ -1601,6 +1601,16 @@ def test_decision_days_across_months():
         m.write_month_so_far(db, path, dt.date(2027, 1, 10))
         doc = read_doc(db, "uscis_decision_days:I-485")
         check(doc["months"]["2026-12"][30] == [0, 1] and doc["months"]["2027-01"][8] == [1, 0], "December stands, January goes on")
+        # Where our checks are behind, December is read again until a write has seen them finish with its last day.
+        december = lambda: read_doc(db, "uscis_decision_days:I-485")["months"]["2026-12"][30]  # noqa: E731
+        m.write_month_so_far(db, path, dt.date(2027, 1, 10), dt.date(2026, 12, 28))
+        check(december() == [1, 1], "still behind on the 9th: December's last day is counted again")
+        decided("LIN3510000008", "2027-01-15", "2026-12-31")
+        m.write_month_so_far(db, path, dt.date(2027, 1, 16), dt.date(2027, 1, 2))
+        check(december() == [2, 1], "the write that finds it finished counts it once more")
+        decided("LIN3510000009", "2027-01-16", "2026-12-31")
+        m.write_month_so_far(db, path, dt.date(2027, 1, 17), dt.date(2027, 1, 3))
+        check(december() == [2, 1], "then December stands")
         check(read_doc(db, "uscis_decision_days:not a form") is None, "words that aren't a form's name get no document")
         check(read_doc(db, "uscis_decision_days_other") == {}, "a neighbouring document is left alone")
 

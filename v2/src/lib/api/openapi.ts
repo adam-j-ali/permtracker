@@ -940,7 +940,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/month-so-far",
     summary: "Get a form's approvals this month, by day",
     description:
-      `For one of the busy forms (I-485 unless asked), how many cases USCIS has approved and denied this month among ${COUNTED_CASES}, by the date on its own notice, with the pace per working day, an estimate for the whole month, USCIS's own count for the newest month it has reported, the months the approved cases were filed in, and this week's approvals against last week's.`,
+      `For one of the busy forms (I-485 unless asked), how many cases USCIS has approved and denied this month among ${COUNTED_CASES}, by the date on its own notice, with the pace per working day, an estimate for the whole month, USCIS's own count for the newest month it has reported, the months the approved cases were filed in, and this week's approvals against last week's. Until a new month has five working days counted, this answers for the month before; month says which.`,
     example: "/uscis/month-so-far?form=I-485",
     params: [FORM],
     counted: true,

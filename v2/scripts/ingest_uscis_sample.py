@@ -1427,9 +1427,12 @@ def write_month_so_far(db, cases_path: str | None, today: dt.date, settled: dt.d
         return 0
     fresh = [now]
     last_month = first - dt.timedelta(days=1)
-    # The month before is read again while its last days can still grow, then kept as it was written.
-    held = (read_doc(db, "uscis_sample_month_so_far") or {}).get("before") or {}
-    before = held if held.get("month") == last_month.isoformat()[:7] and end.day > 7 else None
+    # The month before is read again while its last days can still grow, then kept as it was written: until a write has
+    # seen our checks finish with its last day (`settled`), or for a week where nobody measures that.
+    doc = read_doc(db, "uscis_sample_month_so_far") or {}
+    held = doc.get("before") or {}
+    full = str(doc.get("settled") or "") >= last_month.isoformat() if settled else end.day > 7
+    before = held if held.get("month") == last_month.isoformat()[:7] and full else None
     if before is None and last_month.replace(day=1).isoformat() >= WHOLE_MONTHS_FROM:
         before = counted(last_month.replace(day=1), last_month)
         fresh.insert(0, before)

@@ -51,7 +51,8 @@ const SETTLING_DAYS = 2;
  * have been looked at again, so a slow spell of our own checks never reads as a slow spell at USCIS.
  */
 export function settledThrough(doc: { to: string; settled?: string | null }): string {
-  return doc.settled && doc.settled < doc.to ? doc.settled : addDaysToISO(doc.to, -SETTLING_DAYS);
+  if (!doc.settled) return addDaysToISO(doc.to, -SETTLING_DAYS);
+  return doc.settled < doc.to ? doc.settled : doc.to;
 }
 
 /** Fewer finished working days than this and there's no pace to speak of. */
@@ -155,6 +156,21 @@ function daysOf(month: string): string[] {
   const out: string[] = [];
   for (let d = `${month}-01`; d < next; d = addDaysToISO(d, 1)) out.push(d);
   return out;
+}
+
+/**
+ * The month every page and answer shows: the one before until this one holds PACE_MIN_WORKDAYS working days, since a
+ * month's first days are a handful of cases, and the filing months USCIS is approving would go blank on every 1st.
+ */
+export function monthShown(doc: MonthSoFarDoc | null): MonthSoFarDoc | null {
+  if (!doc?.before) return doc;
+  const counted = daysOf(doc.month).filter((d) => d <= doc.to && isBusinessDay(d)).length;
+  return counted >= PACE_MIN_WORKDAYS ? doc : { ...doc.before, settled: doc.settled, before: null };
+}
+
+/** The count runs to the month's last day. */
+export function monthOver(p: Pick<MonthPace, "month" | "to">): boolean {
+  return addDaysToISO(p.to, 1) === `${shiftMonth(p.month, 1)}-01`;
 }
 
 /** Working days in a month: weekdays that aren't federal holidays. */

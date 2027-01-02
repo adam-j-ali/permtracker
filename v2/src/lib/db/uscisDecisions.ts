@@ -13,7 +13,7 @@ import type { FormPaceDoc } from "@/lib/formPace";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
 import type { MonthLinesDoc } from "@/lib/monthLines";
 import type { OpenOddsDoc } from "@/lib/openOdds";
-import { settledThrough, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
+import { monthShown, settledThrough, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { DailyMovesDoc } from "@/lib/uscisMoves";
 import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
 import type { WeeklyWaitsDoc } from "@/lib/weeklyWaits";
@@ -204,11 +204,12 @@ export async function getDailyMoves(): Promise<DailyMovesDoc | null> {
 
 const MONTH_SO_FAR = kept<MonthSoFarDoc | null>(30 * 60_000, 1);
 
-/** The month's approvals by day and by filing month, counted by the nightly history load; null before the first. */
+/** The month's approvals by day and by filing month (the month before's in its first days: monthShown), counted by the
+    nightly history load; null before the first. */
 export async function getMonthSoFar(): Promise<MonthSoFarDoc | null> {
   const got = await MONTH_SO_FAR.get("month", async () => {
     const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_sample_month_so_far'");
-    return row ? (JSON.parse(String(row.json)) as MonthSoFarDoc) : null;
+    return monthShown(row ? (JSON.parse(String(row.json)) as MonthSoFarDoc) : null);
   });
   if (!got) MONTH_SO_FAR.delete("month");
   return got;

@@ -9,9 +9,9 @@ import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
-import { COUNTED_CASES, FILED_BARS, noticeDays, sameDaysSentence, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { COUNTED_CASES, FILED_BARS, monthOver, noticeDays, PACE_MIN_WORKDAYS, sameDaysSentence, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
-import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
+import { longDate, monthDay, monthYear, shiftMonth, weekdayName } from "@convex/lib/months";
 
 export const PACE_ID = "pace";
 
@@ -20,7 +20,7 @@ const H2 = "font-heading text-2xl font-bold sm:text-3xl";
 /** The month's count, large, with what it means for the pace beside USCIS's own newest whole month. */
 export function MonthAnswer({ pace, official, children }: { pace: MonthPace; official: OfficialMonth | null; children?: ReactNode }) {
   const facts: { figure: string; words: string }[] = [
-    ...(pace.perWorkday ? [{ figure: formatInt(pace.perWorkday), words: "approved each working day so far" }] : []),
+    ...(pace.perWorkday ? [{ figure: formatInt(pace.perWorkday), words: "approved each working day" }] : []),
     ...(official
       ? [{ figure: formatInt(official.approved), words: `USCIS's own count for all of ${monthYear(official.month)}` }]
       : []),
@@ -31,14 +31,17 @@ export function MonthAnswer({ pace, official, children }: { pace: MonthPace; off
   return (
     <section aria-labelledby="month-count" data-answer="" className="mt-8">
       <h2 id="month-count" className="sr-only">
-        The month so far
+        The month&apos;s count
       </h2>{" "}
       <div className="border-2 border-foreground bg-card p-5 shadow-[4px_4px_0_0_var(--foreground)] sm:p-6">
         <p className="font-mono text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">{formatInt(pace.approved)}</p>{" "}
         <p className="mt-2 text-lg font-semibold">
           <KeepWhole>{`${pace.form}s approved in ${monthYear(pace.month)}, through the ${ordinal(Number(pace.to.slice(8)))}`}</KeepWhole>
         </p>{" "}
-        <p className="mt-1 text-base text-soft">{`${formatInt(pace.denied)} denied. USCIS's true total is higher: this counts ${COUNTED_CASES}.`}</p>
+        <p className="mt-1 text-base text-soft">{`${formatInt(pace.denied)} denied. USCIS's true total is higher: this counts ${COUNTED_CASES}.`}</p>{" "}
+        {monthOver(pace) ? (
+          <p className="mt-1 text-base text-soft">{`${monthYear(shiftMonth(pace.month, 1))} shows here once ${PACE_MIN_WORKDAYS} of that month's working days are counted.`}</p>
+        ) : null}
       </div>{" "}
       {children}{" "}
       {facts.length > 0 ? (
@@ -81,7 +84,7 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
   return (
     <section id={PACE_ID} aria-labelledby="pace-title" className="mt-12 scroll-mt-24">
       <h2 id="pace-title" className={H2}>
-        Is USCIS faster or slower this month?
+        {monthOver(pace) ? `Was USCIS faster or slower in ${monthYear(pace.month)}?` : "Is USCIS faster or slower this month?"}
       </h2>{" "}
       {same ? (
         <>
@@ -104,7 +107,7 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
       ) : null}{" "}
       {official ? (
         <p className="mt-3 text-base leading-relaxed">
-          {`USCIS's own count for all of ${monthYear(official.month)} works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day${pace.perWorkday && !same ? `, and we've counted ${formatInt(pace.perWorkday)} a working day this month among the cases we check` : ""}.`}
+          {`USCIS's own count for all of ${monthYear(official.month)} works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day${pace.perWorkday && !same ? `, and we've counted ${formatInt(pace.perWorkday)} a working day in ${monthYear(pace.month)} among the cases we check` : ""}.`}
         </p>
       ) : null}{" "}
       {same ? null : (

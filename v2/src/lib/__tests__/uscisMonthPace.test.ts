@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { UscisMonthly } from "@/lib/uscisMonthly";
-import { caseMonth, caseMonthSentence, monthPace, noticeDays, officialMonth, sameDaysSentence, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
+import { caseMonth, caseMonthSentence, monthOver, monthPace, monthShown, noticeDays, officialMonth, sameDaysSentence, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
 
 /** December 2026 to the 14th: 100 approvals every weekday, 10 on a weekend day. */
 const days = Array.from({ length: 14 }, (_, i): [number, number] => {
@@ -35,6 +35,20 @@ describe("the month so far", () => {
     expect(monthPace(early, "I-485")).toMatchObject({ approved: 400, perWorkday: null, projected: null });
     expect(monthPace(doc({ days: [[3, 0]] }), "I-485")).toBeNull();
     expect(monthPace(doc(), "I-140")).toBeNull();
+  });
+
+  it("shows the month before, whole, until the new one holds five working days", () => {
+    const december = { ...doc(), to: "2026-12-31", forms: { "I-485": { ...doc().forms["I-485"]!, days: Array.from({ length: 31 }, (): [number, number] => [100, 1]) } } };
+    const january = (to: string, settled: string): MonthSoFarDoc => ({ month: "2027-01", to, settled, forms: {}, before: december });
+    const early = monthShown(january("2027-01-07", "2026-12-19"))!; // the 4th to the 7th: four working days
+    expect(early).toMatchObject({ month: "2026-12", to: "2026-12-31", settled: "2026-12-19", before: null });
+    expect(whoseTurn(early, "I-485")!.half).toBe("2026-07");
+    const p = monthPace(early, "I-485")!;
+    expect(monthOver(p)).toBe(true);
+    expect(p.days.find((d) => d.settling)?.day).toBe("2026-12-20");
+    expect(monthPace(monthShown(january("2027-01-07", "2027-01-02")), "I-485")!.days.some((d) => d.settling)).toBe(false);
+    expect(monthShown(january("2027-01-08", "2026-12-25"))!.month).toBe("2027-01");
+    expect(monthShown({ ...january("2027-01-02", "2026-12-19"), before: null })!.month).toBe("2027-01");
   });
 
   it("adds every basis of USCIS's own count, and gives none when one is missing", () => {
