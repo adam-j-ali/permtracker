@@ -308,25 +308,6 @@ async function letThrough(ctx: MutationCtx, id: Doc<"supportEmails">["_id"], fro
   await ctx.scheduler.runAfter(0, internal.inboundFilter.sendReleased, { id });
 }
 
-// `release`, `deleteHeld` and `markSpam`, one message each, stay for admin pages opened before `act`.
-
-/**
- * "Not spam": send the held message to the owner now, and let this sender's mail
- * through from now on. The send runs in an action; the row reads "forwarded" once
- * it went. SECURITY: requireAdmin.
- */
-export const release = mutation({
-  args: { id: v.id("supportEmails") },
-  returns: v.null(),
-  handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
-    const row = await ctx.db.get(id);
-    if (!row || row.status !== "held") return null;
-    await letThrough(ctx, id, row.fromEmail);
-    return null;
-  },
-});
-
 /** Send a released message to the owner, the reply going to the person who wrote. */
 export const sendReleased = internalAction({
   args: { id: v.id("supportEmails") },
@@ -386,34 +367,6 @@ async function eraseMail(ctx: MutationCtx, row: Doc<"supportEmails">): Promise<v
   await unfileMail(ctx, row._id);
   await ctx.db.delete(row._id);
 }
-
-/** "Delete": a held message the owner has read and doesn't want. SECURITY: requireAdmin. */
-export const deleteHeld = mutation({
-  args: { id: v.id("supportEmails") },
-  returns: v.null(),
-  handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
-    const row = await ctx.db.get(id);
-    if (row?.status === "held") await eraseMail(ctx, row);
-    return null;
-  },
-});
-
-/**
- * "Spam" on mail that got through: hold this sender's mail from now on (the
- * message itself already reached the owner's inbox). SECURITY: requireAdmin.
- */
-export const markSpam = mutation({
-  args: { id: v.id("supportEmails") },
-  returns: v.null(),
-  handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
-    const row = await ctx.db.get(id);
-    if (!row) return null;
-    await setVerdict(ctx, senderKey(row.fromEmail), "block");
-    return null;
-  },
-});
 
 // ============================================================================
 // Clean-up and the morning report

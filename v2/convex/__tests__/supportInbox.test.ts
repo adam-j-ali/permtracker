@@ -216,15 +216,6 @@ describe("the admin mail screen", () => {
     expect(await filed()).toEqual(once);
     expect((await a.query(api.supportInbox.threads, FIRST)).unread).toBe(0);
   });
-
-  it("deletes a held message's row with the message", async () => {
-    const t = createTestContext();
-    const a = await admin(t);
-    await store(t, { held: true, forwarded: false });
-    const [held] = await rowsOf(t);
-    await a.mutation(api.inboundFilter.deleteHeld, { id: held!._id });
-    expect(await t.run((ctx) => ctx.db.query("mailRows").collect())).toEqual([]);
-  });
 });
 
 describe("textOfHtml", () => {

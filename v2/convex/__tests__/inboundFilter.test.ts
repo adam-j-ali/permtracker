@@ -47,6 +47,10 @@ async function adminAuth(t: T) {
   return t.withIdentity({ subject: id, email: ADMIN });
 }
 
+/** The conversations in one of the mail screen's folders, as it picks them. */
+const keysIn = async (admin: Awaited<ReturnType<typeof adminAuth>>, folder: "open" | "held") =>
+  (await admin.query(api.supportInbox.threads, { folder, q: "", cursor: null })).rows.map((r) => r.key);
+
 const rows = (t: T) => t.run(async (ctx) => ctx.db.query("supportEmails").collect());
 const verdicts = (t: T) => t.run(async (ctx) => ctx.db.query("mailSenderVerdicts").collect());
 
@@ -133,8 +137,7 @@ describe("held mail", () => {
     const t = createTestContext();
     await store(t, { ...PITCH, held: true, forwarded: false });
     const admin = await adminAuth(t);
-    const [held] = (await admin.query(api.inboundFilter.forAdmin, {})).held;
-    await admin.mutation(api.inboundFilter.release, { id: held!.id });
+    await admin.mutation(api.inboundFilter.act, { keys: await keysIn(admin, "held"), what: "release" });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
 
     const sent = calls.mock.calls.filter(([u]) => String(u) === "https://mail.example.com/owner");
@@ -188,21 +191,11 @@ describe("held mail", () => {
     await expect(t.mutation(internal.inboundFilter.setSenderVerdict, { key: "@gmail.com", verdict: "allow" })).rejects.toThrow(/free-mail/);
   });
 
-  it("Delete removes only held mail", async () => {
-    const t = createTestContext();
-    await store(t, { ...PITCH, held: true, forwarded: false });
-    await store(t, { ...PERSON, forwarded: true });
-    const admin = await adminAuth(t);
-    for (const r of await rows(t)) await admin.mutation(api.inboundFilter.deleteHeld, { id: r._id });
-    expect((await rows(t)).map((r) => r.fromEmail)).toEqual([PERSON.from]);
-  });
-
   it("Spam on mail that got through holds that sender from then on", async () => {
     const t = createTestContext();
     await store(t, { ...PERSON, forwarded: true });
     const admin = await adminAuth(t);
-    const [r] = await rows(t);
-    await admin.mutation(api.inboundFilter.markSpam, { id: r!._id });
+    await admin.mutation(api.inboundFilter.act, { keys: await keysIn(admin, "open"), what: "spam" });
     expect((await verdicts(t)).map((v) => [v.key, v.verdict])).toEqual([["maria@gmail.com", "block"]]);
     expect(await (await askVerdict(t, PERSON)).json()).toMatchObject({ action: "hold" });
     // Another Gmail sender is not caught by it.
@@ -244,7 +237,7 @@ describe("held mail", () => {
     const admin = await adminAuth(t);
     await store(t, { ...PERSON, forwarded: true, messageId: "<p1@x>" });
     await store(t, { ...PERSON, from: "other@gmail.com", forwarded: true, messageId: "<o1@x>" });
-    const [other, maria] = (await admin.query(api.supportInbox.threads, { folder: "open", q: "", cursor: null })).rows.map((r) => r.key);
+    const [other, maria] = await keysIn(admin, "open");
     const reader = t.withIdentity({ subject: await t.run((ctx) => ctx.db.insert("users", { email: "reader@example.com" })), email: "reader@example.com" });
     for (const what of ["release", "delete", "spam", "restore", "purge"] as const) {
       await expect(t.mutation(api.inboundFilter.act, { keys: [maria!], what })).rejects.toThrow();
@@ -266,8 +259,8 @@ describe("held mail", () => {
     await store(t, { ...PITCH, held: true, forwarded: false, messageId: "<h1@x>" });
     await store(t, { ...PERSON, held: true, forwarded: false, messageId: "<h2@x>" });
     await store(t, { ...PERSON, from: "other@gmail.com", forwarded: true, messageId: "<o1@x>" });
-    const keys = (await admin.query(api.supportInbox.threads, { folder: "held", q: "", cursor: null })).rows.map((r) => r.key);
-    const open = (await admin.query(api.supportInbox.threads, { folder: "open", q: "", cursor: null })).rows.map((r) => r.key);
+    const keys = await keysIn(admin, "held");
+    const open = await keysIn(admin, "open");
     expect(await admin.mutation(api.inboundFilter.act, { keys: [...keys, ...open], what: "release" })).toBe(2);
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect((await verdicts(t)).map((v) => [v.key, v.verdict]).sort()).toEqual([["@growthlinks.example", "allow"], ["maria@gmail.com", "allow"]]);
@@ -346,12 +339,13 @@ describe("the contact form", () => {
     expect(await contactRows(t)).toEqual([]);
   });
 
-  it("Delete on a held message removes its own row too", async () => {
+  it("Delete for good on a held message removes its own row too", async () => {
     const t = createTestContext();
     await heldContactMessage(t);
     const admin = await adminAuth(t);
-    const [copy] = await rows(t);
-    await admin.mutation(api.inboundFilter.deleteHeld, { id: copy!._id });
+    const keys = await keysIn(admin, "held");
+    await admin.mutation(api.inboundFilter.act, { keys, what: "delete" });
+    await admin.mutation(api.inboundFilter.act, { keys, what: "purge" });
     expect(await rows(t)).toEqual([]);
     expect(await contactRows(t)).toEqual([]);
   });

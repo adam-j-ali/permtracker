@@ -7,6 +7,9 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
+
+import { buttonVariants } from "@/components/ui/button";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
@@ -46,21 +49,35 @@ export const metadata: Metadata = withSocialCard(
 
 export const dynamic = "force-static";
 
+interface ConnectGuide {
+  name: string;
+  where: string;
+  /** The app's own page for PERM Tracker, where the app lists us: the first thing to open. */
+  listing?: { href: string; label: string };
+  steps: string[];
+  /** The second way in, by address: closed under the steps, where the app has a page for us. */
+  byAddress?: string;
+  paste: string;
+  key: string;
+  docs: string;
+}
+
 /** How each app connects, in the words of that app's own current instructions (linked under each). */
-const CONNECT_GUIDES = [
+const CONNECT_GUIDES: ConnectGuide[] = [
   {
     name: "Claude",
-    where: "On the web or the desktop app. Once added, it works in the phone app too. The free plan allows one added connector.",
+    where: "PERM Tracker is in Claude's own directory, for the web, the desktop app and the phone app.",
+    listing: { href: "https://claude.ai/directory/permtracker", label: "Open PERM Tracker in Claude" },
     steps: [
-      "Open claude.ai/customize/connectors.",
-      "Choose Add, then Add custom connector.",
-      "Type PERM Tracker as the name and paste the address below. Choose Continue if you see it.",
-      "Keep the sign-in Claude picks and choose Add. If it shows Connect, choose that, sign in to PERM Tracker and press Allow.",
+      "Press the button, then choose Connect to Claude, or Add, whichever the page shows.",
+      "If Claude asks you to sign in to PERM Tracker, sign in and press Allow.",
       "In a chat, turn PERM Tracker on and ask.",
     ],
+    byAddress:
+      "Open claude.ai/customize/connectors, choose Add, then Add custom connector, and paste this address. The free plan allows one connector added this way.",
     paste: MCP_URL,
-    key: "Open Request headers (it may be under Advanced), pick authorization, and enter Bearer, a space, then your key. If your screen asks for an API key instead, send it as Authorization: Bearer and enter the key alone.",
-    docs: "https://claude.com/docs/connectors/custom/add-unlisted",
+    key: "Open Request headers (they may be under Advanced), pick authorization, and enter Bearer, a space, then your key. If your screen asks for an API key instead, send the key as Authorization: Bearer and enter the key alone.",
+    docs: "https://claude.com/docs/connectors/getting-started",
   },
   {
     name: "Claude Code",
@@ -127,6 +144,18 @@ claude plugin install permtracker@permtracker`,
   },
 ];
 
+/** What to paste, and where a key goes. */
+function PasteAndKey({ guide }: { guide: ConnectGuide }) {
+  return (
+    <>
+      <CodeBlock>{guide.paste}</CodeBlock>{" "}
+      <p className="mt-2 text-base leading-relaxed text-soft">
+        <strong className="font-bold text-foreground">With a key:</strong> {keepWhole(guide.key)}
+      </p>
+    </>
+  );
+}
+
 export default function McpServerPage() {
   const plan = API_PLANS.plus;
   const receiptNote = receiptLookupOpen() ? ", except to look up a receipt number" : "";
@@ -177,6 +206,11 @@ export default function McpServerPage() {
             <div key={g.name} className="border-2 border-border bg-tint px-4 py-3">
               <h3 className="font-heading text-lg font-bold">{g.name}</h3>{" "}
               <p className="mt-1 text-base leading-relaxed text-soft">{keepWhole(g.where)}</p>{" "}
+              {g.listing ? (
+                <a href={g.listing.href} target="_blank" rel="noopener noreferrer" className={buttonVariants({ className: "mt-3" })}>
+                  {g.listing.label} <ArrowSquareOutIcon aria-hidden="true" />
+                </a>
+              ) : null}{" "}
               <ol className="mt-3 list-decimal space-y-2 pl-6 text-base leading-relaxed">
                 {g.steps.map((step) => (
                   <li key={step}>
@@ -185,10 +219,17 @@ export default function McpServerPage() {
                   </li>
                 ))}
               </ol>{" "}
-              <CodeBlock>{g.paste}</CodeBlock>{" "}
-              <p className="mt-2 text-base leading-relaxed text-soft">
-                <strong className="font-bold text-foreground">With a key:</strong> {keepWhole(g.key)}
-              </p>{" "}
+              {g.byAddress ? (
+                <details className="group/fold mt-2">
+                  <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold [&::-webkit-details-marker]:hidden">
+                    Add by address, or with a key <FoldCaret />
+                  </summary>{" "}
+                  <p className="text-base leading-relaxed text-soft">{keepWhole(g.byAddress)}</p>{" "}
+                  <PasteAndKey guide={g} />
+                </details>
+              ) : (
+                <PasteAndKey guide={g} />
+              )}{" "}
               <p>
                 <a href={g.docs} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center text-base">
                   Official instructions for {g.name}
