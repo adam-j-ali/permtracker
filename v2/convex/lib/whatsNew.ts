@@ -4,6 +4,7 @@
  * convex/whatsNewEmail.ts sends it; src/emails/WhatsNew.tsx draws it.
  */
 import type { Side } from "./audience";
+import { NOTIFICATION_SETTINGS_PATH } from "./mailKinds";
 
 /** The first Eastern day whose new accounts don't get it: they joined with all of this in place. */
 export const WHATS_NEW_MADE_BEFORE = "2026-12-26";
@@ -66,7 +67,7 @@ export const WHATS_NEW: Record<Side, readonly WhatsNewItem[]> = {
   managing: [
     { drawing: "folder", name: "Share a case with your client", words: "They see the same dates in their own account.", path: "/cases" },
     { drawing: "date", name: "Track H-1B and H-2 cases", words: "Their deadlines sit beside your PERM ones.", path: "/cases" },
-    { drawing: "bell", name: "Hear when a client's case moves", words: "Add the USCIS receipt and we email you.", path: "/cases" },
+    { drawing: "bell", name: "Hear when a client's case moves", words: "Turn on case emails and we'll write when DOL or USCIS changes one.", path: NOTIFICATION_SETTINGS_PATH },
   ],
 };
 
